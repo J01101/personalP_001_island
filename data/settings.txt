@@ -8,8 +8,8 @@ terror_cards=9
 terror_level2_at=3
 terror_level3_at=6
 # 황폐 더미 = blight_base + blight_per_spirit x 정령 수. 더미가 비었는데 놓아야 하면 패배
-blight_base=4
-blight_per_spirit=3
+blight_base=7
+blight_per_spirit=2
 # 약탈 피해가 이 값 이상이면 황폐 1개
 blight_damage=2
 # 1이면 이미 황폐가 있는 땅에 황폐가 오면 인접 땅으로 번짐
@@ -31,4 +31,4 @@ fear_fort=2
 power_draw=4
 # 1이면 대형 능력을 얻을 때 카드 1장을 잊어야 함
 major_forget=1
-start_energy=0
+start_energy=2

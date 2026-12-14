@@ -1,9 +1,11 @@
 # 섬 지도. 지형: 숲, 언덕, 늪, 초원.  coastal=yes 는 바다와 닿은 해안 땅.
 # adj 는 인접한 땅 번호. 양쪽 모두 적어 주세요.
+# pos=행,열 : 콘솔 지도에서 상자 위치 (0부터). 인접한 땅끼리는 가로/세로/대각선으로 붙여 두면 선으로 이어져 보입니다.
 # 시작 말: explorers(정찰대) towns(마을) forts(요새) natives(원주민) blight(황폐)
 
 [land]
 id=1
+pos=0,0
 name=검은 바위 해변
 terrain=언덕
 coastal=yes
@@ -12,6 +14,7 @@ natives=1
 
 [land]
 id=2
+pos=0,1
 name=갈대 포구
 terrain=늪
 coastal=yes
@@ -20,6 +23,7 @@ towns=1
 
 [land]
 id=3
+pos=0,2
 name=소금 초원
 terrain=초원
 coastal=yes
@@ -28,6 +32,7 @@ natives=2
 
 [land]
 id=4
+pos=1,0
 name=안개 숲
 terrain=숲
 adj=1,2,5,7
@@ -36,6 +41,7 @@ blight=1
 
 [land]
 id=5
+pos=1,1
 name=고요한 습지
 terrain=늪
 adj=2,3,4,6,7,8
@@ -43,6 +49,7 @@ natives=2
 
 [land]
 id=6
+pos=1,2
 name=붉은 고개
 terrain=언덕
 coastal=yes
@@ -51,6 +58,7 @@ explorers=1
 
 [land]
 id=7
+pos=2,0
 name=바람 들판
 terrain=초원
 adj=4,5,8
@@ -58,6 +66,7 @@ natives=1
 
 [land]
 id=8
+pos=2,1
 name=오래된 숲
 terrain=숲
 adj=5,6,7

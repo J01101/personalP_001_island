@@ -96,6 +96,7 @@ class SpiritDef {
 
 class LandDef {
     int id; String name, terrain; boolean coastal;
+    int row = -1, col = -1;
     List<Integer> adj = new ArrayList<>();
     int explorers, towns, forts, natives, blight;
 
@@ -104,6 +105,8 @@ class LandDef {
         l.id = b.getInt("id", 0); l.name = b.get("name", "땅" + l.id);
         l.terrain = b.req("terrain");
         l.coastal = b.get("coastal", "no").equals("yes");
+        String pos = b.get("pos");
+        if (pos != null) { String[] p = pos.split(","); l.row = Integer.parseInt(p[0].trim()); l.col = Integer.parseInt(p[1].trim()); }
         for (String x : b.req("adj").split(",")) l.adj.add(Integer.parseInt(x.trim()));
         l.explorers = b.getInt("explorers", 0); l.towns = b.getInt("towns", 0); l.forts = b.getInt("forts", 0);
         l.natives = b.getInt("natives", 0); l.blight = b.getInt("blight", 0);
@@ -126,10 +129,10 @@ class TerrorDef {
 }
 
 class StageDef {
-    int stage, draw; List<String> cards = new ArrayList<>();
+    int stage, draw; boolean shuffle = true; List<String> cards = new ArrayList<>();
     static StageDef from(Data.Block b) {
         StageDef s = new StageDef();
-        s.stage = b.getInt("stage", 1); s.draw = b.getInt("draw", 3);
+        s.stage = b.getInt("stage", 1); s.draw = b.getInt("draw", 3); s.shuffle = !b.get("shuffle", "yes").equals("no");
         for (String x : b.req("cards").split(",")) s.cards.add(x.trim());
         return s;
     }
