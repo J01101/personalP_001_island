@@ -1,0 +1,64 @@
+# 섬 지도. 지형: 숲, 언덕, 늪, 초원.  coastal=yes 는 바다와 닿은 해안 땅.
+# adj 는 인접한 땅 번호. 양쪽 모두 적어 주세요.
+# 시작 말: explorers(정찰대) towns(마을) forts(요새) natives(원주민) blight(황폐)
+
+[land]
+id=1
+name=검은 바위 해변
+terrain=언덕
+coastal=yes
+adj=2,4
+natives=1
+
+[land]
+id=2
+name=갈대 포구
+terrain=늪
+coastal=yes
+adj=1,3,4,5
+towns=1
+
+[land]
+id=3
+name=소금 초원
+terrain=초원
+coastal=yes
+adj=2,5,6
+natives=2
+
+[land]
+id=4
+name=안개 숲
+terrain=숲
+adj=1,2,5,7
+natives=1
+blight=1
+
+[land]
+id=5
+name=고요한 습지
+terrain=늪
+adj=2,3,4,6,7,8
+natives=2
+
+[land]
+id=6
+name=붉은 고개
+terrain=언덕
+coastal=yes
+adj=3,5,8
+explorers=1
+
+[land]
+id=7
+name=바람 들판
+terrain=초원
+adj=4,5,8
+natives=1
+
+[land]
+id=8
+name=오래된 숲
+terrain=숲
+adj=5,6,7
+natives=2
