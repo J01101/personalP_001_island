@@ -1,0 +1,32 @@
+# 난이도. 게임 시작 때 고르며, 여기 적은 값이 settings.txt 값을 덮어씁니다.
+# settings.txt 에 있는 어떤 키든 넣을 수 있습니다. 위에서부터 1, 2, 3... 번 (--difficulty 번호).
+
+[difficulty]
+name=쉬움
+desc=처음 하는 분, 혼자 하는 분 추천. 황폐 여유가 많고 공포가 빨리 쌓임
+blight_base=2
+blight_per_spirit=9
+fear_base=1
+fear_per_spirit=2
+start_energy=3
+blight_damage=3
+
+[difficulty]
+name=보통
+desc=규칙에 익숙해진 뒤. 정령 수와 관계없이 비슷한 난이도
+blight_base=1
+blight_per_spirit=7
+fear_base=2
+fear_per_spirit=2
+start_energy=2
+blight_damage=2
+
+[difficulty]
+name=어려움
+desc=황폐가 빠르게 퍼지고 공포가 잘 쌓이지 않음
+blight_base=0
+blight_per_spirit=5
+fear_base=3
+fear_per_spirit=2
+start_energy=1
+blight_damage=2
