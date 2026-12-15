@@ -1,0 +1,15 @@
+# 빌드 결과물
+out/
+build/
+.gradle/
+*.class
+
+# 실행 로그
+logs/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
