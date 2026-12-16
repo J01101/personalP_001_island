@@ -37,3 +37,5 @@ log.txt
 
 # 진행 중인 판 저장 (이어하기)
 island-save.txt
+island-profile.txt
+island-slot-*.txt

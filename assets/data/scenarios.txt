@@ -9,14 +9,14 @@ name=성스러운 숲 지키기
 desc=섬판마다 가운데 땅이 성소. 성소가 황폐해지면 진다. 대신 성소는 매 라운드 보호받는다.
 rule=rule:grove:5|번호 끝자리가 5인 땅(섬판 가운데)이 성소. 성소에 황폐가 생기면 패배
 rule=round:all:grove:defend:2|매 라운드 시작 때 모든 성소에 방어 2
-rule=cfg:blight_base:2|황폐 더미 +2
+rule=cfg:blight_healthy_base:2|건강한 섬 황폐 +2
 
 [scenario]
 id=summer
 name=버티는 여름
 desc=침략자 덱이 끝날 때까지 버티면 승리. 대신 황폐 더미가 적고 공포가 잘 안 쌓인다.
 rule=rule:win_deck_out:1|침략자 덱이 바닥날 때까지 버티면 승리
-rule=cfg:blight_base:-3|황폐 더미 -3
+rule=cfg:blight_healthy_base:-1|건강한 섬 황폐 -1
 rule=cfg:fear_base:2|공포 카드 1장에 필요한 공포 +2
 
 [scenario]

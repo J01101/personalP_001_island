@@ -35,8 +35,9 @@ public final class Theme implements Disposable {
     public static final Color COAST = Color.valueOf("5fb4e6");
     public static final Color SHALLOW = Color.valueOf("2b5f86");
     public static final Color WILD = Color.valueOf("4d4a42");
-    public static final Color TEXT = Color.valueOf("e8ecf2");
-    public static final Color TEXT_DIM = Color.valueOf("9aa6b8");
+    public static final Color TEXT = Color.valueOf("f3f6fa");
+    /** 보조 글자: 너무 흐리면 안 읽히므로 바탕과 대비 4.5:1 이상 */
+    public static final Color TEXT_DIM = Color.valueOf("bcc6d6");
     public static final Color HIGHLIGHT = Color.valueOf("ffd84a");
     public static final Color RAVAGE = Color.valueOf("e0483e");
     public static final Color BUILD = Color.valueOf("f0a03c");
@@ -67,18 +68,27 @@ public final class Theme implements Disposable {
 
     // ---- 글꼴
     public final BitmapFont tiny, small, normal, big;
+    /** 지도 위 글자: 굵은 글꼴 + 어두운 테두리 (색 바탕 위에서도 읽히게) */
+    public final BitmapFont mapTitle, mapTag, mapTagSmall, mapBadge, mapFx;
     public final Skin skin = new Skin();
-    private final FreeTypeFontGenerator generator;
+    private final FreeTypeFontGenerator generator, bold;
+    /** 글자 크기 배율 (설정: 보통 1.0 / 크게 1.15) */
+    private final float textScale;
     private final Texture white;
     private final Map<String, TextureRegion> images = new HashMap<>();
 
     private final float scale;
 
     /** scale: 실제 화면 픽셀 / 논리 픽셀. 글꼴을 scale 배 크기로 만들고 1/scale 로 줄여 그려 선명하게 한다. */
-    public Theme(float scale) {
-        this.scale = scale;
-        generator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/NotoSansKR-Regular.ttf"));
-        tiny = font(12); small = font(15); normal = font(18); big = font(24);
+    public Theme(float scale) { this(scale, 1f); }
+    public Theme(float scale, float textScale) {
+        this.scale = scale; this.textScale = textScale;
+        // 본문은 Medium(가는 Regular 보다 작은 화면에서 또렷함), 제목·지도는 Bold
+        generator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/NotoSansKR-Medium.ttf"));
+        bold = new FreeTypeFontGenerator(Gdx.files.internal("fonts/NotoSansKR-Bold.ttf"));
+        tiny = font(generator, 14, 0); small = font(generator, 18, 0); normal = font(generator, 21, 0); big = font(bold, 27, 0);
+        mapTitle = font(bold, 14, 0.9f); mapTag = font(bold, 14, 1f); mapTagSmall = font(bold, 12, 0.8f);
+        mapBadge = font(bold, 14, 1f); mapFx = font(bold, 24, 2.2f);
 
         Pixmap p = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         p.setColor(Color.WHITE); p.fill();
@@ -93,21 +103,34 @@ public final class Theme implements Disposable {
         skin.add("choice", button(small, "2c3a52", "3a4c6b", "56709a"));
         skin.add("recommended", button(small, "6a5a1c", "806c22", "9c852b"));
         skin.add("skip", button(small, "3a2f3a", "4a3d4a", "5e4f5e"));
+        // 스크롤 막대: 1px 이 아니라 눈에 보이는 두께 + 바탕 홈
         ScrollPane.ScrollPaneStyle sp = new ScrollPane.ScrollPaneStyle();
-        sp.vScrollKnob = tint("6b7a94"); sp.hScrollKnob = tint("6b7a94");
+        sp.vScrollKnob = sized(tint("8a9ab8"), 7); sp.vScroll = sized(tint("10151e"), 7);
+        sp.hScrollKnob = sized(tint("8a9ab8"), 7);
         skin.add("default", sp);
+        // 선택지 목록용: 더 굵고 밝은 막대
+        ScrollPane.ScrollPaneStyle bar = new ScrollPane.ScrollPaneStyle();
+        bar.vScrollKnob = sized(tint(HIGHLIGHT), 10); bar.vScroll = sized(tint("0e131b"), 10);
+        skin.add("bar", bar);
+        com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle sl = new com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle();
+        sl.background = sized(tint("10151e"), 8); sl.background.setMinHeight(8);
+        sl.knobBefore = sized(tint(HIGHLIGHT), 8); sl.knobBefore.setMinHeight(8);
+        sl.knob = sized(tint("f3f6fa"), 22); sl.knob.setMinHeight(28);
+        skin.add("default-horizontal", sl);
     }
 
-    private BitmapFont font(int size) {
+    private BitmapFont font(FreeTypeFontGenerator gen, int size, float border) {
         FreeTypeFontGenerator.FreeTypeFontParameter fp = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        fp.size = Math.round(size * scale);
+        fp.size = Math.round(size * textScale * scale);
+        if (border > 0) { fp.borderWidth = border * scale; fp.borderColor = new Color(0.04f, 0.05f, 0.07f, 0.9f); }
         fp.incremental = true;      // 한글은 글자가 많으므로 쓰는 글자만 그때그때 만든다
         fp.characters = "";
         fp.minFilter = Texture.TextureFilter.Linear;
         fp.magFilter = Texture.TextureFilter.Linear;
         fp.hinting = FreeTypeFontGenerator.Hinting.Slight;
-        BitmapFont f = generator.generateFont(fp);
+        BitmapFont f = gen.generateFont(fp);
         f.getData().setScale(1f / scale);
+        f.getData().setLineHeight(f.getData().lineHeight / f.getData().scaleY * 1.12f); // 줄 사이를 조금 띄워 여러 줄 글을 읽기 쉽게
         f.setUseIntegerPositions(scale == 1f);
         return f;
     }
@@ -119,6 +142,8 @@ public final class Theme implements Disposable {
         s.disabled = tint("252c38"); s.disabledFontColor = TEXT_DIM;
         return s;
     }
+
+    private static Drawable sized(Drawable d, float w) { d.setMinWidth(w); d.setMinHeight(w); return d; }
 
     public Drawable tint(String hex) { return tint(Color.valueOf(hex)); }
     public Drawable tint(Color c) { return skin.newDrawable("white", c); }
@@ -141,7 +166,8 @@ public final class Theme implements Disposable {
     @Override public void dispose() {
         skin.dispose();
         tiny.dispose(); small.dispose(); normal.dispose(); big.dispose();
-        generator.dispose();
+        mapTitle.dispose(); mapTag.dispose(); mapTagSmall.dispose(); mapBadge.dispose(); mapFx.dispose();
+        generator.dispose(); bold.dispose();
         white.dispose();
         for (TextureRegion r : images.values()) if (r != null) r.getTexture().dispose();
     }

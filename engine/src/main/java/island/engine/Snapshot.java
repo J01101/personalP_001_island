@@ -15,11 +15,15 @@ public final class Snapshot {
         public int explorers, towns, forts, natives, blight, defend;
         public int wilds, disease, strife, beasts;
         public int[] presence;
+        /** 이번 라운드에 피해를 받고 살아남은 침략자 수 (정찰대, 마을, 요새) */
+        public int[] hurt = new int[3];
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
         public String detail;
     }
     public static final class CardView {
         public String id, name, text, elements; public int cost; public boolean fast; public String desc;
+        /** 손패용 짧은 효과 요약 (한 줄에 하나) */
+        public String brief = "";
     }
     public static final class SpiritView {
         public int idx; public String name, desc;
@@ -41,8 +45,12 @@ public final class Snapshot {
 
     public int round; public String phase;
     public int fear, fearCap, terrorEarned, terrorLevel, blightPool;
+    /** 황폐 카드가 병든 섬 면으로 뒤집혔는지, 그 카드 이름·설명 */
+    public boolean blightFlipped; public String blightName = "", blightText = "";
+    /** 아직 얻지 않은 공포 카드 수 */
+    public int terrorLeft;
     public String ravageSlot, buildSlot, nextStage; public int deckLeft;
-    public String winText, difficulty, adversary, scenario, forecast;
+    public String winStages, winText, difficulty, adversary, scenario, forecast;
     public boolean over, won; public String result;
     public int current = -1;
     public List<LandView> lands = new ArrayList<>();
@@ -51,11 +59,12 @@ public final class Snapshot {
     static Snapshot of(Game g) {
         Snapshot s = new Snapshot();
         s.round = g.round; s.phase = g.phase;
-        s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel();
-        s.blightPool = g.blightPool;
+        s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
+        s.blightPool = g.blightPool; s.blightFlipped = g.blightFlipped;
+        if (g.blightCard != null && g.blightFlipped) { s.blightName = g.blightCard.name; s.blightText = g.blightCard.text; }
         s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
-        s.winText = g.winText(); s.difficulty = g.difficultyName;
+        s.winText = g.winText(); s.winStages = Tips.stages(g); s.difficulty = g.difficultyName;
         s.adversary = g.adversary != null ? g.adversary.name + " " + g.adversaryLevel + "단계" : "없음";
         s.scenario = g.scenarioDef != null ? g.scenarioDef.name : "없음";
         s.forecast = g.forecast();
@@ -69,6 +78,7 @@ public final class Snapshot {
             v.explorers = l.explorers; v.towns = l.towns; v.forts = l.forts; v.natives = l.natives; v.blight = l.blight; v.defend = l.defend;
             v.wilds = l.wilds; v.disease = l.disease; v.strife = l.strife; v.beasts = l.beasts;
             v.presence = l.presence.clone();
+            l.trimHurt(); for (int i = 0; i < 3; i++) v.hurt[i] = l.hurt.get(i).size();
             v.ravageNext = g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
             v.buildNext = g.buildSlot != null && g.matchesCard(l, g.buildSlot);
             v.skipBuild = l.skipBuild; v.skipRavage = l.skipRavage;
@@ -77,7 +87,7 @@ public final class Snapshot {
         }
         for (Spirit sp : g.spirits) {
             SpiritView v = new SpiritView();
-            v.idx = sp.idx; v.name = sp.def.name; v.desc = sp.def.desc;
+            v.idx = sp.idx; v.name = sp.def.name; v.desc = sp.def.desc + (sp.def.specialName.isEmpty() ? "" : "\n고유 규칙 [" + sp.def.specialName + "] " + sp.def.specialText);
             v.energy = sp.energy; v.income = sp.income(); v.plays = sp.plays();
             int on = 0; for (Land l : g.lands) on += l.presence[sp.idx];
             v.presenceOnIsland = on; v.discardCount = sp.discard.size();
@@ -109,7 +119,7 @@ public final class Snapshot {
     static CardView card(CardDef c) {
         CardView v = new CardView();
         v.id = c.id; v.name = c.name; v.text = c.text; v.cost = c.cost; v.fast = c.fast;
-        v.elements = Data.elemText(c.elements); v.desc = c.describe();
+        v.elements = Data.elemText(c.elements); v.desc = c.describe(); v.brief = Game.briefText(c.effect);
         return v;
     }
 }

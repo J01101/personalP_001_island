@@ -22,6 +22,10 @@ public abstract class Io {
     public static final String KIND_CHOICE = "choice", KIND_LAND = "land", KIND_CARD = "card", KIND_GROWTH = "growth";
     /** 카드 몇 장 중 하나 고르기 (새 능력 획득, 회수, 잊기). cards 에 카드 정보가 들어 있다. */
     public static final String KIND_PICK = "pick";
+    /** 이번에 해결할 능력 고르기 (낸 카드·선천 능력). cards 에 능력 정보, ids 에 id 가 들어 있다. 콘솔은 일반 목록과 같다. */
+    public static final String KIND_ORDER = "order";
+    /** 존재를 가져올 트랙 고르기. ids 가 "energy" / "plays". 콘솔은 일반 목록과 같다. */
+    public static final String KIND_TRACK = "track";
 
     /** 선택지 하나. 키(입력할 숫자)·추천 점수·추천 이유는 null 가능. 건너뛰기를 고르면 -1. */
     public static class Ask {
@@ -34,6 +38,10 @@ public abstract class Io {
         public List<Snapshot.CardView> cards;
         /** KIND_LAND 일 때 땅 이름만 (labels 와 같은 순서). 그래픽 화면의 짧은 선택지에 쓴다. */
         public List<String> names;
+        /** KIND_LAND 에서 능력 대상을 고를 때: 땅마다 이 능력을 쓰면 일어날 일 미리보기 (없으면 null) */
+        public List<String> previews;
+        /** 미리보기의 능력 이름 */
+        public String previewTitle;
         public Ask(String prompt) { this.prompt = prompt; }
         public int key(int i) { return keys != null ? keys.get(i) : i + 1; }
     }
@@ -46,6 +54,8 @@ public abstract class Io {
     /** 잠깐 멈춰 플레이어가 읽게 한다. */
     public void pause() { pause("(Enter를 눌러 계속)"); }
     public abstract void pause(String msg);
+    /** 침략자 단계 같은 긴 흐름 중간에 멈춤. title 은 그래픽 화면 결과 창 제목 (콘솔은 보통 멈춤과 같음). */
+    public void pauseStep(String title) { pause(); }
     /** 튜토리얼 안내 상자. 콘솔은 테두리 상자로 출력하고 멈춘다. */
     public void tutorial(String text) {
         println("\n+--- 튜토리얼 ------------------------------------");
@@ -53,6 +63,18 @@ public abstract class Io {
         println("+-------------------------------------------------");
         pause();
     }
+    /**
+     * 지도 연출용 사건 (콘솔은 무시). 게임 상태가 바뀐 직후에 불린다.
+     * type: explore, build, ravage, blight, destroy, native_lost, presence_lost, move, fear, defend, blocked, prevented, upgrade, downgrade, add, heal, presence
+     * land: 땅 번호 (-1 = 땅 없음), to: 이동한 곳 (move 일 때, 아니면 -1), text: 짧은 설명 ("마을 건설")
+     */
+    public void event(String type, int land, int to, String text) { }
+    /**
+     * 처음 보는 규칙 알려 주기 (콘솔은 무시). key 가 같은 알림은 화면이 한 번만 보여 준다.
+     * 게임 진행에는 영향이 없다.
+     */
+    public void tip(String key, String title, String text) { }
+
     /** 화면이 지도를 직접 그리면 true. 그러면 게임이 텍스트 지도를 출력하지 않는다. */
     public boolean drawsMap() { return false; }
     /** 그래픽 화면이면 true. 화면에 이미 보이는 정보(상태 숫자, 트랙, 손패 목록, 땅 상세, 예보)는 글로 다시 출력하지 않는다. */

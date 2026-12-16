@@ -11,7 +11,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import island.engine.Io;
 import island.engine.Snapshot;
 
-/** 손패 칸: 정령 탭 + 에너지 / 존재 트랙 그림 / 이번 턴 낼 카드 한 줄 / 부채꼴 손패. */
+/** 손패 칸: 정령 이름·라운드 흐름 + 에너지 / 존재 트랙 그림 / 이번 턴 낼 카드 한 줄 / 부채꼴 손패. */
 class HandPanel extends Table {
     static final Color ENERGY = Color.valueOf("f2c14e"), PLAYS = Color.valueOf("7fb2f0");
     private final Theme theme; private final IslandApp app;
@@ -31,6 +31,8 @@ class HandPanel extends Table {
         add(tabRow).width(Ui.CW).pad(4, 8, 0, 8).row();
         energyStrip = new TrackStrip(theme, "에너지", ENERGY);
         playsStrip = new TrackStrip(theme, "카드 수", PLAYS);
+        Runnable info = new Runnable() { public void run() { app.showTracksHelp(); } };
+        energyStrip.setInfo(info); playsStrip.setInfo(info);
         if (!lay.compact) { // 짧은 화면에서는 트랙 그림을 '정령' 창에서만 보여 준다
             add(energyStrip).width(Ui.CW).height(TrackStrip.H).left().pad(4, 8, 0, 8).row();
             add(playsStrip).width(Ui.CW).height(TrackStrip.H).left().pad(3, 8, 0, 8).row();
@@ -38,11 +40,29 @@ class HandPanel extends Table {
         summary = new Label("", theme.skin, "small");
         summary.setEllipsis(true);
         add(summary).width(Ui.CW).left().pad(3, 8, 0, 8).row();
-        fan.setListener(new FanHand.Listener() { @Override public void cardTapped(CardView c) { app.openHandCard(c); } });
+        fan.setListener(new FanHand.Listener() {
+            @Override public void cardTapped(CardView c) { app.openHandCard(c); }
+            @Override public boolean cardDropped(CardView c) { return app.dropHandCard(c); }
+            @Override public void cardDragging(CardView c, boolean over) { app.dragHint(c, over); }
+        });
         add(fan).growX();
     }
 
+    /** 라운드 흐름에서 지금 단계 번호 (성장 0, 카드 1, 빠른 능력 2, 침략자 3, 느린 능력 4) */
+    static int phaseIndex(String phase) {
+        if (phase == null) return -1;
+        switch (phase) {
+            case "growth": return 0; case "play": return 1; case "fast": return 2; case "invader": return 3; case "slow": return 4;
+            default: return -1;
+        }
+    }
+
+    private Runnable pick(final GdxIo.Request r, final String id) {
+        return new Runnable() { public void run() { app.answer(r, r.ask.ids.indexOf(id)); } };
+    }
+
     void clearAll() {
+        energyStrip.setPick(null); playsStrip.setPick(null);
         tabs.clear(); energy.setText(""); summary.setText("");
         energyStrip.set(new ArrayList<String>(), -1, Color.WHITE); playsStrip.set(new ArrayList<String>(), -1, Color.WHITE);
         fan.setCards(new ArrayList<CardView>());
@@ -52,22 +72,51 @@ class HandPanel extends Table {
     void update(Snapshot s, GdxIo.Request r, int view) {
         if (s == null || s.spirits.isEmpty()) { clearAll(); return; }
         tabs.clear();
-        for (final Snapshot.SpiritView sv : s.spirits) {
-            TextButton b = Ui.button(theme, sv.name + (sv.idx == s.current ? " (차례)" : ""), sv.idx == view ? "recommended" : "choice",
-                    new Runnable() { public void run() { app.selectSpirit(sv.idx); } });
-            b.getLabel().setColor(Theme.spiritColor(sv.idx));
-            tabs.add(b).height(26).padRight(4);
+        // 정령 이름 (여럿이면 눌러서 다른 정령 손패 보기) + 이번 라운드 흐름 (지금 단계 상자)
+        final Snapshot.SpiritView vs = s.spirits.get(view);
+        final int nSp = s.spirits.size();
+        Table chip = new Table();
+        chip.setBackground(theme.tint(Ui.dark(Theme.spiritColor(vs.idx), 0.42f)));
+        chip.add(Ui.label(theme, vs.name.split(" ")[0], "small", Theme.spiritColor(vs.idx).cpy().lerp(Color.WHITE, 0.35f))).pad(1, 7, 1, nSp > 1 ? 3 : 7);
+        if (nSp > 1) chip.add(Ui.label(theme, (vs.idx + 1) + "/" + nSp, "small", Theme.TEXT_DIM)).padRight(6); // 눌러서 다음 정령
+        if (nSp > 1) {
+            chip.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
+            chip.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+                @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) { app.selectSpirit((vs.idx + 1) % nSp); }
+            });
         }
-        Snapshot.SpiritView sv = s.spirits.get(view);
+        tabs.add(chip).height(26).padRight(8);
+        String[] steps = { "성장", "카드", "빠름", "침략", "느림" };
+        int now = phaseIndex(s.phase);
+        for (int i = 0; i < steps.length; i++) {
+            boolean cur = i == now;
+            Table st = new Table();
+            if (cur) st.setBackground(theme.tint(Theme.HIGHLIGHT));
+            Label l = Ui.label(theme, steps[i], "small", cur ? Color.valueOf("141b26") : i < now ? Color.valueOf("6f7b8f") : Theme.TEXT_DIM);
+            st.add(l).pad(0, 5, 0, 5);
+            tabs.add(st).height(24);
+            if (i < steps.length - 1) tabs.add(Ui.label(theme, "›", "small", Color.valueOf("5a6678"))).padLeft(2).padRight(2);
+        }
+        Snapshot.SpiritView sv = vs;
         Color pc = Theme.spiritColor(sv.idx);
         energyStrip.set(sv.energySlots, sv.energyRevealed, pc);
         playsStrip.set(sv.playsSlots, sv.playsRevealed, pc);
+        boolean trackAsk = r != null && Io.KIND_TRACK.equals(r.ask.kind) && r.ask.ids != null && sv.idx == s.current;
+        energyStrip.setPick(trackAsk && r.ask.ids.contains("energy") ? pick(r, "energy") : null);
+        playsStrip.setPick(trackAsk && r.ask.ids.contains("plays") ? pick(r, "plays") : null);
         energy.setText("에너지 " + sv.energy + " (+" + sv.income + ")");
         StringBuilder names = new StringBuilder();
         for (Snapshot.CardView c : sv.played) names.append(names.length() > 0 ? ", " : "").append(c.name);
         summary.setText("낼 카드: " + (names.length() > 0 ? names : "아직 없음") + (sv.elements.isEmpty() ? "" : "  ·  원소 " + sv.elements));
         summary.setColor(pc.cpy().lerp(Color.WHITE, 0.6f));
         List<CardView> list = new ArrayList<>();
+        if (r != null && Io.KIND_ORDER.equals(r.ask.kind) && r.ask.cards != null && sv.idx == s.current) {
+            // 능력 해결 차례: 손패 대신 아직 해결하지 않은 능력(낸 카드·선천 능력)을 보여 준다
+            for (Snapshot.CardView c : r.ask.cards) list.add(new CardView(theme, c, true, false, false));
+            summary.setText("해결할 능력을 누르거나 위로 끌어 올리세요" + (sv.elements.isEmpty() ? "" : "  ·  원소 " + sv.elements));
+            fan.setCards(list);
+            return;
+        }
         boolean cardAsk = r != null && Io.KIND_CARD.equals(r.ask.kind) && sv.idx == s.current;
         for (Snapshot.CardView c : sv.hand) {
             boolean sel = cardAsk && r.ask.ids.contains(c.id);

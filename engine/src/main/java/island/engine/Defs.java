@@ -71,15 +71,18 @@ class InnateDef {
 }
 
 class TrackSlot {
-    int value; String element;
+    /** reclaim: '회수' 칸. 숫자는 바로 앞 칸과 같고, 공개되면 매 성장 뒤 버린 카드 1장을 회수한다. */
+    int value; String element; boolean reclaim;
     static TrackSlot parse(String s) {
         TrackSlot t = new TrackSlot();
         String[] p = s.trim().split("\\+");
-        t.value = Integer.parseInt(p[0].trim());
+        if (p[0].trim().equals("회수")) { t.reclaim = true; t.value = -1; }
+        else t.value = Integer.parseInt(p[0].trim());
         t.element = p.length > 1 ? p[1].trim() : null;
         return t;
     }
-    public String toString() { return value + (element != null ? "+" + element : ""); }
+    public String toString() { return (reclaim ? "회수" : String.valueOf(value)) + (element != null ? "+" + element : ""); }
+    static void fill(List<TrackSlot> track) { for (int i = 0; i < track.size(); i++) if (track.get(i).value < 0) track.get(i).value = i > 0 ? track.get(i - 1).value : 0; }
 }
 
 class SpiritDef {
@@ -89,12 +92,17 @@ class SpiritDef {
     List<String> startCards = new ArrayList<>();
     List<String> start = new ArrayList<>();
     List<InnateDef> innates = new ArrayList<>();
+    /** 정령 고유 규칙: 키 (Game 이 처리) 와 설명 */
+    String special = "", specialName = "", specialText = "";
 
     static SpiritDef from(Data.Block b) {
         SpiritDef s = new SpiritDef();
         s.id = b.req("id"); s.name = b.req("name"); s.desc = b.get("desc", "");
         for (String x : b.req("energy_track").split(",")) s.energyTrack.add(TrackSlot.parse(x));
         for (String x : b.req("plays_track").split(",")) s.playsTrack.add(TrackSlot.parse(x));
+        TrackSlot.fill(s.energyTrack); TrackSlot.fill(s.playsTrack);
+        String sp = b.get("special");
+        if (sp != null) { String[] p = sp.split("\\|"); s.special = p[0].trim(); s.specialName = p.length > 1 ? p[1].trim() : ""; s.specialText = p.length > 2 ? p[2].trim() : ""; }
         s.growth.addAll(b.all("growth"));
         for (String x : b.req("cards").split(",")) s.startCards.add(x.trim());
         for (String x : b.req("start").split(",")) s.start.add(x.trim());
@@ -122,6 +130,17 @@ class LandDef {
         l.board = b.getInt("board", 1);
         l.beasts = b.getInt("beasts", 0); l.wilds = b.getInt("wilds", 0); l.disease = b.getInt("disease", 0); l.strife = b.getInt("strife", 0);
         return l;
+    }
+}
+
+class BlightDef {
+    String name, flip = "", round = "none", text; int perSpirit; boolean cascadeNative;
+    static BlightDef from(Data.Block b) {
+        BlightDef d = new BlightDef();
+        d.name = b.req("name"); d.perSpirit = b.getInt("per_spirit", 4);
+        d.flip = b.get("flip", ""); d.round = b.get("round", "none"); d.text = b.get("text", "");
+        d.cascadeNative = b.getInt("cascade_native", 0) > 0;
+        return d;
     }
 }
 

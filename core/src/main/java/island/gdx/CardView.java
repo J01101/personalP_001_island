@@ -12,7 +12,7 @@ import island.engine.Snapshot;
 
 /**
  * 카드 한 장.
- *  - 간단히(손패 부채꼴): 비용, 이름, 속도, 원소만
+ *  - 간단히(손패 부채꼴): 비용, 속도, 이름, 원소, 핵심 효과 요약(한 줄에 하나)
  *  - 자세히(눌렀을 때 크게): 효과 전문, 범위·대상, 원소 강화까지
  */
 public class CardView extends Table {
@@ -30,7 +30,7 @@ public class CardView extends Table {
 
         // 머리: 비용 원 + 속도
         Table head = new Table();
-        Label cost = new Label(String.valueOf(card.cost), theme.skin, detail ? "big" : "default");
+        Label cost = new Label(card.cost < 0 ? "선" : String.valueOf(card.cost), theme.skin, detail ? "big" : "default");
         cost.setAlignment(Align.center);
         Table costBg = new Table(); costBg.setBackground(theme.tint(Color.valueOf("12161f"))); costBg.add(cost).size(detail ? 40 : 28);
         head.add(costBg).left();
@@ -45,7 +45,7 @@ public class CardView extends Table {
         name.setWrap(true); name.setAlignment(Align.center);
         inner.add(name).growX().padTop(detail ? 10 : 6).row();
 
-        Label el = new Label(card.elements.replace(" ", "  "), theme.skin, "small");
+        Label el = new Label(card.cost < 0 && card.elements.isEmpty() ? "선천 능력" : card.elements.replace(" ", "  "), theme.skin, "small");
         el.setColor(Theme.HIGHLIGHT); el.setWrap(true); el.setAlignment(Align.center);
         inner.add(el).growX().padTop(4).row();
 
@@ -54,7 +54,7 @@ public class CardView extends Table {
             text.setWrap(true); text.setAlignment(Align.topLeft);
             inner.add(text).growX().padTop(14).row();
             // describe() = "[속도] 이름 (비용, 원소) 범위.., 대상.. - 효과 / 강화"
-            String rest = card.desc;
+            String rest = card.cost < 0 || card.desc == null ? "" : card.desc;
             int p = rest.indexOf(") ");
             if (p >= 0) rest = rest.substring(p + 2);
             Label more = new Label(rest.replace(" / ", "\n"), theme.skin, "small");
@@ -62,6 +62,14 @@ public class CardView extends Table {
             inner.add(more).growX().padTop(12).row();
             inner.add().expandY();
         } else {
+            // 핵심 효과 요약: 부채꼴에서 가려지지 않는 왼쪽에, 한 줄에 하나
+            if (card.brief != null && !card.brief.isEmpty()) {
+                Label brief = new Label(card.brief, theme.skin, "small");
+                brief.setAlignment(Align.topLeft);
+                Table box = new Table(); box.setBackground(theme.tint(new Color(0, 0, 0, 0.35f)));
+                box.add(brief).left().growX().pad(2, 5, 3, 4);
+                inner.add(box).growX().padTop(6).row();
+            }
             inner.add().expandY();
         }
         setBackground(theme.tint(selectable ? Theme.HIGHLIGHT : Color.valueOf("0d1118")));

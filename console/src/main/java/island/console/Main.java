@@ -42,7 +42,7 @@ public class Main {
                 long gs = seeder.nextLong();
                 ConsoleIo io0 = new ConsoleIo(true, true, new Random(gs)); io0.skipOdds = 50;
                 Setup.Options o = new Setup.Options();
-                o.autoPick = true; o.difficulty = Math.max(difficulty, 0); o.players = players; o.scenario = scenarioTest;
+                o.autoPick = true; o.difficulty = difficulty < 0 ? 1 : difficulty; o.players = players; o.scenario = scenarioTest;
                 o.advId = advId == null ? "none" : advId; o.advLevel = Math.max(advLevel, advId == null ? 0 : 1); o.scenId = scenId == null ? "none" : scenId;
                 Game game = Setup.newGame(dir, io0, new Random(gs ^ 0x5DEECE66DL), o);
                 game.run();
@@ -53,7 +53,7 @@ public class Main {
                 rounds += game.round;
                 reasons.merge((game.won ? "승리: " : "패배: ") + game.result, 1, Integer::sum);
             }
-            System.out.println("난이도: " + Setup.difficultyNames(dir).get(Math.max(difficulty, 0)) + (players > 0 ? ", 정령 " + players + "명" : "")
+            System.out.println("난이도: " + Setup.difficultyNames(dir).get(difficulty < 0 ? 1 : difficulty) + (players > 0 ? ", 정령 " + players + "명" : "")
                     + (advId != null ? ", 적대 세력 " + advId + " " + Math.max(advLevel, 1) + "단계" : "") + (scenId != null ? ", 시나리오 " + scenId : ""));
             System.out.printf("%d판 중 %d승 (%.1f%%), 평균 %.1f 라운드%n", games, wins, 100.0 * wins / games, (double) rounds / games);
             reasons.forEach((k, v) -> System.out.println("  " + v + " x " + k));

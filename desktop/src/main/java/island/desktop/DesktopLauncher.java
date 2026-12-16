@@ -27,6 +27,7 @@ public class DesktopLauncher {
             if (a.startsWith("--size=")) { String[] p = a.substring(7).split("x"); config.setWindowedMode(Integer.parseInt(p[0]), Integer.parseInt(p[1])); }
             if (a.startsWith("--seed=")) app.seed = Long.parseLong(a.substring(7));
             if (a.startsWith("--delay=")) app.autoDelay = Float.parseFloat(a.substring(8));
+            if (a.startsWith("--spec=")) app.autoSpec = a.substring(7);
             if (a.startsWith("--auto")) { app.startAuto = true; if (a.startsWith("--auto=")) app.autoDelay = Float.parseFloat(a.substring(7)); }
         }
         new Lwjgl3Application(app, config);

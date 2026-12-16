@@ -23,7 +23,8 @@ import island.engine.Snapshot;
 import island.engine.Snapshot.LandView;
 
 /**
- * 섬 지도. 땅 = 사각형, 인접 = 선, 침략자/원주민/황폐/존재 = 작은 도형 + 숫자.
+ * 섬 지도. 땅 = 육각형, 맞닿은 땅 = 인접, 침략자/원주민/황폐/존재 = 글자 이름표(그림 PNG 가 있으면 그림 + 개수).
+ * 이번 라운드 약탈/건설 대상은 땅 아래쪽의 빨강/주황 표시판과 테두리 색.
  * 선택 가능한 땅은 노란 테두리로 표시되고 누르면 listener 로 알린다.
  */
 public class MapView extends Actor {
@@ -53,8 +54,16 @@ public class MapView extends Actor {
         this.theme = theme; this.sr = sr;
         setTouchable(Touchable.enabled);
         addListener(new InputListener() {
-            @Override public boolean mouseMoved(InputEvent e, float x, float y) { setHover(hit(x, y)); return false; }
+            @Override public boolean mouseMoved(InputEvent e, float x, float y) {
+                if (getStage() != null && getStage().getScrollFocus() != MapView.this) getStage().setScrollFocus(MapView.this); // 휠 확대
+                setHover(hit(x, y)); return false;
+            }
             @Override public void exit(InputEvent e, float x, float y, int pointer, Actor to) { if (pointer == -1) setHover(-1); }
+            // 손가락을 대고 있는 동안 그 땅을 풀어 쓴다 (모바일에는 마우스 올리기가 없음)
+            @Override public boolean touchDown(InputEvent e, float x, float y, int pointer, int button) { if (pointer == 0) setHover(hit(x, y)); return true; }
+            @Override public void touchUp(InputEvent e, float x, float y, int pointer, int button) {
+                if (pointer == 0) setHover(Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop ? hit(x, y) : -1);
+            }
             @Override public boolean scrolled(InputEvent e, float x, float y, float amountX, float amountY) {
                 zoomAt(zoom * (amountY > 0 ? 0.85f : 1.18f), x, y); return true;
             }
@@ -68,9 +77,14 @@ public class MapView extends Actor {
                 int id = hit(x, y);
                 if (id < 0 || listener == null) return;
                 if (selectable.contains(id)) listener.landTapped(id);
-                else { hover = id; listener.landInfo(byId.get(id)); }
+                else listener.landInfo(byId.get(id));
+            }
+            @Override public boolean longPress(com.badlogic.gdx.scenes.scene2d.Actor a, float x, float y) {
+                return hit(x, y) >= 0; // 길게 누르기 = 누르고 있는 동안 풀어 쓴 표시만 (손을 떼도 고르지 않음)
             }
             @Override public void pan(InputEvent e, float x, float y, float dx, float dy) {
+                panAnim = false;
+                if (Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.Desktop) hover = -1; // 끌어서 옮기는 중엔 풀어 쓰지 않음
                 panX += dx; panY += dy; clampPan();
             }
             @Override public void zoom(InputEvent e, float initialDistance, float distance) {
@@ -93,7 +107,9 @@ public class MapView extends Actor {
         panY = Math.max(getHeight() - getHeight() * zoom, Math.min(0, panY));
     }
     /** 땅들이 화면 가운데 오도록 이동 (모두 이미 보이면 그대로). */
-    public void focus(Collection<Integer> ids) {
+    public void focus(Collection<Integer> ids) { focus(ids, false); }
+    /** smooth = true 면 부드럽게 이동 (사건 연출용) */
+    public void focus(Collection<Integer> ids, boolean smooth) {
         if (ids == null || ids.isEmpty()) return;
         layout();
         float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
@@ -103,10 +119,13 @@ public class MapView extends Actor {
         }
         if (minX > maxX) return;
         boolean visible = minX + panX >= 0 && maxX + panX <= getWidth() && minY + panY >= 0 && maxY + panY <= getHeight();
-        if (visible) return;
-        panX = getWidth() / 2 - (minX + maxX) / 2; panY = getHeight() / 2 - (minY + maxY) / 2;
+        if (visible) { panAnim = false; return; }
+        float nx = getWidth() / 2 - (minX + maxX) / 2, ny = getHeight() / 2 - (minY + maxY) / 2;
+        if (smooth) { tgtX = nx; tgtY = ny; panAnim = true; return; }
+        panX = nx; panY = ny; panAnim = false;
         clampPan();
     }
+    private float tgtX, tgtY; private boolean panAnim;
     public float getZoom() { return zoom; }
 
     public void setListener(Listener l) { listener = l; }
@@ -129,8 +148,7 @@ public class MapView extends Actor {
 
     private void setHover(int id) {
         if (id == hover) return;
-        hover = id;
-        if (listener != null) listener.landInfo(id < 0 ? null : byId.get(id));
+        hover = id; // 마우스: 테두리만 (설명은 누르면 창으로)
     }
 
     private int hit(float x, float y) {
@@ -142,7 +160,70 @@ public class MapView extends Actor {
         return bd <= R * R ? best : -1; // 육각형 = 가장 가까운 중심 영역
     }
 
-    @Override public void act(float delta) { super.act(delta); time += delta; }
+    @Override public void act(float delta) {
+        super.act(delta); time += delta;
+        if (panAnim) {
+            float k = Math.min(1, delta * 9);
+            float ox = panX, oy = panY;
+            panX += (tgtX - panX) * k; panY += (tgtY - panY) * k; clampPan();
+            if (Math.abs(panX - ox) < 0.3f && Math.abs(panY - oy) < 0.3f) panAnim = false;
+        }
+        for (Iterator<Fx> it = fx.iterator(); it.hasNext(); ) { Fx e = it.next(); e.t += delta; if (e.t >= e.life) it.remove(); }
+    }
+
+    // ---------------------------------------------------------------- 사건 연출 (깜빡임 + 떠오르는 글자 + 이동 화살표)
+    private static final class Fx { int land, to; Color c; String text; float t, life; }
+    private final List<Fx> fx = new ArrayList<>();
+    /** 땅 하나를 색으로 깜빡이고 글자를 띄운다. to >= 0 이면 land -> to 이동 표시. land < 0 이면 지도 위쪽 가운데에 글자만. */
+    public void flash(int land, int to, Color c, String text, float life) {
+        Fx e = new Fx(); e.land = land; e.to = to; e.c = c; e.text = text; e.life = life;
+        fx.add(e);
+        if (land >= 0) { List<Integer> ids = new ArrayList<>(); ids.add(land); if (to >= 0) ids.add(to); focus(ids, true); }
+    }
+    public void clearFx() { fx.clear(); }
+
+    private void fxShapes(float ox, float oy) {
+        for (Fx e : fx) {
+            float k = e.t / e.life, a = k < 0.15f ? k / 0.15f : 1 - (k - 0.15f) / 0.85f;
+            float[] c = e.land >= 0 ? centers.get(e.land) : null;
+            if (c == null) continue;
+            float x = ox + c[0], y = oy + c[1];
+            float pulse = 0.5f + 0.5f * (float) Math.sin(e.t * 18);
+            sr.setColor(e.c.r, e.c.g, e.c.b, 0.38f * a); hex(x, y, R * 0.98f);
+            sr.setColor(e.c.r, e.c.g, e.c.b, a * (0.6f + 0.4f * pulse)); hexOutline(x, y, R * (0.9f + 0.12f * k), Math.max(4, R * 0.1f));
+            float[] d = e.to >= 0 ? centers.get(e.to) : null;
+            if (d != null) {
+                float x2 = ox + d[0], y2 = oy + d[1], m = Math.min(1, e.t / (e.life * 0.6f));
+                sr.setColor(e.c.r, e.c.g, e.c.b, a);
+                sr.rectLine(x, y, x + (x2 - x) * m, y + (y2 - y) * m, Math.max(4, R * 0.07f));
+                sr.circle(x + (x2 - x) * m, y + (y2 - y) * m, Math.max(7, R * 0.14f), 20);
+                sr.setColor(e.c.r, e.c.g, e.c.b, 0.3f * a); hex(x2, y2, R * 0.98f);
+            }
+        }
+    }
+
+    private void fxText(Batch batch, float ox, float oy) {
+        BitmapFont f = theme.mapFx;
+        int stackTop = 0;
+        for (Fx e : fx) {
+            if (e.text == null || e.text.isEmpty()) continue;
+            float k = e.t / e.life, a = k < 0.1f ? k / 0.1f : k > 0.7f ? 1 - (k - 0.7f) / 0.3f : 1;
+            float[] c = e.land >= 0 ? centers.get(e.land) : null;
+            float x, y;
+            if (c != null) { x = ox + c[0]; y = oy + c[1] + R * 0.15f + k * R * 0.5f; }
+            else { x = getX() + getWidth() / 2; y = getY() + getHeight() - 30 - (stackTop++) * 40 - k * 10; }
+            gl.setText(f, e.text);
+            float w = gl.width + 16, h = gl.height + 14;
+            batch.setColor(0, 0, 0, 0.72f * a);
+            batch.draw(theme.whiteRegion(), x - w / 2, y - h / 2, w, h);
+            batch.setColor(e.c.r, e.c.g, e.c.b, a);
+            batch.draw(theme.whiteRegion(), x - w / 2, y - h / 2, w, 3);
+            batch.setColor(Color.WHITE);
+            f.setColor(1, 1, 1, a);
+            f.draw(batch, e.text, x - gl.width / 2, y + gl.height / 2);
+        }
+        f.setColor(Color.WHITE);
+    }
 
     // ---------------------------------------------------------------- 배치 계산
     // 땅 하나 = 큰 육각형 하나. 맞닿은 육각형끼리 인접 (연결선 없음).
@@ -192,7 +273,8 @@ public class MapView extends Actor {
             int q = (int) (k >> 32), r = (int) k;
             wild.add(new float[]{cx + R * SQ3 * (q + r / 2f), cy - R * 1.5f * r});
         }
-        compact = R * SQ3 * 0.86f < 120;
+        compact = R * SQ3 * 0.86f < 90; // 이보다 좁을 때만 작은 글꼴
+        zoomLabels = R * SQ3 * 0.86f >= 165; // 이만큼 크면 모든 땅을 "아이콘 (이름) 숫자"로
         // 그림과 데이터의 인접이 같은지 검사 (다르면 로그로 알림)
         StringBuilder bad = new StringBuilder();
         for (LandView l : snap.lands) {
@@ -262,17 +344,20 @@ public class MapView extends Actor {
             else if (l.id == hover) { sr.setColor(1, 1, 1, 0.7f); hexOutline(x, y, R * 0.94f, Math.max(2, R * 0.05f)); }
             Rectangle r = rects.get(l.id);
             // 제목 띠
-            sr.setColor(0, 0, 0, 0.35f); sr.rect(ox + r.x, oy + r.y + r.height - lineH(font()) - 4, r.width, lineH(font()) + 4);
-            // 약탈/건설 표시: 육각형 아래쪽 꼭짓점 근처 작은 띠
-            float bw = r.width * 0.3f, bh = Math.max(4, R * 0.08f), by = y - R * 0.73f; // 육각형 안쪽 아래
-            if (l.ravageNext) { sr.setColor(Theme.RAVAGE); sr.rect(x - bw - 1, by, bw, bh); }
-            if (l.buildNext) { sr.setColor(Theme.BUILD); sr.rect(x + 1, by, bw, bh); }
+            sr.setColor(0, 0, 0, 0.5f); sr.rect(ox + r.x, oy + r.y + r.height - lineH(font()) - 4, r.width, lineH(font()) + 4);
+            // 약탈/건설 대상: 땅 아래쪽에 글자 표시판
+            if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) { // 풀어 쓴 땅은 표시판을 잠시 숨김 (테두리 색은 남김)
+                badges(l, x, y, true, batch);
+                // 테두리도 그 색으로 (선택 가능 표시와 겹치지 않게 조금 안쪽)
+                if (!selectable.contains(l.id)) { sr.setColor(l.ravageNext ? Theme.RAVAGE : Theme.BUILD); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
+            }
         }
         // 말 도형
         for (LandView l : snap.lands) {
             Rectangle r = rects.get(l.id);
             pieces(l, ox + r.x, oy + r.y, r, true, batch);
         }
+        fxShapes(ox, oy);
         sr.end();
         batch.begin();
         // 이미지가 있으면 도형 대신 이미지 (육각형을 감싸는 사각형에 그림 - 투명 배경 PNG 권장)
@@ -292,110 +377,175 @@ public class MapView extends Actor {
             if (gl.width > r.width - 8) gl.setText(f, title, 0, title.length(), Theme.TEXT, r.width - 8, Align.center, false, "..");
             f.draw(batch, gl, x + 4, y + r.height - 3);
             pieces(l, x, y, r, false, batch);
+            float[] c = centers.get(l.id);
+            if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) badges(l, ox + c[0], oy + c[1], false, batch);
         }
+        fxText(batch, ox, oy);
         f.setColor(Color.WHITE);
-        // 배율 표시
-        BitmapFont t = theme.tiny;
-        t.setColor(Theme.TEXT_DIM);
-        t.draw(batch, zoom > 1.05f ? String.format("x%.1f  끌어서 이동 · 두 번 탭 = 전체", zoom) : "두 번 탭 = 확대", getX() + 6, getY() + 6 + t.getCapHeight());
-        t.setColor(Color.WHITE);
+        // (확대 안내는 지도 아래 설명 칸으로 옮김: 땅 이름과 겹치지 않게)
         batch.flush();
         clipEnd();
     }
 
     /** 칸이 작으면 작은 글꼴. */
-    private BitmapFont font() { return compact ? theme.tiny : theme.small; }
+    private BitmapFont font() { return compact ? theme.mapTagSmall : theme.mapTitle; }
     private boolean compact;
 
     private static float lineH(BitmapFont f) { return f.getCapHeight() + 6; }
 
-    /** shapes=true 이면 도형, false 이면 숫자 글자를 그린다 (같은 배치를 두 번 계산). */
+    // ---------------------------------------------------------------- 말 이름표
+    /** 말 하나의 이름표: 글자, 바탕색, 글자색, 교체 이미지 이름 */
+    private static final class Tag {
+        final String text, img, name; final Color bg, fg; final int n;
+        Tag(String text, Color bg, Color fg, String img, int n) {
+            this.text = text; this.bg = bg; this.fg = fg; this.img = img; this.n = n;
+            this.name = text.replaceAll(" \\d+$", "");
+        }
+        /** 풀어 쓴 글: "(정찰대) 2" */
+        String full() { return "(" + name + ") " + n; }
+    }
+    private static final Color C_EXPLORER = Color.valueOf("8a6248"), C_TOWN = Color.valueOf("a8452a"), C_FORT = Color.valueOf("7a1616"),
+            C_NATIVE = Color.valueOf("e0b83c"), C_BLIGHT = Color.valueOf("2b2119"), C_TOKEN = Color.valueOf("33404f");
+
+    private static String named(String name, int n) { return n > 1 ? name + " " + n : name; }
+
+    /** 땅의 말 목록. null = 줄 나눔 후보 (침략자 / 원주민·황폐·토큰 / 정령 존재). */
+    private List<Tag> tags(LandView l) {
+        List<Tag> t = new ArrayList<>();
+        if (l.explorers > 0) t.add(new Tag(named("정찰대", l.explorers), C_EXPLORER, Color.WHITE, "piece_explorer", l.explorers));
+        if (l.towns > 0) t.add(new Tag(named("마을", l.towns), C_TOWN, Color.WHITE, "piece_town", l.towns));
+        if (l.forts > 0) t.add(new Tag(named("요새", l.forts), C_FORT, Color.WHITE, "piece_fort", l.forts));
+        t.add(null);
+        if (l.natives > 0) t.add(new Tag(named("원주민", l.natives), C_NATIVE, Color.BLACK, "piece_native", l.natives));
+        if (l.blight > 0) t.add(new Tag(named("황폐", l.blight), C_BLIGHT, Color.valueOf("d9b38c"), "piece_blight", l.blight));
+        if (l.beasts > 0) t.add(new Tag(named("짐승", l.beasts), C_TOKEN, Theme.TEXT, "token_beast", l.beasts));
+        if (l.wilds > 0) t.add(new Tag(named("덤불", l.wilds), C_TOKEN, Theme.TEXT, "token_wilds", l.wilds));
+        if (l.disease > 0) t.add(new Tag(named("열병", l.disease), C_TOKEN, Theme.TEXT, "token_disease", l.disease));
+        if (l.strife > 0) t.add(new Tag(named("분열", l.strife), C_TOKEN, Theme.TEXT, "token_strife", l.strife));
+        if (l.defend > 0) t.add(new Tag(named("방어", l.defend), Color.valueOf("2f5a7a"), Theme.TEXT, "token_defend", l.defend));
+        t.add(null);
+        for (int i = 0; i < l.presence.length; i++) if (l.presence[i] > 0) {
+            String nm = snap.spirits.size() > i ? snap.spirits.get(i).name.split(" ")[0] : "정령" + (i + 1);
+            t.add(new Tag(named(nm, l.presence[i]), Theme.spiritColor(i), Color.BLACK, "presence_" + i, l.presence[i]));
+        }
+        return t;
+    }
+
+    /** 이름표가 칸에 다 안 들어가면 그 땅만 작은 글꼴 */
+    private boolean tagSmall;
+    private BitmapFont tagFont() { return compact || tagSmall ? theme.mapTagSmall : theme.mapTag; }
+    private float tagH() { return iconH(); }
+    /** 아이콘 한 변 (아이콘이 없으면 글자 이름표 높이로 쓰임) */
+    private float iconH() { return compact || tagSmall ? 17 : 22; }
+    private float padX() { return compact || tagSmall ? 3 : 5; }
+    private float badgeH() { return (compact ? theme.mapTag : theme.mapBadge).getCapHeight() + (compact ? 6 : 8); }
+
+    private float tagWidth(Tag t) {
+        TextureRegion img = t.img != null ? theme.image(t.img) : null;
+        if (img != null) {
+            if (expanded) { gl.setText(tagFont(), t.full()); return iconH() + 2 + gl.width; }
+            if (t.n <= 1) return iconH(); gl.setText(tagFont(), String.valueOf(t.n)); return iconH() + 1 + gl.width;
+        }
+        gl.setText(tagFont(), t.text);
+        return gl.width + padX() * 2;
+    }
+
+    /** shapes=true 이면 바탕 상자, false 이면 글자를 그린다 (같은 배치를 두 번 계산). */
     private void pieces(LandView l, float x, float y, Rectangle r, boolean shapes, Batch batch) {
+        expanded = zoomLabels || l.id == hover;
+        tagSmall = false;
+        boolean hovered = l.id == hover && !zoomLabels;
+        if (!compact && !hovered) { // 약탈/건설 표시판이나 칸 아래에 닿으면 작은 글꼴로 다시
+            float bottom = (l.ravageNext || l.buildNext) ? y + r.height / 2 - R * 0.80f + 2 + badgeH() + 2 : y;
+            if (layoutBottom(l, x, y, r) < bottom) tagSmall = true;
+        }
+        if (shapes && l.id == hover && !zoomLabels) { // 풀어 쓴 땅: 글이 지형 색에 묻히지 않게 어두운 바탕
+            float top = y + r.height - lineH(font()) - 4, low = layoutBottom(l, x, y, r);
+            if (low < top) { sr.setColor(0, 0, 0, 0.6f); sr.rect(x, low - 3, r.width, top - low + 3); }
+        }
+        placeTags(l, x, y, r, shapes, batch);
+        tagSmall = false; expanded = false;
+    }
+    /** 이 땅의 말을 "아이콘 (이름) 숫자"로 풀어 쓰는 중 (마우스를 올렸거나 누르고 있는 땅, 또는 크게 확대) */
+    private boolean expanded;
+    /** 충분히 확대해서 모든 땅을 풀어 쓴다 */
+    private boolean zoomLabels;
+    /** 배치했을 때 마지막 줄 아래 끝 y */
+    private float layoutBottom(LandView l, float x, float y, Rectangle r) {
+        final float[] low = {Float.MAX_VALUE};
+        lowOut = low; placeTags(l, x, y, r, true, null); lowOut = null;
+        return low[0];
+    }
+    private float[] lowOut;
+    private void placeTags(LandView l, float x, float y, Rectangle r, boolean shapes, Batch batch) {
         float titleH = lineH(font()) + 4;
-        float s = compact ? 10 : Math.max(10, Math.min(20, (r.height - titleH) * 0.3f)); // 아이콘 크기
-        float rowGap = compact ? s + 3 : s + 5;
-        // 침략자 -> 원주민/황폐/토큰 -> 정령 존재 순서로 흘려 배치 (칸이 작으면 자동 줄바꿈)
-        List<Object[]> items = new ArrayList<>();
-        if (l.explorers > 0) items.add(new Object[]{"explorer", l.explorers});
-        if (l.towns > 0) items.add(new Object[]{"town", l.towns});
-        if (l.forts > 0) items.add(new Object[]{"fort", l.forts});
-        items.add(null); // 줄 나눔 후보
-        if (l.natives > 0) items.add(new Object[]{"native", l.natives});
-        if (l.blight > 0) items.add(new Object[]{"blight", l.blight});
-        if (l.beasts > 0) items.add(new Object[]{"t:짐", l.beasts});
-        if (l.wilds > 0) items.add(new Object[]{"t:덤", l.wilds});
-        if (l.disease > 0) items.add(new Object[]{"t:열", l.disease});
-        if (l.strife > 0) items.add(new Object[]{"t:분", l.strife});
-        if (l.defend > 0) items.add(new Object[]{"t:방", l.defend});
-        items.add(null);
-        for (int i = 0; i < l.presence.length; i++) if (l.presence[i] > 0) items.add(new Object[]{"presence" + i, l.presence[i]});
-        // 칸이 넉넉하면 종류별로 줄을 나누고, 좁으면 이어서 배치
+        float h = tagH(), gap = compact ? 2 : 4;
+        List<Tag> items = tags(l);
         int groups = 0; boolean any = false;
-        for (Object[] it : items) { if (it == null) { if (any) groups++; any = false; } else any = true; }
+        for (Tag it : items) { if (it == null) { if (any) groups++; any = false; } else any = true; }
         if (any) groups++;
-        boolean roomy = groups * rowGap <= r.height - titleH - 4;
-        float left = x + (compact ? 4 : 8), right = x + r.width - 3;
-        float xx = left, yy = y + r.height - titleH - 3 - s;
-        boolean rowHasItem = false;
-        for (Object[] p : items) {
-            if (p == null) { if (roomy && rowHasItem) { xx = left; yy -= rowGap; rowHasItem = false; } continue; }
-            String kind = (String) p[0]; int n = (Integer) p[1];
-            float w = pieceWidth(kind, n, s);
-            if (rowHasItem && xx + w > right) { xx = left; yy -= rowGap; }
-            drawPiece(kind, n, xx, yy, s, shapes, batch);
-            xx += w + (compact ? 4 : 7); rowHasItem = true;
+        boolean roomy = groups * (h + gap) <= r.height - titleH - 4;
+        float left = x + 3, right = x + r.width - 3;
+        // 줄마다 가운데 정렬: 먼저 줄을 나눈 뒤 그린다
+        List<List<Tag>> rows = new ArrayList<>(); List<Tag> cur = new ArrayList<>(); float w = 0;
+        for (Tag t : items) {
+            if (t == null) { if (roomy && !cur.isEmpty()) { rows.add(cur); cur = new ArrayList<>(); w = 0; } continue; }
+            float tw = tagWidth(t);
+            if (!cur.isEmpty() && w + gap + tw > right - left) { rows.add(cur); cur = new ArrayList<>(); w = 0; }
+            w += (cur.isEmpty() ? 0 : gap) + tw; cur.add(t);
         }
-        if (!shapes) {
-            BitmapFont f = font();
-            String tag = (l.ravageNext ? "약탈 " : "") + (l.buildNext ? "건설" : "");
-            if (false) {
-                f.setColor(l.ravageNext ? Theme.RAVAGE : Theme.BUILD);
-                gl.setText(f, tag.trim());
-                f.draw(batch, gl, x + r.width - gl.width - 5, y + gl.height + 5);
-                f.setColor(Theme.TEXT);
+        if (!cur.isEmpty()) rows.add(cur);
+        float yy = y + r.height - titleH - 2 - h;
+        for (List<Tag> row : rows) {
+            float rw = 0; for (Tag t : row) rw += tagWidth(t) + gap; rw -= gap;
+            float xx = x + (r.width - rw) / 2;
+            for (Tag t : row) { float tw = tagWidth(t); if (lowOut != null) lowOut[0] = Math.min(lowOut[0], yy); else drawTag(t, xx, yy, tw, h, shapes, batch); xx += tw + gap; }
+            yy -= h + gap;
+        }
+    }
+
+    private void drawTag(Tag t, float x, float y, float w, float h, boolean shapes, Batch batch) {
+        BitmapFont f = tagFont();
+        TextureRegion img = t.img != null ? theme.image(t.img) : null;
+        if (img != null) { // 그림이 있으면 그림 + 개수
+            if (!shapes) {
+                batch.draw(img, x, y, h, h);
+                String label = expanded ? t.full() : t.n > 1 ? String.valueOf(t.n) : null;
+                if (label != null) { f.setColor(Theme.TEXT); f.draw(batch, label, x + h + (expanded ? 2 : 1), y + h / 2 + f.getCapHeight() / 2); }
             }
+            return;
         }
-    }
-
-    private float pieceWidth(String kind, int n, float s) {
-        if (kind.startsWith("t:")) { gl.setText(font(), kind.substring(2) + n); return gl.width + 8; }
-        gl.setText(font(), "x" + n);
-        return s + 3 + gl.width;
-    }
-
-    /** 아이콘 하나와 개수. 그린 폭을 돌려준다. */
-    private float drawPiece(String kind, int n, float x, float y, float s, boolean shapes, Batch batch) {
-        BitmapFont f = font();
-        String count = "x" + n;
-        if (kind.startsWith("t:")) { // 토큰은 글자 상자로
-            String t = kind.substring(2) + n;
-            gl.setText(f, t);
-            float w = gl.width + 8;
-            if (shapes) { sr.setColor(0, 0, 0, 0.45f); sr.rect(x, y, w, s); }
-            else { f.setColor(Theme.TEXT); f.draw(batch, t, x + 4, y + s / 2 + f.getCapHeight() / 2); }
-            return w;
-        }
-        gl.setText(f, count);
-        float w = s + 3 + gl.width;
-        TextureRegion img = theme.image(kind.startsWith("presence") ? "presence_" + kind.substring(8) : "piece_" + kind);
         if (shapes) {
-            if (img != null) return w;
-            if (kind.equals("explorer")) { sr.setColor(Theme.INVADER); sr.circle(x + s / 2, y + s / 2, s / 2.2f, 16); }
-            else if (kind.equals("town")) { sr.setColor(Theme.INVADER); sr.rect(x + 1, y + 1, s - 2, s * 0.7f); sr.triangle(x, y + s * 0.7f, x + s, y + s * 0.7f, x + s / 2, y + s); }
-            else if (kind.equals("fort")) { sr.setColor(Theme.RAVAGE); sr.rect(x, y, s, s * 0.8f); sr.rect(x, y + s * 0.8f, s * 0.25f, s * 0.2f); sr.rect(x + s * 0.75f, y + s * 0.8f, s * 0.25f, s * 0.2f); }
-            else if (kind.equals("native")) { sr.setColor(Theme.NATIVE); sr.triangle(x, y, x + s, y, x + s / 2, y + s); }
-            else if (kind.equals("blight")) { sr.setColor(Theme.BLIGHT); sr.circle(x + s / 2, y + s / 2, s / 2, 6); sr.setColor(0, 0, 0, 0.6f); sr.circle(x + s / 2, y + s / 2, s / 4, 6); }
-            else if (kind.startsWith("presence")) {
-                int idx = Integer.parseInt(kind.substring(8));
-                sr.setColor(Color.BLACK); sr.circle(x + s / 2, y + s / 2, s / 2 + 1.5f, 20);
-                sr.setColor(Theme.spiritColor(idx)); sr.circle(x + s / 2, y + s / 2, s / 2, 20);
-            }
+            sr.setColor(0, 0, 0, 0.55f); sr.rect(x - 1, y - 1, w + 2, h + 2); // 그림자 테두리
+            sr.setColor(t.bg); sr.rect(x, y, w, h);
         } else {
-            if (img != null) batch.draw(img, x, y, s, s);
-            f.setColor(Theme.TEXT);
-            f.draw(batch, count, x + s + 3, y + s / 2 + f.getCapHeight() / 2);
+            f.setColor(t.fg);
+            f.draw(batch, t.text, x + padX(), y + h / 2 + f.getCapHeight() / 2);
         }
-        return w;
+    }
+
+    /** 이번 라운드 약탈/건설 대상 표시판 (육각형 아래쪽 가운데). */
+    private void badges(LandView l, float cx, float cy, boolean shapes, Batch batch) {
+        BitmapFont f = compact ? theme.mapTag : theme.mapBadge;
+        float h = f.getCapHeight() + (compact ? 6 : 8), pad = compact ? 4 : 6, gap = 3;
+        List<String> names = new ArrayList<>();
+        if (l.ravageNext) names.add("약탈");
+        if (l.buildNext) names.add("건설");
+        float total = 0; float[] ws = new float[names.size()];
+        for (int i = 0; i < ws.length; i++) { gl.setText(f, names.get(i)); ws[i] = gl.width + pad * 2; total += ws[i] + (i > 0 ? gap : 0); }
+        float x = cx - total / 2, y = cy - R * 0.80f + 2;
+        for (int i = 0; i < ws.length; i++) {
+            Color c = names.get(i).equals("약탈") ? Theme.RAVAGE : Theme.BUILD;
+            if (shapes) {
+                sr.setColor(0, 0, 0, 0.6f); sr.rect(x - 1.5f, y - 1.5f, ws[i] + 3, h + 3);
+                sr.setColor(c); sr.rect(x, y, ws[i], h);
+            } else {
+                f.setColor(Color.WHITE);
+                f.draw(batch, names.get(i), x + pad, y + h / 2 + f.getCapHeight() / 2);
+            }
+            x += ws[i] + gap;
+        }
+        f.setColor(Color.WHITE);
     }
 
     /** 화면 좌표 -> 이 액터 좌표 변환용 (테스트에서 사용). */

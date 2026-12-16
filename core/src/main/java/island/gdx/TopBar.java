@@ -24,8 +24,8 @@ class TopBar extends Table {
         add(roundLabel).left().row();
         Table fearRow = new Table();
         fearRow.add(fearLabel).left();
-        fearRow.add(fearBar).width(90).height(12).padLeft(6);
-        fearRow.add(blightLabel).padLeft(12);
+        fearRow.add(fearBar).width(110).height(14).padLeft(8);
+        fearRow.add(blightLabel).padLeft(10);
         fearRow.add().expandX();
         add(fearRow).growX().padTop(2).row();
         Table track = new Table();
@@ -38,7 +38,7 @@ class TopBar extends Table {
     }
 
     void resetInfo() {
-        roundLabel.setText("준비 중"); fearLabel.setText("공포"); fearBar.set(0, 1); blightLabel.setText("황폐 더미");
+        roundLabel.setText("준비 중"); fearLabel.setText("공포"); fearBar.set(0, 1); fearBar.glow = false; blightLabel.setText("황폐 더미"); blightLabel.setColor(Theme.TEXT);
         exploreBox.setText("탐험"); buildBox.setText("건설"); ravageBox.setText("약탈");
     }
 
@@ -51,9 +51,15 @@ class TopBar extends Table {
     void update(Snapshot s) {
         String who = s.current >= 0 && s.current < s.spirits.size() ? " · " + s.spirits.get(s.current).name + " 차례" : "";
         roundLabel.setText("라운드 " + s.round + " · " + phaseName(s.phase) + who);
-        fearLabel.setText("공포 " + s.fear + "/" + s.fearCap + "  (공포 카드 " + s.terrorEarned + "장, 단계 " + s.terrorLevel + ")");
+        fearLabel.setText("공포 " + s.fear + "/" + s.fearCap + " · 카드 " + s.terrorEarned + "장 · 단계 " + s.terrorLevel);
         fearBar.set(s.fear, s.fearCap);
-        blightLabel.setText("황폐 더미 " + s.blightPool);
+        fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 공포 카드 직전
+        if (fearBar.glow) { // 공포 카드 직전: 글자도 강조
+            fearLabel.setText("공포 " + s.fear + "/" + s.fearCap + " · 곧 공포 카드!");
+            fearLabel.setColor(Theme.FEAR.cpy().lerp(com.badlogic.gdx.graphics.Color.WHITE, 0.45f));
+        } else fearLabel.setColor(Theme.TEXT);
+        blightLabel.setText(s.blightFlipped ? "병든 섬 · 황폐 " + s.blightPool : "건강한 섬 · 황폐 " + s.blightPool);
+        blightLabel.setColor(s.blightFlipped && s.blightPool <= Math.max(2, s.spirits.size() * 2) ? Theme.RAVAGE : s.blightFlipped ? Theme.BUILD : Theme.TEXT);
         exploreBox.setText("탐험: 단계 " + s.nextStage + " (" + s.deckLeft + "장)");
         buildBox.setText("건설: " + s.buildSlot);
         ravageBox.setText("약탈: " + s.ravageSlot);

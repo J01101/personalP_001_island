@@ -33,7 +33,7 @@ escalation=top:coastal:add:explorer:2|상륙 - 섬판마다 해안 땅 하나에
 level=1|setup:top:coastal:add:explorer:1|시작 때 섬판마다 해안 땅 하나에 정찰대 1
 level=2|loss:explorers:14|섬 위 정찰대가 정령 1명당 14개 이상이면 패배
 level=3|rule:deck_short:1|1단계 침략자 카드 1장 제거 (더 빨리 거세짐)
-level=4|cfg:blight_per_spirit:-1|황폐 더미 -1 (정령 1명당)
+level=4|cfg:blight_healthy_base:-1|건강한 섬 황폐 -1
 level=5|loss:explorers:12|정찰대가 정령 1명당 12개 이상이면 패배
 level=6|rule:explore_coastal_extra:1|해안 땅을 탐험하면 정찰대 1 추가
 

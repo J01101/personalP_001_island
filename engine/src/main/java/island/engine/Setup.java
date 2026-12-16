@@ -38,7 +38,7 @@ public final class Setup {
         }
         for (RuleDef r : ruleDefs(ds, "scenarios.txt")) { Catalog.Item it = new Catalog.Item(); it.id = r.id; it.name = r.name; it.desc = r.desc; c.scenarios.add(it); }
         for (Data.Block b : Data.require(ds, "spirits.txt")) if (b.type.equals("spirit")) {
-            SpiritDef s = SpiritDef.from(b); Catalog.Item it = new Catalog.Item(); it.id = s.id; it.name = s.name; it.desc = s.desc; c.spirits.add(it);
+            SpiritDef s = SpiritDef.from(b); Catalog.Item it = new Catalog.Item(); it.id = s.id; it.name = s.name; it.desc = s.desc + (s.specialName.isEmpty() ? "" : " 고유 규칙 [" + s.specialName + "] " + s.specialText); c.spirits.add(it);
         }
         return c;
     }
@@ -197,10 +197,12 @@ public final class Setup {
                 chosen.add(pool.remove(io.choose((i + 1) + "번째 정령을 고르세요:", names)));
             }
         }
+        if (scenario) { cfg.put("random_setup", 0); cfg.put("start_pick", 0); } // 튜토리얼 판은 정해진 배치
         Game g = new Game(io, rnd, cfg);
         g.difficultyName = diffName;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);
+        for (Data.Block b : Data.parse(ds, "blight.txt")) if (b.type.equals("blight")) g.blightCards.add(BlightDef.from(b));
         g.setup(map, links, chosen, cards, terrors, stages, events);
         return g;
     }

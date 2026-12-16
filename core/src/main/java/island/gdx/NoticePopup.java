@@ -1,0 +1,193 @@
+package island.gdx;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+
+/**
+ * 화면 가운데 크게 뜨는 안내 창 (게임 시작, 튜토리얼 설명, 침략자 단계 결과, 라운드 성과 등).
+ * 뒤 게임 화면은 어둡게 덮고, 아무 곳이나 누르면 닫힌다. 저절로 닫히지 않는다.
+ * 읽기 멈춤(pause)에서 띄운 창이면 닫을 때 게임이 다음으로 넘어간다.
+ */
+class NoticePopup extends Table {
+    private final Theme theme;
+    private final Label title;
+    private final Table body = new Table();
+    private final ScrollPane scroll;
+    private Runnable onClose;
+
+    NoticePopup(Theme theme) {
+        this.theme = theme;
+        setFillParent(true);
+        setBackground(theme.tint(new Color(0, 0, 0, 0.62f)));
+        setTouchable(Touchable.enabled);
+        addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { dismiss(); } });
+        Table win = new Table();
+        win.setBackground(theme.tint(new Color(0.11f, 0.13f, 0.18f, 0.98f)));
+        win.pad(14);
+        title = new Label("", theme.skin, "big");
+        win.add(title).left().row();
+        body.top().left();
+        scroll = new ScrollPane(body, theme.skin);
+        scroll.setScrollingDisabled(true, false);
+        scroll.setFadeScrollBars(false);
+        win.add(scroll).width(W).maxHeight(Ui.VH * 0.62f).padTop(8).row();
+        win.add(Ui.label(theme, "화면을 누르면 계속", "dim", null)).right().padTop(10);
+        add(win).width(W + 28 + 12);
+        setVisible(false);
+    }
+
+    /** 본문 폭 */
+    static final float W = Ui.VW - 76;
+
+    /** onClose: 닫힐 때 할 일 (읽기 멈춤이면 '계속' 답). null 이면 그냥 닫기만. */
+    void show(String head, Color headColor, List<String> lines, Runnable onClose) {
+        this.onClose = onClose;
+        title.setText(head);
+        title.setColor(headColor != null ? headColor : Theme.HIGHLIGHT);
+        body.clear();
+        if ("게임 시작".equals(head)) { // 제목과 같은 말은 본문에서 뺀다
+            lines = new ArrayList<>(lines);
+            for (int i = 0; i < lines.size(); i++) lines.set(i, lines.get(i).replace("게임 시작! ", ""));
+        }
+        styled(theme, body, lines, W, head);
+        setVisible(true);
+        toFront();
+        scroll.layout();
+        scroll.setScrollPercentY(0);
+        scroll.updateVisualScroll();
+    }
+
+    /** 닫기 (화면 터치, Enter/Esc, 시험용 자동 진행). */
+    void dismiss() {
+        if (!isVisible()) return;
+        setVisible(false);
+        Runnable r = onClose; onClose = null;
+        Runnable t = then; then = null;
+        if (t != null) t.run();
+        if (r != null) r.run();
+    }
+    private Runnable then;
+    /** 이 창이 닫힌 뒤에 할 일 (예: 승패 장면). 창이 안 떠 있으면 바로 한다. */
+    void then(Runnable r) { if (isVisible()) then = r; else r.run(); }
+
+    /** 새 요청이 와서 이 창이 더 필요 없을 때 (답은 하지 않음) */
+    void hideSilently() { onClose = null; then = null; setVisible(false); }
+
+    /** 땅 번호만 다르고 내용이 같은 줄이 이어지면 한 줄로 묶는다: "[3] 다음 약탈 무효" x3 -> "[3] [5] [7] 다음 약탈 무효" */
+    static List<String> compress(List<String> lines) {
+        List<String> out = new ArrayList<>();
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile("^(\\s*)\\[(\\d+)\\] (.+)$");
+        String curText = null, curIndent = null; StringBuilder ids = null; int n = 0;
+        for (String raw : lines) {
+            java.util.regex.Matcher m = p.matcher(raw);
+            if (m.matches() && m.group(3).equals(curText) && m.group(1).equals(curIndent)) { ids.append(" [").append(m.group(2)).append("]"); n++; continue; }
+            if (curText != null) out.add(curIndent + ids + " " + curText);
+            curText = null;
+            if (m.matches()) { curText = m.group(3); curIndent = m.group(1); ids = new StringBuilder("[" + m.group(2) + "]"); n = 1; }
+            else out.add(raw);
+        }
+        if (curText != null) out.add(curIndent + ids + " " + curText);
+        return out;
+    }
+
+    // ---------------------------------------------------------------- 제목 정하기
+    static List<String> split(String text) {
+        List<String> l = new ArrayList<>();
+        if (text == null) return l;
+        for (String s : text.split("\n", -1)) l.add(s);
+        return l;
+    }
+
+    /** 진행 글에서 창 제목을 고른다. */
+    static String titleFor(String text) {
+        if (text.contains("게임 시작!")) return "게임 시작";
+        for (String raw : text.split("\n")) {
+            String t = raw.trim();
+            if (t.startsWith("####") && t.replace("#", "").trim().length() > 0) return t.replace("#", "").trim();
+            if (t.startsWith("== 이벤트")) return "이벤트";
+        }
+        String phase = null;
+        for (String raw : text.split("\n")) {
+            String t = raw.trim();
+            if (t.startsWith("=====") && t.replace("=", "").trim().length() > 0) phase = t.replace("=", "").trim();
+            else if (phase == null && t.startsWith("-----") && t.replace("-", "").trim().length() > 0) phase = t.replace("-", " ").trim().replaceAll(" +", " ");
+        }
+        if (phase != null) return phase;
+        if (text.contains("[튜토리얼]")) return "튜토리얼";
+        return "진행";
+    }
+
+    /** 색 꼬리표. 글이 길면 폭 안에서 줄바꿈. */
+    private static Table chip(Theme theme, String text, Color bg, float width) {
+        com.badlogic.gdx.graphics.g2d.GlyphLayout gl = new com.badlogic.gdx.graphics.g2d.GlyphLayout(theme.small, text);
+        if (gl.width + 12 <= width) return Ui.chip(theme, text, bg, Color.WHITE);
+        Table c = new Table(); c.setBackground(theme.tint(bg));
+        c.add(Ui.wrap(theme, text, "small", Color.WHITE)).width(width - 12).pad(1, 6, 1, 6);
+        return c;
+    }
+
+    // ---------------------------------------------------------------- 줄 꾸미기 (기록 창과 함께 씀)
+    /** 콘솔식 진행 글을 머리표/색 꼬리표가 있는 줄들로 바꿔 table 에 넣는다. */
+    static void styled(Theme theme, Table t, List<String> lines, float width) { styled(theme, t, lines, width, null); }
+    /** skipHead: 창 제목과 같은 머리줄은 다시 그리지 않는다 */
+    static void styled(Theme theme, Table t, List<String> lines, float width, String skipHead) {
+        boolean inTut = false;
+        Table tutBox = null;
+        for (String raw : lines) {
+            String s = raw.trim();
+            int indent = raw.length() - raw.replaceAll("^\\s+", "").length();
+            if (s.isEmpty()) { inTut = false; tutBox = null; continue; }
+            if (s.matches("#+")) continue;
+            Color c = null; String head = null;
+            if (s.startsWith("-- 탐험")) { c = Theme.EXPLORE; head = s.substring(3).trim(); }
+            else if (s.startsWith("-- 건설")) { c = Theme.BUILD; head = s.substring(3).trim(); }
+            else if (s.startsWith("-- 약탈")) { c = Theme.RAVAGE; head = s.substring(3).trim(); }
+            else if (s.startsWith("-- ") && s.endsWith("--")) { c = Theme.PANEL_LIGHT; head = s.replace("--", "").trim(); }
+            else if (s.startsWith("-- 침략 확대")) { c = Theme.RAVAGE; head = s.substring(3).trim(); }
+            else if (s.startsWith("== ")) { c = Theme.FEAR; head = s.replace("==", "").trim(); }
+            else if (s.startsWith("공포 카드")) { c = Theme.FEAR; head = s; }
+            else if (s.startsWith("####")) { c = Theme.FEAR; head = s.replace("#", "").trim(); }
+            else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("침략자") ? Theme.RAVAGE : Color.valueOf("4f6fa8"); head = h; }
+            else if (s.startsWith("-----")) { c = Color.valueOf("5a7a4a"); head = s.replace("-", " ").trim().replaceAll(" +", " "); }
+            if (head != null) {
+                inTut = false; tutBox = null;
+                if (head.equals(skipHead)) { skipHead = null; continue; }
+                t.add(chip(theme, head, Ui.dark(c, 0.6f), width)).left().padTop(t.getChildren().size > 0 ? 10 : 2).row();
+                continue;
+            }
+            if (s.equals("[튜토리얼]")) {
+                inTut = true;
+                tutBox = new Table(); tutBox.setBackground(theme.tint(Color.valueOf("26334a"))); tutBox.pad(6, 8, 8, 8);
+                tutBox.add(Ui.label(theme, "튜토리얼", "small", Theme.HIGHLIGHT)).left().row();
+                t.add(tutBox).width(width).left().padTop(t.getChildren().size > 0 ? 10 : 2).row();
+                continue;
+            }
+            if (s.startsWith("[오류]")) { t.add(Ui.wrap(theme, s, "small", Theme.RAVAGE)).width(width).left().padTop(4).row(); continue; }
+            if (inTut && tutBox != null) {
+                boolean sub = indent >= 2;
+                tutBox.add(Ui.wrap(theme, s, "small", sub ? Theme.TEXT_DIM : Theme.TEXT)).width(width - 16 - (sub ? 12 : 0)).left().padLeft(sub ? 12 : 0).padTop(3).row();
+                continue;
+            }
+            if (s.startsWith(GdxIo.CHOICE_MARK.trim())) {
+                t.add(Ui.wrap(theme, s, "small", Color.valueOf("9fd7ff"))).width(width).left().padTop(4).row();
+                continue;
+            }
+            if (s.startsWith("게임 시작!")) {
+                t.add(Ui.wrap(theme, s, "big", Theme.HIGHLIGHT)).width(width).left().padTop(4).row();
+                continue;
+            }
+            boolean sub = indent >= 4;
+            Color fg = s.startsWith("**") ? Theme.HIGHLIGHT : sub ? Theme.TEXT_DIM : Theme.TEXT;
+            Label l = Ui.wrap(theme, Ui.noAdj(s), sub ? "dim" : "small", fg);
+            t.add(l).width(width - (sub ? 14 : 0)).left().padLeft(sub ? 14 : 0).padTop(2).row();
+        }
+    }
+}

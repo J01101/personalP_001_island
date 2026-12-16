@@ -17,14 +17,56 @@ public class GdxIo extends Io {
         public final Ask ask; public final Snapshot snap; public final String recent, help; public final boolean pause;
         /** 직전에 지나간 침략자 단계 결과 줄들 (없으면 null). 화면이 결과 창으로 띄운다. */
         public List<String> invader;
+        /** 직전 요청 뒤로 일어난 지도 사건들 (없으면 null). 화면이 지도 위 연출로 보여 준다. */
+        public List<Event> events;
+        /** 처음 보는 규칙 안내 (없으면 null) */
+        public List<String[]> tips;
+        /** 침략자 단계 중간 멈춤의 창 제목 (없으면 null) */
+        public String title;
         Request(Ask ask, Snapshot snap, String recent, String help, boolean pause) {
             this.ask = ask; this.snap = snap; this.recent = recent; this.help = help; this.pause = pause;
         }
     }
+    /** 지도 사건 하나와 그 직후의 게임 상태 */
+    public static final class Event {
+        public final String type, text; public final int land, to; public final Snapshot snap;
+        Event(String type, int land, int to, String text, Snapshot snap) { this.type = type; this.land = land; this.to = to; this.text = text; this.snap = snap; }
+    }
+    private final List<Event> events = new ArrayList<>();
+
+    @Override public void event(String type, int land, int to, String text) {
+        if (game == null) return;
+        synchronized (lock) { if (!replay.isEmpty()) return; } // 이어하기/되돌리기 재생 중에는 연출 없음
+        Snapshot sn = game.snapshot();
+        synchronized (lock) { events.add(new Event(type, land, to, text, sn)); }
+    }
+
+    private final List<String[]> tips = new ArrayList<>();
+    @Override public void tip(String key, String title, String text) {
+        synchronized (lock) {
+            if (!replay.isEmpty()) return;
+            for (String[] t : tips) if (t[0].equals(key)) return;
+            tips.add(new String[]{key, title, text});
+        }
+    }
+
     /** 화면이 닫힐 때 게임 스레드를 끝내기 위한 신호. */
     static final class Shutdown extends RuntimeException { }
+    /** 되돌리기: 판을 처음부터 다시 만들고 answers 까지 재생한다. */
+    static final class Undo extends RuntimeException {
+        final List<Integer> answers;
+        Undo(List<Integer> a) { super(null, null, false, false); answers = a; }
+    }
+    /** 기록에서 읽기 멈춤(계속)의 답 표시. 되돌리기는 이것을 건너뛰고 실제 선택을 하나 지운다. */
+    /** 처음 화면으로: 저장은 그대로 두고 판을 멈춘다. */
+    static final class Quit extends RuntimeException { Quit() { super(null, null, false, false); } }
+    public static final int PAUSE_MARK = -100;
+    private boolean undoRequested, quitRequested, logReset;
+    /** 재생(이어하기/되돌리기)이 끝난 뒤 진행 메시지 칸에 보여 줄 한 줄 */
+    private volatile String replayNote;
+    public void setReplayNote(String s) { replayNote = s; }
 
-    private static final int RECENT_MAX = 80;
+    private static final int RECENT_MAX = 600;
     private final Object lock = new Object();
     private final List<String> newLines = new ArrayList<>();
     private final List<String> recent = new ArrayList<>();
@@ -37,11 +79,27 @@ public class GdxIo extends Io {
 
     @Override public boolean drawsMap() { return true; }
 
+    // ---- 판 기록 파일 (logs/game_날짜_seed번호.txt). 되돌리기·이어하기 때는 처음부터 다시 쓰므로 늘 한 판 전체가 들어 있다.
+    private final StringBuilder logText = new StringBuilder();
+    private com.badlogic.gdx.files.FileHandle logFile;
+    void setLogFile(com.badlogic.gdx.files.FileHandle f) { synchronized (lock) { logFile = f; logText.setLength(0); } }
+    com.badlogic.gdx.files.FileHandle logFile() { return logFile; }
+    void flushLog() {
+        String text; com.badlogic.gdx.files.FileHandle f;
+        synchronized (lock) { f = logFile; text = logText.toString(); }
+        if (f == null) return;
+        try { f.writeString(text, false, "UTF-8"); } catch (Exception e) { com.badlogic.gdx.Gdx.app.error("island", "log write", e); }
+    }
+
     @Override public void println(String s) {
         synchronized (lock) {
+            logText.append(s).append('\n');
             newLines.add(s);
             for (String line : s.split("\n", -1)) {
-                if (!line.startsWith("================ 새 게임")) recent.add(line); // 판 구분선은 기록 창에만
+                // 판 구분선, 라운드 머리말, "의 차례" 줄은 기록 창에만 (화면 위쪽 줄과 흐름 표시에 이미 보임)
+                boolean logOnly = line.startsWith("================ 새 게임") || line.startsWith("===== 라운드")
+                        || (line.startsWith("----- ") && line.endsWith(" 의 차례 -----"));
+                if (!logOnly) recent.add(line);
                 String t = line.trim();
                 if (t.startsWith("====== 침략자 단계")) { inInvader = true; invaderLines.clear(); }
                 else if (t.startsWith("======") || t.startsWith("#####")) inInvader = false;
@@ -67,6 +125,12 @@ public class GdxIo extends Io {
         // 고를 것이 하나뿐이고 건너뛸 수도 없으면 (예: 해결 순서 마지막 하나) 묻지 않고 바로 진행
         if (a.labels.size() == 1 && a.skipLabel == null && !KIND_END.equals(a.kind)) return 0;
         return request(a, false);
+    }
+
+    private String stepTitle;
+    @Override public void pauseStep(String title) {
+        synchronized (lock) { stepTitle = title; }
+        pause();
     }
 
     @Override public void pause(String msg) {
@@ -95,9 +159,15 @@ public class GdxIo extends Io {
         // 이어하기: 저장된 답을 바로 돌려준다
         synchronized (lock) {
             if (!replay.isEmpty() && !KIND_END.equals(a.kind)) {
-                int v = replay.remove(0);
-                record.add(v);
-                if (replay.isEmpty()) { invaderLines.clear(); inInvader = false; }
+                int raw = replay.remove(0);
+                int v = raw == PAUSE_MARK ? 0 : raw;
+                if (pause) stepTitle = null;
+                record.add(pause ? PAUSE_MARK : v);
+                logChoice(a, v, pause);
+                if (replay.isEmpty()) {
+                    invaderLines.clear(); inInvader = false; events.clear();
+                    recent.clear(); if (replayNote != null) recent.add(replayNote); // 재생된 진행 글은 기록 창에만
+                }
                 return v;
             }
         }
@@ -112,25 +182,79 @@ public class GdxIo extends Io {
             for (int i = start; i < end; i++) { if (sb.length() > 0) sb.append('\n'); sb.append(recent.get(i)); }
             recent.clear();
             current = new Request(a, snap, sb.toString(), helpText, pause);
+            if (pause) { current.title = stepTitle; stepTitle = null; }
             if (!invaderLines.isEmpty() && (pause || !inInvader)) { current.invader = new ArrayList<>(invaderLines); invaderLines.clear(); }
+            if (!events.isEmpty()) { current.events = new ArrayList<>(events); events.clear(); }
+            if (!tips.isEmpty()) { current.tips = new ArrayList<>(tips); tips.clear(); }
             answered = false;
             while (!answered) {
                 if (shutdown) throw new Shutdown();
+                if (quitRequested) { quitRequested = false; current = null; throw new Quit(); }
+                if (undoRequested) { undoRequested = false; current = null; throw new Undo(undoList()); }
                 try { lock.wait(); } catch (InterruptedException e) { throw new Shutdown(); }
             }
             current = null;
-            if (recorder != null && !KIND_END.equals(a.kind)) { record.add(answer); recorder.answered(new ArrayList<>(record)); }
+            logChoice(a, answer, pause);
+            if (recorder != null && !KIND_END.equals(a.kind)) { record.add(pause ? PAUSE_MARK : answer); recorder.answered(new ArrayList<>(record)); }
             return answer;
         }
+    }
+
+    /** 기록 창에 남길 선택 줄 머리표 */
+    public static final String CHOICE_MARK = "▶ ";
+
+    /** 플레이어가 고른 것을 기록 창에만 남긴다 (진행 메시지에는 넣지 않음). lock 안에서 부른다. */
+    private void logChoice(Ask a, int v, boolean pause) {
+        if (pause || KIND_END.equals(a.kind)) return;
+        String what;
+        if (v == -1) what = a.skipLabel != null ? a.skipLabel : "건너뛰기";
+        else if (v < 0 || v >= a.labels.size()) return;
+        else if (KIND_LAND.equals(a.kind) && a.names != null && v < a.names.size()) what = a.names.get(v);
+        else what = a.labels.get(v);
+        String q = a.prompt == null ? "" : a.prompt.split("\n")[0].trim();
+        if (q.endsWith(":")) q = q.substring(0, q.length() - 1).trim();
+        String choice = CHOICE_MARK + (q.isEmpty() ? "" : q + (q.endsWith("?") ? " " : ": ")) + what.replaceAll(" ?인접:\\[[^\\]]*\\]", "").trim();
+        newLines.add(choice);
+        logText.append(choice).append('\n');
     }
 
     // ------------------------------------------------ 화면(렌더) 스레드에서 부르는 메서드
     /** 지금 대기 중인 요청. 없으면 null (게임이 계산 중). */
     public Request pending() { synchronized (lock) { return current; } }
 
-    /** 마지막으로 가져간 뒤 새로 출력된 줄들. */
-    public List<String> drainLines() {
+    // ------------------------------------------------ 되돌리기
+    /** 되돌릴 실제 선택이 있는지 (계속 누르기만 있으면 false) */
+    public boolean canUndo() {
         synchronized (lock) {
+            if (current == null || recorder == null || KIND_END.equals(current.ask.kind)) return false;
+            for (int v : record) if (v != PAUSE_MARK) return true;
+            return false;
+        }
+    }
+    /** 마지막 실제 선택(과 그 뒤의 계속 누르기)을 지운 답 목록 */
+    private List<Integer> undoList() {
+        List<Integer> l = new ArrayList<>(record);
+        while (!l.isEmpty() && l.get(l.size() - 1) == PAUSE_MARK) l.remove(l.size() - 1);
+        if (!l.isEmpty()) l.remove(l.size() - 1);
+        return l;
+    }
+    /** 화면에서: 마지막 선택 되돌리기 요청 */
+    public void undo() {
+        synchronized (lock) { if (current != null && !answered) { undoRequested = true; lock.notifyAll(); } }
+    }
+    /** 화면에서: 판을 멈추고 처음 화면으로 (저장은 남김) */
+    public void quit() {
+        synchronized (lock) { if (current != null && !answered && !KIND_END.equals(current.ask.kind)) { quitRequested = true; lock.notifyAll(); } }
+    }
+    /** 게임 스레드에서: 되돌리기 재생을 시작하기 전에 진행 글·기록을 비운다 */
+    void resetForReplay() {
+        synchronized (lock) { newLines.clear(); recent.clear(); invaderLines.clear(); events.clear(); tips.clear(); inInvader = false; logReset = true; logText.setLength(0); }
+    }
+
+    /** 마지막으로 가져간 뒤 새로 출력된 줄들. reset[0] 이 true 가 되면 화면 기록을 먼저 비워야 한다. */
+    public List<String> drainLines(boolean[] reset) {
+        synchronized (lock) {
+            reset[0] = logReset; logReset = false;
             if (newLines.isEmpty()) return null;
             List<String> l = new ArrayList<>(newLines);
             newLines.clear();

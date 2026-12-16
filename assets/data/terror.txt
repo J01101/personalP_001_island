@@ -11,8 +11,8 @@ level3=pick:invaders:remove:explorer:2;pick:invaders:remove:town:1|정찰대 2�
 [terror]
 name=원주민의 결의
 level1=all:natives:defend:2|원주민이 있는 모든 땅에 방어 2
-level2=pick:natives:native_strike|원주민이 있는 땅 하나에서 원주민 반격
-level3=all:natives:native_strike|원주민이 있는 모든 땅에서 원주민 반격
+level2=pick:natives:native_strike|원주민이 있는 땅 하나에서 원주민이 맞서 싸움
+level3=all:natives:native_strike|원주민이 있는 모든 땅에서 원주민이 맞서 싸움
 
 [terror]
 name=흔들리는 의지

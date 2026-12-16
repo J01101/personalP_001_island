@@ -20,7 +20,7 @@ final class Ui {
     /** 줄바꿈 글자의 폭 (좌우 여백 8씩) */
     static final float CW = VW - 16;
     /** 덮개 창 안쪽 폭 */
-    static final float OW = VW - 48;
+    static final float OW = VW - 36 - 24 - 12;
 
     /** 화면 높이에 따른 배치 값. 16:9 처럼 짧은 화면이면 compact. */
     static final class Layout {
@@ -28,16 +28,23 @@ final class Ui {
         final float midH, infoH, recentH;
         Layout(float worldH) {
             compact = worldH < 1080;
-            midH = compact ? 206 : 236;
-            infoH = compact ? 24 : 46;
-            recentH = compact ? 44 : 58;
+            midH = compact ? 220 : 282;
+            infoH = 0; // 지도 아래 설명 줄 없앰 (땅을 누르면 창)
+            recentH = compact ? 44 : 56;
         }
     }
+
+    /** 버튼을 누를 때마다 부르는 소리 (IslandApp 이 넣음) */
+    static Runnable clickSound;
 
     static TextButton button(Theme t, String text, final Runnable r) { return button(t, text, "default", r); }
     static TextButton button(Theme t, String text, String style, final Runnable r) {
         TextButton b = new TextButton(text, t.skin, style);
-        b.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (!((TextButton) e.getListenerActor()).isDisabled()) r.run(); } });
+        b.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) {
+            if (((TextButton) e.getListenerActor()).isDisabled()) return;
+            if (clickSound != null) clickSound.run();
+            r.run();
+        } });
         return b;
     }
     static Label label(Theme t, String text, String style, Color c) {
@@ -57,6 +64,6 @@ final class Ui {
     /** 인접은 지도에서 보이므로 글자 "인접:[1, 2]" 는 뺀다. */
     static String noAdj(String s) { return s.replaceAll(" ?인접:\\[[^\\]]*\\]", ""); }
 
-    static final String LEGEND = "흰 원 정찰대 · 집 마을 · 붉은 성 요새 · 노란 삼각 원주민 · 검은 육각 황폐 · 색 원 정령 존재 · 맞닿은 땅 = 인접 · 회색 = 황무지(땅 아님) · 아래 빨강/주황 띠 = 약탈/건설";
-    static final String LEGEND_SHORT = "원 정찰대 · 집 마을 · 성 요새 · 삼각 원주민 · 육각 황폐 · 띠 빨강 약탈/주황 건설";
+    static final String LEGEND = "빨강 \"약탈\"/주황 \"건설\" = 이번 라운드 · 땅 누르기 = 자세히 · 두 번 탭 = 확대";
+    static final String LEGEND_SHORT = "빨강 \"약탈\"/주황 \"건설\" = 이번 라운드 대상 · 두 번 탭 = 확대";
 }

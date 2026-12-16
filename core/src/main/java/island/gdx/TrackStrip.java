@@ -15,12 +15,27 @@ import com.badlogic.gdx.utils.Align;
  * 아직 존재로 덮인 칸은 어둡게 + 정령 색 점으로 그린다.
  */
 public class TrackStrip extends Widget {
-    public static final float H = 22, TITLE_W = 58;
+    public static final float H = 26, TITLE_W = 66;
     private final Theme theme; private final String title; private final Color color;
     private List<String> slots = new ArrayList<>();
     private int revealed; private Color presence = Color.WHITE;
+    /** 존재를 가져올 트랙을 고를 때: 다음 칸이 깜빡이고 누를 수 있다 */
+    private Runnable onPick, onInfo; private float time;
 
-    public TrackStrip(Theme theme, String title, Color color) { this.theme = theme; this.title = title; this.color = color; }
+    public TrackStrip(Theme theme, String title, Color color) {
+        this.theme = theme; this.title = title; this.color = color;
+        addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) {
+                if (x < TITLE_W && onInfo != null) onInfo.run(); // 이름 칸: 설명 보기
+                else if (onPick != null) onPick.run();
+            }
+        });
+    }
+
+    public void setPick(Runnable r) { onPick = r; }
+    /** 이름(에너지/카드 수)을 누르면 */
+    public void setInfo(Runnable r) { onInfo = r; setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled); }
+    @Override public void act(float delta) { super.act(delta); time += delta; }
 
     public void set(List<String> slots, int revealed, Color presence) { this.slots = slots; this.revealed = revealed; this.presence = presence; }
 
@@ -30,7 +45,7 @@ public class TrackStrip extends Widget {
     @Override public void draw(Batch batch, float parentAlpha) {
         if (slots.isEmpty()) return; // 게임 시작 전엔 그리지 않음
         Color old = batch.getColor().cpy();
-        BitmapFont f = theme.tiny;
+        BitmapFont f = theme.small;
         float x = getX(), y = getY(), h = getHeight();
         f.setColor(Theme.TEXT_DIM);
         f.draw(batch, title, x, y + h / 2 + f.getCapHeight() / 2, TITLE_W - 4, Align.left, false);
@@ -40,6 +55,11 @@ public class TrackStrip extends Widget {
             for (int i = 0; i < n; i++) {
                 float sx = x + TITLE_W + i * (w + gap);
                 boolean open = i <= revealed, now = i == revealed;
+                if (onPick != null && i == revealed + 1) { // 고를 칸: 노랗게 깜빡임
+                    float a = 0.55f + 0.45f * (float) Math.sin(time * 6);
+                    batch.setColor(1f, 0.85f, 0.29f, a * parentAlpha);
+                    batch.draw(theme.whiteRegion(), sx - 3, y - 3, w + 6, h + 6);
+                }
                 if (now) { batch.setColor(Color.WHITE); batch.draw(theme.whiteRegion(), sx - 1.5f, y - 1.5f, w + 3, h + 3); }
                 Color c = open ? color : Theme.PANEL;
                 batch.setColor(c.r, c.g, c.b, parentAlpha);
@@ -49,11 +69,12 @@ public class TrackStrip extends Widget {
                     batch.draw(theme.whiteRegion(), sx + 3, y + h / 2 - 3, 6, 6);
                 }
                 batch.setColor(old);
-                f.setColor(open ? Color.valueOf("141b26") : Theme.TEXT_DIM);
-                f.draw(batch, slots.get(i), sx + (open ? 0 : 6), y + h / 2 + f.getCapHeight() / 2, w - (open ? 0 : 6), Align.center, false);
+                BitmapFont sf = slots.get(i).length() >= 4 ? theme.tiny : f; // "4+바람" 처럼 긴 칸은 작은 글자
+                sf.setColor(open ? Color.valueOf("141b26") : Theme.TEXT_DIM);
+                sf.draw(batch, slots.get(i), sx + (open ? 0 : 6), y + h / 2 + f.getCapHeight() / 2, w - (open ? 0 : 6), Align.center, false);
             }
         }
         batch.setColor(old);
-        f.setColor(Color.WHITE);
+        f.setColor(Color.WHITE); theme.tiny.setColor(Color.WHITE);
     }
 }

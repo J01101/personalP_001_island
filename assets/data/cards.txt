@@ -134,14 +134,14 @@ elements=돌,생명
 range=1
 target=natives
 effect=native_strike
-text=원주민이 반격(1명당 피해 2)
+text=원주민이 맞서 싸움 (침략자에게 먼저 맞고, 살아남은 1명당 피해 2)
 
 [card]
 id=root_sprout
 name=새싹 피우기
 type=unique
 cost=1
-speed=slow
+speed=fast
 elements=생명,물
 range=1
 target=any
@@ -239,7 +239,7 @@ text=정찰대 2개 파괴
 id=m_landslide
 name=산사태
 type=minor
-cost=2
+cost=1
 speed=slow
 elements=돌,돌
 range=1
@@ -268,9 +268,9 @@ cost=1
 speed=fast
 elements=불,생명
 range=1
-target=natives
-effect=native_strike
-text=원주민이 반격(1명당 피해 2)
+target=natives&invaders
+effect=destroy:explorer:2;fear:1
+text=원주민이 횃불로 정찰대 2개를 쫓아냄, 공포 1
 
 [card]
 id=m_rain
@@ -349,7 +349,7 @@ text=피해 1, 공포 1
 id=m_stillness
 name=고요한 땅
 type=minor
-cost=2
+cost=1
 speed=fast
 elements=돌,빛
 range=1
@@ -420,7 +420,7 @@ range=1
 target=any
 effect=add_native:2;native_strike
 bonus=생명3|defend:4
-text=원주민 2명 추가 후 원주민이 반격
+text=원주민 2명 추가 후 원주민이 맞서 싸움
 
 [card]
 id=M_veil
@@ -439,7 +439,7 @@ text=공포 4
 id=M_eruption
 name=용암 분출
 type=major
-cost=6
+cost=7
 speed=slow
 elements=불,불,돌
 range=1
@@ -454,7 +454,7 @@ id=M_renewal
 name=되살아나는 섬
 type=major
 cost=3
-speed=slow
+speed=fast
 elements=생명,물,빛
 range=1
 target=any
@@ -646,7 +646,7 @@ text=원주민 1, 이 땅에 존재가 있는 모든 정령 에너지 +1
 id=m_crumble
 name=무너지는 성벽
 type=minor
-cost=2
+cost=1
 speed=slow
 elements=돌,불
 range=1
@@ -768,7 +768,7 @@ text=열병 2, 마을/요새 1개 격하, 공포 2
 id=M_judgement
 name=대지의 심판
 type=major
-cost=6
+cost=7
 speed=slow
 elements=돌,불,돌
 range=1
@@ -791,3 +791,181 @@ effect=damage:3;energy_present:2
 bonus=바람3,물2|damage:3
 text=피해 3, 이 땅에 존재가 있는 모든 정령 에너지 +2
 
+# ---------------- 2026-12-16 추가 소형 능력
+[card]
+id=m_falsetrail
+name=엇갈린 발자국
+type=minor
+cost=0
+speed=fast
+elements=바람,어둠
+range=2
+target=any
+effect=push:explorer:1
+bonus=바람2|add:wilds:1
+text=정찰대 1 밀어내기
+
+[card]
+id=m_ashrain
+name=재의 비
+type=minor
+cost=1
+speed=slow
+elements=불,바람
+range=1
+target=invaders
+effect=damage_each:1
+bonus=불2|fear:1
+text=모든 침략자에게 각각 피해 1
+
+[card]
+id=m_rockfall
+name=굴러떨어지는 바위
+type=minor
+cost=1
+speed=fast
+elements=돌,바람
+range=1
+target=언덕/숲
+effect=damage:1;push:explorer:1
+text=피해 1, 정찰대 1 밀어내기
+
+[card]
+id=m_deepwater
+name=깊은 물웅덩이
+type=minor
+cost=1
+speed=fast
+elements=물,어둠
+range=1
+target=늪/coastal
+effect=remove:explorer:1;fear:1
+text=정찰대 1 제거, 공포 1
+
+[card]
+id=m_kinship
+name=부족의 부름
+type=minor
+cost=0
+speed=fast
+elements=생명,빛
+range=2
+target=any
+effect=gather:native:2
+text=원주민 2명 끌어오기
+
+[card]
+id=m_omen
+name=흉조
+type=minor
+cost=1
+speed=slow
+elements=어둠,빛
+range=1
+target=building
+effect=fear:1
+bonus=어둠2|fear:2
+text=공포 1
+
+[card]
+id=m_lure
+name=미끼 불빛
+type=minor
+cost=1
+speed=fast
+elements=빛,불
+range=2
+target=any
+effect=gather:explorer:2
+bonus=빛2|damage:1
+text=정찰대 2 끌어오기
+
+[card]
+id=m_beastcall
+name=울음으로 부르기
+type=minor
+cost=0
+speed=slow
+elements=생명,바람
+range=1
+target=any
+effect=gather:beast:1
+bonus=생명2|add:beast:1
+text=짐승 1 끌어오기
+
+# ---------------- 2026-12-16 추가 대형 능력
+[card]
+id=M_twinmoon
+name=두 개의 달
+type=major
+cost=2
+speed=fast
+elements=어둠,바람
+range=1
+target=invaders
+effect=fear:2;push:explorer:2
+bonus=어둠3|fear:2
+text=공포 2, 정찰대 2 밀어내기
+
+[card]
+id=M_quake
+name=땅울림
+type=major
+cost=5
+speed=slow
+elements=돌,불
+range=1
+target=invaders
+effect=damage_each:1;downgrade:1;fear:2
+bonus=돌3|damage:3
+text=모든 침략자에게 각각 피해 1, 건물 1개 격하, 공포 2
+
+[card]
+id=M_stampede
+name=짐승 떼의 질주
+type=major
+cost=5
+speed=fast
+elements=생명,바람,불
+range=1
+target=any
+effect=gather:beast:2;beast_strike;push:explorer:2
+bonus=생명2|add:beast:1
+text=짐승 2 끌어오기, 짐승 습격, 정찰대 2 밀어내기
+
+[card]
+id=M_sunkencoast
+name=가라앉는 해안
+type=major
+cost=8
+speed=slow
+elements=물,돌,어둠
+range=1
+target=coastal
+effect=damage_each:3;fear:3;blight:1
+text=모든 침략자에게 각각 피해 3, 공포 3, 이 땅에 황폐 1
+
+[card]
+id=M_forestwrath
+name=숲의 분노
+type=major
+cost=7
+speed=slow
+elements=생명,돌,불
+range=1
+target=숲/늪
+effect=damage:6;add:wilds:2;fear:2
+bonus=생명3|add_native:2
+text=피해 6, 덤불 2, 공포 2
+
+[card]
+id=M_flood
+name=범람
+type=major
+cost=4
+speed=slow
+elements=물,바람
+range=1
+target=늪/coastal
+effect=push:invader:3;remove_blight:1;fear:1
+text=정찰대/마을 3개 밀어내기, 황폐 1 제거, 공포 1
