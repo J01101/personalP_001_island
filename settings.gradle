@@ -1,0 +1,21 @@
+// 섬의 수호령 - 멀티 모듈 프로젝트
+//   engine  : 게임 로직 (화면과 무관, Java 8 문법 - 안드로이드/iOS(MobiVM) 호환)
+//   console : 콘솔 버전 (기존 텍스트 게임)
+//   core    : libGDX 공용 화면 코드 (PC/안드로이드/나중에 iOS 가 같이 씀)
+//   desktop : PC 실행기 (LWJGL3)
+//   android : 안드로이드 실행기 (안드로이드 SDK 가 있을 때만 포함)
+rootProject.name = 'island-prototype'
+include 'engine', 'console', 'core', 'desktop'
+
+// 안드로이드 SDK 위치: local.properties 의 sdk.dir 또는 환경 변수 ANDROID_HOME / ANDROID_SDK_ROOT
+def sdkDir = null
+def lp = new File(settingsDir, 'local.properties')
+if (lp.exists()) {
+    def p = new Properties()
+    lp.withInputStream { p.load(it) }
+    sdkDir = p.getProperty('sdk.dir')
+}
+if (!sdkDir) sdkDir = System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT')
+gradle.ext.androidEnabled = sdkDir != null && new File(sdkDir).isDirectory()
+if (gradle.ext.androidEnabled) include 'android'
+else println '[안내] 안드로이드 SDK 를 찾지 못해 android 모듈은 건너뜁니다. (PC/콘솔 실행에는 필요 없음)'

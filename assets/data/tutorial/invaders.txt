@@ -1,0 +1,6 @@
+# 튜토리얼 시나리오: 카드 순서 고정(shuffle=no). 숲 -> 늪 -> 초원 -> 숲 -> 늪 -> 초원
+[stage]
+stage=1
+draw=6
+shuffle=no
+cards=숲,늪,초원,숲,늪,초원

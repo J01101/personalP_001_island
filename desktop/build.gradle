@@ -1,0 +1,31 @@
+apply plugin: 'application'
+
+def assetsDir = rootProject.file('assets')
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    implementation "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop"
+}
+
+application { mainClass = 'island.desktop.DesktopLauncher' }
+
+run {
+    workingDir = assetsDir
+    ignoreExitValue = true
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) jvmArgs += ['-XstartOnFirstThread']
+}
+
+// gradlew desktop:dist  ->  desktop/build/libs/island-desktop.jar (assets 포함, 더블클릭/ java -jar 로 실행)
+tasks.register('dist', Jar) {
+    group = 'build'
+    archiveFileName = 'island-desktop.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest { attributes 'Main-Class': application.mainClass.get() }
+    dependsOn configurations.runtimeClasspath, jar
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    from sourceSets.main.output
+    from assetsDir
+    exclude('META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
+}

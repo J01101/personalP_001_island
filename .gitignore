@@ -1,15 +1,39 @@
-# 빌드 결과물
-out/
-build/
+# Gradle
 .gradle/
-*.class
+build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
 
-# 실행 로그
+# 콘솔 버전 컴파일 결과 / 게임 기록
+out/
 logs/
+assets/logs/
 
-# IDE / OS
+# 안드로이드
+local.properties
+android/libs/
+*.apk
+*.aab
+.cxx/
+captures/
+
+# IDE
 .idea/
 *.iml
 .vscode/
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+bin/
+
+# OS
 .DS_Store
 Thumbs.db
+
+# play.bat 실행 기록
+log.txt
+
+# 진행 중인 판 저장 (이어하기)
+island-save.txt

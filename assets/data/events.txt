@@ -1,0 +1,92 @@
+# 이벤트 카드. 두 번째 라운드부터 침략자 단계를 시작할 때 1장 (공포 카드보다 먼저).
+# stage1/2/3=효과|설명 : 지금 침략 단계(마지막으로 뒤집힌 침략자 카드 단계)에 맞는 효과. 없으면 앞 단계 것을 씀.
+# choice=효과|설명|추천점수 : 정령들이 둘 중 하나를 고름 (점수가 높을수록 추천)
+# token=효과|설명 : 토큰(짐승/덤불/열병/분열) 관련 추가 효과
+# 효과 문법은 cards.txt 와 같음. top:조건: = 섬판마다 침략자가 가장 강한 땅 / all:조건: = 모든 땅 / pick:조건: = 정령이 고름
+#   energy_all:N(모든 정령 에너지 증감) fear_lose:N blight:N upgrade:N downgrade:N
+
+[event]
+name=상선단 입항
+stage1=top:coastal:add:explorer:1|섬판마다 해안 땅 하나에 정찰대 1
+stage2=top:coastal:add:explorer:2|섬판마다 해안 땅 하나에 정찰대 2
+stage3=top:coastal:add:explorer:1;top:building:add:explorer:1|섬판마다 해안 땅과 건물 있는 땅에 정찰대 1씩
+token=all:beasts&invaders:beast_strike|짐승이 침략자를 덮침: 짐승과 침략자가 함께 있는 땅마다 짐승 습격
+
+[event]
+name=개척민의 열기
+stage1=top:building:add:explorer:1|섬판마다 침략자가 가장 강한 땅에 정찰대 1
+stage2=top:invaders:upgrade:1|섬판마다 침략자가 가장 강한 땅에서 한 단계 격상
+stage3=top:build:upgrade:1|섬판마다 이번 건설 지형에서 한 단계 격상
+
+[event]
+name=조용한 계절
+desc=침략자들이 쉬어 가는 때.
+stage1=energy_all:1|모든 정령 에너지 +1
+token=pick:any:add:beast:1|정령이 고른 땅에 짐승 1
+
+[event]
+name=원주민의 축제
+choice=pick:natives:add_native:2|원주민이 있는 땅 하나에 원주민 2|2
+choice=energy_all:1|모든 정령 에너지 +1|1
+
+[event]
+name=침략자들의 다툼
+stage1=top:invaders:add:strife:1|섬판마다 침략자가 가장 강한 땅에 분열 1
+token=all:strife:fear:1|분열이 있는 땅마다 공포 1
+
+[event]
+name=폭풍 경보
+stage1=all:coastal:defend:2|모든 해안 땅 방어 2
+stage3=all:coastal:defend:1|모든 해안 땅 방어 1
+
+[event]
+name=가뭄
+choice=energy_all:-2|정령마다 에너지 2를 바쳐 샘을 지킴|1
+choice=top:invaders:blight:1|섬판마다 침략자가 가장 강한 땅에 황폐 1|0
+
+[event]
+name=금맥 소문
+stage1=top:build:add:explorer:1|섬판마다 이번 건설 지형 땅 하나에 정찰대 1
+stage3=all:build&building:add:explorer:1|이번 건설 지형 중 건물이 있는 모든 땅에 정찰대 1
+
+[event]
+name=성벽 보강
+stage1=top:building:add:explorer:1|섬판마다 건물이 있는 땅 하나에 정찰대 1
+stage2=top:building:upgrade:1|섬판마다 건물이 있는 땅 하나에서 마을이 요새로
+token=all:disease&building:remove:disease:1|열병을 치료함: 건물이 있는 땅의 열병 1 제거
+
+[event]
+name=병든 정착지
+stage1=all:disease&invaders:remove:explorer:1|열병이 있는 땅마다 정찰대 1 제거
+token=pick:building:add:disease:1|정령이 고른 건물 있는 땅에 열병 1
+
+[event]
+name=정령들의 꿈
+choice=energy_all:2|모든 정령 에너지 +2|2
+choice=pick:blight:remove_blight:1|황폐 1개 제거|1
+
+[event]
+name=경계 강화
+stage1=fear_lose:1|침략자들이 마음을 다잡음: 공포 -1
+stage2=fear_lose:2|공포 -2
+stage3=fear_lose:3|공포 -3
+
+[event]
+name=숲의 반격
+stage1=all:숲&invaders:add:wilds:1|침략자가 있는 숲마다 덤불 1
+token=all:beasts&숲:beast_strike|숲의 짐승들이 습격
+
+[event]
+name=화전
+choice=top:invaders:blight:1|섬판마다 침략자가 가장 강한 땅에 황폐 1 (불을 그대로 둠)|0
+choice=energy_all:-1;fear_lose:2|정령마다 에너지 1, 공포 -2 (불을 끔)|1
+
+[event]
+name=사냥꾼 무리
+stage1=all:beasts&invaders:remove:beast:1|침략자가 있는 땅의 짐승 1마리 사냥당함
+token=pick:natives:add:beast:1|원주민이 짐승을 데려옴: 원주민 땅 하나에 짐승 1
+
+[event]
+name=습지의 안개
+stage1=all:늪&invaders:skip_build|침략자가 있는 늪은 이번 건설 무효
+stage2=all:늪&invaders:add:strife:1|침략자가 있는 늪마다 분열 1

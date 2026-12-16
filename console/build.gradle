@@ -1,0 +1,7 @@
+apply plugin: 'application'
+dependencies { implementation project(':engine') }
+application { mainClass = 'island.console.Main' }
+run {
+    standardInput = System.in
+    workingDir = rootProject.projectDir
+}

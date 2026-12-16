@@ -1,0 +1,793 @@
+# 능력 카드
+# type: unique(정령 전용) / minor(소형) / major(대형)
+# speed: fast(침략자보다 먼저) / slow(침략자 다음)
+# range: 존재로부터의 거리 (0 = 존재가 있는 땅). source=sacred 면 성지(존재 2개 이상)에서 잼
+# target: any invaders natives blight noblight coastal inland building beasts wilds disease strife 또는 지형 이름.
+#   "숲/늪" 처럼 / 로 여러 개(하나라도 맞으면), "natives&invaders" 처럼 & 로 묶으면 모두 맞아야 함
+#   target=spirit : 땅 대신 정령 하나를 대상으로 함 (혼자 할 때는 자신)
+# effect (; 로 여러 개):
+#   damage:N  damage_each:N  fear:N  defend:N  native_strike  add_native:N  remove_blight:N
+#   push:종류:N  gather:종류:N  remove:종류:N(공포 없음)  destroy:종류:N(공포 있음)  add:종류:N
+#     종류 = explorer town fort native invader(정찰대/마을) any_invader beast wilds disease strife
+#   skip_build  skip_ravage  energy:N  add_presence:N
+#   beast_strike           : 이 땅의 짐승 1마리당 피해 2 (settings beast_damage)
+#   damage_per_native:N    : 이 땅의 원주민 1명당 피해 N
+#   shelter                : 이번 라운드 이 땅 원주민은 약탈 피해를 받지 않음
+#   native_first           : 이번 라운드 약탈 전에 원주민이 먼저 반격
+#   downgrade:N / upgrade:N: 요새->마을->정찰대 로 격하 / 반대로 격상
+#   energy_present:N       : 이 땅에 존재가 있는 모든 정령이 에너지 N
+#   (대상 정령 효과) s_energy:N  s_plays:N(다음 턴 카드 사용 +N)  s_haste(이번 턴 느린 능력을 빠르게)
+#                   s_reclaim:N(버린 카드 N장 회수)  s_elem:불1,물1(이번 턴 원소 추가)
+# 토큰: wilds 덤불 = 다음 탐험 1번을 막고 사라짐 / disease 열병 = 다음 건설 1번을 막고 사라짐
+#       strife 분열 = 다음 약탈에서 가장 센 침략자 1개가 피해를 주지 않고 사라짐 / beast 짐승 = 카드·이벤트로 싸움
+# bonus=원소조건|추가효과   (이번 턴 원소가 조건을 넘으면 추가 효과. 여러 줄 가능)
+# bonus=원소조건|!대신효과  (! 로 시작하면 기본 효과 대신 이 효과 - 강한 원소 강화)
+# bonus=동료|추가효과       (target=spirit 카드에서 다른 정령을 대상으로 하면 추가 효과)
+# bonus_text=설명           (강화 설명을 직접 적을 때)
+
+# ---------------- 잿불 정령 전용
+[card]
+id=ember_ash
+name=잿가루 폭풍
+type=unique
+cost=1
+speed=fast
+elements=불,바람
+range=1
+target=any
+effect=fear:1;damage:1
+text=공포 1, 피해 1
+
+[card]
+id=ember_scorch
+name=타는 대지
+type=unique
+cost=2
+speed=slow
+elements=불,돌
+range=1
+target=invaders
+effect=damage:3
+text=피해 3
+
+[card]
+id=ember_smoke
+name=연기 장막
+type=unique
+cost=0
+speed=fast
+elements=불,어둠
+range=1
+target=any
+effect=defend:2;push:explorer:1
+text=방어 2, 정찰대 1개 밀어내기
+
+[card]
+id=ember_wildfire
+name=들불 선언
+type=unique
+cost=3
+speed=slow
+elements=불,불,빛
+range=0
+target=any
+effect=damage_each:1;fear:2
+text=모든 침략자에게 각각 피해 1, 공포 2
+
+# ---------------- 물안개 정령 전용
+[card]
+id=mist_echo
+name=길 잃은 메아리
+type=unique
+cost=0
+speed=fast
+elements=바람,어둠
+range=1
+target=any
+effect=fear:1;push:explorer:1
+text=공포 1, 정찰대 1개 밀어내기
+
+[card]
+id=mist_tide
+name=밀려드는 조수
+type=unique
+cost=1
+speed=slow
+elements=물,바람
+range=1
+target=coastal
+effect=push:invader:2
+text=정찰대/마을 2개까지 밀어내기
+
+[card]
+id=mist_shade
+name=안개 속 그림자
+type=unique
+cost=1
+speed=fast
+elements=어둠,물
+range=2
+target=invaders
+effect=fear:2
+text=공포 2
+
+[card]
+id=mist_sunken
+name=잠긴 길
+type=unique
+cost=2
+speed=fast
+elements=물,돌
+range=1
+target=any
+effect=skip_build;defend:1
+text=다음 건설 무효, 방어 1
+
+# ---------------- 뿌리돌 정령 전용
+[card]
+id=root_roar
+name=대지의 함성
+type=unique
+cost=1
+speed=fast
+elements=돌,생명
+range=1
+target=natives
+effect=native_strike
+text=원주민이 반격(1명당 피해 2)
+
+[card]
+id=root_sprout
+name=새싹 피우기
+type=unique
+cost=1
+speed=slow
+elements=생명,물
+range=1
+target=any
+effect=remove_blight:1;defend:1
+text=황폐 1개 제거, 방어 1
+
+[card]
+id=root_shield
+name=돌방패
+type=unique
+cost=1
+speed=fast
+elements=돌,빛
+range=1
+target=any
+effect=defend:4
+text=방어 4
+
+[card]
+id=root_return
+name=부족의 귀환
+type=unique
+cost=2
+speed=slow
+elements=생명,돌
+range=1
+target=any
+effect=add_native:2;gather:native:1
+text=원주민 2명 추가, 원주민 1명 끌어오기
+
+# ---------------- 소형 능력
+[card]
+id=m_thorn
+name=가시 울타리
+type=minor
+cost=0
+speed=fast
+elements=생명
+range=1
+target=any
+effect=defend:2
+bonus=생명2|defend:2
+text=방어 2
+
+[card]
+id=m_flash
+name=번개 섬광
+type=minor
+cost=1
+speed=fast
+elements=빛,바람,불
+range=1
+target=invaders
+effect=damage:2
+text=피해 2
+
+[card]
+id=m_beasts
+name=들짐승 습격
+type=minor
+cost=1
+speed=slow
+elements=생명,돌
+range=1
+target=invaders
+effect=damage:2
+bonus=생명2|damage:1
+text=피해 2
+
+[card]
+id=m_nightmare
+name=악몽의 밤
+type=minor
+cost=1
+speed=slow
+elements=어둠,바람
+range=2
+target=invaders
+effect=fear:2
+text=공포 2
+
+[card]
+id=m_mire
+name=굶주린 늪
+type=minor
+cost=1
+speed=slow
+elements=물,생명
+range=1
+target=늪/숲
+effect=destroy:explorer:2
+text=정찰대 2개 파괴
+
+[card]
+id=m_landslide
+name=산사태
+type=minor
+cost=2
+speed=slow
+elements=돌,돌
+range=1
+target=언덕
+effect=damage:2;fear:1
+bonus=돌3|damage:2
+text=피해 2, 공포 1
+
+[card]
+id=m_guidewind
+name=길잡이 바람
+type=minor
+cost=0
+speed=fast
+elements=바람
+range=1
+target=any
+effect=push:explorer:1;gather:native:1
+text=정찰대 1개 밀어내기, 원주민 1명 끌어오기
+
+[card]
+id=m_torch
+name=원주민의 횃불
+type=minor
+cost=1
+speed=fast
+elements=불,생명
+range=1
+target=natives
+effect=native_strike
+text=원주민이 반격(1명당 피해 2)
+
+[card]
+id=m_rain
+name=정화의 비
+type=minor
+cost=1
+speed=slow
+elements=물,빛
+range=1
+target=blight
+effect=remove_blight:1
+text=황폐 1개 제거
+
+[card]
+id=m_mirage
+name=신기루
+type=minor
+cost=1
+speed=fast
+elements=빛,바람
+range=2
+target=any
+effect=fear:1;push:invader:1
+text=공포 1, 정찰대/마을 1개 밀어내기
+
+[card]
+id=m_whirl
+name=소용돌이
+type=minor
+cost=1
+speed=slow
+elements=물,바람
+range=1
+target=coastal
+effect=push:invader:2
+text=정찰대/마을 2개까지 밀어내기
+
+[card]
+id=m_roots
+name=뿌리 얽기
+type=minor
+cost=1
+speed=fast
+elements=생명,돌
+range=1
+target=any
+effect=skip_build
+text=다음 건설 무효
+
+[card]
+id=m_shadowstep
+name=그림자 걸음
+type=minor
+cost=0
+speed=fast
+elements=어둠
+range=1
+target=natives
+effect=gather:explorer:1
+bonus=어둠2|fear:1
+text=정찰대 1개를 원주민 곁으로 끌어오기
+
+[card]
+id=m_sparks
+name=불티 바람
+type=minor
+cost=1
+speed=slow
+elements=불,바람
+range=1
+target=any
+effect=damage:1;fear:1
+text=피해 1, 공포 1
+
+[card]
+id=m_stillness
+name=고요한 땅
+type=minor
+cost=2
+speed=fast
+elements=돌,빛
+range=1
+target=invaders
+effect=skip_ravage
+text=다음 약탈 무효
+
+[card]
+id=m_spring
+name=샘의 축복
+type=minor
+cost=0
+speed=fast
+elements=물
+range=0
+target=any
+effect=energy:1;defend:1
+text=에너지 +1, 방어 1
+
+# ---------------- 대형 능력
+[card]
+id=M_storm
+name=하늘 찢는 뇌우
+type=major
+cost=4
+speed=slow
+elements=불,바람,빛
+range=1
+target=any
+effect=damage_each:2;fear:1
+bonus=불2,바람2|fear:2
+text=모든 침략자에게 각각 피해 2, 공포 1
+
+[card]
+id=M_howl
+name=대지의 울부짖음
+type=major
+cost=3
+speed=fast
+elements=돌,생명,어둠
+range=1
+target=invaders
+effect=fear:3;push:town:1
+bonus=어둠2,돌2|fear:2
+text=공포 3, 마을 1개 밀어내기
+
+[card]
+id=M_wave
+name=해일
+type=major
+cost=5
+speed=slow
+elements=물,물,바람
+range=1
+target=coastal
+effect=damage:6
+bonus=물3|damage_each:1
+text=피해 6
+
+[card]
+id=M_awaken
+name=원시림의 각성
+type=major
+cost=4
+speed=slow
+elements=생명,생명,돌
+range=1
+target=any
+effect=add_native:2;native_strike
+bonus=생명3|defend:4
+text=원주민 2명 추가 후 원주민이 반격
+
+[card]
+id=M_veil
+name=어둠의 장막
+type=major
+cost=3
+speed=fast
+elements=어둠,어둠,바람
+range=2
+target=invaders
+effect=fear:4
+bonus=어둠3|remove:explorer:2
+text=공포 4
+
+[card]
+id=M_eruption
+name=용암 분출
+type=major
+cost=6
+speed=slow
+elements=불,불,돌
+range=1
+source=sacred
+target=any
+effect=damage:7;fear:2
+bonus=불3,돌2|damage_each:1
+text=피해 7, 공포 2
+
+[card]
+id=M_renewal
+name=되살아나는 섬
+type=major
+cost=3
+speed=slow
+elements=생명,물,빛
+range=1
+target=any
+effect=remove_blight:2;defend:2;add_native:1
+text=황폐 2개 제거, 방어 2, 원주민 1명 추가
+
+[card]
+id=M_maelstrom
+name=사로잡는 소용돌이
+type=major
+cost=4
+speed=fast
+elements=물,바람,어둠
+range=1
+target=any
+effect=gather:explorer:2;damage:3
+bonus=물2,어둠2|fear:2
+text=정찰대 2개까지 끌어온 뒤 피해 3
+
+# ================================================================ 확장 카드: 토큰, 협력, 원주민, 강한 원소 강화
+# ---------------- 소형
+[card]
+id=m_thornwall
+name=가시덩굴 장벽
+type=minor
+cost=0
+speed=fast
+elements=생명,돌
+range=1
+target=any
+effect=add:wilds:1;defend:1
+bonus=생명2,돌1|add:wilds:1
+text=덤불 1 (다음 탐험을 막음), 방어 1
+
+[card]
+id=m_feverwind
+name=열병 실은 바람
+type=minor
+cost=1
+speed=slow
+elements=물,바람,어둠
+range=1
+target=any
+effect=add:disease:1
+bonus=물2,어둠1|fear:1;add:disease:1
+text=열병 1 (다음 건설을 막음)
+
+[card]
+id=m_doubt
+name=의심의 씨앗
+type=minor
+cost=1
+speed=fast
+elements=바람,어둠
+range=1
+target=invaders
+effect=add:strife:1;fear:1
+bonus=바람2,어둠2|add:strife:1
+text=분열 1 (다음 약탈에서 가장 센 침략자가 빠짐), 공포 1
+
+[card]
+id=m_herd
+name=무리를 부르는 소리
+type=minor
+cost=1
+speed=slow
+elements=생명,바람
+range=1
+target=any
+effect=add:beast:1;gather:beast:1
+text=짐승 1, 인접한 땅의 짐승 1마리 끌어오기
+
+[card]
+id=m_nighthunt
+name=달 없는 밤의 사냥
+type=minor
+cost=1
+speed=fast
+elements=생명,어둠
+range=1
+target=beasts
+effect=beast_strike
+bonus=생명2,어둠2|fear:2
+text=짐승 1마리당 피해 2
+
+[card]
+id=m_ember_gift
+name=나눠 주는 불씨
+type=minor
+cost=0
+speed=fast
+elements=불,빛
+range=0
+target=spirit
+effect=s_energy:2
+bonus=동료|s_elem:불1
+text=대상 정령 에너지 +2
+
+[card]
+id=m_tailwind
+name=등 뒤에서 부는 바람
+type=minor
+cost=1
+speed=fast
+elements=바람,빛
+range=0
+target=spirit
+effect=s_haste
+bonus=동료|s_energy:1
+text=대상 정령의 이번 턴 느린 능력이 모두 빠르게 해결됨
+
+[card]
+id=m_wovenroots
+name=서로 엮인 뿌리
+type=minor
+cost=0
+speed=slow
+elements=돌,생명
+range=0
+target=spirit
+effect=s_plays:1
+bonus=동료|s_reclaim:1
+text=대상 정령 다음 턴 카드 사용 +1
+
+[card]
+id=m_dusk_chord
+name=황혼의 화음
+type=minor
+cost=1
+speed=fast
+elements=빛,어둠
+range=0
+target=spirit
+effect=s_elem:빛1,어둠1,생명1
+bonus=동료|s_elem:바람1
+text=대상 정령 이번 턴 원소 빛1 어둠1 생명1 추가 (선천 능력 단계를 올림)
+
+[card]
+id=m_warcry
+name=마을 사람들의 함성
+type=minor
+cost=1
+speed=fast
+elements=돌,생명,불
+range=1
+target=natives
+effect=damage_per_native:1;fear:1
+bonus=돌2,생명1|native_first
+text=원주민 1명당 피해 1, 공포 1
+
+[card]
+id=m_refuge
+name=숨겨진 피난처
+type=minor
+cost=0
+speed=fast
+elements=물,생명
+range=1
+target=natives
+effect=shelter;add_native:1
+text=원주민 1, 이번 라운드 이 땅 원주민은 약탈 피해를 받지 않음
+
+[card]
+id=m_ambush
+name=매복의 오솔길
+type=minor
+cost=1
+speed=fast
+elements=바람,어둠,생명
+range=1
+target=natives
+effect=native_first;gather:native:1
+bonus=바람1,어둠2|defend:2
+text=원주민 1명 끌어오기, 이번 라운드 약탈 전에 원주민이 먼저 반격
+
+[card]
+id=m_ancestor
+name=조상의 노래
+type=minor
+cost=1
+speed=slow
+elements=빛,생명,돌
+range=1
+target=natives
+effect=add_native:1;energy_present:1
+text=원주민 1, 이 땅에 존재가 있는 모든 정령 에너지 +1
+
+[card]
+id=m_crumble
+name=무너지는 성벽
+type=minor
+cost=2
+speed=slow
+elements=돌,불
+range=1
+target=building
+effect=downgrade:1;fear:1
+bonus=돌2,불2|downgrade:1;fear:1
+text=마을/요새 1개를 한 단계 격하 (요새->마을, 마을->정찰대), 공포 1
+
+[card]
+id=m_mistsnare
+name=물안개 올가미
+type=minor
+cost=1
+speed=slow
+elements=물,어둠
+range=1
+target=늪/숲
+effect=damage:2
+bonus=물3|!damage_each:2;fear:1
+bonus_text=원소 물3 충족 시 대신: 모든 침략자에게 각각 피해 2, 공포 1
+text=피해 2
+
+[card]
+id=m_swiftpact
+name=날랜 연대
+type=minor
+cost=0
+speed=fast
+elements=바람,물
+range=0
+target=spirit
+effect=s_energy:1;s_reclaim:1
+bonus=동료|s_energy:1
+text=대상 정령 에너지 +1, 버린 카드 1장 회수
+
+# ---------------- 대형
+[card]
+id=M_beastking
+name=짐승 왕의 포효
+type=major
+cost=4
+speed=slow
+elements=생명,불,바람
+range=1
+target=any
+effect=add:beast:1;beast_strike;fear:1
+bonus=생명2,불2|add:beast:1;beast_strike
+text=짐승 1, 짐승 1마리당 피해 2, 공포 1
+
+[card]
+id=M_thornwood
+name=끝없는 가시숲
+type=major
+cost=3
+speed=fast
+elements=생명,돌,생명
+range=1
+target=any
+effect=add:wilds:2;defend:3
+bonus=생명3,돌2|add:wilds:1;skip_ravage
+text=덤불 2, 방어 3
+
+[card]
+id=M_madfog
+name=광기의 안개
+type=major
+cost=4
+speed=fast
+elements=어둠,바람,물
+range=2
+target=invaders
+effect=add:strife:2;fear:2
+bonus=어둠3,바람2|!add:strife:3;fear:4;push:invader:2
+bonus_text=원소 어둠3 바람2 충족 시 대신: 분열 3, 공포 4, 정찰대/마을 2개 밀어내기
+text=분열 2, 공포 2
+
+[card]
+id=M_dawnoath
+name=새벽의 맹세
+type=major
+cost=3
+speed=fast
+elements=빛,바람,생명
+range=0
+target=spirit
+effect=s_energy:3;s_haste
+bonus=동료|s_plays:1
+bonus=빛2,바람2|s_reclaim:2
+text=대상 정령 에너지 +3, 이번 턴 느린 능력이 빠르게 해결됨
+
+[card]
+id=M_uprising
+name=원주민 대봉기
+type=major
+cost=4
+speed=slow
+elements=돌,생명,불
+range=1
+target=natives
+effect=add_native:2;damage_per_native:2;fear:1
+bonus=돌3,생명2|!add_native:3;damage_per_native:3;fear:3
+bonus_text=원소 돌3 생명2 충족 시 대신: 원주민 3, 원주민 1명당 피해 3, 공포 3
+text=원주민 2, 원주민 1명당 피해 2, 공포 1
+
+[card]
+id=M_feverseason
+name=열병의 계절
+type=major
+cost=4
+speed=slow
+elements=물,어둠,생명
+range=2
+target=building
+effect=add:disease:2;downgrade:1;fear:2
+bonus=물2,어둠3|add:disease:1;downgrade:2
+text=열병 2, 마을/요새 1개 격하, 공포 2
+
+[card]
+id=M_judgement
+name=대지의 심판
+type=major
+cost=6
+speed=slow
+elements=돌,불,돌
+range=1
+target=any
+effect=damage:5;add:wilds:1;fear:2
+bonus=돌3,불2|!damage_each:3;add:wilds:2;fear:4
+bonus_text=원소 돌3 불2 충족 시 대신: 모든 침략자에게 각각 피해 3, 덤불 2, 공포 4
+text=피해 5, 덤불 1, 공포 2
+
+[card]
+id=M_sharedstorm
+name=함께 부르는 폭풍
+type=major
+cost=4
+speed=fast
+elements=바람,물,불
+range=1
+target=invaders
+effect=damage:3;energy_present:2
+bonus=바람3,물2|damage:3
+text=피해 3, 이 땅에 존재가 있는 모든 정령 에너지 +2
+

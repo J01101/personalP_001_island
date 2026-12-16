@@ -1,6 +1,27 @@
-// 선택 사항: gradle run --console=plain -q
-plugins { id 'application' }
-sourceSets { main { java { srcDirs = ['src'] } } }
-application { mainClass = 'Main' }
-tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
-run { standardInput = System.in; workingDir = projectDir }
+buildscript {
+    repositories {
+        mavenCentral()
+        if (gradle.ext.androidEnabled) google()
+    }
+    dependencies {
+        if (gradle.ext.androidEnabled) classpath "com.android.tools.build:gradle:$androidPluginVersion"
+    }
+}
+
+allprojects {
+    repositories {
+        mavenCentral()
+        if (gradle.ext.androidEnabled) google()
+    }
+}
+
+// 게임 로직과 공용 화면 코드는 Java 8 문법으로 컴파일한다.
+// (iOS 백엔드 MobiVM 과 오래된 안드로이드 기기에서도 그대로 돌게 하기 위함)
+configure(subprojects.findAll { it.name != 'android' }) {
+    apply plugin: 'java-library'
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 8
+        options.compilerArgs += ['-Xlint:-options']
+    }
+}
