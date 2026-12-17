@@ -3,7 +3,6 @@ package island.gdx;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.concurrent.LinkedBlockingQueue;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
@@ -52,7 +51,7 @@ public class IslandApp extends ApplicationAdapter {
     private Ui.Layout lay;
     private Setup.Catalog catalog;
     private final SaveStore save = new SaveStore();
-    private final LinkedBlockingQueue<GameSpec> startQueue = new LinkedBlockingQueue<>();
+    private final StartQueue<GameSpec> startQueue = new StartQueue<>();
     private volatile List<Integer> resumeAnswers;
 
     // 화면 조각

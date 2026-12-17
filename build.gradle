@@ -17,7 +17,7 @@ allprojects {
 
 // 게임 로직과 공용 화면 코드는 Java 8 문법으로 컴파일한다.
 // (iOS 백엔드 MobiVM 과 오래된 안드로이드 기기에서도 그대로 돌게 하기 위함)
-configure(subprojects.findAll { it.name != 'android' }) {
+configure(subprojects.findAll { it.name != 'android' && it.name != 'web' }) {
     apply plugin: 'java-library'
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
