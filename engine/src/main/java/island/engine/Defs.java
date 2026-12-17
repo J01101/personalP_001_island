@@ -121,6 +121,15 @@ class LandDef {
     List<Integer> adj = new ArrayList<>();
     int explorers, towns, forts, natives, blight;
 
+    /** 이 판에서만 쓸 복사본 (이름·지형을 바꿔 섞을 때) */
+    LandDef copy() {
+        LandDef l = new LandDef();
+        l.id = id; l.board = board; l.name = name; l.terrain = terrain; l.coastal = coastal;
+        l.beasts = beasts; l.wilds = wilds; l.disease = disease; l.strife = strife; l.row = row; l.col = col;
+        l.adj = new ArrayList<>(adj); l.explorers = explorers; l.towns = towns; l.forts = forts; l.natives = natives; l.blight = blight;
+        return l;
+    }
+
     static LandDef from(Data.Block b) {
         LandDef l = new LandDef();
         l.id = b.getInt("id", 0); l.name = b.get("name", "땅" + l.id);

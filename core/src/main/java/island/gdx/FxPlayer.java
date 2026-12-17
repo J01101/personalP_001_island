@@ -31,6 +31,7 @@ class FxPlayer extends Table {
     private int index;
     private float timer;
     private Runnable done;
+    private int lastLand = -2;
     private final TerrorShuffle shuffle;
 
     FxPlayer(Theme theme, MapView map, Host host) {
@@ -51,7 +52,8 @@ class FxPlayer extends Table {
     boolean playing() { return isVisible(); }
 
     void play(List<GdxIo.Event> events, Runnable whenDone) {
-        queue = events; index = 0; timer = 0; done = whenDone;
+        queue = events; index = 0; timer = 0; done = whenDone; lastLand = -2;
+        map.cinemaStart();
         setVisible(true);
         toFront();
     }
@@ -59,10 +61,11 @@ class FxPlayer extends Table {
     /** 사건 종류별 보여 주는 시간(초) */
     static float duration(String type) {
         switch (type) {
-            case "fear": case "defend": case "add": case "presence": return 0.45f;
-            case "ravage": case "blight": case "terror": case "presence_lost": return 0.9f;
-            case "move": return 0.8f;
-            default: return 0.6f;
+            // 2026-12-17: 상황 파악이 어렵다 해서 조금씩 길게 (+약 20%)
+            case "fear": case "defend": case "add": case "presence": return 0.55f;
+            case "ravage": case "blight": case "terror": case "presence_lost": return 1.1f;
+            case "move": return 1.0f;
+            default: return 0.75f;
         }
     }
 
@@ -96,7 +99,10 @@ class FxPlayer extends Table {
                 d = TerrorShuffle.LENGTH;
             } else if (e.type.startsWith("draw_") || "blight_flip".equals(e.type)) { // 그 밖의 무작위 뽑기
                 d = startDraw(e);
-            } else map.flash(e.land, e.to, color(e.type), e.text, d + 0.5f);
+            } else {
+                if (e.land >= 0 && e.land != lastLand) { d += 0.3f; lastLand = e.land; } // 다른 땅으로 카메라가 옮겨 가는 시간
+                map.flash(e.land, e.to, color(e.type), e.text, d + 0.5f);
+            }
             host.onEvent(e);
             timer += d;
         }
@@ -112,6 +118,7 @@ class FxPlayer extends Table {
         switch (e.type) {
             case "draw_event": shuffle.start(Theme.EXPLORE, "이벤트", "이벤트 카드 " + left + "장 중 1장", name, face, left, 1, 2.0f); break;
             case "draw_invader": shuffle.start(Theme.RAVAGE, "침략자 카드", "침략자 덱에서 1장 (남은 " + left + "장)", name, face, left, 1, 1.9f); break;
+            case "draw_reward": shuffle.start(Theme.FEAR, "공포 보상", "보상 더미에서 3장", "3장 중 1장을 고르세요", null, left, 3, 1.6f); break;
             case "draw_power": shuffle.start(Theme.HIGHLIGHT, name, "능력 카드 더미에서 4장", "4장 중 1장을 고르세요", null, left, 4, 1.8f); break;
             default: shuffle.start(Theme.BUILD, "황폐 카드가 뒤집혀요", "건강한 섬의 황폐가 다 떨어졌어요", "병든 섬: " + name, face, 1, 1, 2.2f); break;
         }
@@ -125,10 +132,12 @@ class FxPlayer extends Table {
         if (!queue.isEmpty()) host.showState(queue.get(queue.size() - 1).snap);
         map.clearFx();
         shuffle.stop();
+        map.cinemaEnd(true);
         finish();
     }
 
     private void finish() {
+        map.cinemaEnd(false);
         setVisible(false);
         queue = null;
         Runnable r = done; done = null;

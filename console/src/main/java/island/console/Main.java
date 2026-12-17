@@ -15,7 +15,7 @@ public class Main {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         String dataDir = Files.isDirectory(Paths.get("assets/data")) ? "assets/data" : "data"; long seed = System.nanoTime(); boolean auto = false; int games = 0;
         int difficulty = -1, players = 0; boolean scenarioTest = false;
-        String advId = null, scenId = null; int advLevel = -1;
+        String advId = null, scenId = null, variantId = null; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--data": dataDir = args[++i]; break;
@@ -28,6 +28,7 @@ public class Main {
                 case "--adversary": advId = args[++i]; break;
                 case "--level": advLevel = Integer.parseInt(args[++i]); break;
                 case "--scen": scenId = args[++i]; break;
+                case "--variant": variantId = args[++i]; break;
                 default: System.out.println("알 수 없는 옵션: " + args[i]);
             }
         }
@@ -43,7 +44,7 @@ public class Main {
                 ConsoleIo io0 = new ConsoleIo(true, true, new Random(gs)); io0.skipOdds = 50;
                 Setup.Options o = new Setup.Options();
                 o.autoPick = true; o.difficulty = difficulty < 0 ? 1 : difficulty; o.players = players; o.scenario = scenarioTest;
-                o.advId = advId == null ? "none" : advId; o.advLevel = Math.max(advLevel, advId == null ? 0 : 1); o.scenId = scenId == null ? "none" : scenId;
+                o.advId = advId == null ? "none" : advId; o.advLevel = Math.max(advLevel, advId == null ? 0 : 1); o.scenId = scenId == null ? "none" : scenId; o.variantId = variantId;
                 Game game = Setup.newGame(dir, io0, new Random(gs ^ 0x5DEECE66DL), o);
                 game.run();
                 if (game.won) { wins++; winRounds += game.round; }
@@ -72,11 +73,11 @@ public class Main {
         Game game;
         if (auto) {
             Setup.Options o = new Setup.Options();
-            o.autoPick = true; o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId;
+            o.autoPick = true; o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variantId;
             game = Setup.newGame(dir, io, rnd, o);
         } else {
             Setup.Options o = new Setup.Options();
-            o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId;
+            o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variantId;
             game = Setup.interactive(dir, io, rnd, o);
         }
         game.run();

@@ -165,7 +165,7 @@ public class IslandApp extends ApplicationAdapter {
                     // 되돌리기: 같은 판을 처음부터 다시 만들어 마지막 선택 직전까지 재생
                     prev = u.answers;
                     save.save(spec, prev, "라운드 " + gg.round + " · " + String.join(", ", gg.spiritNames())); // 되돌린 선택이 이어하기에 남지 않게
-                    io.setReplayNote("(마지막 선택을 되돌렸습니다)");
+                    io.setReplayNote("(마지막 선택 되돌림)");
                     io.resetForReplay();
                     io.println("================ 새 게임 ================");
                     if (prev.isEmpty()) prev = null;
@@ -175,7 +175,7 @@ public class IslandApp extends ApplicationAdapter {
             io.flushLog();
             save.delete();
             pendingResult = profile.record(spec, g.summary(), catalog);
-            Io.Ask a = new Io.Ask((g.won ? "승리! " : "패배... ") + g.result + "\n(결과 요약은 설정 > 게임 기록에 있습니다)");
+            Io.Ask a = new Io.Ask((g.won ? "승리! " : "패배... ") + g.result + "\n(결과 요약: 설정 > 게임 기록)");
             a.kind = GdxIo.KIND_END;
             a.labels.add("처음 화면으로");
             io.ask(a);
@@ -191,7 +191,7 @@ public class IslandApp extends ApplicationAdapter {
             for (StackTraceElement el : t.getStackTrace()) io.println("    at " + el);
             io.flushLog();
             Gdx.app.error("island", "game thread", t);
-            Io.Ask a = new Io.Ask("오류가 났습니다. 설정 > 게임 기록에서 내용을 확인할 수 있습니다." + (resumed ? " 저장된 판을 이어갈 수 없어 지웠습니다." : ""));
+            Io.Ask a = new Io.Ask("오류가 났어요. 설정 > 게임 기록에서 확인해요." + (resumed ? " 저장된 판을 이어갈 수 없어 지웠습니다." : ""));
             a.kind = GdxIo.KIND_END;
             a.labels.add("처음 화면으로");
             io.ask(a);
@@ -594,7 +594,7 @@ public class IslandApp extends ApplicationAdapter {
     void dragHint(CardView c, boolean over) {
         if (!over) { prompt.showHint(-2, ""); return; }
         boolean order = shown != null && Io.KIND_ORDER.equals(shown.ask.kind);
-        prompt.showHint(-2, playable(c.card) ? "놓으면 '" + c.card.name + (order ? "' 능력을 해결합니다" : "' 카드를 냅니다") : "지금은 이 카드를 낼 수 없습니다");
+        prompt.showHint(-2, playable(c.card) ? "놓으면 '" + c.card.name + (order ? "' 해결" : "' 내기") : "지금은 낼 수 없어요");
     }
 
     /** 판이 끝났을 때 (소리·진동은 5단계) */

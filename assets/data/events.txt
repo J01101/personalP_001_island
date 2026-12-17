@@ -41,8 +41,8 @@ stage3=all:coastal:defend:1|모든 해안 땅 방어 1
 
 [event]
 name=가뭄
-choice=energy_all:-2|정령마다 에너지 2를 바쳐 샘을 지킴|1
-choice=top:invaders:blight:1|섬판마다 침략자가 가장 강한 땅에 황폐 1|0
+choice=energy_all:-2|에너지 2씩 내기 (샘을 지킴)|1
+choice=top:invaders:blight:1|침략자 가장 센 땅에 황폐 1|0
 
 [event]
 name=금맥 소문
@@ -78,8 +78,8 @@ token=all:beasts&숲:beast_strike|숲의 짐승들이 습격
 
 [event]
 name=화전
-choice=top:invaders:blight:1|섬판마다 침략자가 가장 강한 땅에 황폐 1 (불을 그대로 둠)|0
-choice=energy_all:-1;fear_lose:2|정령마다 에너지 1, 공포 -2 (불을 끔)|1
+choice=top:invaders:blight:1|침략자 가장 센 땅에 황폐 1 (불을 둠)|0
+choice=energy_all:-1;fear_lose:2|에너지 1씩, 공포 -2 (불을 끔)|1
 
 [event]
 name=사냥꾼 무리

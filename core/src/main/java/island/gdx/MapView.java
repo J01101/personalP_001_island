@@ -181,6 +181,7 @@ public class MapView extends Actor {
     @Override public void act(float delta) {
         super.act(delta); time += delta;
         if (flashTime > 0) { flashTime -= delta; if (flashTime <= 0) flash.clear(); }
+        camStep(delta);
         if (panAnim) {
             float k = Math.min(1, delta * 9);
             float ox = panX, oy = panY;
@@ -197,7 +198,56 @@ public class MapView extends Actor {
     public void flash(int land, int to, Color c, String text, float life) {
         Fx e = new Fx(); e.land = land; e.to = to; e.c = c; e.text = text; e.life = life;
         fx.add(e);
-        if (land >= 0) { List<Integer> ids = new ArrayList<>(); ids.add(land); if (to >= 0) ids.add(to); focus(ids, true); }
+        if (land >= 0) {
+            List<Integer> ids = new ArrayList<>(); ids.add(land); if (to >= 0) ids.add(to);
+            if (cinema) { camIds = ids; camZoom = FX_ZOOM; camRestore = false; panAnim = false; }
+            else focus(ids, true);
+        }
+    }
+
+    // ---------------------------------------------------------------- 사건 연출 카메라
+    // 연출 중에는 사건마다 그 땅으로 확대해 따라가고(항상 같은 방식), 끝나면 원래 보던 화면으로 돌아간다.
+    static final float FX_ZOOM = 1.5f;
+    private boolean cinema, camRestore;
+    private List<Integer> camIds;
+    private float camZoom, savedZoom, savedU, savedV;
+    public void cinemaStart() {
+        if (cinema) return;
+        cinema = true; camIds = null; camRestore = false;
+        savedZoom = zoom; savedU = (getWidth() / 2 - panX) / zoom; savedV = (effH() / 2 + bottomInset - panY) / zoom;
+    }
+    public void cinemaEnd(boolean instant) {
+        if (!cinema) return;
+        cinema = false; camIds = null; camZoom = savedZoom; camRestore = true;
+        if (instant) { zoom = savedZoom; restorePan(1); camRestore = false; }
+    }
+    private void restorePan(float k) {
+        float nx = getWidth() / 2 - savedU * zoom, ny = effH() / 2 + bottomInset - savedV * zoom;
+        panX += (nx - panX) * k; panY += (ny - panY) * k; clampPan();
+    }
+    private void camStep(float delta) {
+        if (camIds == null && !camRestore) return;
+        float k = Math.min(1, delta * 6);
+        float z0 = zoom;
+        zoom += (camZoom - zoom) * k;
+        if (Math.abs(camZoom - zoom) < 0.005f) zoom = camZoom;
+        // 확대 중심 유지: 화면 가운데 내용 좌표를 그대로 두고 배율만 바꾼 뒤 목표로 끌어감
+        float cu = (getWidth() / 2 - panX) / z0, cv = (effH() / 2 + bottomInset - panY) / z0;
+        panX = getWidth() / 2 - cu * zoom; panY = effH() / 2 + bottomInset - cv * zoom;
+        if (camRestore) {
+            restorePan(k);
+            if (zoom == camZoom && Math.abs(getWidth() / 2 - savedU * zoom - panX) < 0.5f) camRestore = false;
+            return;
+        }
+        layout();
+        float minX = 1e9f, minY = 1e9f, maxX = -1e9f, maxY = -1e9f;
+        for (int id : camIds) {
+            Rectangle r = rects.get(id); if (r == null) continue;
+            minX = Math.min(minX, r.x); minY = Math.min(minY, r.y); maxX = Math.max(maxX, r.x + r.width); maxY = Math.max(maxY, r.y + r.height);
+        }
+        if (minX > maxX) return;
+        float nx = getWidth() / 2 - (minX + maxX) / 2, ny = bottomInset + effH() / 2 - (minY + maxY) / 2;
+        panX += (nx - panX) * k; panY += (ny - panY) * k; clampPan();
     }
     public void clearFx() { fx.clear(); }
 

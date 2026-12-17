@@ -103,7 +103,7 @@ class InfoOverlay extends Table {
         scroll.updateVisualScroll();
     }
 
-    private void none() { body.add(Ui.wrap(theme, "아직 게임이 시작되지 않았습니다.", "small", null)).width(Ui.OW).left(); }
+    private void none() { body.add(Ui.wrap(theme, "아직 게임 전이에요.", "small", null)).width(Ui.OW).left(); }
 
     private void row(com.badlogic.gdx.scenes.scene2d.Actor a, float padTop) { body.add(a).width(Ui.OW).left().padTop(padTop).row(); }
 

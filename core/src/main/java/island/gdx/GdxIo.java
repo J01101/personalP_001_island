@@ -98,7 +98,7 @@ public class GdxIo extends Io {
             for (String line : s.split("\n", -1)) {
                 // 판 구분선, 라운드 머리말, "의 차례" 줄은 기록 창에만 (화면 위쪽 줄과 흐름 표시에 이미 보임)
                 boolean logOnly = line.startsWith("================ 새 게임") || line.startsWith("===== 라운드")
-                        || (line.startsWith("----- ") && line.endsWith(" 의 차례 -----"));
+                        || (line.startsWith("----- ") && line.endsWith("의 차례 -----"));
                 if (!logOnly) recent.add(line);
                 String t = line.trim();
                 if (t.startsWith("====== 침략자 단계")) { inInvader = true; invaderLines.clear(); }

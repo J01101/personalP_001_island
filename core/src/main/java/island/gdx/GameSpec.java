@@ -17,6 +17,8 @@ class GameSpec {
     int difficulty = 1;
     String advId = "none"; int advLevel = 1;
     String scenId = "none";
+    /** 판 변주: "none" 또는 "random" (무작위 1개, 씨앗으로 정해져 이어하기도 같음) */
+    String variant = "none";
     List<String> spiritIds = new ArrayList<>();
     long seed;
 
@@ -24,7 +26,7 @@ class GameSpec {
         Random rnd = new Random(seed);
         if (tutorialScenario) return Setup.tutorialGame(ds, io, rnd);
         Setup.Options o = new Setup.Options();
-        o.difficulty = difficulty; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId;
+        o.difficulty = difficulty; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variant;
         o.spiritIds = spiritIds; o.players = spiritIds.size();
         Game g = Setup.newGame(ds, io, rnd, o);
         g.tutorial = hints;
@@ -33,7 +35,7 @@ class GameSpec {
 
     String write() {
         return "tutorial=" + tutorialScenario + "\nhints=" + hints + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
-                + "\nscen=" + scenId + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\n";
+                + "\nscen=" + scenId + "\nvariant=" + variant + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\n";
     }
 
     static GameSpec read(String text) {
@@ -48,6 +50,7 @@ class GameSpec {
                 case "adv": g.advId = v; break;
                 case "advLevel": g.advLevel = Integer.parseInt(v); break;
                 case "scen": g.scenId = v; break;
+                case "variant": g.variant = v; break;
                 case "spirits": g.spiritIds = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
                 case "seed": g.seed = Long.parseLong(v); break;
                 default: break;

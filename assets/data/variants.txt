@@ -1,0 +1,39 @@
+# 판 변주 (난이도 옵션). 시작 화면에서 "판 변주: 켜기"를 고르면 판마다 아래에서 무작위 1개가 붙는다.
+# 규칙 문법은 scenarios.txt 와 같음: cfg:키:더할값 / setup:all:조건:효과 / round:all:조건:효과 / rule:키:값
+# 전부 조금 더 어렵게 만드는 쪽. 하나만 붙으므로 한 줄로 이해되게 짧게.
+
+[variant]
+id=landing
+name=거친 상륙
+desc=시작 때 해안마다 정찰대 1
+rule=setup:all:coastal:add:explorer:1|시작 때 해안마다 정찰대 1
+
+[variant]
+id=dry
+name=메마른 땅
+desc=황폐 여유 -2
+rule=cfg:blight_healthy_base:-2|건강한 섬 황폐 -2
+
+[variant]
+id=stone
+name=돌 성벽
+desc=요새 체력 +1
+rule=cfg:fort_hp:1|요새 체력 +1
+
+[variant]
+id=haste
+name=서두르는 침략
+desc=1단계 침략자 카드 1장 적음
+rule=rule:deck_short:1|1단계 침략자 카드 1장 제거
+
+[variant]
+id=bold
+name=겁 없는 침략자
+desc=공포 카드마다 공포 +1 더 필요
+rule=cfg:fear_base:1|공포 카드 1장에 필요한 공포 +1
+
+[variant]
+id=sturdy
+name=굳센 마을
+desc=마을 체력 +1
+rule=cfg:town_hp:1|마을 체력 +1

@@ -23,7 +23,7 @@ class PickPanel extends Table {
         win.pad(10);
         prompt = Ui.wrap(theme, "", "default", Theme.HIGHLIGHT);
         win.add(prompt).width(Ui.VW - 44).left().row();
-        win.add(Ui.label(theme, "카드를 누르면 크게 보고 고를 수 있습니다.", "dim", null)).left().padTop(2).row();
+        win.add(Ui.label(theme, "카드를 누르면 크게 보고 골라요.", "dim", null)).left().padTop(2).row();
         win.add(cards).padTop(10).row();
         win.add(Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } })).width(160).height(42).right().padTop(6).row();
         add(win).width(Ui.VW - 20);

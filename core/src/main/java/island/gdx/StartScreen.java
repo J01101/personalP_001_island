@@ -147,6 +147,14 @@ class StartScreen extends Table {
         body.add(scens).width(w).row();
         for (Setup.Catalog.Item it : cat.scenarios) if (it.id.equals(spec.scenId)) body.add(Ui.wrap(theme, it.desc, "dim", null)).width(w).left().row();
 
+        // 판 변주 (난이도 옵션)
+        body.add(Ui.section(theme, "판 변주 (난이도)")).left().padTop(12).row();
+        Table vars = new Table();
+        vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
+        vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; showSetup(); } })).growX().uniformX().height(40).pad(2);
+        body.add(vars).width(w).row();
+        if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 상륙, 돌 성벽). 조금 더 어려워요.", "dim", null)).width(w).left().row();
+
         // 설명
         body.add(Ui.section(theme, "단계별 설명")).left().padTop(12).row();
         Table hints = new Table();

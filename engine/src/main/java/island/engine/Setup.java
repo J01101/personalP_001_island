@@ -14,6 +14,8 @@ public final class Setup {
         public boolean autoPick, scenario;
         public int difficulty = -1, players = 0, advLevel = -1;
         public String advId, scenId;
+        /** 판 변주: 이 id 를 쓰거나 "random" 이면 무작위 1개 (null/"none" = 없음) */
+        public String variantId;
         /** 정령 id 목록 (null 이면 물어봄). 시작 화면에서 미리 고른 경우 */
         public List<String> spiritIds;
     }
@@ -113,7 +115,7 @@ public final class Setup {
         }
 
         // 적대 세력 / 시나리오 선택
-        RuleDef adv = null, scen = null;
+        RuleDef adv = null, scen = null, variant = null;
         if (!scenario) {
             List<RuleDef> advs = ruleDefs(ds, "adversaries.txt"), scens = ruleDefs(ds, "scenarios.txt");
             if (advId == null && !autoPick && !advs.isEmpty()) {
@@ -144,7 +146,14 @@ public final class Setup {
                 if (scen == null) throw new IllegalStateException("시나리오 '" + scenId + "' 이 scenarios.txt 에 없습니다.");
             }
             advLevel = Math.max(1, Math.min(6, advLevel));
-            for (RuleDef r : new RuleDef[]{adv, scen}) if (r != null)
+            if (o.variantId != null && !o.variantId.equals("none")) {
+                List<RuleDef> vs = ruleDefs(ds, "variants.txt");
+                if (!vs.isEmpty()) {
+                    if (o.variantId.equals("random")) variant = vs.get(rnd.nextInt(vs.size()));
+                    else for (RuleDef r : vs) if (r.id.equals(o.variantId)) variant = r;
+                }
+            }
+            for (RuleDef r : new RuleDef[]{adv, scen, variant}) if (r != null)
                 for (int i : r.active(r == adv ? advLevel : 0)) {
                     String sp = r.spec.get(i);
                     if (sp.startsWith("cfg:")) { String[] p = sp.split(":"); cfg.merge(p[1], Integer.parseInt(p[2]), Integer::sum); }
@@ -197,13 +206,16 @@ public final class Setup {
                 chosen.add(pool.remove(io.choose((i + 1) + "번째 정령을 고르세요:", names)));
             }
         }
-        if (scenario) { cfg.put("random_setup", 0); cfg.put("start_pick", 0); } // 튜토리얼 판은 정해진 배치
+        if (scenario) { cfg.put("random_setup", 0); cfg.put("start_pick", 0); cfg.put("rewards", 0); } // 튜토리얼 판은 정해진 배치
         Game g = new Game(io, rnd, cfg);
         g.difficultyName = diffName;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);
+        if (variant != null) g.addRules(variant, 0);
         for (Data.Block b : Data.parse(ds, "blight.txt")) if (b.type.equals("blight")) g.blightCards.add(BlightDef.from(b));
         g.setup(map, links, chosen, cards, terrors, stages, events);
+        for (Data.Block b : Data.parse(ds, "rewards.txt")) if (b.type.equals("reward"))
+            g.rewards.add(new String[]{b.req("name"), b.req("effect"), b.get("score", "1")});
         return g;
     }
 }
