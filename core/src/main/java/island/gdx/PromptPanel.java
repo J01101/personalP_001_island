@@ -185,7 +185,7 @@ class PromptPanel extends Table {
             tb.setStyle(theme.skin.get("recommended", TextButton.TextButtonStyle.class));
             optionScroll.scrollTo(tb.getX(), tb.getY(), tb.getWidth(), tb.getHeight());
         }
-        hint.setText(text);
+        hint.setText(text == null ? "" : text);
         relayout();
     }
 }

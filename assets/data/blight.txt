@@ -10,33 +10,33 @@
 name=시드는 뿌리
 per_spirit=5
 round=lose_presence
-text=섬이 병들었습니다. 매 침략자 단계 시작에 정령마다 존재 1개가 시듭니다.
+text=매 침략자 단계마다 정령마다 존재 1개가 시듦
 
 [blight]
 name=무너진 해안
 per_spirit=4
 flip=all:coastal:add:explorer:1
-text=섬이 병들었습니다. 지금 모든 해안 땅에 정찰대 1이 상륙합니다.
+text=지금 모든 해안 땅에 정찰대 1
 
 [blight]
 name=지친 대지
 per_spirit=4
 round=income_minus
-text=섬이 병들었습니다. 이제 매 성장 때 정령 수입이 1 줄어듭니다.
+text=이제 수입 -1
 
 [blight]
 name=번지는 그늘
 per_spirit=4
 cascade_native=1
-text=섬이 병들었습니다. 이제 황폐가 번질 때 번진 땅의 원주민 1명도 쓰러집니다.
+text=황폐가 번지면 그 땅 원주민 1명도 쓰러짐
 
 [blight]
 name=마지막 숨
 per_spirit=2
-text=섬이 병들었습니다. 따로 일어나는 일은 없지만 남은 황폐가 아주 적습니다.
+text=효과 없음, 대신 황폐 여유가 아주 적음
 
 [blight]
 name=굶주린 침략
 per_spirit=4
 flip=top:invaders:add:town:1
-text=섬이 병들었습니다. 지금 섬판마다 침략자가 가장 강한 땅에 마을 1이 세워집니다.
+text=지금 섬판마다 가장 센 땅에 마을 1

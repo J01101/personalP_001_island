@@ -243,7 +243,7 @@ class StartScreen extends Table {
         body.top().left().pad(12);
         float w = Ui.VW - 24;
         body.add(Ui.label(theme, "불러오기", "big", null)).left().row();
-        body.add(Ui.wrap(theme, "게임 중 설정 > 저장 에서 저장한 판입니다. 불러오면 그 순간부터 이어서 합니다." + (resumeInfo != null ? " (지금 이어하기 판은 불러온 판으로 바뀝니다)" : ""), "dim", null)).width(w).left().padTop(4).row();
+        body.add(Ui.wrap(theme, "설정 > 저장으로 남긴 판" + (resumeInfo != null ? " (지금 이어하기 판은 불러온 판으로 바뀝니다)" : ""), "dim", null)).width(w).left().padTop(4).row();
         for (int i = 0; i < SaveStore.SLOTS; i++) {
             final int idx = i;
             SaveStore.Saved sv = listener.slot(i);

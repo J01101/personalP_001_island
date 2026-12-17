@@ -23,6 +23,9 @@ public class FanHand extends WidgetGroup {
     /** 이만큼 위로 끌어 올리면 놓을 때 카드를 낸다 */
     public static final float PLAY_LIFT = 110;
     private CardView dragged; private float dragX, dragY; private boolean dragMoved;
+    /** 누르고 있기: 이만큼(초) 누르면 그 카드를 크게 펼쳐 보여 주고, 손을 떼면 돌아간다 */
+    static final float PEEK_HOLD = 0.35f, PEEK_SCALE = 1.7f;
+    private CardView pressed, peek; private float holdTime; private boolean peeked;
 
     private final List<CardView> cards = new ArrayList<>();
     private Listener listener;
@@ -39,21 +42,26 @@ public class FanHand extends WidgetGroup {
             c.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
             for (Actor ch : c.getChildren()) ch.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
             c.addListener(new ClickListener() {
-                @Override public void clicked(InputEvent e, float x, float y) { if (!dragMoved && listener != null) listener.cardTapped(c); }
+                @Override public void clicked(InputEvent e, float x, float y) { if (!dragMoved && !peeked && listener != null) listener.cardTapped(c); }
             });
             // 끌어서 내기: 위로 PLAY_LIFT 이상 올렸다 놓으면 낸다
             c.addListener(new com.badlogic.gdx.scenes.scene2d.InputListener() {
                 float sx, sy;
                 @Override public boolean touchDown(InputEvent e, float x, float y, int pointer, int button) {
-                    sx = e.getStageX(); sy = e.getStageY(); dragged = null; dragMoved = false; return true;
+                    sx = e.getStageX(); sy = e.getStageY(); dragged = null; dragMoved = false;
+                    pressed = c; holdTime = 0; peeked = false; return true;
                 }
                 @Override public void touchDragged(InputEvent e, float x, float y, int pointer) {
                     float dx = e.getStageX() - sx, dy = e.getStageY() - sy;
                     if (!dragMoved && dx * dx + dy * dy < 14 * 14) return;
+                    if (peek != null) return; // 크게 보는 중에는 끌지 않음
+                    pressed = null;
                     dragMoved = true; dragged = c; dragX = dx; dragY = dy; c.toFront(); invalidate();
                     if (listener != null) listener.cardDragging(c, dy >= PLAY_LIFT);
                 }
                 @Override public void touchUp(InputEvent e, float x, float y, int pointer, int button) {
+                    pressed = null;
+                    if (peek != null) { peek = null; invalidate(); } // peeked 는 clicked 가 볼 때까지 유지
                     if (dragged == c) {
                         boolean play = dragY >= PLAY_LIFT;
                         dragged = null; dragX = dragY = 0; invalidate();
@@ -68,6 +76,14 @@ public class FanHand extends WidgetGroup {
     }
 
     public void setRaised(CardView c) { raised = c; invalidate(); }
+
+    @Override public void act(float delta) {
+        super.act(delta);
+        if (pressed != null && peek == null && !dragMoved) {
+            holdTime += delta;
+            if (holdTime >= PEEK_HOLD) { peek = pressed; peeked = true; peek.toFront(); invalidate(); }
+        }
+    }
 
     public List<CardView> cards() { return cards; }
 
@@ -105,6 +121,14 @@ public class FanHand extends WidgetGroup {
             c.setRotation(-a);
             if (c == dragged) { c.moveBy(dragX, dragY); c.setRotation(-a * Math.max(0, 1 - dragY / PLAY_LIFT)); }
             if (c == raised) c.toFront();
+            c.setScale(1);
+            if (c == peek) { // 누르고 있는 카드: 똑바로 세워 크게, 화면 안쪽으로
+                float pw = w * PEEK_SCALE, ph = h * PEEK_SCALE;
+                float x = Math.max(pw / 2 - w / 2 + 4, Math.min(getWidth() - pw / 2 - w / 2 - 4, px - w / 2));
+                c.setRotation(0); c.setScale(PEEK_SCALE);
+                c.setPosition(x, cy + radius - h * 0.38f + ph * 0.5f - h * 0.2f);
+                c.toFront();
+            }
         }
     }
 

@@ -27,6 +27,8 @@ public final class Snapshot {
     }
     public static final class SpiritView {
         public int idx; public String name, desc;
+        /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
+        public String special = "";
         public int energy, income, plays, presenceOnIsland, discardCount;
         public String energyTrack, playsTrack, elements;
         /** 트랙 칸 글자("3", "3+불")와 공개된 마지막 칸 번호. 그래픽 트랙 표시용. */
@@ -52,6 +54,10 @@ public final class Snapshot {
     public String ravageSlot, buildSlot, nextStage; public int deckLeft;
     /** 지금 승리 조건에서 남은 것 (예: 요새 1개) */
     public String winGoal = ""; public int winLeft;
+    /** 승리 사다리: 공포 단계 1~3 의 승리 목표 남은 개수, 그 단계가 되는 공포 카드 장수 */
+    public int[] stageGoal = new int[3], stageAt = new int[3];
+    /** 성지가 되는 존재 개수 */
+    public int sacredAt = 3;
     public String winStages, winText, difficulty, adversary, scenario, forecast;
     public boolean over, won; public String result;
     public int current = -1;
@@ -67,6 +73,8 @@ public final class Snapshot {
         s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
+        for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
+        s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
         s.winText = g.winText(); s.winStages = Tips.stages(g); s.difficulty = g.difficultyName;
         s.adversary = g.adversary != null ? g.adversary.name + " " + g.adversaryLevel + "단계" : "없음";
         s.scenario = g.scenarioDef != null ? g.scenarioDef.name : "없음";
@@ -90,6 +98,7 @@ public final class Snapshot {
         }
         for (Spirit sp : g.spirits) {
             SpiritView v = new SpiritView();
+            v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + sp.def.specialText;
             v.idx = sp.idx; v.name = sp.def.name; v.desc = sp.def.desc + (sp.def.specialName.isEmpty() ? "" : "\n고유 규칙 [" + sp.def.specialName + "] " + sp.def.specialText);
             v.energy = sp.energy; v.income = sp.income(); v.plays = sp.plays();
             int on = 0; for (Land l : g.lands) on += l.presence[sp.idx];

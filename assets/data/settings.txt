@@ -9,14 +9,14 @@ terror_cards=9
 # 획득한 공포 카드가 이 장수 이상이면 공포 단계 2 / 3 (원작 3 / 6, 2026-12-17 판을 늘리려고 4 / 7)
 terror_level2_at=4
 terror_level3_at=7
-# 황폐 카드 (원작식 2면, data/blight.txt). 건강한 섬 더미 = blight_healthy_base + blight_healthy_per_spirit x 정령 수 (원작: 정령당 2 + 1, 2026-12-17 판을 늘리며 +1 여유 → 2 + 2)
+# 황폐 카드 (원작식 2면, data/blight.txt). 건강한 섬 더미 = blight_healthy_base + blight_healthy_per_spirit x 정령 수 (원작: 정령당 2 + 1. 2026-12-17 판을 늘리며 3 + 3, 번짐은 병든 섬부터)
 # 다 떨어지면 카드가 뒤집혀 병든 섬 면의 황폐가 더해지고, 그것까지 바닥난 상태에서 황폐를 놓아야 하면 패배
-blight_healthy_base=2
-blight_healthy_per_spirit=2
+blight_healthy_base=3
+blight_healthy_per_spirit=3
 # 약탈 피해가 이 값 이상이면 황폐 1개
 blight_damage=2
-# 1이면 이미 황폐가 있는 땅에 황폐가 오면 인접 땅으로 번짐
-blight_cascade=1
+# 이미 황폐가 있는 땅에 황폐가 오면 인접 땅으로 번짐: 0 = 없음, 1 = 항상(원작), 2 = 섬이 병든 뒤에만 (2026-12-17: 초반은 회복 여유, 후반 압박)
+blight_cascade=2
 # 침략자 체력 / 공격력
 explorer_hp=1
 town_hp=2
@@ -52,3 +52,5 @@ friendly_hints=0
 
 # (우리 규칙) 성지 = 한 정령의 존재가 2개 이상 있는 땅. 성지가 있는 땅은 약탈마다 이만큼 피해를 덜 받음 (카드 방어와 합산). 2026-12-17 성지 이득이 너무 커서 0 (끔)
 sacred_defend=0
+# 성지가 되는 한 정령의 존재 개수 (2026-12-17: 2 → 3, 한 턴에 성지 완성 방지)
+sacred_at=3

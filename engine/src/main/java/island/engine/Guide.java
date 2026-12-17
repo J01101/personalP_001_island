@@ -15,10 +15,11 @@ public final class Guide {
         m.put("카드", Tutorial.PLAY);
         m.put("능력 해결", Tutorial.FAST + "\n\n" + Tutorial.SLOW);
         m.put("침략자", Tutorial.INVADER);
-        m.put("공포·승리", Tips.FEAR_LONG + "\n\n" + Tips.TERROR_CARD_LONG + "\n\n" + "승리 조건 (공포 단계별)\n"
-                + "  1단계: 침략자가 하나도 없으면 승리\n  2단계 (공포 카드 4장): 마을과 요새가 없으면 승리\n  3단계 (공포 카드 7장): 요새가 없으면 승리\n  공포 카드를 모두 얻으면 즉시 승리\n\n" + Tutorial.SUMMARY);
+        m.put("공포·승리", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n\n"
+                + "1단계: 침략자 0이면 승리\n2단계 (공포 카드 4장): 마을·요새 0이면 승리\n3단계 (공포 카드 7장): 요새 0이면 승리");
         m.put("짐승", Tips.BEASTS_LONG);
-        m.put("토큰", Tutorial.forScreen("tokens", Tutorial.TOKENS) + "\n\n" + Tips.WILDS + "\n" + Tips.DISEASE + "\n" + Tips.STRIFE);
+        m.put("토큰", Tutorial.TOKENS);
+        m.put("성지", "내 존재가 3개 이상인 땅 = 성지\n'성지:' 줄이 있는 카드를 성지에 쓰면 효과 추가");
         for (Map.Entry<String, String> e : m.entrySet()) e.setValue(Tutorial.forScreen(e.getKey(), e.getValue()));
         return m;
     }

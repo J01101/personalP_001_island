@@ -4,46 +4,40 @@ package island.engine;
 final class Tips {
     private Tips() { }
 
-    // ---- 처음 한 번 뜨는 '알아두기' 창용 짧은 글 (자세한 글은 *_LONG, 도움말에 있음)
-    static final String DAMAGE = "피해는 침략자마다 나눠 줍니다. 못 쓰러뜨린 피해는 라운드 끝까지 남아요.";
-    static final String BLIGHT_FLIP = "건강한 섬의 황폐가 다 떨어져 황폐 카드가 뒤집혔어요. 황폐가 더 생기고 나쁜 효과가 붙어요. 이 더미까지 바닥나면 패배.";
-    static final String FEAR = "공포가 가득 차면 공포 카드를 얻고, 공포 카드를 모으면 이깁니다.\n마을 파괴 공포 +1, 요새 파괴 공포 +2.";
-    static final String TERROR_CARD = "공포 카드는 다음 침략자 단계에 발동합니다.\n4장, 7장을 모으면 공포 단계가 올라 승리 조건이 쉬워집니다.";
-    static final String TERROR_RESOLVE = "공포 카드가 발동했습니다. 지금 공포 단계의 효과만 적용됩니다.";
-    static final String BEASTS = "짐승은 스스로 움직이지 않습니다.\n'짐승 습격'이 오면 같은 땅 침략자에게 1마리당 피해 2.";
-    static final String TRACKS = "존재를 섬에 놓으면, 꺼낸 트랙의 칸이 열려 값이 오릅니다.\n에너지 = 매 차례 수입 (카드 비용), 카드 수 = 한 차례에 낼 수 있는 장수.";
+    // ---- 처음 한 번 뜨는 '알아두기' 창용 짧은 글 (도움말엔 *_LONG). 원칙: 한두 줄.
+    static final String DAMAGE = "피해는 침략자마다 나눠 줘요. 남은 피해는 라운드 끝까지 쌓여요.";
+    static final String BLIGHT_FLIP = "섬이 병들었어요. 이제 황폐가 옆 땅으로 번져요.\n이 황폐까지 바닥나면 패배.";
+    static final String FEAR = "공포가 차면 공포 카드. 공포 카드를 모으면 승리.\n마을 파괴 +1, 요새 파괴 +2";
+    static final String TERROR_CARD = "공포 카드는 다음 침략자 단계에 발동.\n4장, 7장에서 공포 단계가 올라 승리가 쉬워져요.";
+    static final String TERROR_RESOLVE = "지금 공포 단계의 효과만 적용돼요.";
+    static final String BEASTS = "짐승은 '짐승 습격' 때 1마리당 피해 2.";
+    static final String TRACKS = "존재를 놓으면 그 트랙 칸이 열려요.\n에너지 = 매 차례 수입, 카드 수 = 낼 수 있는 장수";
 
     static final String FEAR_LONG =
-        "공포는 침략자를 섬에서 떠나게 만드는 힘입니다. 이 게임은 대개 공포로 이깁니다.\n" +
-        "공포가 생기는 때: 마을 파괴 +1, 요새 파괴 +2, '공포' 효과가 있는 능력. (정찰대를 없애거나 침략자를 밀어내는 것은 공포가 없습니다)\n" +
-        "위쪽 보라색 공포 막대가 가득 차면 공포 카드 1장을 얻고 막대는 다시 0부터 찹니다.";
+        "공포: 마을 파괴 +1, 요새 파괴 +2, 카드 효과\n" +
+        "공포 막대가 차면 공포 카드 1장";
 
     static final String TERROR_CARD_LONG =
-        "얻은 공포 카드는 다음 침략자 단계가 시작될 때 뒤집혀 효과가 발동합니다 (침략자를 없애거나 건설을 막는 등).\n" +
-        "공포 카드 4장, 7장에서 공포 단계가 오르고, 단계가 오를수록 승리 조건이 쉬워지고 공포 카드 효과도 세집니다.\n" +
-        "공포 카드를 모두 얻으면 그 자리에서 승리합니다.";
+        "공포 카드는 다음 침략자 단계에 발동\n" +
+        "공포 카드 9장을 모두 얻으면 즉시 승리";
 
-    static final String TERROR_RESOLVE_LONG =
-        "방금 얻은 공포 카드가 뒤집혔습니다. 카드에는 공포 단계 1/2/3 효과가 있고, 지금 공포 단계의 효과만 적용됩니다.";
+    static final String TERROR_RESOLVE_LONG = TERROR_RESOLVE;
 
     static final String BEASTS_LONG =
-        "짐승은 섬의 야생 동물입니다. 스스로 움직이거나 싸우지 않습니다.\n" +
-        "카드나 이벤트가 '짐승 습격'을 부르면, 같은 땅의 침략자를 짐승 1마리당 피해 2로 덮칩니다. 이벤트의 짐승 효과는 대개 '짐승과 침략자가 함께 있는 땅'에서 일어납니다.\n" +
-        "그래서 짐승을 침략자가 있는 땅으로 끌어오거나 불러 두면 나중에 도움이 됩니다. 약탈 피해에 휘말리면 쓰러지기도 합니다.";
+        "짐승은 스스로 움직이지 않아요.\n" +
+        "'짐승 습격' 때 같은 땅 침략자에게 1마리당 피해 2\n" +
+        "약탈 피해 2마다 1마리 쓰러짐";
 
     static final String TRACKS_LONG =
-        "존재는 정령이 섬에 뿌리내린 흔적입니다 (지도 위 '잿불 2' 같은 표시). 아직 섬에 놓지 않은 존재는 손패 위 두 트랙의 칸들을 덮고 있습니다.\n" +
-        "성장에서 존재를 섬에 놓을 때 둘 중 어느 트랙에서 꺼낼지 고릅니다. 꺼낸 자리의 칸이 열리면서 그 트랙 값이 오릅니다.\n" +
-        "에너지 트랙: 매 차례 받는 에너지 수입. 카드를 낼 때 카드 왼쪽 위 숫자만큼 에너지를 냅니다. 남은 에너지는 다음 라운드로 이어집니다. (오른쪽 위 '에너지 2 (+1)' = 가진 에너지 2, 수입 1)\n" +
-        "카드 트랙: 한 차례에 낼 수 있는 카드 장수. 에너지가 남아도 이 수만큼만 낼 수 있습니다.\n" +
-        "흰 테두리 칸 = 지금 값, 색 점이 있는 어두운 칸 = 아직 존재가 덮은 칸.\n" +
-        "'3+불'처럼 원소가 붙은 칸은 열려 있는 동안 그 원소를 매 차례 1개 줍니다 (선천 능력 조건에 보탬).\n" +
-        "'회수' 칸은 값은 그대로지만, 열려 있는 동안 매 성장 뒤 버린 카드 1장을 손으로 되돌립니다.\n" +
-        "고르는 요령: 카드를 1장밖에 못 내서 답답하면 카드 트랙, 비싼 카드를 쓰고 싶으면 에너지 트랙.\n";
+        "존재를 섬에 놓을 때 꺼낼 트랙을 고르면, 그 칸이 열려 값이 올라요.\n" +
+        "에너지: 매 차례 수입. 남으면 이월\n" +
+        "카드 수: 한 차례에 낼 수 있는 장수\n" +
+        "'3+불' 칸: 그 원소를 매 차례 1개\n" +
+        "'회수' 칸: 매 성장 뒤 버린 카드 1장 회수";
 
-    static final String WILDS = "덤불은 탐험을 한 번 막고 사라집니다. 정찰대가 들어올 땅에 미리 깔아 두세요.";
-    static final String DISEASE = "열병은 건설을 한 번 막고 사라집니다. 마을·요새가 생기기 직전인 땅에 깔아 두세요.";
-    static final String STRIFE = "분열은 약탈 때 가장 센 침략자 1개가 다투느라 피해를 주지 않게 만들고 사라집니다.";
+    static final String WILDS = "덤불: 탐험을 1번 막고 사라져요.";
+    static final String DISEASE = "열병: 건설을 1번 막고 사라져요.";
+    static final String STRIFE = "분열: 약탈 때 가장 센 침략자 1개가 쉬어요.";
 
     /** 공포 단계별 승리 조건 표 (지금 단계에 ▶) */
     static String stages(Game g) {
@@ -58,7 +52,7 @@ final class Tips {
     static String level(int lv, Game g) {
         int lv2 = g.c("terror_level2_at"), lv3 = g.c("terror_level3_at"), all = g.terrorEarned + g.terrorDeck.size();
         StringBuilder sb = new StringBuilder();
-        if (lv > 1) sb.append("승리 조건이 쉬워졌습니다.\n");
+        if (lv > 1) sb.append("승리 조건이 쉬워졌어요.\n");
         sb.append(lv == 1 ? "▶ " : "   ").append("1단계: 섬에 침략자가 하나도 없으면 승리\n");
         sb.append(lv == 2 ? "▶ " : "   ").append("2단계 (공포 카드 " + lv2 + "장): 마을과 요새가 없으면 승리\n");
         sb.append(lv == 3 ? "▶ " : "   ").append("3단계 (공포 카드 " + lv3 + "장): 요새가 없으면 승리\n");

@@ -30,9 +30,16 @@ class PickPanel extends Table {
         setVisible(false);
     }
 
+    private final java.util.List<CardView> views = new java.util.ArrayList<>();
+    /** 추천 카드에 노란 테두리 */
+    void recommend(int idx) {
+        if (idx < 0 || idx >= views.size()) return;
+        CardView v = views.get(idx); v.setBackground(theme.tint(Theme.HIGHLIGHT)); v.pad(3);
+    }
+
     void show(final GdxIo.Request r) {
         prompt.setText(r.ask.prompt);
-        cards.clear();
+        cards.clear(); views.clear();
         int n = r.ask.cards.size(), perRow = Math.min(4, n);
         float w = Math.min(CardView.W, (Ui.VW - 50 - 6 * perRow) / perRow), h = w * CardView.H / CardView.W;
         for (int i = 0; i < n; i++) {
@@ -40,7 +47,7 @@ class PickPanel extends Table {
             CardView cv = new CardView(theme, r.ask.cards.get(i), true, false, false);
             cv.setTouchable(Touchable.enabled);
             cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx, null); } });
-            cards.add(cv).size(w, h).pad(3);
+            cards.add(cv).size(w, h).pad(3); views.add(cv);
             if ((i + 1) % perRow == 0) cards.row();
         }
         setVisible(true);

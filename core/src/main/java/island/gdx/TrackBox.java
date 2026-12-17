@@ -14,7 +14,7 @@ public class TrackBox extends Widget {
         bg = new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 1);
     }
     public void setText(String t) { text = t; }
-    @Override public float getPrefHeight() { return 26; }
+    @Override public float getPrefHeight() { return 28; }
     @Override public float getPrefWidth() { return 100; }
     @Override public void draw(Batch batch, float parentAlpha) {
         Color old = batch.getColor().cpy();

@@ -148,6 +148,15 @@ public class MapView extends Actor {
     public void setSelectable(Collection<Integer> ids) { selectable.clear(); if (ids != null) selectable.addAll(ids); recommended = -1; }
     /** 추천 버튼: 추천 땅을 흰 테두리로 강조 (-1 이면 없음). */
     private int recommended = -1;
+    /** 계속 빨갛게 깜빡일 땅 (카드 고를 때 이번 라운드 약탈 땅) */
+    private final java.util.Set<Integer> alert = new java.util.HashSet<>();
+    public void setAlert(Collection<Integer> ids) { alert.clear(); if (ids != null) alert.addAll(ids); }
+    /** 잠깐 깜빡일 땅 (침략 안내바를 눌렀을 때) */
+    private final java.util.Set<Integer> flash = new java.util.HashSet<>(); private float flashTime;
+    public void flash(Collection<Integer> ids, float seconds) {
+        flash.clear(); flash.addAll(ids); flashTime = seconds;
+        if (!ids.isEmpty()) focus(new ArrayList<>(ids));
+    }
     public void setRecommended(int id) { recommended = id; if (id >= 0) focus(java.util.Collections.singletonList(id)); }
 
     private void setHover(int id) {
@@ -155,6 +164,11 @@ public class MapView extends Actor {
         hover = id; // 마우스: 테두리만 (설명은 누르면 창으로)
     }
 
+    /** 화면(스테이지) 좌표에 있는 땅 번호, 없으면 -1 */
+    public int landAtStage(float sx, float sy) {
+        com.badlogic.gdx.math.Vector2 v = stageToLocalCoordinates(new com.badlogic.gdx.math.Vector2(sx, sy));
+        return hit(v.x, v.y);
+    }
     private int hit(float x, float y) {
         float px = x - panX, py = y - panY; int best = -1; float bd = Float.MAX_VALUE;
         for (Map.Entry<Integer, float[]> e : centers.entrySet()) {
@@ -166,6 +180,7 @@ public class MapView extends Actor {
 
     @Override public void act(float delta) {
         super.act(delta); time += delta;
+        if (flashTime > 0) { flashTime -= delta; if (flashTime <= 0) flash.clear(); }
         if (panAnim) {
             float k = Math.min(1, delta * 9);
             float ox = panX, oy = panY;
@@ -343,6 +358,8 @@ public class MapView extends Actor {
         for (LandView l : snap.lands) {
             float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1];
             if (selectable.contains(l.id)) { sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, pulse); hexOutline(x, y, R * 0.93f, Math.max(3, R * 0.09f)); }
+            if (alert.contains(l.id)) { sr.setColor(Theme.RAVAGE.r, Theme.RAVAGE.g, Theme.RAVAGE.b, 0.3f + 0.7f * pulse); hexOutline(x, y, R * 0.97f, Math.max(3, R * 0.08f)); }
+            if (flash.contains(l.id)) { sr.setColor(1, 1, 1, 0.35f + 0.65f * pulse); hexOutline(x, y, R * 0.86f, Math.max(4, R * 0.12f)); }
             if (l.id == recommended) { sr.setColor(1, 1, 1, 0.6f + 0.4f * pulse); hexOutline(x, y, R * 0.80f, Math.max(4, R * 0.11f)); }
             if (selectable.contains(l.id)) { }
             else if (l.id == hover) { sr.setColor(1, 1, 1, 0.7f); hexOutline(x, y, R * 0.94f, Math.max(2, R * 0.05f)); }
@@ -433,8 +450,8 @@ public class MapView extends Actor {
         t.add(null);
         for (int i = 0; i < l.presence.length; i++) if (l.presence[i] > 0) {
             String nm = snap.spirits.size() > i ? snap.spirits.get(i).name.split(" ")[0] : "정령" + (i + 1);
-            Tag pt = new Tag(named(l.presence[i] >= 2 ? nm + " 성지" : nm, l.presence[i]), Theme.spiritColor(i), Color.BLACK, "presence_" + i, l.presence[i]);
-            pt.ring = l.presence[i] >= 2; t.add(pt);
+            Tag pt = new Tag(named(l.presence[i] >= snap.sacredAt ? nm + " 성지" : nm, l.presence[i]), Theme.spiritColor(i), Color.BLACK, "presence_" + i, l.presence[i]);
+            pt.ring = l.presence[i] >= snap.sacredAt; t.add(pt);
         }
         return t;
     }

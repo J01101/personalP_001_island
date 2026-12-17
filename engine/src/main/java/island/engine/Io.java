@@ -40,6 +40,8 @@ public abstract class Io {
         public List<String> names;
         /** KIND_LAND 에서 능력 대상을 고를 때: 땅마다 이 능력을 쓰면 일어날 일 미리보기 (없으면 null) */
         public List<String> previews;
+        /** 선택지마다 짧은 꼬리표 (예: 카드 고르기에서 "약탈 막기"). 없으면 null */
+        public List<String> notes;
         /** 미리보기의 능력 이름 */
         public String previewTitle;
         public Ask(String prompt) { this.prompt = prompt; }

@@ -11,13 +11,13 @@
 [spirit]
 id=ember
 name=잿불 정령
-desc=불로 침략자를 직접 태우는 공격형. 피해가 크지만 원주민과 땅을 보호하는 수단은 적다.
+desc=공격형. 피해가 크고 보호는 약함
 energy_track=1,2,2,3+불,4,4+불,5
 plays_track=2,2,3,3+빛,4,5
 growth=reclaim_all,gain_power
 growth=presence:1,presence:0
 growth=presence:2,energy:2
-special=relight|되살아나는 불씨|황폐 때문에 잿불 존재가 파괴될 때, 대신 옆 땅 하나로 옮겨붙는다.
+special=relight|되살아나는 불씨|황폐로 존재가 파괴되면 옆 땅으로 옮겨붙음
 cards=ember_ash,ember_scorch,ember_smoke,ember_wildfire
 start=언덕,언덕
 
@@ -43,13 +43,13 @@ level=빛2,어둠1|push:town:1|마을 1개 밀어내기
 [spirit]
 id=mist
 name=물안개 정령
-desc=공포와 밀어내기로 침략자를 흔드는 통제형. 직접 피해는 약하다.
+desc=통제형. 공포와 밀어내기
 energy_track=1,2,2+물,3,4,4+바람,5
 plays_track=1,2,2,회수,3,4+어둠,4
 growth=reclaim_all,energy:2
 growth=presence:1,presence:1
 growth=gain_power,presence:1
-special=fog|짙은 안개|물안개 존재가 있는 땅에서 건설이 일어날 때마다 공포 1.
+special=fog|짙은 안개|내 존재가 있는 땅에 건설되면 공포 1
 cards=mist_echo,mist_tide,mist_shade,mist_sunken
 start=늪,늪
 
@@ -76,13 +76,13 @@ level=물4,바람2|remove:town:1;fear:1|추가로 마을 1개 제거, 공포 1
 [spirit]
 id=root
 name=뿌리돌 정령
-desc=원주민을 돕고 땅을 지키는 수비형. 원주민의 반격과 방어로 버틴다.
+desc=수비형. 원주민 반격과 방어
 energy_track=2,3,3+돌,4,5,6
 plays_track=1,1,2,2+생명,3,회수,4
 growth=reclaim_all,presence:1
 growth=gain_power,presence:0
 growth=presence:2,energy:2
-special=rootguard|뿌리 그늘|뿌리돌 존재가 있는 땅의 원주민은 약탈 피해를 2 덜 받는다.
+special=rootguard|뿌리 그늘|내 존재가 있는 땅의 원주민은 약탈 피해 -2
 cards=root_roar,root_sprout,root_shield,root_return
 start=숲,숲
 

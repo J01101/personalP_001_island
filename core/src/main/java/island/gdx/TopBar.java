@@ -5,40 +5,61 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 
 import island.engine.Snapshot;
 
-/** 맨 위 상태 바: 라운드·단계·차례 / 공포 막대·황폐 더미 / 침략 트랙(탐험·건설·약탈). */
+/** 맨 위 상태 바: 라운드·공포 막대 / 승리까지·황폐 여유 / 알림 / 침략 트랙 한 줄(누르면 그 땅이 깜빡임). 단계·차례는 손패 위 흐름 줄에 있으니 여기엔 없음. */
 class TopBar extends Table {
-    private final Label roundLabel, fearLabel, blightLabel, goalLabel, alertLabel;
+    /** 침략 트랙 칸을 눌렀을 때 ("explore" / "build" / "ravage") */
+    java.util.function.Consumer<String> onTrack;
+    private final Label fearLabel, blightLabel, goalLabel, alertLabel;
     private final Table alertRow; private com.badlogic.gdx.scenes.scene2d.ui.Cell<Table> alertCell;
     // 전환점 알림: 직전 상태와 비교해 크게 바뀐 순간에만 한 줄 (그 라운드와 다음 라운드 동안 보임)
     private int prevLevel = -1, prevLeft = -1, prevPool = -1, alertRound = -99; private boolean prevFlipped, alertBlight;
     private final Bar fearBar;
     private final TrackBox exploreBox, buildBox, ravageBox;
 
+    private final Label roundLabel, levelLabel;
+    private final Label[] stepHead = new Label[3], stepGoal = new Label[3]; private final Table[] steps = new Table[3];
+    private com.badlogic.gdx.scenes.scene2d.utils.Drawable stepOn, stepOff;
+
+    /** 어두운 바탕 칩 하나 */
+    private static Table chip(Theme theme, com.badlogic.gdx.scenes.scene2d.Actor a) {
+        Table t = new Table(); t.setBackground(theme.tint(new com.badlogic.gdx.graphics.Color(0.07f, 0.09f, 0.13f, 1)));
+        t.add(a).pad(2, 7, 2, 7); return t;
+    }
+
     TopBar(Theme theme) {
         setBackground(theme.tint(Theme.PANEL));
-        pad(4, 8, 4, 8);
-        roundLabel = new Label("", theme.skin);
-        fearLabel = new Label("", theme.skin, "small");
-        fearBar = new Bar(theme, Theme.FEAR);
-        blightLabel = new Label("", theme.skin, "small");
-        goalLabel = new Label("", theme.skin, "small");
+        pad(5, 6, 5, 6);
+        // 큰 글씨, 필요한 숫자만: [라운드] [공포 막대 n/N] [단계] / [승리까지] [황폐 여유] / 침략 트랙
+        roundLabel = new Label("", theme.skin, "default");
+        levelLabel = new Label("", theme.skin, "default");
+        fearLabel = new Label("", theme.skin, "default");
+        fearLabel.setAlignment(com.badlogic.gdx.utils.Align.center);
+        fearBar = new Bar(theme, Theme.FEAR) { @Override public float getPrefHeight() { return 30; } };
+        blightLabel = new Label("", theme.skin, "default");
+        goalLabel = new Label("", theme.skin, "default");
         alertLabel = new Label("", theme.skin, "small");
         alertLabel.setColor(Theme.HIGHLIGHT);
         exploreBox = new TrackBox(theme, "탐험", Theme.EXPLORE);
         buildBox = new TrackBox(theme, "건설", Theme.BUILD);
         ravageBox = new TrackBox(theme, "약탈", Theme.RAVAGE);
-        add(roundLabel).left().row();
         Table fearRow = new Table();
-        fearRow.add(fearLabel).left();
-        fearRow.add(fearBar).width(110).height(14).padLeft(8);
-        fearRow.add().expandX();
-        add(fearRow).growX().padTop(2).row();
-        // 판단에 필요한 두 사실을 나란히: 승리까지 남은 것 / 황폐 여유
-        Table goalRow = new Table();
-        goalRow.add(goalLabel).left();
-        goalRow.add().expandX();
-        goalRow.add(blightLabel).right();
-        add(goalRow).growX().padTop(1).row();
+        fearRow.add(chip(theme, roundLabel)).height(30);
+        com.badlogic.gdx.scenes.scene2d.ui.Stack fear = new com.badlogic.gdx.scenes.scene2d.ui.Stack();
+        fear.add(fearBar); fear.add(fearLabel);
+        fearRow.add(fear).growX().height(30).padLeft(5).padRight(5);
+        fearRow.add(chip(theme, blightLabel)).height(30);
+        add(fearRow).growX().row();
+        // 승리 사다리: 공포 단계 1·2·3 의 승리 목표가 줄어드는 게 보이게 (지금 단계 강조, 다음 단계까지 남은 공포 카드)
+        Table ladder = new Table();
+        ladder.defaults().growX().uniformX().height(44);
+        for (int i = 0; i < 3; i++) {
+            stepHead[i] = new Label("", theme.skin, "tiny");
+            stepGoal[i] = new Label("", theme.skin, "small");
+            Table c = new Table(); c.add(stepHead[i]).left().padLeft(6).row(); c.add(stepGoal[i]).left().padLeft(6);
+            c.left(); steps[i] = c; stepOn = theme.tint(new com.badlogic.gdx.graphics.Color(0.36f, 0.30f, 0.08f, 1)); stepOff = theme.tint(new com.badlogic.gdx.graphics.Color(0.07f, 0.09f, 0.13f, 1));
+            ladder.add(c).padRight(i < 2 ? 4 : 0);
+        }
+        add(ladder).growX().padTop(4).row();
         alertRow = new Table();
         alertRow.setBackground(theme.tint(new com.badlogic.gdx.graphics.Color(0.35f, 0.28f, 0.05f, 0.9f)));
         alertRow.add(alertLabel).left().pad(1, 6, 1, 6).expandX();
@@ -46,17 +67,23 @@ class TopBar extends Table {
         row();
         showAlert(false);
         Table track = new Table();
-        track.defaults().growX().uniformX().padRight(3);
-        track.add(exploreBox).height(26).minWidth(0);
-        track.add(buildBox).height(26).minWidth(0);
-        track.add(ravageBox).height(26).minWidth(0);
-        add(track).growX().padTop(3);
+        track.defaults().growX().uniformX().padRight(4).height(28).minWidth(0);
+        track.add(exploreBox); track.add(buildBox); track.add(ravageBox).padRight(0);
+        add(track).growX().padTop(4);
+        trackClick(exploreBox, "explore"); trackClick(buildBox, "build"); trackClick(ravageBox, "ravage");
         resetInfo();
     }
 
+    private void trackClick(TrackBox b, final String kind) {
+        b.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
+        b.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) { e.stop(); if (onTrack != null) onTrack.accept(kind); }
+        });
+    }
+
     void resetInfo() {
-        roundLabel.setText("준비 중"); fearLabel.setText("공포"); fearBar.set(0, 1); fearBar.glow = false; blightLabel.setText("황폐 여유"); blightLabel.setColor(Theme.TEXT);
-        goalLabel.setText("승리까지"); alertLabel.setText(""); showAlert(false);
+        roundLabel.setText("라운드 1"); levelLabel.setText("단계 1"); fearLabel.setText("공포"); fearBar.set(0, 1); fearBar.glow = false; blightLabel.setText("황폐 여유"); blightLabel.setColor(Theme.TEXT);
+        goalLabel.setText("승리:"); alertLabel.setText(""); showAlert(false);
         prevLevel = prevLeft = prevPool = -1; prevFlipped = false; alertRound = -99;
         exploreBox.setText("탐험"); buildBox.setText("건설"); ravageBox.setText("약탈");
     }
@@ -76,19 +103,25 @@ class TopBar extends Table {
     }
 
     void update(Snapshot s) {
-        String who = s.current >= 0 && s.current < s.spirits.size() ? " · " + s.spirits.get(s.current).name + " 차례" : "";
-        roundLabel.setText("라운드 " + s.round + " · " + phaseName(s.phase) + who);
-        fearLabel.setText("공포 " + s.fear + "/" + s.fearCap + " · 카드 " + s.terrorEarned + "장 · 단계 " + s.terrorLevel);
+        roundLabel.setText("라운드 " + s.round);
+        levelLabel.setText("단계 " + s.terrorLevel);
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 공포 카드 직전
-        if (fearBar.glow) { // 공포 카드 직전: 글자도 강조
-            fearLabel.setText("공포 " + s.fear + "/" + s.fearCap + " · 곧 공포 카드!");
-            fearLabel.setColor(Theme.FEAR.cpy().lerp(com.badlogic.gdx.graphics.Color.WHITE, 0.45f));
-        } else fearLabel.setColor(Theme.TEXT);
-        blightLabel.setText("황폐 여유 " + s.blightPool + (s.blightFlipped ? " · 병든 섬" : " · 건강한 섬"));
+        fearLabel.setText("공포 " + s.fear + "/" + s.fearCap + (s.terrorEarned > 0 ? " · 카드 " + s.terrorEarned : ""));
+        blightLabel.setText((s.blightFlipped ? "병든 섬 " : "황폐 여유 ") + s.blightPool);
         blightLabel.setColor(s.blightFlipped && s.blightPool <= 2 ? Theme.RAVAGE : s.blightFlipped || s.blightPool <= 1 ? Theme.BUILD : Theme.TEXT);
-        goalLabel.setText("승리까지: " + s.winGoal + " " + s.winLeft + "개");
-        goalLabel.setColor(s.winLeft <= 2 ? Theme.HIGHLIGHT : Theme.TEXT);
+        goalLabel.setText("승리: " + s.winGoal + " " + s.winLeft);
+        String[] goals = {"침략자", "마을·요새", "요새"};
+        for (int i = 0; i < 3; i++) {
+            int lv = i + 1; boolean now = lv == s.terrorLevel, past = lv < s.terrorLevel;
+            int more = s.stageAt[i] - s.terrorEarned;
+            stepHead[i].setText(lv + "단계" + (now ? " · 다 없애면 승리" : past ? "" : " · 카드 " + more + "장 더"));
+            stepGoal[i].setText(goals[i] + " " + s.stageGoal[i]);
+            steps[i].setBackground(now ? stepOn : stepOff);
+            float a = past ? 0.4f : 1f;
+            stepHead[i].setColor(now ? Theme.HIGHLIGHT : Theme.TEXT_DIM); stepHead[i].getColor().a = a;
+            stepGoal[i].setColor(now && s.stageGoal[i] <= 2 ? Theme.HIGHLIGHT : Theme.TEXT); stepGoal[i].getColor().a = a;
+        }
         // 전환점 알림
         String alert = null;
         if (prevLevel > 0 && s.terrorLevel > prevLevel) alert = "공포 단계 " + s.terrorLevel + "! 이제 " + s.winGoal + "만 없애면 승리 (남은 " + s.winLeft + "개)";
@@ -100,8 +133,8 @@ class TopBar extends Table {
         if (!valid) alertRound = -99;
         showAlert(s.round <= alertRound + 1 && !s.over);
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
-        exploreBox.setText("탐험: 단계 " + s.nextStage + " (" + s.deckLeft + "장)");
-        buildBox.setText("건설: " + s.buildSlot);
-        ravageBox.setText("약탈: " + s.ravageSlot);
+        exploreBox.setText("탐험 " + s.nextStage + "단계");
+        buildBox.setText("건설 " + s.buildSlot);
+        ravageBox.setText("약탈 " + s.ravageSlot);
     }
 }

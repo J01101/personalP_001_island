@@ -19,6 +19,17 @@ class HandPanel extends Table {
     private final Label energy, summary;
     private final TrackStrip energyStrip, playsStrip;
     final FanHand fan = new FanHand();
+    private com.badlogic.gdx.scenes.scene2d.ui.Cell<TrackStrip> energyCell, playsCell;
+    private boolean tracksOpen = true;
+    /** 트랙 두 줄은 성장(존재 놓기) 때만 펼친다. 접으면 그만큼 지도가 커진다. */
+    private void setTracksOpen(boolean open) {
+        if (energyCell == null || open == tracksOpen) return;
+        tracksOpen = open;
+        energyStrip.setVisible(open); playsStrip.setVisible(open);
+        energyCell.height(open ? TrackStrip.H : 0).padTop(open ? 4 : 0);
+        playsCell.height(open ? TrackStrip.H : 0).padTop(open ? 3 : 0);
+        invalidateHierarchy();
+    }
 
     HandPanel(Theme theme, final IslandApp app, Ui.Layout lay) {
         this.theme = theme; this.app = app;
@@ -34,8 +45,8 @@ class HandPanel extends Table {
         Runnable info = new Runnable() { public void run() { app.showTracksHelp(); } };
         energyStrip.setInfo(info); playsStrip.setInfo(info);
         if (!lay.compact) { // 짧은 화면에서는 트랙 그림을 '정령' 창에서만 보여 준다
-            add(energyStrip).width(Ui.CW).height(TrackStrip.H).left().pad(4, 8, 0, 8).row();
-            add(playsStrip).width(Ui.CW).height(TrackStrip.H).left().pad(3, 8, 0, 8).row();
+            energyCell = add(energyStrip).width(Ui.CW).height(TrackStrip.H).left().pad(4, 8, 0, 8); row();
+            playsCell = add(playsStrip).width(Ui.CW).height(TrackStrip.H).left().pad(3, 8, 0, 8); row();
         }
         summary = new Label("", theme.skin, "small");
         summary.setEllipsis(true);
@@ -104,7 +115,8 @@ class HandPanel extends Table {
         boolean trackAsk = r != null && Io.KIND_TRACK.equals(r.ask.kind) && r.ask.ids != null && sv.idx == s.current;
         energyStrip.setPick(trackAsk && r.ask.ids.contains("energy") ? pick(r, "energy") : null);
         playsStrip.setPick(trackAsk && r.ask.ids.contains("plays") ? pick(r, "plays") : null);
-        energy.setText("에너지 " + sv.energy + " (+" + sv.income + ")");
+        setTracksOpen("growth".equals(s.phase) || trackAsk);
+        energy.setText("에너지 " + sv.energy + " (+" + sv.income + ")" + (tracksOpen ? "" : " · 카드 " + sv.plays + "장"));
         StringBuilder names = new StringBuilder();
         for (Snapshot.CardView c : sv.played) names.append(names.length() > 0 ? ", " : "").append(c.name);
         summary.setText("낼 카드: " + (names.length() > 0 ? names : "아직 없음") + (sv.elements.isEmpty() ? "" : "  ·  원소 " + sv.elements));
@@ -120,7 +132,9 @@ class HandPanel extends Table {
         boolean cardAsk = r != null && Io.KIND_CARD.equals(r.ask.kind) && sv.idx == s.current;
         for (Snapshot.CardView c : sv.hand) {
             boolean sel = cardAsk && r.ask.ids.contains(c.id);
-            list.add(new CardView(theme, c, sel, cardAsk && !sel, false));
+            CardView cv = new CardView(theme, c, sel, cardAsk && !sel, false);
+            if (sel && r.ask.notes != null) { String n = r.ask.notes.get(r.ask.ids.indexOf(c.id)); if (n != null) cv.mark(n); }
+            list.add(cv);
         }
         fan.setCards(list);
     }

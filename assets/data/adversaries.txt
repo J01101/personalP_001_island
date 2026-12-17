@@ -15,7 +15,7 @@
 [adversary]
 id=guild
 name=철갑 상단
-desc=돈과 성벽으로 밀고 들어오는 상인 연합. 건물이 쌓인 땅을 방치하면 거점이 된다.
+desc=건물이 쌓인 땅이 거점이 됨
 escalation=top:building:add:town:1|증축 - 섬판마다 침략자가 가장 강한 땅에 마을 1
 level=1|loss:buildings:7|한 땅에 마을·요새가 7개 이상이면 패배
 level=1|setup:all:building:add:explorer:1|시작 때 마을이 있는 땅마다 정찰대 1
@@ -28,7 +28,7 @@ level=6|loss:buildings:5|한 땅에 마을·요새가 5개 이상이면 패배
 [adversary]
 id=sail
 name=검은 돛 원정대
-desc=끝없이 배를 대는 탐험가 무리. 해안이 정찰대로 넘쳐 난다.
+desc=해안이 정찰대로 넘침
 escalation=top:coastal:add:explorer:2|상륙 - 섬판마다 해안 땅 하나에 정찰대 2
 level=1|setup:top:coastal:add:explorer:1|시작 때 섬판마다 해안 땅 하나에 정찰대 1
 level=2|loss:explorers:14|섬 위 정찰대가 정령 1명당 14개 이상이면 패배
@@ -40,7 +40,7 @@ level=6|rule:explore_coastal_extra:1|해안 땅을 탐험하면 정찰대 1 추�
 [adversary]
 id=ash
 name=잿빛 교단
-desc=땅을 태워 정화한다고 믿는 광신자들. 황폐가 황폐를 부른다.
+desc=황폐가 황폐를 부름
 escalation=all:blight&invaders:add:explorer:1|순례 - 황폐와 침략자가 함께 있는 땅마다 정찰대 1
 level=1|setup:all:blight:add:explorer:1|시작 때 황폐가 있는 땅마다 정찰대 1
 level=2|cfg:town_hp:1|마을 체력 +1

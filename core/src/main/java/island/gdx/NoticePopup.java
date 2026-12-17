@@ -10,6 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.utils.Align;
 
 /**
  * 화면 가운데 크게 뜨는 안내 창 (게임 시작, 튜토리얼 설명, 침략자 단계 결과, 라운드 성과 등).
@@ -63,6 +64,42 @@ class NoticePopup extends Table {
         scroll.layout();
         scroll.setScrollPercentY(0);
         scroll.updateVisualScroll();
+    }
+
+    /**
+     * 뽑은 카드를 보여 주는 창 (이벤트, 공포 카드, 황폐 카드): 왼쪽에 방금 뽑기 연출과 같은 모양의 카드 앞면,
+     * 오른쪽에 효과 설명. 연출에서 뽑힌 그 카드라는 게 바로 보이게.
+     */
+    void showCard(String head, Color color, String kind, String cardName, List<String> lines, Runnable onClose) {
+        this.onClose = onClose;
+        title.setText(head);
+        title.setColor(color.cpy().lerp(Color.WHITE, 0.35f));
+        body.clear();
+        Table row = new Table();
+        row.add(cardFace(theme, color, kind, cardName)).size(CARD_W, CARD_H).top().left();
+        Table text = new Table(); text.top().left();
+        styled(theme, text, lines, W - CARD_W - 12, null);
+        row.add(text).width(W - CARD_W - 12).top().left().padLeft(12);
+        body.add(row).width(W).left();
+        setVisible(true);
+        toFront();
+        scroll.layout();
+        scroll.setScrollPercentY(0);
+        scroll.updateVisualScroll();
+    }
+    static final float CARD_W = 104, CARD_H = 146;
+
+    /** 뽑기 연출(TerrorShuffle.front)과 같은 카드 앞면: 색 테두리 + 밝은 바탕 + 이름 */
+    static Table cardFace(Theme theme, Color color, String kind, String name) {
+        Table outer = new Table(); outer.setBackground(theme.tint(color)); outer.pad(3);
+        Table inner = new Table(); inner.setBackground(theme.tint(new Color(0.95f, 0.93f, 0.88f, 1)));
+        inner.pad(6).top();
+        Label k = new Label(kind, theme.skin, "small"); k.setColor(Ui.dark(color, 0.55f)); k.setAlignment(Align.center);
+        Label n = new Label(name, theme.skin, "default"); n.setColor(new Color(0.1f, 0.1f, 0.12f, 1)); n.setWrap(true); n.setAlignment(Align.center);
+        inner.add(k).growX().row();
+        inner.add(n).growX().expandY().center();
+        outer.add(inner).grow();
+        return outer;
     }
 
     /** 닫기 (화면 터치, Enter/Esc, 시험용 자동 진행). */

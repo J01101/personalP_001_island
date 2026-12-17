@@ -109,73 +109,53 @@ class InfoOverlay extends Table {
 
     // ---------------------------------------------------------------- 정령
     private void spirit(Snapshot.SpiritView sv) {
+        // 간결하게: 이름·고유 규칙 한 줄 / 숫자 / 트랙 / 선천 능력. 긴 설명은 도움말에.
         Color sc = Theme.spiritColor(sv.idx);
         row(Ui.label(theme, sv.name, "big", sc.cpy().lerp(Color.WHITE, 0.3f)), 0);
-        row(Ui.wrap(theme, sv.desc, "small", Theme.TEXT_DIM), 2);
+        if (!sv.special.isEmpty()) row(Ui.wrap(theme, sv.special, "small", Theme.TEXT_DIM), 2);
         Table stats = new Table();
         stats.defaults().growX().uniformX().pad(2);
-        String[][] st = {{"에너지", sv.energy + ""}, {"수입", "+" + sv.income}, {"카드 사용", sv.plays + "장"}, {"섬 위 존재", sv.presenceOnIsland + ""}, {"버린 카드", sv.discardCount + "장"}};
+        String[][] st = {{"에너지", sv.energy + " (+" + sv.income + ")"}, {"카드", sv.plays + "장"}, {"존재", sv.presenceOnIsland + ""}, {"버린 카드", sv.discardCount + "장"}};
         for (String[] x : st) {
             Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
             b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
             stats.add(b).minWidth(0);
         }
-        row(stats, 8);
-        row(Ui.section(theme, "존재 트랙"), 10);
+        row(stats, 6);
         TrackStrip es = new TrackStrip(theme, "에너지", HandPanel.ENERGY); es.set(sv.energySlots, sv.energyRevealed, sc);
         TrackStrip ps = new TrackStrip(theme, "카드 수", HandPanel.PLAYS); ps.set(sv.playsSlots, sv.playsRevealed, sc);
-        body.add(es).width(Ui.OW).height(TrackStrip.H).padTop(4).row();
+        body.add(es).width(Ui.OW).height(TrackStrip.H).padTop(8).row();
         body.add(ps).width(Ui.OW).height(TrackStrip.H).padTop(4).row();
-        row(Ui.wrap(theme, "에너지 = 매 차례 받는 수입 (카드 비용을 내는 데 쓰고, 남으면 다음 라운드로 이어짐). 카드 수 = 한 차례에 낼 수 있는 카드 장수. 흰 테두리 = 지금 값, 색 점 = 아직 존재가 덮고 있는 칸. 성장에서 존재를 섬에 놓을 때 고른 줄의 다음 칸이 열려 값이 오릅니다. 원소가 붙은 칸(3+불)은 열려 있는 동안 그 원소를 매 차례 1개 줍니다.", "dim", null), 4);
-        row(Ui.section(theme, "이번 턴"), 10);
-        StringBuilder played = new StringBuilder();
-        for (Snapshot.CardView c : sv.played) played.append(played.length() > 0 ? ", " : "").append(c.name).append(c.fast ? " (빠름)" : " (느림)");
-        row(Ui.wrap(theme, "원소: " + (sv.elements.isEmpty() ? "없음" : sv.elements), "small", Theme.HIGHLIGHT), 2);
-        row(Ui.wrap(theme, "낸 카드: " + (played.length() > 0 ? played : "없음"), "small", null), 2);
-        if (!sv.discardNames.isEmpty()) row(Ui.wrap(theme, "버린 카드: " + String.join(", ", sv.discardNames), "small", Theme.TEXT_DIM), 2);
-        row(Ui.section(theme, "선천 능력"), 10);
+        if (!sv.elements.isEmpty() && !sv.elements.equals("-")) row(Ui.wrap(theme, "이번 턴 원소: " + sv.elements, "small", Theme.HIGHLIGHT), 6);
         for (Snapshot.InnateView iv : sv.innateViews) {
-            Table box = new Table(); box.setBackground(theme.tint(Theme.PANEL)); box.pad(6);
+            Table box = new Table(); box.setBackground(theme.tint(Theme.PANEL)); box.pad(5);
             Table head = new Table();
             head.add(Ui.chip(theme, iv.fast ? "빠름" : "느림", iv.fast ? Color.valueOf("6b3a22") : Color.valueOf("22416b"), Color.WHITE)).left();
             head.add(Ui.label(theme, iv.name, "default", null)).left().padLeft(6);
             head.add().expandX();
-            head.add(Ui.label(theme, iv.levels == 0 ? "발동 안 함" : iv.levels + "단계 발동", "small", null)).right();
-            box.add(head).width(Ui.OW - 12).row();
-            box.add(Ui.wrap(theme, "범위 " + iv.range + " · 대상 " + iv.target, "dim", null)).width(Ui.OW - 12).left().row();
+            head.add(Ui.label(theme, iv.levels == 0 ? "발동 안 함" : iv.levels + "단계", "small", iv.levels > 0 ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).right();
+            box.add(head).width(Ui.OW - 10).row();
             for (int i = 0; i < iv.req.size(); i++) {
                 boolean on = i < iv.levels;
-                Table r = new Table(); r.setBackground(theme.tint(on ? Color.valueOf("24452e") : Color.valueOf("1a2130")));
-                r.add(Ui.chip(theme, iv.req.get(i), on ? Color.valueOf("3f7a4f") : Color.valueOf("2e3646"), on ? Color.WHITE : Theme.TEXT_DIM)).top().left().pad(3);
-                Table right = new Table();
-                right.add(Ui.wrap(theme, iv.effect.get(i), "small", on ? Theme.TEXT : Theme.TEXT_DIM)).width(Ui.OW - 130).left().row();
-                if (!on && !iv.lack.get(i).isEmpty()) right.add(Ui.wrap(theme, "부족: " + iv.lack.get(i), "dim", Color.valueOf("ff9a8a"))).width(Ui.OW - 130).left();
-                r.add(right).growX().pad(3);
-                box.add(r).width(Ui.OW - 12).padTop(3).row();
+                Table r = new Table();
+                r.add(Ui.chip(theme, iv.req.get(i), on ? Color.valueOf("3f7a4f") : Color.valueOf("2e3646"), on ? Color.WHITE : Theme.TEXT_DIM)).top().left().pad(2);
+                r.add(Ui.wrap(theme, iv.effect.get(i), "small", on ? Theme.TEXT : Theme.TEXT_DIM)).width(Ui.OW - 120).left().pad(2);
+                box.add(r).width(Ui.OW - 10).left().row();
             }
-            row(box, 4);
+            row(box, 6);
         }
     }
 
     // ---------------------------------------------------------------- 예보
     private void forecast(Snapshot s) {
-        Table win = new Table(); win.setBackground(theme.tint(Color.valueOf("23324a"))); win.pad(6);
-        win.add(Ui.wrap(theme, "승리 조건: " + s.winText, "small", null)).width(Ui.OW - 12);
-        row(win, 0);
-        if (s.winStages != null) {
-            Table st = new Table(); st.setBackground(theme.tint(Ui.dark(Theme.FEAR, 0.35f))); st.pad(6);
-            st.add(Ui.wrap(theme, "공포로 이기기: 공포 막대가 차면 공포 카드 1장 (지금 " + s.terrorEarned + "장, 공포 " + s.fear + "/" + s.fearCap + ")\n" + s.winStages, "small", null)).width(Ui.OW - 12);
-            row(st, 4);
-        }
-        row(Ui.wrap(theme, "공포 단계 " + s.terrorLevel + " · " + (s.blightFlipped ? "병든 섬 [" + s.blightName + "] 황폐 " : "건강한 섬 황폐 ") + s.blightPool + " · 적대 세력 " + s.adversary + " · 시나리오 " + s.scenario, "dim", null), 4);
-        row(Ui.section(theme, "이번 라운드 침략자 단계"), 10);
+        // 간결하게: 이번 라운드 약탈·건설만. 승리 조건·규칙 설명은 도움말에 있음.
         for (String line : s.forecast.split("\n")) {
             String t = line.trim();
-            if (t.isEmpty() || t.startsWith("--")) continue;
+            if (t.isEmpty() || t.startsWith("--") || t.startsWith("건강한 섬")) continue;
+            if (t.startsWith("*") && !t.contains("특수 패배")) continue;
             Color c = null; String tag = null;
             if (t.startsWith("[약탈]")) { c = Theme.RAVAGE; tag = "약탈"; }
             else if (t.startsWith("[건설]")) { c = Theme.BUILD; tag = "건설"; }
-            else if (t.startsWith("[탐험]")) { c = Theme.EXPLORE; tag = "탐험"; }
             Table r = new Table();
             if (tag != null) {
                 r.add(Ui.chip(theme, tag, Ui.dark(c, 0.6f), Color.WHITE)).top().left().padRight(6);
@@ -184,7 +164,6 @@ class InfoOverlay extends Table {
             else r.add(Ui.wrap(theme, t, "small", Theme.TEXT_DIM)).width(Ui.OW).left();
             row(r, 4);
         }
-        row(Ui.wrap(theme, "침략 카드는 탐험 → 건설 → 약탈 칸으로 한 칸씩 옮겨 갑니다. 이번에 탐험된 땅은 다음 라운드 건설, 그다음 라운드 약탈 대상입니다.", "dim", null), 12);
     }
 
     // ---------------------------------------------------------------- 도움말 (주제 탭)
@@ -210,7 +189,7 @@ class InfoOverlay extends Table {
         Table box = new Table(); box.setBackground(theme.tint(Theme.PANEL)); box.pad(8);
         box.add(Ui.wrap(theme, text, "small", null)).width(Ui.OW - 16);
         row(box, 8);
-        row(Ui.wrap(theme, "아래 버튼: 추천 = 추천 수와 이유 · 예보 = 이번 라운드 침략 · 정령 = 트랙과 선천 능력 · 되돌리기 = 마지막 선택 취소 (라운드마다 5번) · 설정 = 도움말·게임 기록·소리·진동·글자 크기 (PC: 숫자키 선택, 0 건너뛰기, Enter 계속/안내 창 닫기, Esc 창 닫기)", "dim", null), 8);
+        row(Ui.wrap(theme, "되돌리기: 라운드마다 5번 · PC: 숫자키 선택, Enter 계속, Esc 닫기", "dim", null), 8);
     }
 
     // ---------------------------------------------------------------- 설정

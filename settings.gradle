@@ -1,19 +1,11 @@
-pluginManagement {
-    repositories {
-        mavenCentral()
-        gradlePluginPortal()
-    }
-}
-
 // 섬의 수호령 - 멀티 모듈 프로젝트
 //   engine  : 게임 로직 (화면과 무관, Java 8 문법 - 안드로이드/iOS(MobiVM) 호환)
 //   console : 콘솔 버전 (기존 텍스트 게임)
 //   core    : libGDX 공용 화면 코드 (PC/안드로이드/나중에 iOS 가 같이 씀)
 //   desktop : PC 실행기 (LWJGL3)
-//   web     : 웹(브라우저) 실행기 - 폰 브라우저에서 바로 테스트 (gdx-teavm)
 //   android : 안드로이드 실행기 (안드로이드 SDK 가 있을 때만 포함)
 rootProject.name = 'island-prototype'
-include 'engine', 'console', 'core', 'desktop', 'web'
+include 'engine', 'console', 'core', 'desktop'
 
 // 안드로이드 SDK 위치: local.properties 의 sdk.dir 또는 환경 변수 ANDROID_HOME / ANDROID_SDK_ROOT
 def sdkDir = null

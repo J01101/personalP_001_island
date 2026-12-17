@@ -4,7 +4,7 @@
 
 [difficulty]
 name=연습
-desc=규칙을 익히는 판. 건강한 섬 황폐가 넉넉하고 공포 카드를 조금 빨리 얻음
+desc=황폐 여유 많음, 공포 카드 빨리
 blight_healthy_per_spirit=4
 fear_per_spirit=3
 fear_base=1
@@ -14,10 +14,10 @@ friendly_hints=1
 
 [difficulty]
 name=기본
-desc=원작과 같은 수치. 더 어렵게 하려면 적대 세력 단계를 올리세요
+desc=기본 판. 더 어렵게는 적대 세력
 
 [difficulty]
 name=어려움
-desc=건강한 섬 황폐가 적고 공포 카드를 늦게 얻음
+desc=황폐 여유 적음, 공포 카드 늦게
 blight_healthy_per_spirit=1
 fear_per_spirit=5

@@ -97,6 +97,7 @@ public final class Theme implements Disposable {
 
         skin.add("default", new Label.LabelStyle(normal, TEXT));
         skin.add("small", new Label.LabelStyle(small, TEXT));
+        skin.add("tiny", new Label.LabelStyle(tiny, TEXT));
         skin.add("dim", new Label.LabelStyle(small, TEXT_DIM));
         skin.add("big", new Label.LabelStyle(big, TEXT));
         skin.add("default", button(small, "33415a", "41526f", "5a6f94"));
