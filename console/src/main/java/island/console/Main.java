@@ -33,7 +33,7 @@ public class Main {
         }
         DataSource dir = new FolderData(Paths.get(dataDir));
         if (games > 0) {
-            int wins = 0; long rounds = 0;
+            int wins = 0; long rounds = 0, winRounds = 0;
             Random seeder = new Random(seed);
             Map<String, int[]> bySpirit = new TreeMap<>();
             Map<String, Integer> reasons = new TreeMap<>();
@@ -46,7 +46,7 @@ public class Main {
                 o.advId = advId == null ? "none" : advId; o.advLevel = Math.max(advLevel, advId == null ? 0 : 1); o.scenId = scenId == null ? "none" : scenId;
                 Game game = Setup.newGame(dir, io0, new Random(gs ^ 0x5DEECE66DL), o);
                 game.run();
-                if (game.won) wins++;
+                if (game.won) { wins++; winRounds += game.round; }
                 List<String> names = game.spiritNames();
                 for (String sp : names) { int[] w = bySpirit.computeIfAbsent(sp + (names.size() == 1 ? " (혼자)" : " (" + names.size() + "인)"), k -> new int[2]); w[1]++; if (game.won) w[0]++; }
                 int[] pw = byPlayers.computeIfAbsent(names.size(), k -> new int[2]); pw[1]++; if (game.won) pw[0]++;
@@ -56,6 +56,7 @@ public class Main {
             System.out.println("난이도: " + Setup.difficultyNames(dir).get(difficulty < 0 ? 1 : difficulty) + (players > 0 ? ", 정령 " + players + "명" : "")
                     + (advId != null ? ", 적대 세력 " + advId + " " + Math.max(advLevel, 1) + "단계" : "") + (scenId != null ? ", 시나리오 " + scenId : ""));
             System.out.printf("%d판 중 %d승 (%.1f%%), 평균 %.1f 라운드%n", games, wins, 100.0 * wins / games, (double) rounds / games);
+            if (wins > 0) System.out.printf("  이긴 판 평균 %.1f 라운드%n", (double) winRounds / wins);
             reasons.forEach((k, v) -> System.out.println("  " + v + " x " + k));
             System.out.println("정령별 승률:");
             bySpirit.forEach((k, v) -> System.out.printf("  %s: %d/%d (%.0f%%)%n", k, v[0], v[1], 100.0 * v[0] / v[1]));

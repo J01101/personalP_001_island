@@ -81,6 +81,7 @@ terrain=초원
 adj=4,5,8
 natives=1
 beasts=1
+towns=1
 
 [land]
 board=1
@@ -110,6 +111,7 @@ name=가시 덤불숲
 terrain=숲
 adj=11,13,14,15
 natives=1
+towns=1
 
 [land]
 board=2
@@ -180,6 +182,7 @@ name=서리 들판
 terrain=초원
 adj=22,24
 natives=1
+towns=1
 
 [land]
 board=3

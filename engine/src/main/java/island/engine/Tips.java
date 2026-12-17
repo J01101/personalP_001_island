@@ -8,7 +8,7 @@ final class Tips {
     static final String DAMAGE = "피해는 침략자마다 나눠 줍니다. 못 쓰러뜨린 피해는 라운드 끝까지 남아요.";
     static final String BLIGHT_FLIP = "건강한 섬의 황폐가 다 떨어져 황폐 카드가 뒤집혔어요. 황폐가 더 생기고 나쁜 효과가 붙어요. 이 더미까지 바닥나면 패배.";
     static final String FEAR = "공포가 가득 차면 공포 카드를 얻고, 공포 카드를 모으면 이깁니다.\n마을 파괴 공포 +1, 요새 파괴 공포 +2.";
-    static final String TERROR_CARD = "공포 카드는 다음 침략자 단계에 발동합니다.\n3장마다 공포 단계가 올라 승리 조건이 쉬워집니다.";
+    static final String TERROR_CARD = "공포 카드는 다음 침략자 단계에 발동합니다.\n4장, 7장을 모으면 공포 단계가 올라 승리 조건이 쉬워집니다.";
     static final String TERROR_RESOLVE = "공포 카드가 발동했습니다. 지금 공포 단계의 효과만 적용됩니다.";
     static final String BEASTS = "짐승은 스스로 움직이지 않습니다.\n'짐승 습격'이 오면 같은 땅 침략자에게 1마리당 피해 2.";
     static final String TRACKS = "존재를 섬에 놓으면, 꺼낸 트랙의 칸이 열려 값이 오릅니다.\n에너지 = 매 차례 수입 (카드 비용), 카드 수 = 한 차례에 낼 수 있는 장수.";
@@ -20,7 +20,7 @@ final class Tips {
 
     static final String TERROR_CARD_LONG =
         "얻은 공포 카드는 다음 침략자 단계가 시작될 때 뒤집혀 효과가 발동합니다 (침략자를 없애거나 건설을 막는 등).\n" +
-        "공포 카드 3장마다 공포 단계가 오르고, 단계가 오를수록 승리 조건이 쉬워지고 공포 카드 효과도 세집니다.\n" +
+        "공포 카드 4장, 7장에서 공포 단계가 오르고, 단계가 오를수록 승리 조건이 쉬워지고 공포 카드 효과도 세집니다.\n" +
         "공포 카드를 모두 얻으면 그 자리에서 승리합니다.";
 
     static final String TERROR_RESOLVE_LONG =

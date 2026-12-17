@@ -148,6 +148,11 @@ public class Game {
     }
     /** 손패 부채꼴용 아주 짧은 효과 요약: 한 줄에 효과 하나 ("피해 2", "황폐 -1"). */
     static String briefText(String effect) {
+        if (effect != null && effect.contains("|")) { // 둘 중 하나 고르기
+            List<String> alts = new ArrayList<>();
+            for (String a : effect.split("\\|")) alts.add(briefText(a).replace("\n", ", "));
+            return String.join("\n또는 ", alts);
+        }
         List<String> out = new ArrayList<>();
         if (effect == null) return "";
         for (String op : effect.split(";")) {
@@ -198,6 +203,11 @@ public class Game {
 
     /** 효과 코드를 읽기 쉬운 말로 (카드 강화 설명 등). */
     static String effectText(String effect) {
+        if (effect.contains("|")) { // 둘 중 하나 고르기
+            List<String> alts = new ArrayList<>();
+            for (String a : effect.split("\\|")) alts.add(effectText(a));
+            return String.join(" 또는 ", alts);
+        }
         List<String> out = new ArrayList<>();
         for (String op : effect.split(";")) {
             String[] p = op.trim().split(":");
@@ -813,9 +823,9 @@ public class Game {
     }
     String presenceNote(Spirit s, Land l) {
         int n = l.presence[s.idx];
-        if (n == 1) return "성지가 돼요! (이 땅 약탈 방어 " + c("sacred_defend") + ", 이 땅과 옆 땅에서 성지 카드 보너스)";
+        String guardTxt = c("sacred_defend") > 0 ? "약탈 방어 " + c("sacred_defend") + ", " : "";
+        if (n == 1) return "성지가 돼요! (" + guardTxt + "이 땅에 쓰는 카드에 성지 보너스)";
         if (n >= 2) return "이미 성지예요 (존재 " + (n + 1) + "개, 황폐가 와도 성지가 남기 쉬움)";
-        if (nearSacred(s, l)) return "존재 1개 (성지 옆 땅)";
         return "존재 1개 (한 번 더 놓으면 성지)";
     }
 
@@ -851,12 +861,10 @@ public class Game {
     /** 성지 = 한 정령의 존재가 2개 이상 있는 땅 */
     boolean sacred(Spirit s, Land l) { return l.presence[s.idx] >= 2; }
     boolean anySacred(Land l) { for (Spirit s : spirits) if (sacred(s, l)) return true; return false; }
-    /** 성지 근처 = 내 성지이거나 내 성지와 맞닿은 땅 */
+    /** 성지 보너스를 받는 땅 = 내 성지 */
     boolean nearSacred(Spirit s, Land l) {
         if (s == null) return false;
-        if (sacred(s, l)) return true;
-        for (int a : l.adj) if (sacred(s, byId.get(a))) return true;
-        return false;
+        return sacred(s, l); // 2026-12-17: 성지 땅에서만 (옆 땅은 보너스 없음)
     }
     /** 성지가 지켜 주는 방어 (매 약탈마다, 카드 방어와 합산) */
     int sacredGuard(Land l) { return anySacred(l) ? c("sacred_defend") : 0; }
@@ -931,7 +939,7 @@ public class Game {
                 List<String> pe = previewEffects;
                 if (previewSacred != null && nearSacred(previewSpirit, l)) { pe = new ArrayList<>(pe); pe.add(previewSacred); }
                 String pv = preview(pe, l);
-                a.previews.add(pe != previewEffects ? "성지 근처: " + effectText(previewSacred) + " 추가 · " + pv : pv);
+                a.previews.add(pe != previewEffects ? "성지 보너스: " + effectText(previewSacred) + " 추가 · " + pv : pv);
             }
         } else if (landNote != null) {
             a.previews = new ArrayList<>(); a.previewTitle = landNoteTitle;
@@ -1087,7 +1095,7 @@ public class Game {
             else { extra.add(bn[1]); io.println("  " + (bn[0].equals("동료") ? "동료를 도왔습니다! " : "원소 조건 " + bn[0] + " 충족! ") + "추가 효과: " + effectText(bn[1])); }
         }
         if (cd.sacred != null && l != null && nearSacred(s, l)) {
-            extra.add(cd.sacred); io.println("  성지 근처! 추가 효과: " + effectText(cd.sacred));
+            extra.add(cd.sacred); io.println("  성지에서 썼어요! 추가 효과: " + effectText(cd.sacred));
             ev("sacred", l, "성지: " + briefText(cd.sacred).replace("\n", ", "));
         }
         allyCtx = ally;
@@ -1135,6 +1143,7 @@ public class Game {
 
     /** 효과 문자열을 해결한다. s 는 null 일 수 있다(공포 카드). */
     void apply(String effect, Spirit s, Land l) {
+        if (effect.contains("|")) effect = chooseAlt(effect, l);
         Land prevFear = fearLand;
         if (l != null) fearLand = l;
         try { applyOps(effect, s, l); } finally { fearLand = prevFear; }
@@ -1241,11 +1250,35 @@ public class Game {
     // ---------------------------------------------------------------- 능력 결과 미리보기 (상태를 바꾸지 않는 모의 계산)
     /** 대상 땅을 고르는 중인 능력의 효과 목록 (없으면 null) */
     List<String> previewEffects; String previewTitle;
-    /** 고르는 중인 카드의 성지 보너스 (땅마다 성지 근처인지 따져 미리보기에 더함) */
+    /** 고르는 중인 카드의 성지 보너스 (땅마다 성지인지 따져 미리보기에 더함) */
     String previewSacred; Spirit previewSpirit;
 
     /** 효과들을 땅 l 에 썼을 때 일어날 일을 짧은 글로. 실제 상태는 바꾸지 않는다. 선택이 필요한 부분은 가장 센 말 기준. */
+    /** "A|B" 효과: 둘 중 하나를 고른다. 이번 라운드 약탈될 땅이면 막는 쪽(방어/약탈 무효)을 추천. */
+    String chooseAlt(String effect, Land l) {
+        String[] alts = effect.split("\\|");
+        boolean ravNow = l != null && beforeInvaders() && ravageSlot != null && matchesCard(l, ravageSlot) && l.invaders() > 0 && !l.skipRavage;
+        List<String> names = new ArrayList<>(); double[] sc = new double[alts.length]; String[] rs = new String[alts.length];
+        for (int i = 0; i < alts.length; i++) {
+            names.add(effectText(alts[i]));
+            boolean guardAlt = alts[i].contains("defend") || alts[i].contains("skip_ravage");
+            sc[i] = guardAlt == ravNow ? 1 : 0;
+            rs[i] = guardAlt ? (ravNow ? "이번 턴 약탈될 땅: 지금 막기" : "이번 턴엔 약탈이 없는 땅") : (ravNow ? "약탈은 그대로 일어남, 대신 다음 턴을 준비" : "다음 건설·약탈을 미리 줄이기");
+        }
+        int k = io.choose("둘 중 하나만 고르세요" + (l != null ? " ([" + l.id + "] " + l.def.name + ")" : "") + ":", names, sc, rs);
+        io.println("  고른 효과: " + names.get(k));
+        return alts[k];
+    }
+
     String preview(List<String> effects, Land l) {
+        for (int i = 0; i < effects.size(); i++) if (effects.get(i).contains("|")) { // 고르기 효과: 고를 수 있는 쪽마다 따로
+            List<String> parts = new ArrayList<>();
+            for (String alt : effects.get(i).split("\\|")) {
+                List<String> e2 = new ArrayList<>(effects); e2.set(i, alt);
+                parts.add("[" + effectText(alt) + " 고르면] " + preview(e2, l));
+            }
+            return String.join(" · ", parts);
+        }
         int[] inv = {l.explorers, l.towns, l.forts};
         int nat = l.natives, def = guard(l), blight = l.blight, beasts = l.beasts, strife = l.strife;
         int fear = 0; boolean skipB = l.skipBuild, skipR = l.skipRavage, shelter = l.shelter;

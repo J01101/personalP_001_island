@@ -1,0 +1,49 @@
+// 웹(브라우저) 실행기 - gdx-teavm 으로 Java 코드를 자바스크립트로 바꾼다.
+//   gradlew web:gdx_teavm_web_js_build  ->  web/build/dist/webapp  (index.html + app.js + assets)
+//   gradlew web:gdx_teavm_web_js_run    ->  위 결과를 http://localhost:8080 로 띄움 (같은 와이파이의 폰에서 PC주소:8080 으로 열 수 있음)
+// 폰 브라우저에서 새로고침만 하면 새 빌드가 반영된다. (APK 재설치 불필요)
+plugins {
+    id 'com.github.xpenatan.gdx-teavm' version "$gdxTeaVMVersion"
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
+    implementation "com.github.xpenatan.gdx-teavm:gdx-freetype-web:$gdxTeaVMVersion"
+}
+
+def webAssets = tasks.register('webAssets', Sync) {
+    from(rootProject.file('assets')) { exclude 'logs/**', 'fonts/NotoSansKR-Regular.ttf' }  // Regular 글꼴은 안 씀
+    into layout.buildDirectory.dir('web-assets')
+}
+
+gdxTeaVM {
+    // assets 에서 logs (PC 에서 쌓이는 게임 기록) 만 뺀 사본을 쓴다 (webAssets 작업)
+    assets(layout.buildDirectory.dir('web-assets'))
+    webDefaults {
+        mainClass = 'island.web.WebLauncher'
+        generateIndexHtml = false   // 폰용 index.html 은 web/webapp/index.html 을 쓴다 (dist 에서 복사)
+    }
+    js {}
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// gradlew web:dist  ->  web/build/site  (그대로 올리면 되는 웹 폴더. index.html + app.js + scripts + assets)
+tasks.register('dist', Sync) {
+    group = 'build'
+    description = '폰 브라우저용 웹 빌드를 web/build/site 에 만든다'
+    dependsOn 'gdx_teavm_web_js_build'
+    def stamp = new Date().format('yyyy-MM-dd HH:mm', TimeZone.getTimeZone('Asia/Seoul'))
+    inputs.property('stamp', stamp)
+    from(layout.buildDirectory.dir('dist/js/webapp')) {
+        exclude 'WEB-INF/**', 'index.html'
+    }
+    from('webapp') {
+        filter { it.replace('BUILD_STAMP', stamp) }
+        filteringCharset = 'UTF-8'
+    }
+    into layout.buildDirectory.dir('site')
+}
+
+tasks.matching { it.name.startsWith('gdx_teavm_web_js') || it.name == 'generateJavaScript' }.configureEach { dependsOn webAssets }

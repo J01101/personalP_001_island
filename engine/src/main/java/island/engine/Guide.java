@@ -16,7 +16,7 @@ public final class Guide {
         m.put("능력 해결", Tutorial.FAST + "\n\n" + Tutorial.SLOW);
         m.put("침략자", Tutorial.INVADER);
         m.put("공포·승리", Tips.FEAR_LONG + "\n\n" + Tips.TERROR_CARD_LONG + "\n\n" + "승리 조건 (공포 단계별)\n"
-                + "  1단계: 침략자가 하나도 없으면 승리\n  2단계 (공포 카드 3장): 마을과 요새가 없으면 승리\n  3단계 (공포 카드 6장): 요새가 없으면 승리\n  공포 카드를 모두 얻으면 즉시 승리\n\n" + Tutorial.SUMMARY);
+                + "  1단계: 침략자가 하나도 없으면 승리\n  2단계 (공포 카드 4장): 마을과 요새가 없으면 승리\n  3단계 (공포 카드 7장): 요새가 없으면 승리\n  공포 카드를 모두 얻으면 즉시 승리\n\n" + Tutorial.SUMMARY);
         m.put("짐승", Tips.BEASTS_LONG);
         m.put("토큰", Tutorial.forScreen("tokens", Tutorial.TOKENS) + "\n\n" + Tips.WILDS + "\n" + Tips.DISEASE + "\n" + Tips.STRIFE);
         for (Map.Entry<String, String> e : m.entrySet()) e.setValue(Tutorial.forScreen(e.getKey(), e.getValue()));

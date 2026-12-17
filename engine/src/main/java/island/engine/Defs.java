@@ -8,7 +8,7 @@ class CardDef {
     /** 원소 강화: {조건, 효과, "replace" 또는 "add"}. 조건 "동료" = 다른 정령을 대상으로 함. */
     final List<String[]> bonuses = new ArrayList<>();
     String bonusText;
-    /** 성지 보너스: 대상 땅이 내 성지(존재 2개 이상)이거나 성지와 맞닿아 있으면 추가로 해결하는 효과. 없으면 null */
+    /** 성지 보너스: 대상 땅이 내 성지(존재 2개 이상)이면 추가로 해결하는 효과. 없으면 null */
     String sacred;
     int cost, range;
     boolean fast;
@@ -41,7 +41,7 @@ class CardDef {
     String describe() {
         String t = "[" + speedText() + "] " + name + " (비용 " + cost + ", 원소 " + Data.elemText(elements) + ") "
                 + (target.equals("spirit") ? "대상 정령" : "범위 " + range + (source.equals("sacred") ? "(성지)" : "") + ", 대상 " + Game.targetText(target)) + " - " + text;
-        if (sacred != null) t += " / 성지 근처면 추가: " + Game.effectText(sacred);
+        if (sacred != null) t += " / 성지에 쓰면 추가: " + Game.effectText(sacred);
         if (bonusText != null) t += " / " + bonusText;
         else for (String[] bn : bonuses)
             t += " / " + (bn[0].equals("동료") ? "다른 정령이 대상이면" : "원소 " + bn[0] + " 충족 시") + (bn[2].equals("replace") ? " 대신: " : " 추가: ") + Game.effectText(bn[1]);

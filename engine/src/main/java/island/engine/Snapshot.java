@@ -124,7 +124,7 @@ public final class Snapshot {
         v.id = c.id; v.name = c.name; v.text = c.text; v.cost = c.cost; v.fast = c.fast;
         v.elements = Data.elemText(c.elements); v.desc = c.describe(); v.brief = Game.briefText(c.effect);
         if (c.sacred != null) { // 성지 보너스는 카드 글과 요약 맨 아래 한 줄
-            v.text += "\n성지 근처: " + Game.effectText(c.sacred) + " 추가";
+            v.text += "\n성지에 쓰면: " + Game.effectText(c.sacred) + " 추가";
             v.brief += "\n성지: " + Game.briefText(c.sacred).replace("\n", ", ");
         }
         return v;
