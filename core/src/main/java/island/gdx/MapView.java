@@ -46,6 +46,10 @@ public class MapView extends Actor {
     public static final float MIN_ZOOM = 1f, MAX_ZOOM = 3.5f;
     /** 섬판이 2장 이상일 때 처음 확대 배율 (약 절반이 보임). */
     public static float defaultZoom = 2f;
+    /** 아래쪽에 겹쳐 뜨는 질문 띠 높이: 지도 내용은 그 위에 맞춘다 */
+    private float bottomInset;
+    void setBottomInset(float h) { if (h != bottomInset) { bottomInset = h; laidFor = null; clampPan(); } }
+    private float effH() { return Math.max(40, getHeight() - bottomInset); }
     private float zoom = 1f, panX, panY;      // panX/panY: 내용 왼쪽 아래 모서리의 위치 (0 이하)
     private float pinchStartZoom, pinchStartDist = -1;
     private int lastBoards = -1;
@@ -104,7 +108,7 @@ public class MapView extends Actor {
     }
     private void clampPan() {
         panX = Math.max(getWidth() - getWidth() * zoom, Math.min(0, panX));
-        panY = Math.max(getHeight() - getHeight() * zoom, Math.min(0, panY));
+        panY = Math.max(effH() - effH() * zoom, Math.min(0, panY));
     }
     /** 땅들이 화면 가운데 오도록 이동 (모두 이미 보이면 그대로). */
     public void focus(Collection<Integer> ids) { focus(ids, false); }
@@ -118,9 +122,9 @@ public class MapView extends Actor {
             minX = Math.min(minX, r.x); minY = Math.min(minY, r.y); maxX = Math.max(maxX, r.x + r.width); maxY = Math.max(maxY, r.y + r.height);
         }
         if (minX > maxX) return;
-        boolean visible = minX + panX >= 0 && maxX + panX <= getWidth() && minY + panY >= 0 && maxY + panY <= getHeight();
+        boolean visible = minX + panX >= 0 && maxX + panX <= getWidth() && minY + panY >= bottomInset && maxY + panY <= getHeight();
         if (visible) { panAnim = false; return; }
-        float nx = getWidth() / 2 - (minX + maxX) / 2, ny = getHeight() / 2 - (minY + maxY) / 2;
+        float nx = getWidth() / 2 - (minX + maxX) / 2, ny = bottomInset + effH() / 2 - (minY + maxY) / 2;
         if (smooth) { tgtX = nx; tgtY = ny; panAnim = true; return; }
         panX = nx; panY = ny; panAnim = false;
         clampPan();
@@ -137,7 +141,7 @@ public class MapView extends Actor {
         if (s != null) { Set<Integer> b = new HashSet<>(); for (LandView l : s.lands) b.add(l.board); boards = b.size(); }
         if (boards != lastBoards) {
             lastBoards = boards;
-            zoom = boards > 1 ? defaultZoom : 1f; panX = (getWidth() - getWidth() * zoom) / 2; panY = getHeight() - getHeight() * zoom; // 섬 위쪽 가운데부터
+            zoom = 1f; panX = (getWidth() - getWidth() * zoom) / 2; panY = effH() - effH() * zoom; // 섬 위쪽 가운데부터
             clampPan();
         }
     }
@@ -245,9 +249,9 @@ public class MapView extends Actor {
 
     private void layout() {
         if (snap == null) return;
-        if (laidFor == snap && laidW == getWidth() && laidH == getHeight() && laidZoom == zoom) return;
-        laidFor = snap; laidW = getWidth(); laidH = getHeight(); laidZoom = zoom;
-        float aw = getWidth() * zoom, ah = getHeight() * zoom; // 확대된 내용 크기
+        if (laidFor == snap && laidW == getWidth() && laidH == effH() && laidZoom == zoom) return;
+        laidFor = snap; laidW = getWidth(); laidH = effH(); laidZoom = zoom;
+        float aw = getWidth() * zoom, ah = effH() * zoom; // 확대된 내용 크기 (아래 질문 띠 높이는 빼고)
         rects.clear(); centers.clear(); cellLand.clear(); wild.clear();
         for (LandView l : snap.lands) cellLand.put(key(hq(l), hr(l)), l.id);
         // 황무지 칸 (해안이 아닌 땅의 빈 이웃)
@@ -262,7 +266,7 @@ public class MapView extends Actor {
         }
         float uw = maxX - minX + SQ3 * 1.6f, uh = maxY - minY + 2.6f;
         R = Math.min((aw - 16) / uw, (ah - 16) / uh);
-        float cx = aw / 2 - R * (minX + maxX) / 2, cy = ah / 2 - R * (minY + maxY) / 2;
+        float cx = aw / 2 - R * (minX + maxX) / 2, cy = bottomInset + ah / 2 - R * (minY + maxY) / 2;
         for (LandView l : snap.lands) {
             float x = cx + R * SQ3 * (hq(l) + hr(l) / 2f), y = cy - R * 1.5f * hr(l);
             centers.put(l.id, new float[]{x, y});
@@ -397,6 +401,8 @@ public class MapView extends Actor {
     /** 말 하나의 이름표: 글자, 바탕색, 글자색, 교체 이미지 이름 */
     private static final class Tag {
         final String text, img, name; final Color bg, fg; final int n;
+        /** 성지: 아이콘 뒤에 금색 고리 */
+        boolean ring;
         Tag(String text, Color bg, Color fg, String img, int n) {
             this.text = text; this.bg = bg; this.fg = fg; this.img = img; this.n = n;
             this.name = text.replaceAll(" \\d+$", "");
@@ -407,6 +413,7 @@ public class MapView extends Actor {
     private static final Color C_EXPLORER = Color.valueOf("8a6248"), C_TOWN = Color.valueOf("a8452a"), C_FORT = Color.valueOf("7a1616"),
             C_NATIVE = Color.valueOf("e0b83c"), C_BLIGHT = Color.valueOf("2b2119"), C_TOKEN = Color.valueOf("33404f");
 
+    static final Color SACRED = Color.valueOf("ffd54a");
     private static String named(String name, int n) { return n > 1 ? name + " " + n : name; }
 
     /** 땅의 말 목록. null = 줄 나눔 후보 (침략자 / 원주민·황폐·토큰 / 정령 존재). */
@@ -426,7 +433,8 @@ public class MapView extends Actor {
         t.add(null);
         for (int i = 0; i < l.presence.length; i++) if (l.presence[i] > 0) {
             String nm = snap.spirits.size() > i ? snap.spirits.get(i).name.split(" ")[0] : "정령" + (i + 1);
-            t.add(new Tag(named(nm, l.presence[i]), Theme.spiritColor(i), Color.BLACK, "presence_" + i, l.presence[i]));
+            Tag pt = new Tag(named(l.presence[i] >= 2 ? nm + " 성지" : nm, l.presence[i]), Theme.spiritColor(i), Color.BLACK, "presence_" + i, l.presence[i]);
+            pt.ring = l.presence[i] >= 2; t.add(pt);
         }
         return t;
     }
@@ -508,6 +516,10 @@ public class MapView extends Actor {
         BitmapFont f = tagFont();
         TextureRegion img = t.img != null ? theme.image(t.img) : null;
         if (img != null) { // 그림이 있으면 그림 + 개수
+            if (shapes && t.ring) { // 성지: 금색 고리
+                sr.setColor(0, 0, 0, 0.6f); sr.circle(x + h / 2, y + h / 2, h / 2 + 3.5f, 20);
+                sr.setColor(SACRED); sr.circle(x + h / 2, y + h / 2, h / 2 + 2.5f, 20);
+            }
             if (!shapes) {
                 batch.draw(img, x, y, h, h);
                 String label = expanded ? t.full() : t.n > 1 ? String.valueOf(t.n) : null;

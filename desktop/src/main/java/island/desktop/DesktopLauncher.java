@@ -10,14 +10,9 @@ public class DesktopLauncher {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("섬의 수호령 (시각 프로토타입)");
-        // 기준 기기: 갤럭시 S21 (1080x2400, 9:20). 창은 같은 비율로, 모니터 높이에 맞춰 줄인다.
-        int h = 960;
-        try {
-            int screenH = Lwjgl3ApplicationConfiguration.getDisplayMode().height;
-            h = Math.min(1200, screenH - 120);           // 작업 표시줄·제목 표시줄 자리
-        } catch (Throwable ignored) { }
-        h = Math.max(640, h);
-        config.setWindowedMode(Math.round(h * 9f / 20f), h);
+        // 기준 기기: 갤럭시 S21 (1080x2400, 9:20). 처음 창은 S21 의 화면 크기(논리 해상도 360x800 dp)와 같게.
+        // 1920x1200 모니터에서 폰을 옆에 둔 것과 비슷한 크기. 창 모서리를 끌어 키울 수 있고, --size=WxH 로 바꿀 수 있다.
+        config.setWindowedMode(360, 800);
         config.setWindowSizeLimits(288, 640, -1, -1);
         config.useVsync(true);
         config.setForegroundFPS(60);

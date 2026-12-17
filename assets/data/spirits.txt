@@ -27,7 +27,7 @@ name=분화의 숨결
 speed=slow
 range=1
 target=invaders
-level=불2|damage:1|피해 1
+level=불3|damage:1|피해 1
 level=불3,바람1|damage:2;fear:1|추가로 피해 2, 공포 1
 level=불4,빛2|damage_each:1|추가로 모든 침략자에게 각각 피해 1
 

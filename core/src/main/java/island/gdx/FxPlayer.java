@@ -42,7 +42,7 @@ class FxPlayer extends Table {
         hint.setAlignment(Align.center);
         Table chip = new Table(); chip.setBackground(theme.tint(new Color(0, 0, 0, 0.55f)));
         chip.add(hint).pad(2, 10, 2, 10);
-        add(chip).expand().top().padTop(96);
+        add(chip).expand().top().padTop(150);
         shuffle = new TerrorShuffle(theme);
         addActor(shuffle); // 칸 배치 밖에서 화면 전체에 그림
         setVisible(false);
@@ -94,11 +94,30 @@ class FxPlayer extends Table {
             if ("terror".equals(e.type) && e.snap != null) { // 공포 카드: 카드 섞기 → 한 장 뽑기
                 shuffle.start(e.snap.terrorLeft + 1, e.snap.terrorEarned);
                 d = TerrorShuffle.LENGTH;
+            } else if (e.type.startsWith("draw_") || "blight_flip".equals(e.type)) { // 그 밖의 무작위 뽑기
+                d = startDraw(e);
             } else map.flash(e.land, e.to, color(e.type), e.text, d + 0.5f);
             host.onEvent(e);
             timer += d;
         }
     }
+
+    /**
+     * 뽑기 연출 시작. 게임이 보내는 글: "제목|더미 장수|앞면 글자" (앞면 없으면 비움).
+     * draw_event 이벤트 카드, draw_invader 침략자 카드, draw_power 새 능력 후보(4장 펼침), blight_flip 황폐 카드
+     */
+    private float startDraw(GdxIo.Event e) {
+        String[] p = e.text.split("\\|", -1);
+        String name = p[0]; int left = p.length > 1 ? parseInt(p[1]) : 5; String face = p.length > 2 && !p[2].isEmpty() ? p[2] : null;
+        switch (e.type) {
+            case "draw_event": shuffle.start(Theme.EXPLORE, "이벤트", "이벤트 카드 " + left + "장 중 1장", name, face, left, 1, 2.0f); break;
+            case "draw_invader": shuffle.start(Theme.RAVAGE, "침략자 카드", "침략자 덱에서 1장 (남은 " + left + "장)", name, face, left, 1, 1.9f); break;
+            case "draw_power": shuffle.start(Theme.HIGHLIGHT, name, "능력 카드 더미에서 4장", "4장 중 1장을 고르세요", null, left, 4, 1.8f); break;
+            default: shuffle.start(Theme.BUILD, "황폐 카드가 뒤집혀요", "건강한 섬의 황폐가 다 떨어졌어요", "병든 섬: " + name, face, 1, 1, 2.2f); break;
+        }
+        return shuffle.length();
+    }
+    private static int parseInt(String s) { try { return Integer.parseInt(s.trim()); } catch (Exception x) { return 5; } }
 
     /** 남은 연출을 건너뛰고 마지막 상태로 */
     void skip() {

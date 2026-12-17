@@ -122,8 +122,8 @@ public class GdxIo extends Io {
     public static final String KIND_END = "end";
 
     @Override public int ask(Ask a) {
-        // 고를 것이 하나뿐이고 건너뛸 수도 없으면 (예: 해결 순서 마지막 하나) 묻지 않고 바로 진행
-        if (a.labels.size() == 1 && a.skipLabel == null && !KIND_END.equals(a.kind)) return 0;
+        // 고를 것이 하나뿐이고 건너뛸 수도 없으면 묻지 않고 바로 진행 (단, 능력 해결 순서는 마지막 한 장도 직접 눌러 무엇을 쓰는지 알게 함)
+        if (a.labels.size() == 1 && a.skipLabel == null && !KIND_END.equals(a.kind) && !Io.KIND_ORDER.equals(a.kind)) return 0;
         return request(a, false);
     }
 

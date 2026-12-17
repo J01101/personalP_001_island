@@ -59,6 +59,8 @@ public class IslandApp extends ApplicationAdapter {
     private TopBar topBar;
     private MapArea mapArea;
     private PromptPanel prompt;
+    /** 지도 아래쪽에 겹치는 한 줄 안내 띠의 대략 높이 (지도 내용은 그 위에 맞춤) */
+    static final float PROMPT_BAND = 100;
     private HandPanel handPanel;
     private CardPopup cardPopup;
     private PickPanel pickPanel;
@@ -242,9 +244,16 @@ public class IslandApp extends ApplicationAdapter {
         });
         root.add(topBar).growX().row();
         mapArea = new MapArea(theme, sr, this, lay);
-        root.add(mapArea).grow().minHeight(0).minWidth(0).row();
+        // 지도가 남는 높이를 모두 쓰고, 질문 칸(선택 창)은 지도 아래쪽 위에 겹쳐 뜬다
         prompt = new PromptPanel(theme, this, lay);
-        root.add(prompt).growX().height(lay.midH).row(); // 높이 고정: 선택지 수가 바뀌어도 지도가 흔들리지 않게
+        Table promptLayer = new Table();
+        promptLayer.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.childrenOnly);
+        promptLayer.bottom();
+        promptLayer.add(prompt).growX();
+        com.badlogic.gdx.scenes.scene2d.ui.Stack mapStack = new com.badlogic.gdx.scenes.scene2d.ui.Stack();
+        mapStack.add(mapArea); mapStack.add(promptLayer);
+        root.add(mapStack).grow().minHeight(0).minWidth(0).row();
+        mapArea.map.setBottomInset(PROMPT_BAND); // 한 줄 안내 띠가 지도 내용을 가리지 않게
         handPanel = new HandPanel(theme, this, lay);
         root.add(handPanel).growX().row();
 

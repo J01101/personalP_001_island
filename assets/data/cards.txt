@@ -1,6 +1,7 @@
 # 능력 카드
 # type: unique(정령 전용) / minor(소형) / major(대형)
 # speed: fast(침략자보다 먼저) / slow(침략자 다음)
+# sacred: 대상 땅이 내 성지(존재 2개 이상)이거나 성지와 맞닿은 땅이면 추가로 해결하는 효과
 # range: 존재로부터의 거리 (0 = 존재가 있는 땅). source=sacred 면 성지(존재 2개 이상)에서 잼
 # target: any invaders natives blight noblight coastal inland building beasts wilds disease strife 또는 지형 이름.
 #   "숲/늪" 처럼 / 로 여러 개(하나라도 맞으면), "natives&invaders" 처럼 & 로 묶으면 모두 맞아야 함
@@ -36,6 +37,7 @@ elements=불,바람
 range=1
 target=any
 effect=fear:1;damage:1
+sacred=defend:1
 text=공포 1, 피해 1
 
 [card]
@@ -47,8 +49,9 @@ speed=slow
 elements=불,돌
 range=1
 target=invaders
-effect=damage:3
-text=피해 3
+effect=damage:2
+sacred=push:explorer:1
+text=피해 2
 
 [card]
 id=ember_smoke
@@ -71,8 +74,8 @@ speed=slow
 elements=불,불,빛
 range=0
 target=any
-effect=damage_each:1;fear:2
-text=모든 침략자에게 각각 피해 1, 공포 2
+effect=damage_each:1;fear:1
+text=모든 침략자에게 각각 피해 1, 공포 1
 
 # ---------------- 물안개 정령 전용
 [card]
@@ -85,13 +88,14 @@ elements=바람,어둠
 range=1
 target=any
 effect=fear:1;push:explorer:1
+sacred=fear:1
 text=공포 1, 정찰대 1개 밀어내기
 
 [card]
 id=mist_tide
 name=밀려드는 조수
 type=unique
-cost=1
+cost=0
 speed=slow
 elements=물,바람
 range=1
@@ -115,13 +119,14 @@ text=공포 2
 id=mist_sunken
 name=잠긴 길
 type=unique
-cost=2
+cost=1
 speed=fast
 elements=물,돌
 range=1
 target=any
-effect=skip_build;defend:1
-text=다음 건설 무효, 방어 1
+effect=skip_build;defend:2
+sacred=defend:2
+text=다음 건설 무효, 방어 2
 
 # ---------------- 뿌리돌 정령 전용
 [card]
@@ -146,6 +151,7 @@ elements=생명,물
 range=1
 target=any
 effect=remove_blight:1;defend:1
+sacred=defend:2
 text=황폐 1개 제거, 방어 1
 
 [card]
@@ -183,6 +189,7 @@ elements=생명
 range=1
 target=any
 effect=defend:2
+sacred=defend:1
 bonus=생명2|defend:2
 text=방어 2
 
@@ -343,6 +350,7 @@ elements=불,바람
 range=1
 target=any
 effect=damage:1;fear:1
+sacred=damage:1
 text=피해 1, 공포 1
 
 [card]
@@ -367,6 +375,7 @@ elements=물
 range=0
 target=any
 effect=energy:1;defend:1
+sacred=energy:1
 text=에너지 +1, 방어 1
 
 # ---------------- 대형 능력
@@ -393,6 +402,7 @@ elements=돌,생명,어둠
 range=1
 target=invaders
 effect=fear:3;push:town:1
+sacred=fear:1
 bonus=어둠2,돌2|fear:2
 text=공포 3, 마을 1개 밀어내기
 
@@ -432,6 +442,7 @@ elements=어둠,어둠,바람
 range=2
 target=invaders
 effect=fear:4
+sacred=fear:2
 bonus=어둠3|remove:explorer:2
 text=공포 4
 
@@ -459,6 +470,7 @@ elements=생명,물,빛
 range=1
 target=any
 effect=remove_blight:2;defend:2;add_native:1
+sacred=remove_blight:1
 text=황폐 2개 제거, 방어 2, 원주민 1명 추가
 
 [card]
@@ -706,6 +718,7 @@ elements=생명,돌,생명
 range=1
 target=any
 effect=add:wilds:2;defend:3
+sacred=defend:2
 bonus=생명3,돌2|add:wilds:1;skip_ravage
 text=덤불 2, 방어 3
 
@@ -828,6 +841,7 @@ elements=돌,바람
 range=1
 target=언덕/숲
 effect=damage:1;push:explorer:1
+sacred=damage:1
 text=피해 1, 정찰대 1 밀어내기
 
 [card]
@@ -852,6 +866,7 @@ elements=생명,빛
 range=2
 target=any
 effect=gather:native:2
+sacred=add_native:1
 text=원주민 2명 끌어오기
 
 [card]
@@ -864,6 +879,7 @@ elements=어둠,빛
 range=1
 target=building
 effect=fear:1
+sacred=fear:1
 bonus=어둠2|fear:2
 text=공포 1
 

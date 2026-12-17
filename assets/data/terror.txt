@@ -42,7 +42,7 @@ level3=pick:invaders:push:invader:3;pick:invaders:remove:explorer:1|정찰대/�
 name=정착지 포기
 level1=pick:invaders:remove:explorer:1|정찰대 1개 제거
 level2=pick:building:remove:town:1|마을 1개 제거
-level3=pick:building:remove:fort:1|요새 1개 제거
+level3=pick:building:downgrade:1|요새 1개를 마을로 낮춤 (요새가 없으면 마을을 정찰대로)
 
 [terror]
 name=무너지는 사기

@@ -8,6 +8,8 @@ desc=규칙을 익히는 판. 건강한 섬 황폐가 넉넉하고 공포 카드
 blight_healthy_per_spirit=4
 fear_per_spirit=3
 start_energy=1
+# 1이면 추천 이유에 승리 조건·황폐 여유 같은 사실을 한 줄 더 (추천 버튼을 눌렀을 때만)
+friendly_hints=1
 
 [difficulty]
 name=기본

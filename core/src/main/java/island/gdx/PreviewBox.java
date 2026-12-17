@@ -17,6 +17,7 @@ class PreviewBox extends Table {
     private final Label title;
     private Runnable onOk, onCancel;
 
+    private Label sub; private com.badlogic.gdx.scenes.scene2d.ui.TextButton okBtn;
     PreviewBox(Theme theme) {
         this.theme = theme;
         setFillParent(true);
@@ -31,12 +32,14 @@ class PreviewBox extends Table {
         title.setColor(Theme.HIGHLIGHT);
         title.setWrap(true);
         win.add(title).width(W).left().row();
-        win.add(Ui.label(theme, "이 땅에 쓰면", "dim", null)).left().padTop(4).row();
+        sub = Ui.label(theme, "이 땅에 쓰면", "dim", null);
+        win.add(sub).left().padTop(4).row();
         body.left().top();
         win.add(body).width(W).left().padTop(2).row();
         Table btns = new Table();
         btns.add(Ui.button(theme, "다른 땅", "choice", new Runnable() { public void run() { cancel(); } })).width(150).height(42).padRight(8);
-        btns.add(Ui.button(theme, "여기에 쓰기", "recommended", new Runnable() { public void run() { ok(); } })).width(200).height(42);
+        okBtn = Ui.button(theme, "여기에 쓰기", "recommended", new Runnable() { public void run() { ok(); } });
+        btns.add(okBtn).width(200).height(42);
         win.add(btns).right().padTop(10);
         add(win).width(W + 24).expand().bottom().padBottom(250);
         setVisible(false);
@@ -48,6 +51,9 @@ class PreviewBox extends Table {
     void show(String head, String text, Runnable ok, Runnable cancel) {
         onOk = ok; onCancel = cancel;
         title.setText(head);
+        boolean place = head.startsWith("존재 놓기"), spread = head.startsWith("황폐 번짐");
+        sub.setText(place ? "이 땅에 놓으면" : spread ? "여기로 번지면" : "이 땅에 쓰면");
+        okBtn.setText(place ? "여기에 놓기" : spread ? "여기로" : "여기에 쓰기");
         body.clear();
         for (String part : text.split(" · ")) {
             String t = part.trim();

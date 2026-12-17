@@ -50,6 +50,8 @@ public final class Snapshot {
     /** 아직 얻지 않은 공포 카드 수 */
     public int terrorLeft;
     public String ravageSlot, buildSlot, nextStage; public int deckLeft;
+    /** 지금 승리 조건에서 남은 것 (예: 요새 1개) */
+    public String winGoal = ""; public int winLeft;
     public String winStages, winText, difficulty, adversary, scenario, forecast;
     public boolean over, won; public String result;
     public int current = -1;
@@ -64,6 +66,7 @@ public final class Snapshot {
         if (g.blightCard != null && g.blightFlipped) { s.blightName = g.blightCard.name; s.blightText = g.blightCard.text; }
         s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
+        s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         s.winText = g.winText(); s.winStages = Tips.stages(g); s.difficulty = g.difficultyName;
         s.adversary = g.adversary != null ? g.adversary.name + " " + g.adversaryLevel + "단계" : "없음";
         s.scenario = g.scenarioDef != null ? g.scenarioDef.name : "없음";
@@ -120,6 +123,10 @@ public final class Snapshot {
         CardView v = new CardView();
         v.id = c.id; v.name = c.name; v.text = c.text; v.cost = c.cost; v.fast = c.fast;
         v.elements = Data.elemText(c.elements); v.desc = c.describe(); v.brief = Game.briefText(c.effect);
+        if (c.sacred != null) { // 성지 보너스는 카드 글과 요약 맨 아래 한 줄
+            v.text += "\n성지 근처: " + Game.effectText(c.sacred) + " 추가";
+            v.brief += "\n성지: " + Game.briefText(c.sacred).replace("\n", ", ");
+        }
         return v;
     }
 }
