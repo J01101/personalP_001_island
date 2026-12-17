@@ -18,6 +18,8 @@ public final class Snapshot {
         /** 이번 라운드에 피해를 받고 살아남은 침략자 수 (정찰대, 마을, 요새) */
         public int[] hurt = new int[3];
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
+        /** 이번 약탈이 방어로 다 막힘 (피해 - 방어 < 황폐 기준) */
+        public boolean ravageSafe;
         public String detail;
     }
     public static final class CardView {
@@ -46,7 +48,7 @@ public final class Snapshot {
     }
 
     public int round; public String phase;
-    public int fear, fearCap, terrorEarned, terrorLevel, blightPool;
+    public int fear, fearCap, terrorEarned, terrorLevel, blightPool, blightCap;
     /** 황폐 카드가 병든 섬 면으로 뒤집혔는지, 그 카드 이름·설명 */
     public boolean blightFlipped; public String blightName = "", blightText = "";
     /** 아직 얻지 않은 공포 카드 수 */
@@ -68,7 +70,7 @@ public final class Snapshot {
         Snapshot s = new Snapshot();
         s.round = g.round; s.phase = g.phase;
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
-        s.blightPool = g.blightPool; s.blightFlipped = g.blightFlipped;
+        s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
         if (g.blightCard != null && g.blightFlipped) { s.blightName = g.blightCard.name; s.blightText = g.blightCard.text; }
         s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
@@ -92,7 +94,8 @@ public final class Snapshot {
             l.trimHurt(); for (int i = 0; i < 3; i++) v.hurt[i] = l.hurt.get(i).size();
             v.ravageNext = g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
             v.buildNext = g.buildSlot != null && g.matchesCard(l, g.buildSlot);
-            v.skipBuild = l.skipBuild; v.skipRavage = l.skipRavage;
+            v.skipBuild = l.skipBuild || l.disease > 0; v.skipRavage = l.skipRavage;
+            v.ravageSafe = l.skipRavage || l.invaders() == 0 || g.ravageDamage(l, 0) - g.guard(l) < g.c("blight_damage");
             v.detail = g.landLine(l).replace("\n      ", "\n");
             s.lands.add(v);
         }

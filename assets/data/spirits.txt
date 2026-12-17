@@ -92,7 +92,7 @@ name=땅의 분노
 speed=fast
 range=1
 target=natives
-level=돌2,생명1|defend:3|방어 3
+level=돌2,생명1|defend:2|방어 2
 level=돌3,생명2|native_strike|원주민이 맞서 싸움 (먼저 맞고, 살아남은 1명당 피해 2)
 level=돌4|damage:2|추가로 피해 2
 

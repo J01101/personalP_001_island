@@ -164,8 +164,8 @@ speed=fast
 elements=돌,빛
 range=1
 target=any
-effect=defend:4
-text=방어 4
+effect=defend:3
+text=방어 3
 
 [card]
 id=root_return

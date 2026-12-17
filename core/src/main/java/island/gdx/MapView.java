@@ -343,7 +343,7 @@ public class MapView extends Actor {
             wild.add(new float[]{cx + R * SQ3 * (q + r / 2f), cy - R * 1.5f * r});
         }
         compact = R * SQ3 * 0.86f < 90; // 이보다 좁을 때만 작은 글꼴
-        zoomLabels = R * SQ3 * 0.86f >= 165; // 이만큼 크면 모든 땅을 "아이콘 (이름) 숫자"로
+        zoomLabels = !cinema && R * SQ3 * 0.86f >= 165; // 이만큼 크면 모든 땅을 "아이콘 (이름) 숫자"로 (연출 확대 중엔 아이콘만)
         // 그림과 데이터의 인접이 같은지 검사 (다르면 로그로 알림)
         StringBuilder bad = new StringBuilder();
         for (LandView l : snap.lands) {
@@ -615,9 +615,13 @@ public class MapView extends Actor {
         float x = cx - total / 2, y = cy - R * 0.80f + 2;
         for (int i = 0; i < ws.length; i++) {
             Color c = names.get(i).equals("약탈") ? Theme.RAVAGE : Theme.BUILD;
+            boolean rav = names.get(i).equals("약탈");
+            boolean blocked = rav ? l.ravageSafe : l.skipBuild; // 막아낸 약탈·건설: 흐리게 + 빗금
             if (shapes) {
                 sr.setColor(0, 0, 0, 0.6f); sr.rect(x - 1.5f, y - 1.5f, ws[i] + 3, h + 3);
-                sr.setColor(c); sr.rect(x, y, ws[i], h);
+                if (blocked) sr.setColor(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 1); else sr.setColor(c);
+                sr.rect(x, y, ws[i], h);
+                if (blocked) { sr.setColor(1, 1, 1, 0.95f); sr.rectLine(x + 2, y + 1, x + ws[i] - 2, y + h - 1, 3f); }
             } else {
                 f.setColor(Color.WHITE);
                 f.draw(batch, names.get(i), x + pad, y + h / 2 + f.getCapHeight() / 2);

@@ -147,8 +147,11 @@ public class IslandApp extends ApplicationAdapter {
         boolean resumed = prev != null;
         try {
             io.game = null;
-            io.setLogFile(logFileFor(spec));
-            try { InfoOverlay.logPath = io.logFile().file().getAbsolutePath(); } catch (Exception e) { InfoOverlay.logPath = io.logFile().path(); }
+            if (LocalStore.web()) { io.setLogFile(null); InfoOverlay.logPath = null; } // 웹: 기록 파일 없음
+            else {
+                io.setLogFile(logFileFor(spec));
+                try { InfoOverlay.logPath = io.logFile().file().getAbsolutePath(); } catch (Exception e) { InfoOverlay.logPath = io.logFile().path(); }
+            }
             io.println("================ 새 게임 ================");
             io.setReplayNote("(저장된 판을 이어갑니다)");
             Game g;

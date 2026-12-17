@@ -82,7 +82,7 @@ class TopBar extends Table {
     }
 
     void resetInfo() {
-        roundLabel.setText("라운드 1"); levelLabel.setText("단계 1"); fearLabel.setText("공포"); fearBar.set(0, 1); fearBar.glow = false; blightLabel.setText("황폐 여유"); blightLabel.setColor(Theme.TEXT);
+        roundLabel.setText("라운드 1"); levelLabel.setText("단계 1"); fearLabel.setText("공포"); fearBar.set(0, 1); fearBar.glow = false; blightLabel.setText("황폐"); blightLabel.setColor(Theme.TEXT);
         goalLabel.setText("승리:"); alertLabel.setText(""); showAlert(false);
         prevLevel = prevLeft = prevPool = -1; prevFlipped = false; alertRound = -99;
         exploreBox.setText("탐험"); buildBox.setText("건설"); ravageBox.setText("약탈");
@@ -108,7 +108,7 @@ class TopBar extends Table {
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 공포 카드 직전
         fearLabel.setText("공포 " + s.fear + "/" + s.fearCap + (s.terrorEarned > 0 ? " · 카드 " + s.terrorEarned : ""));
-        blightLabel.setText((s.blightFlipped ? "병든 섬 " : "황폐 여유 ") + s.blightPool);
+        blightLabel.setText((s.blightFlipped ? "병든 섬 " : "황폐 ") + (s.blightCap - s.blightPool) + "/" + s.blightCap);
         blightLabel.setColor(s.blightFlipped && s.blightPool <= 2 ? Theme.RAVAGE : s.blightFlipped || s.blightPool <= 1 ? Theme.BUILD : Theme.TEXT);
         goalLabel.setText("승리: " + s.winGoal + " " + s.winLeft);
         String[] goals = {"침략자", "마을·요새", "요새"};

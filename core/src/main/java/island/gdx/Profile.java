@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Set;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.files.FileHandle;
 
 import island.engine.Game;
 import island.engine.Setup;
@@ -151,9 +150,9 @@ class Profile {
     // ---------------------------------------------------------------- 저장 / 읽기
     synchronized void load() {
         try {
-            FileHandle f = Gdx.files.local(FILE);
-            if (!f.exists()) return;
-            for (String line : f.readString("UTF-8").split("\n")) {
+            String text = LocalStore.read(FILE);
+            if (text == null) return;
+            for (String line : text.split("\n")) {
                 int e = line.indexOf('='); if (e < 0) continue;
                 String k = line.substring(0, e).trim(), v = line.substring(e + 1).trim();
                 if (k.equals("games")) games = Integer.parseInt(v);
@@ -184,8 +183,7 @@ class Profile {
         sb.append("tips=").append(String.join(",", seenTips)).append('\n');
         for (Map.Entry<String, int[]> e : spirit.entrySet()) sb.append("spirit.").append(e.getKey()).append('=').append(join(e.getValue())).append('\n');
         for (Map.Entry<String, int[]> e : adv.entrySet()) sb.append("adv.").append(e.getKey()).append('=').append(join(e.getValue())).append('\n');
-        try { Gdx.files.local(FILE).writeString(sb.toString(), false, "UTF-8"); }
-        catch (Exception ex) { Gdx.app.error("profile", "기록을 저장하지 못했습니다", ex); }
+        LocalStore.write(FILE, sb.toString());
     }
     private static String join(int[] a) { StringBuilder s = new StringBuilder(); for (int i = 0; i < a.length; i++) s.append(i > 0 ? "," : "").append(a[i]); return s.toString(); }
 }

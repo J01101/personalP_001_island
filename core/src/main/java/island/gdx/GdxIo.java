@@ -87,7 +87,7 @@ public class GdxIo extends Io {
     void flushLog() {
         String text; com.badlogic.gdx.files.FileHandle f;
         synchronized (lock) { f = logFile; text = logText.toString(); }
-        if (f == null) return;
+        if (f == null || LocalStore.web()) return; // 웹은 기록 파일을 남기지 않음 (게임 안 기록 창에는 있음)
         try { f.writeString(text, false, "UTF-8"); } catch (Exception e) { com.badlogic.gdx.Gdx.app.error("island", "log write", e); }
     }
 

@@ -90,6 +90,8 @@ public class Game {
     int fear, fearCap, terrorEarned, blightPool; public int round;
     /** 황폐 카드 (원작식 2면): 건강한 섬 더미가 떨어지면 뒤집혀 병든 섬 효과 + 황폐 추가 */
     final List<BlightDef> blightCards = new ArrayList<>(); BlightDef blightCard; boolean blightFlipped;
+    /** 지금 면(건강한 섬 / 병든 섬)의 황폐 더미 총량. 표시용 "황폐 (총량-남은)/총량" */
+    int blightCap;
     boolean over; public boolean won; public String result = "";
     public boolean tutorial, scenario; String phase = "setup";
     /** 지금 행동 중인 정령 (화면 표시용). */
@@ -416,7 +418,7 @@ public class Game {
         allEvents.addAll(events);
         if (c("events") > 0) { eventDeck.addAll(events); Collections.shuffle(eventDeck, rnd); }
         fearCap = Math.max(1, cfg.getOrDefault("fear_base", 0) + c("fear_per_spirit") * spirits.size());
-        blightPool = c("blight_healthy_base") + c("blight_healthy_per_spirit") * spirits.size();
+        blightPool = c("blight_healthy_base") + c("blight_healthy_per_spirit") * spirits.size(); blightCap = blightPool;
         if (!blightCards.isEmpty()) blightCard = blightCards.get(rnd.nextInt(blightCards.size()));
     }
 
@@ -425,7 +427,7 @@ public class Game {
         if (blightFlipped || blightCard == null) return;
         blightFlipped = true;
         int add = blightCard.perSpirit * spirits.size();
-        blightPool += add;
+        blightPool += add; blightCap = blightPool;
         io.println("\n!! 황폐 카드 뒤집힘: [" + blightCard.name + "] " + blightCard.text + " (황폐 더미 +" + add + ")");
         io.tip("blight_flip", "병든 섬", Tips.BLIGHT_FLIP);
         io.event("blight_flip", -1, -1, blightCard.name + "|1|" + blightCard.name);
@@ -1264,7 +1266,7 @@ public class Game {
                 case "add_native": l.natives += Integer.parseInt(p[1]); io.println("  [" + l.id + "] 원주민 +" + p[1]); ev("heal", l, "원주민 +" + p[1]); break;
                 case "remove_blight": {
                     int n = Math.min(l.blight, Integer.parseInt(p[1]));
-                    l.blight -= n; blightPool += n; io.println("  [" + l.id + "] 황폐 -" + n + " (더미로 돌아감)"); if (n > 0) ev("heal", l, "황폐 -" + n); break;
+                    l.blight -= n; blightPool += n; if (n > 0) { io.println("  [" + l.id + "] 황폐 -" + n + " (더미로 돌아감)"); ev("heal", l, "황폐 -" + n); } break;
                 }
                 case "skip_build": l.skipBuild = true; io.println("  [" + l.id + "] 다음 건설 무효"); break;
                 case "skip_ravage": l.skipRavage = true; io.println("  [" + l.id + "] 다음 약탈 무효"); break;
