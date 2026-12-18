@@ -26,7 +26,13 @@ public final class Snapshot {
         public String id, name, text, elements; public int cost; public boolean fast; public String desc;
         /** 손패용 짧은 효과 요약 (한 줄에 하나) */
         public String brief = "";
+        /** 범위 ("범위 1", "범위 0 (성지)", "정령") · 대상 짧게 ("침략자 땅") · 길게 */
+        public String range = "", target = "", targetLong = "";
+        /** 추가 조건 (원소 강화 등) 한 줄씩. 없으면 빈 목록 */
+        public List<String> conds = new ArrayList<>();
     }
+    /** 라운드 결과 ("키=값;...") - 결과 창이 뜰 때만, 아니면 null */
+    public String roundSummary;
     public static final class SpiritView {
         public int idx; public String name, desc;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
@@ -68,7 +74,7 @@ public final class Snapshot {
 
     static Snapshot of(Game g) {
         Snapshot s = new Snapshot();
-        s.round = g.round; s.phase = g.phase;
+        s.round = g.round; s.phase = g.phase; s.roundSummary = g.summaryData;
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
         if (g.blightCard != null && g.blightFlipped) { s.blightName = g.blightCard.name; s.blightText = g.blightCard.text; }
@@ -94,7 +100,7 @@ public final class Snapshot {
             l.trimHurt(); for (int i = 0; i < 3; i++) v.hurt[i] = l.hurt.get(i).size();
             v.ravageNext = g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
             v.buildNext = g.buildSlot != null && g.matchesCard(l, g.buildSlot);
-            v.skipBuild = l.skipBuild || l.disease > 0; v.skipRavage = l.skipRavage;
+            v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
             v.ravageSafe = l.skipRavage || l.invaders() == 0 || g.ravageDamage(l, 0) - g.guard(l) < g.c("blight_damage");
             v.detail = g.landLine(l).replace("\n      ", "\n");
             s.lands.add(v);
@@ -139,6 +145,14 @@ public final class Snapshot {
             v.text += "\n성지에 쓰면: " + Game.effectText(c.sacred) + " 추가";
             v.brief += "\n성지: " + Game.briefText(c.sacred).replace("\n", ", ");
         }
+        if (c.target.equals("spirit")) { v.range = "정령 대상"; v.target = "정령"; v.targetLong = "정령 1명 (자신 또는 동료)"; }
+        else {
+            v.range = "범위 " + c.range + (c.source.equals("sacred") ? " (성지)" : "");
+            v.target = Game.targetShort(c.target); v.targetLong = Game.targetText(c.target);
+        }
+        if (c.bonusText != null) v.conds.add(c.bonusText);
+        else for (String[] bn : c.bonuses)
+            v.conds.add((bn[0].equals("동료") ? "동료 대상" : bn[0].replace(",", " ")) + (bn[2].equals("replace") ? ": 대신 " : ": ") + Game.briefText(bn[1]).replace("\n", ", "));
         return v;
     }
 }

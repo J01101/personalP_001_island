@@ -8,7 +8,7 @@ class CardDef {
     /** 원소 강화: {조건, 효과, "replace" 또는 "add"}. 조건 "동료" = 다른 정령을 대상으로 함. */
     final List<String[]> bonuses = new ArrayList<>();
     String bonusText;
-    /** 성지 보너스: 대상 땅이 내 성지(존재 2개 이상)이면 추가로 해결하는 효과. 없으면 null */
+    /** 성지 보너스: 대상 땅이 내 성지(존재 sacred_at개 이상, 기본 3)이면 추가로 해결하는 효과. 없으면 null */
     String sacred;
     int cost, range;
     boolean fast;
@@ -93,6 +93,8 @@ class SpiritDef {
     String id, name, desc;
     List<TrackSlot> energyTrack = new ArrayList<>(), playsTrack = new ArrayList<>();
     List<String> growth = new ArrayList<>();
+    /** 능력 뽑기 때 최소 1장은 이 원소가 든 카드로 (spirits.txt affinity=불,바람) */
+    List<String> affinity = new ArrayList<>();
     List<String> startCards = new ArrayList<>();
     List<String> start = new ArrayList<>();
     List<InnateDef> innates = new ArrayList<>();
@@ -108,6 +110,7 @@ class SpiritDef {
         String sp = b.get("special");
         if (sp != null) { String[] p = sp.split("\\|"); s.special = p[0].trim(); s.specialName = p.length > 1 ? p[1].trim() : ""; s.specialText = p.length > 2 ? p[2].trim() : ""; }
         s.growth.addAll(b.all("growth"));
+        String af = b.get("affinity"); if (af != null) for (String x : af.split(",")) if (!x.trim().isEmpty()) s.affinity.add(x.trim());
         for (String x : b.req("cards").split(",")) s.startCards.add(x.trim());
         for (String x : b.req("start").split(",")) s.start.add(x.trim());
         return s;
@@ -120,13 +123,15 @@ class LandDef {
     int row = -1, col = -1;
     List<Integer> adj = new ArrayList<>();
     int explorers, towns, forts, natives, blight;
+    /** "large" = 큰 섬에서만 쓰는 땅 (map.txt size=large) */
+    String size = "";
 
     /** 이 판에서만 쓸 복사본 (이름·지형을 바꿔 섞을 때) */
     LandDef copy() {
         LandDef l = new LandDef();
         l.id = id; l.board = board; l.name = name; l.terrain = terrain; l.coastal = coastal;
         l.beasts = beasts; l.wilds = wilds; l.disease = disease; l.strife = strife; l.row = row; l.col = col;
-        l.adj = new ArrayList<>(adj); l.explorers = explorers; l.towns = towns; l.forts = forts; l.natives = natives; l.blight = blight;
+        l.adj = new ArrayList<>(adj); l.explorers = explorers; l.towns = towns; l.forts = forts; l.natives = natives; l.blight = blight; l.size = size;
         return l;
     }
 
@@ -141,6 +146,7 @@ class LandDef {
         l.explorers = b.getInt("explorers", 0); l.towns = b.getInt("towns", 0); l.forts = b.getInt("forts", 0);
         l.natives = b.getInt("natives", 0); l.blight = b.getInt("blight", 0);
         l.board = b.getInt("board", 1);
+        l.size = b.get("size", "");
         l.beasts = b.getInt("beasts", 0); l.wilds = b.getInt("wilds", 0); l.disease = b.getInt("disease", 0); l.strife = b.getInt("strife", 0);
         return l;
     }

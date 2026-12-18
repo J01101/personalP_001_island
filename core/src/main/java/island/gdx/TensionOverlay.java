@@ -29,8 +29,8 @@ class TensionOverlay extends Actor {
         if (s != null && !s.over) {
             int players = Math.max(1, s.spirits.size());
             if (!s.blightFlipped) { } // 건강한 섬일 때는 위쪽 막대의 알림 줄로 충분
-            else if (s.blightPool <= Math.max(2, players)) { lv = 2; msg = "위기! 황폐 여유 " + s.blightPool + " (바닥나면 패배)"; }
-            else if (s.blightPool <= players * 2 + 1) { lv = 1; msg = "주의: 황폐 여유 " + s.blightPool; }
+            else if (s.blightPool <= Math.max(2, players)) { lv = 2; msg = "위기! 황폐 " + (s.blightCap - s.blightPool) + "/" + s.blightCap + " (차면 패배)"; }
+            else if (s.blightPool <= players * 2 + 1) { lv = 1; msg = "주의: 황폐 " + (s.blightCap - s.blightPool) + "/" + s.blightCap; }
             for (int i = 0; i < s.spirits.size(); i++) {
                 int n = 0; for (Snapshot.LandView l : s.lands) n += l.presence[i];
                 if (n <= 1 && lv < 2) { lv = 2; msg = "위기! " + s.spirits.get(i).name + " 존재가 섬에 " + n + "개뿐 (모두 사라지면 패배)"; }

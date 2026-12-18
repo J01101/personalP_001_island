@@ -16,6 +16,8 @@ public final class Setup {
         public String advId, scenId;
         /** 판 변주: 이 id 를 쓰거나 "random" 이면 무작위 1개 (null/"none" = 없음) */
         public String variantId;
+        /** 섬 크기: small(섬판당 6칸) / normal(8칸) / large(11칸). null = normal */
+        public String mapSize;
         /** 정령 id 목록 (null 이면 물어봄). 시작 화면에서 미리 고른 경우 */
         public List<String> spiritIds;
     }
@@ -178,6 +180,8 @@ public final class Setup {
             if (b.type.equals("land")) map.add(LandDef.from(b));
             else if (b.type.equals("link")) for (String x : b.all("pair")) { String[] p = x.split("-"); links.add(new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())}); }
         }
+        String mapSize = scenario || o.mapSize == null ? "normal" : o.mapSize;
+        resizeMap(map, links, mapSize);
         List<EventDef> events = new ArrayList<>();
         if (!scenario) for (Data.Block b : Data.parse(ds, "events.txt")) if (b.type.equals("event")) events.add(EventDef.from(b));
         List<TerrorDef> terrors = new ArrayList<>();
@@ -207,8 +211,13 @@ public final class Setup {
             }
         }
         if (scenario) { cfg.put("random_setup", 0); cfg.put("start_pick", 0); cfg.put("rewards", 0); } // 튜토리얼 판은 정해진 배치
+        if (!mapSize.equals("normal")) { // 섬 크기에 맞춰 공포·황폐 조정 (settings.txt map_small_* / map_large_*)
+            cfg.merge("fear_per_spirit", cfg.getOrDefault("map_" + mapSize + "_fear", 0), Integer::sum);
+            cfg.merge("blight_healthy_per_spirit", cfg.getOrDefault("map_" + mapSize + "_blight", 0), Integer::sum);
+        }
+        if (mapSize.equals("large")) coastFromHexes(map, Math.max(1, chosen.size()));
         Game g = new Game(io, rnd, cfg);
-        g.difficultyName = diffName;
+        g.difficultyName = diffName; g.mapSize = mapSize;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);
         if (variant != null) g.addRules(variant, 0);
@@ -217,5 +226,76 @@ public final class Setup {
         for (Data.Block b : Data.parse(ds, "rewards.txt")) if (b.type.equals("reward"))
             g.rewards.add(new String[]{b.req("name"), b.req("effect"), b.get("score", "1")});
         return g;
+    }
+
+    /** 큰 섬: 쓰는 섬판들 기준으로 빈 육각형과 맞닿은 땅 = 해안 (회색 황무지 칸이 남지 않게) */
+    static void coastFromHexes(List<LandDef> map, int boards) {
+        TreeSet<Integer> all = new TreeSet<>(); for (LandDef d : map) all.add(d.board);
+        Set<Integer> used = new HashSet<>(); for (int b : all) if (used.size() < boards) used.add(b);
+        Set<String> at = new HashSet<>();
+        for (LandDef d : map) if (used.contains(d.board) && d.row >= 0) at.add((d.row + 3 * (d.board - 1)) + "," + (d.col - (d.board - 1)));
+        int[][] nb = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {-1, 1}, {1, -1}};
+        for (LandDef d : map) {
+            if (!used.contains(d.board) || d.row < 0) continue;
+            int r = d.row + 3 * (d.board - 1), c = d.col - (d.board - 1);
+            boolean open = false;
+            for (int[] o : nb) if (!at.contains((r + o[0]) + "," + (c + o[1]))) open = true;
+            d.coastal = open;
+        }
+    }
+
+    /** 섬 크기 이름 (시작 화면·결과용) */
+    public static String mapSizeName(String size) {
+        return "small".equals(size) ? "작은 섬" : "large".equals(size) ? "큰 섬" : "보통 섬";
+    }
+
+    /**
+     * 섬 크기 바꾸기. normal = map.txt 그대로 (size=large 땅 제외).
+     * small = 섬판마다 (0,0)·(1,2) 두 칸을 빼서 6칸 (지형 4종은 남도록 이름·지형을 맞바꾸고, 침략자·황폐는 옆 땅으로 옮김).
+     * large = size=large 땅까지 넣어 11칸 (보통 섬의 회색 황무지 칸을 채움). small/large 는 인접을 육각형 위치로 다시 계산한다.
+     */
+    static void resizeMap(List<LandDef> map, List<int[]> links, String size) {
+        if (!"large".equals(size)) map.removeIf(d -> "large".equals(d.size));
+        if ("normal".equals(size)) return;
+        Map<Integer, LandDef> byId = new HashMap<>(); for (LandDef d : map) byId.put(d.id, d);
+        if ("small".equals(size)) {
+            TreeSet<Integer> boards = new TreeSet<>(); for (LandDef d : map) boards.add(d.board);
+            for (int b : boards) {
+                List<LandDef> kept = new ArrayList<>(), gone = new ArrayList<>();
+                for (LandDef d : map) if (d.board == b) ((d.row == 0 && d.col == 0) || (d.row == 1 && d.col == 2) ? gone : kept).add(d);
+                if (gone.size() != 2 || kept.size() < 4) continue;
+                for (int guard = 0; guard < 8; guard++) { // 지형 4종이 모두 남게
+                    Map<String, Integer> cnt = new HashMap<>(); for (LandDef d : kept) cnt.merge(d.terrain, 1, Integer::sum);
+                    LandDef miss = null; for (LandDef r : gone) if (!cnt.containsKey(r.terrain)) miss = r;
+                    if (miss == null) break;
+                    LandDef swap = null; for (LandDef k : kept) if (cnt.get(k.terrain) >= 2) swap = k;
+                    if (swap == null) break;
+                    String n = miss.name, t = miss.terrain; miss.name = swap.name; miss.terrain = swap.terrain; swap.name = n; swap.terrain = t;
+                }
+                for (LandDef r : gone) {
+                    LandDef to = null;
+                    for (int a : r.adj) { LandDef k = byId.get(a); if (k != null && kept.contains(k) && (to == null || k.towns + k.forts < to.towns + to.forts)) to = k; }
+                    if (to == null) to = kept.get(0);
+                    to.explorers += r.explorers; to.towns += r.towns; to.forts += r.forts; to.blight += r.blight;
+                }
+                map.removeAll(gone);
+            }
+        }
+        // 육각형 위치로 인접 다시 계산: 같은 행 좌우, 같은 열 위아래, 오른쪽 위/왼쪽 아래. 섬판은 3행씩 아래로, 1열씩 왼쪽으로.
+        Map<String, LandDef> at = new HashMap<>();
+        for (LandDef d : map) if (d.row >= 0) at.put((d.row + 3 * (d.board - 1)) + "," + (d.col - (d.board - 1)), d);
+        int[][] nb = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {-1, 1}, {1, -1}};
+        links.clear();
+        for (LandDef d : map) {
+            if (d.row < 0) continue;
+            d.adj.clear();
+            int r = d.row + 3 * (d.board - 1), c = d.col - (d.board - 1);
+            for (int[] o : nb) {
+                LandDef e = at.get((r + o[0]) + "," + (c + o[1]));
+                if (e == null) continue;
+                if (e.board == d.board) d.adj.add(e.id);
+                else if (e.board == d.board + 1) links.add(new int[]{d.id, e.id});
+            }
+        }
     }
 }

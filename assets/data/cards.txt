@@ -2,8 +2,8 @@
 # type: unique(정령 전용) / minor(소형) / major(대형)
 # speed: fast(침략자보다 먼저) / slow(침략자 다음). 정찰대를 치우는 카드(밀어내기·제거·파괴)는 느림: 이번 약탈은 못 막고 다음 턴을 준비
 # effect 에 A|B 처럼 | 가 있으면 둘 중 하나만 골라 씀 (막기 또는 정찰대 처리)
-# sacred: 대상 땅이 내 성지(존재 2개 이상)이면 추가로 해결하는 효과
-# range: 존재로부터의 거리 (0 = 존재가 있는 땅). source=sacred 면 성지(존재 2개 이상)에서 잼
+# sacred: 대상 땅이 내 성지(존재 sacred_at개 이상, 기본 3)이면 추가로 해결하는 효과
+# range: 존재로부터의 거리 (0 = 존재가 있는 땅). source=sacred 면 성지(존재 sacred_at개 이상)에서 잼
 # target: any invaders natives blight noblight coastal inland building beasts wilds disease strife 또는 지형 이름.
 #   "숲/늪" 처럼 / 로 여러 개(하나라도 맞으면), "natives&invaders" 처럼 & 로 묶으면 모두 맞아야 함
 #   target=spirit : 땅 대신 정령 하나를 대상으로 함 (혼자 할 때는 자신)
@@ -88,9 +88,9 @@ speed=slow
 elements=바람,어둠
 range=1
 target=any
-effect=fear:1;push:explorer:1
+effect=fear:1;remove:explorer:1
 sacred=fear:1
-text=공포 1, 정찰대 1개 밀어내기
+text=공포 1, 정찰대 1개 제거
 
 [card]
 id=mist_tide
@@ -548,10 +548,10 @@ cost=1
 speed=fast
 elements=생명,어둠
 range=1
-target=beasts
-effect=beast_strike
+target=any
+effect=beast_if_none;beast_strike
 bonus=생명2,어둠2|fear:2
-text=짐승 1마리당 피해 2
+text=짐승이 없으면 짐승 1, 짐승 1마리당 피해 2
 
 [card]
 id=m_ember_gift

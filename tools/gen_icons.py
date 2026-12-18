@@ -90,6 +90,24 @@ def defend(d, f):     # 방어: 방패
     d.polygon([(S * .14, S * .14), (S * .86, S * .14), (S * .86, S * .50), (S * .5, S * .92), (S * .14, S * .50)], fill=f)
 
 
+def act_reclaim(d, f):  # 회수: 둥근 화살표
+    d.arc([S * .16, S * .16, S * .84, S * .84], 40, 320, fill=f, width=int(S * .16))
+    d.polygon([(S * .70, S * .02), (S * .98, S * .30), (S * .62, S * .40)], fill=f)
+
+
+def act_card(d, f):     # 새 카드: 카드 두 장
+    d.rounded_rectangle([S * .14, S * .18, S * .62, S * .86], radius=S * .06, fill=f)
+    d.rounded_rectangle([S * .40, S * .10, S * .88, S * .78], radius=S * .06, fill=f)
+
+
+def act_energy(d, f):   # 에너지: 해 (원 + 빛살)
+    d.ellipse([S * .30, S * .30, S * .70, S * .70], fill=f)
+    for k in range(8):
+        a = k * math.pi / 4
+        cx, cy = S * .5 + math.cos(a) * S * .36, S * .5 + math.sin(a) * S * .36
+        d.ellipse([cx - S * .07, cy - S * .07, cx + S * .07, cy + S * .07], fill=f)
+
+
 if __name__ == "__main__":
     os.makedirs(DST, exist_ok=True)
     # 침략자와 황폐는 같은 편: 검은 톤 + 밝은 테두리, 모양으로 구분
@@ -106,4 +124,7 @@ if __name__ == "__main__":
     save("token_disease", (170, 110, 220, 255), disease)
     save("token_strife", (255, 120, 60, 255), strife)
     save("token_defend", (90, 150, 220, 255), defend)
+    save("act_reclaim", (120, 200, 255, 255), act_reclaim)
+    save("act_card", (245, 225, 170, 255), act_card)
+    save("act_energy", (255, 210, 70, 255), act_energy)
     print("ok")

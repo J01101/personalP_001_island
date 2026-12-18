@@ -21,7 +21,7 @@ class HandPanel extends Table {
     final FanHand fan = new FanHand();
     private com.badlogic.gdx.scenes.scene2d.ui.Cell<TrackStrip> energyCell, playsCell;
     private boolean tracksOpen = true;
-    /** 트랙 두 줄은 성장(존재 놓기) 때만 펼친다. 접으면 그만큼 지도가 커진다. */
+    /** 트랙 두 줄 펼치기/접기 (지금은 늘 펼침) */
     private void setTracksOpen(boolean open) {
         if (energyCell == null || open == tracksOpen) return;
         tracksOpen = open;
@@ -44,10 +44,9 @@ class HandPanel extends Table {
         playsStrip = new TrackStrip(theme, "카드 수", PLAYS);
         Runnable info = new Runnable() { public void run() { app.showTracksHelp(); } };
         energyStrip.setInfo(info); playsStrip.setInfo(info);
-        if (!lay.compact) { // 짧은 화면에서는 트랙 그림을 '정령' 창에서만 보여 준다
-            energyCell = add(energyStrip).width(Ui.CW).height(TrackStrip.H).left().pad(4, 8, 0, 8); row();
-            playsCell = add(playsStrip).width(Ui.CW).height(TrackStrip.H).left().pad(3, 8, 0, 8); row();
-        }
+        // 에너지·카드 수 트랙은 화면 높이와 상관없이 늘 보여 준다 (2026-12-17 사용자 요청)
+        energyCell = add(energyStrip).width(Ui.CW).height(TrackStrip.H).left().pad(4, 8, 0, 8); row();
+        playsCell = add(playsStrip).width(Ui.CW).height(TrackStrip.H).left().pad(3, 8, 0, 8); row();
         summary = new Label("", theme.skin, "small");
         summary.setEllipsis(true);
         add(summary).width(Ui.CW).left().pad(3, 8, 0, 8).row();
@@ -115,7 +114,7 @@ class HandPanel extends Table {
         boolean trackAsk = r != null && Io.KIND_TRACK.equals(r.ask.kind) && r.ask.ids != null && sv.idx == s.current;
         energyStrip.setPick(trackAsk && r.ask.ids.contains("energy") ? pick(r, "energy") : null);
         playsStrip.setPick(trackAsk && r.ask.ids.contains("plays") ? pick(r, "plays") : null);
-        setTracksOpen("growth".equals(s.phase) || trackAsk);
+        setTracksOpen(true); // 2026-12-17: 사용자 요청으로 트랙(에너지·카드 수) 항상 표시
         energy.setText("에너지 " + sv.energy + " (+" + sv.income + ")" + (tracksOpen ? "" : " · 카드 " + sv.plays + "장"));
         StringBuilder names = new StringBuilder();
         for (Snapshot.CardView c : sv.played) names.append(names.length() > 0 ? ", " : "").append(c.name);
@@ -130,6 +129,12 @@ class HandPanel extends Table {
             return;
         }
         boolean cardAsk = r != null && Io.KIND_CARD.equals(r.ask.kind) && sv.idx == s.current;
+        // 이번 턴에 낸 카드: 손패 앞에 초록 꼬리표 "냄" 으로 (무엇을 골랐는지 보이게)
+        for (Snapshot.CardView c : sv.played) {
+            CardView cv = new CardView(theme, c, false, false, false);
+            cv.mark("낸 카드", Color.valueOf("2f9e55"));
+            list.add(cv);
+        }
         for (Snapshot.CardView c : sv.hand) {
             boolean sel = cardAsk && r.ask.ids.contains(c.id);
             CardView cv = new CardView(theme, c, sel, cardAsk && !sel, false);

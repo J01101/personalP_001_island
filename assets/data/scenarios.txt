@@ -14,7 +14,7 @@ rule=cfg:blight_healthy_base:2|건강한 섬 황폐 +2
 [scenario]
 id=summer
 name=버티는 여름
-desc=덱 끝까지 버티면 승리. 황폐 여유 적고 공포 느림
+desc=덱 끝까지 버티면 승리. 황폐 한도 작고 공포 느림
 rule=rule:win_deck_out:1|침략자 덱이 바닥날 때까지 버티면 승리
 rule=cfg:blight_healthy_base:-1|건강한 섬 황폐 -1
 rule=cfg:fear_base:2|공포 카드 1장에 필요한 공포 +2

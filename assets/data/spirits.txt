@@ -3,6 +3,7 @@
 #   "3+불" 은 값 3 + 공개되면 매 턴 불 원소 1개를 영구로 얻음.
 #   "회수" 는 숫자가 바로 앞 칸과 같고, 공개되면 매 성장 뒤 버린 카드 1장을 회수함 (원작식 특수 칸).
 # special : 정령 고유 규칙 키|이름|설명 (키는 엔진이 처리: relight, fog, rootguard)
+# affinity : 능력 카드를 뽑을 때 이 원소가 든 카드를 최소 1장 보여 줌 (settings power_affinity=1)
 # growth : 성장 선택지 1개당 한 줄. 쉼표로 동작을 나열.
 #   reclaim_all(버린 카드 전부 회수) reclaim1 gain_power gain_minor gain_major presence:범위 energy:수
 # cards : 시작 손패(cards.txt 의 id) / start : 시작 존재를 놓을 지형(해당 지형 중 번호가 가장 큰 땅)
@@ -10,13 +11,15 @@
 
 [spirit]
 id=ember
+affinity=불
 name=잿불 정령
 desc=공격형. 피해가 크고 보호는 약함
 energy_track=1,2,2,3+불,4,4+불,5
-plays_track=2,2,3,3+빛,4,5
+plays_track=1,2,3,3+빛,4,5
 growth=reclaim_all,gain_power
 growth=presence:1,presence:0
 growth=presence:2,energy:2
+growth=gain_power,energy:1
 special=relight|되살아나는 불씨|황폐로 존재가 파괴되면 옆 땅으로 옮겨붙음
 cards=ember_ash,ember_scorch,ember_smoke,ember_wildfire
 start=언덕,언덕
@@ -42,6 +45,7 @@ level=빛2,어둠1|push:town:1|마을 1개 밀어내기
 
 [spirit]
 id=mist
+affinity=물,어둠
 name=물안개 정령
 desc=통제형. 공포와 밀어내기
 energy_track=1,2,2+물,3,4,4+바람,5
@@ -49,6 +53,7 @@ plays_track=1,2,2,회수,3,4+어둠,4
 growth=reclaim_all,energy:2
 growth=presence:1,presence:1
 growth=gain_power,presence:1
+growth=gain_power,reclaim1
 special=fog|짙은 안개|내 존재가 있는 땅에 건설되면 공포 1
 cards=mist_echo,mist_tide,mist_shade,mist_sunken
 start=늪,늪
@@ -75,13 +80,15 @@ level=물4,바람2|remove:town:1;fear:1|추가로 마을 1개 제거, 공포 1
 
 [spirit]
 id=root
+affinity=돌,생명
 name=뿌리돌 정령
 desc=수비형. 원주민 반격과 방어
 energy_track=2,3,3+돌,4,5,6
-plays_track=1,1,2,2+생명,3,회수,4
+plays_track=1,2,2,2+생명,3,회수,4
 growth=reclaim_all,presence:1
 growth=gain_power,presence:0
 growth=presence:2,energy:2
+growth=gain_power,reclaim1
 special=rootguard|뿌리 그늘|내 존재가 있는 땅의 원주민은 약탈 피해 -2
 cards=root_roar,root_sprout,root_shield,root_return
 start=숲,숲

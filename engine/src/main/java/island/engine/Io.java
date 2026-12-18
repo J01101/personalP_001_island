@@ -26,6 +26,8 @@ public abstract class Io {
     public static final String KIND_ORDER = "order";
     /** 존재를 가져올 트랙 고르기. ids 가 "energy" / "plays". 콘솔은 일반 목록과 같다. */
     public static final String KIND_TRACK = "track";
+    /** 카드 내기를 마치고 턴을 넘기는 확인 (선택지 하나라도 화면에서 직접 누름) */
+    public static final String KIND_DONE = "done";
 
     /** 선택지 하나. 키(입력할 숫자)·추천 점수·추천 이유는 null 가능. 건너뛰기를 고르면 -1. */
     public static class Ask {

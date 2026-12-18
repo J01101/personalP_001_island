@@ -255,6 +255,107 @@ adj=25,26,27
 natives=2
 disease=1
 
+# ---------------- 큰 섬 전용 땅 (시작 화면 "섬 크기: 큰 섬"일 때만 씀. 섬판마다 3칸 추가 -> 11칸)
+#   보통 섬에서 회색(황무지)으로 비어 보이는 칸을 채웁니다. 큰 섬에서는 인접과 해안을 위치로 다시 계산하므로 adj/coastal 은 참고용입니다.
+[land]
+board=1
+id=9
+pos=2,2
+size=large
+name=조개 모래밭
+terrain=초원
+coastal=yes
+adj=6,8
+natives=1
+
+[land]
+board=1
+id=10
+pos=1,-1
+size=large
+name=솔바람 언덕
+terrain=언덕
+coastal=yes
+adj=1,4,31
+explorers=1
+
+[land]
+board=1
+id=31
+pos=2,-1
+size=large
+name=물안개 갈대밭
+terrain=늪
+coastal=yes
+adj=4,7,10
+natives=1
+
+[land]
+board=2
+id=32
+pos=0,-1
+size=large
+name=바람골 고개
+terrain=언덕
+coastal=yes
+adj=11,19
+natives=1
+
+[land]
+board=2
+id=19
+pos=1,-1
+size=large
+name=안개 여울
+terrain=늪
+coastal=yes
+adj=11,14,20,32
+natives=1
+
+[land]
+board=2
+id=20
+pos=2,-1
+size=large
+name=늙은 참나무숲
+terrain=숲
+coastal=yes
+adj=14,17,19
+explorers=1
+
+[land]
+board=3
+id=33
+pos=0,-1
+size=large
+name=여우 덤불숲
+terrain=숲
+coastal=yes
+adj=21,29
+natives=1
+
+[land]
+board=3
+id=29
+pos=1,-1
+size=large
+name=돌무지 비탈
+terrain=언덕
+coastal=yes
+adj=21,24,30,33
+natives=1
+
+[land]
+board=3
+id=30
+pos=2,-1
+size=large
+name=갈매기 곶
+terrain=초원
+coastal=yes
+adj=24,27,29
+explorers=1
+
 # ---------------- 섬판 연결 (섬판 1 아래쪽 - 섬판 2 위쪽, 섬판 2 아래쪽 - 섬판 3 위쪽)
 [link]
 pair=7-11

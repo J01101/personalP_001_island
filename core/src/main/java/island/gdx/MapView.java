@@ -470,6 +470,10 @@ public class MapView extends Actor {
         final String text, img, name; final Color bg, fg; final int n;
         /** 성지: 아이콘 뒤에 금색 고리 */
         boolean ring;
+        /** 특수 토큰(덤불·열병·분열): 아이콘만으로는 잘 안 보여서 이름을 늘 같이 씀 */
+        boolean word;
+        /** 접힌 상태 글자: 이름까지 쓰는 토큰은 "덤불 2", 아니면 개수만 */
+        String brief() { return word ? text : n > 1 ? String.valueOf(n) : null; }
         Tag(String text, Color bg, Color fg, String img, int n) {
             this.text = text; this.bg = bg; this.fg = fg; this.img = img; this.n = n;
             this.name = text.replaceAll(" \\d+$", "");
@@ -493,9 +497,9 @@ public class MapView extends Actor {
         if (l.natives > 0) t.add(new Tag(named("원주민", l.natives), C_NATIVE, Color.BLACK, "piece_native", l.natives));
         if (l.blight > 0) t.add(new Tag(named("황폐", l.blight), C_BLIGHT, Color.valueOf("d9b38c"), "piece_blight", l.blight));
         if (l.beasts > 0) t.add(new Tag(named("짐승", l.beasts), C_TOKEN, Theme.TEXT, "token_beast", l.beasts));
-        if (l.wilds > 0) t.add(new Tag(named("덤불", l.wilds), C_TOKEN, Theme.TEXT, "token_wilds", l.wilds));
-        if (l.disease > 0) t.add(new Tag(named("열병", l.disease), C_TOKEN, Theme.TEXT, "token_disease", l.disease));
-        if (l.strife > 0) t.add(new Tag(named("분열", l.strife), C_TOKEN, Theme.TEXT, "token_strife", l.strife));
+        if (l.wilds > 0) { Tag w = new Tag(named("덤불", l.wilds), C_TOKEN, Theme.TEXT, "token_wilds", l.wilds); w.word = true; t.add(w); }
+        if (l.disease > 0) { Tag w = new Tag(named("열병", l.disease), C_TOKEN, Theme.TEXT, "token_disease", l.disease); w.word = true; t.add(w); }
+        if (l.strife > 0) { Tag w = new Tag(named("분열", l.strife), C_TOKEN, Theme.TEXT, "token_strife", l.strife); w.word = true; t.add(w); }
         if (l.defend > 0) t.add(new Tag(named("방어", l.defend), Color.valueOf("2f5a7a"), Theme.TEXT, "token_defend", l.defend));
         t.add(null);
         for (int i = 0; i < l.presence.length; i++) if (l.presence[i] > 0) {
@@ -519,7 +523,8 @@ public class MapView extends Actor {
         TextureRegion img = t.img != null ? theme.image(t.img) : null;
         if (img != null) {
             if (expanded) { gl.setText(tagFont(), t.full()); return iconH() + 2 + gl.width; }
-            if (t.n <= 1) return iconH(); gl.setText(tagFont(), String.valueOf(t.n)); return iconH() + 1 + gl.width;
+            String b = t.brief();
+            if (b == null) return iconH(); gl.setText(tagFont(), b); return iconH() + 1 + gl.width;
         }
         gl.setText(tagFont(), t.text);
         return gl.width + padX() * 2;
@@ -589,7 +594,7 @@ public class MapView extends Actor {
             }
             if (!shapes) {
                 batch.draw(img, x, y, h, h);
-                String label = expanded ? t.full() : t.n > 1 ? String.valueOf(t.n) : null;
+                String label = expanded ? t.full() : t.brief();
                 if (label != null) { f.setColor(Theme.TEXT); f.draw(batch, label, x + h + (expanded ? 2 : 1), y + h / 2 + f.getCapHeight() / 2); }
             }
             return;

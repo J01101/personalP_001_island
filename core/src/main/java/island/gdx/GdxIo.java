@@ -110,12 +110,13 @@ public class GdxIo extends Io {
     }
 
     /** 튜토리얼 안내: 상자 장식 없이 [튜토리얼] 머리말과 본문만 (침략자 결과 창에는 넣지 않음). */
+    /** 단계별 설명: 답을 쓰지 않는 팝업 (설정에서 켜고 꺼도 이어하기·되돌리기 재생이 어긋나지 않게) */
+    private int tutN;
     @Override public void tutorial(String text) {
-        synchronized (lock) { inTut = true; }
-        println("[튜토리얼]");
-        println(text);
-        synchronized (lock) { inTut = false; }
-        pause();
+        synchronized (lock) {
+            if (!replay.isEmpty()) return;
+            tips.add(new String[]{"~tut" + (tutN++), "도움말", text});
+        }
     }
 
     /** 게임이 끝났을 때 묻는 질문의 종류 (한 개짜리라도 자동으로 넘기지 않음) */
@@ -123,7 +124,7 @@ public class GdxIo extends Io {
 
     @Override public int ask(Ask a) {
         // 고를 것이 하나뿐이고 건너뛸 수도 없으면 묻지 않고 바로 진행 (단, 능력 해결 순서는 마지막 한 장도 직접 눌러 무엇을 쓰는지 알게 함)
-        if (a.labels.size() == 1 && a.skipLabel == null && !KIND_END.equals(a.kind) && !Io.KIND_ORDER.equals(a.kind)) return 0;
+        if (a.labels.size() == 1 && a.skipLabel == null && !KIND_END.equals(a.kind) && !Io.KIND_ORDER.equals(a.kind) && !Io.KIND_DONE.equals(a.kind)) return 0;
         return request(a, false);
     }
 

@@ -23,7 +23,9 @@ public class CardView extends Table {
     private final Theme theme;
     /** 왼쪽 아래 빨간 꼬리표 (예: "약탈 막기"). 부채꼴에서 왼쪽은 가려지지 않는다. */
     private String mark;
+    private Color markColor = Theme.RAVAGE;
     public void mark(String m) { mark = m; }
+    public void mark(String m, Color c) { mark = m; markColor = c; }
     @Override protected void drawChildren(com.badlogic.gdx.graphics.g2d.Batch batch, float parentAlpha) {
         super.drawChildren(batch, parentAlpha);
         if (mark == null) return;
@@ -33,7 +35,7 @@ public class CardView extends Table {
         float w = gl.width + 10, h = f.getCapHeight() + 8, x = ox + 2, y = oy + getHeight() - 3; // 카드 윗변 위로 살짝 튀어나오게 (카드 글은 가리지 않음)
         Color old = batch.getColor().cpy();
         batch.setColor(0, 0, 0, 0.6f * parentAlpha); batch.draw(theme.whiteRegion(), x - 1, y - 1, w + 2, h + 2);
-        batch.setColor(Theme.RAVAGE.r, Theme.RAVAGE.g, Theme.RAVAGE.b, parentAlpha); batch.draw(theme.whiteRegion(), x, y, w, h);
+        batch.setColor(markColor.r, markColor.g, markColor.b, parentAlpha); batch.draw(theme.whiteRegion(), x, y, w, h);
         batch.setColor(old);
         f.setColor(1, 1, 1, parentAlpha); f.draw(batch, mark, x + 5, y + h / 2 + f.getCapHeight() / 2); f.setColor(Color.WHITE);
     }
@@ -78,27 +80,38 @@ public class CardView extends Table {
         if (detail) inner.add(el).growX().padTop(4).row();
         else { Table er = new Table(); er.add(el).width(W * 0.78f - 14).left(); er.add().growX(); inner.add(er).growX().padTop(1).row(); }
 
+        // 범위 · 대상: 눈에 띄는 띠 (고를 수 있는 땅을 정하는 중요한 정보)
+        if (card.range != null && !card.range.isEmpty()) {
+            Label rg = new Label(detail ? card.range + "  ·  대상: " + card.targetLong : card.range.replace("범위 ", "범위") + " · " + card.target, theme.skin, detail ? "default" : "tiny");
+            rg.setColor(Color.valueOf("cfe6ff")); rg.setWrap(true);
+            Table rb = new Table(); rb.setBackground(theme.tint(new Color(0.12f, 0.3f, 0.55f, 0.85f)));
+            if (detail) { rb.add(rg).growX().pad(4, 8, 4, 8); inner.add(rb).growX().padTop(10).row(); }
+            else { rb.add(rg).width(W * 0.78f - 22).left().pad(1, 4, 2, 4); Table rr = new Table(); rr.add(rb).left(); rr.add().growX(); inner.add(rr).growX().padTop(3).row(); }
+        }
+
         if (detail) {
             Label text = new Label(card.text, theme.skin, "default");
             text.setWrap(true); text.setAlignment(Align.topLeft);
             inner.add(text).growX().padTop(14).row();
-            // describe() = "[속도] 이름 (비용, 원소) 범위.., 대상.. - 효과 / 강화"
-            String rest = card.cost < 0 || card.desc == null ? "" : card.desc;
-            int p = rest.indexOf(") ");
-            if (p >= 0) rest = rest.substring(p + 2);
-            Label more = new Label(rest.replace(" / ", "\n"), theme.skin, "small");
-            more.setWrap(true); more.setAlignment(Align.topLeft); more.setColor(Color.valueOf("d0d6e0"));
-            inner.add(more).growX().padTop(12).row();
+            // 추가 조건 (원소 강화 등): 노란 상자로 따로
+            if (card.conds != null && !card.conds.isEmpty()) {
+                Table cb = new Table(); cb.setBackground(theme.tint(new Color(1f, 0.85f, 0.29f, 0.18f)));
+                cb.add(Ui.label(theme, "조건이 맞으면", "small", Theme.HIGHLIGHT)).left().pad(4, 8, 0, 8).row();
+                for (String c : card.conds) { Label cl = new Label("★ " + c, theme.skin, "small"); cl.setWrap(true); cl.setColor(Theme.HIGHLIGHT); cb.add(cl).growX().pad(2, 8, 4, 8).row(); }
+                inner.add(cb).growX().padTop(12).row();
+            }
             inner.add().expandY();
         } else {
             // 핵심 효과 요약: 부채꼴에서 가려지지 않는 왼쪽에, 한 줄에 하나
             if (card.brief != null && !card.brief.isEmpty()) {
                 // 넘침 방지: 보이는 칸(너비·높이)에 맞춰 보통 → 작은 글꼴, 그래도 넘치면 줄을 줄이고 "…" (전문은 꾹 누르거나 탭)
                 float bw = W * 0.78f - 14, bh = H - 124; // 부채꼴에서 다음 카드에 안 가리는 너비
-                String txt = card.brief; String style = "small";
+                String full = card.brief;
+                if (card.conds != null) for (String c : card.conds) full += "\n★" + c;
+                String txt = full; String style = "small";
                 if (!fits(theme.small, txt, bw, bh)) {
                     style = "tiny";
-                    String[] ls = card.brief.split("\n");
+                    String[] ls = full.split("\n");
                     for (int keep = ls.length - 1; keep >= 1 && !fits(theme.tiny, txt, bw, bh); keep--) {
                         StringBuilder sb = new StringBuilder();
                         for (int i = 0; i < keep; i++) sb.append(ls[i]).append('\n');

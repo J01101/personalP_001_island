@@ -49,7 +49,7 @@ class LandPopup extends Table {
         n += item(grid, n, "piece_blight", "황폐", l.blight);
         for (int i = 0; i < l.presence.length; i++) {
             String nm = s.spirits.size() > i ? s.spirits.get(i).name.split(" ")[0] : "정령";
-            n += item(grid, n, "presence_" + i, nm + " 존재" + (l.presence[i] >= 2 ? " (성지)" : ""), l.presence[i]);
+            n += item(grid, n, "presence_" + i, nm + " 존재" + (l.presence[i] >= s.sacredAt ? " (성지)" : ""), l.presence[i]);
         }
         n += item(grid, n, "token_beast", "짐승", l.beasts);
         n += item(grid, n, "token_wilds", "덤불", l.wilds);

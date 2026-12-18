@@ -31,6 +31,7 @@ class PromptPanel extends Table {
     private final Cell<Stack> optionCell;
     private final Label moreDown, moreUp;
     private final Table options = new Table(), head = new Table();
+    private final com.badlogic.gdx.scenes.scene2d.ui.Image glow;
     private final List<TextButton> buttons = new ArrayList<>();
     private GdxIo.Request req;
     private boolean listMode, collapsed;
@@ -49,7 +50,10 @@ class PromptPanel extends Table {
         head.add(toggle).right().top().padLeft(6);
         head.setTouchable(Touchable.enabled);
         head.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (listMode) setCollapsed(!collapsed); } });
-        add(head).width(Ui.CW).row();
+        glow = new com.badlogic.gdx.scenes.scene2d.ui.Image(theme.tint(Color.WHITE));
+        glow.setColor(1f, 0.85f, 0.29f, 0f); glow.setTouchable(Touchable.disabled);
+        Stack hs = new Stack(); hs.add(glow); hs.add(head);
+        add(hs).width(Ui.CW).row();
         last = Ui.label(theme, "", "small", Theme.TEXT_DIM);
         last.setEllipsis(true);
         add(last).width(Ui.CW).left().row();
@@ -96,7 +100,7 @@ class PromptPanel extends Table {
     private static String lastLine(String recent) {
         if (recent == null) return "";
         String[] ls = recent.split("\n");
-        for (int i = ls.length - 1; i >= 0; i--) { String t = ls[i].trim(); if (!t.isEmpty() && !t.startsWith("[튜토리얼]")) return t; }
+        for (int i = ls.length - 1; i >= 0; i--) { String t = ls[i].trim(); if (!t.isEmpty() && !t.startsWith("[튜토리얼]") && !t.startsWith("==") && !t.startsWith("--")) return t; }
         return "";
     }
 
@@ -104,10 +108,12 @@ class PromptPanel extends Table {
         req = r;
         setVisible(true);
         boolean direct = !r.pause && (Io.KIND_LAND.equals(r.ask.kind) && r.ask.keys != null || Io.KIND_ORDER.equals(r.ask.kind) && r.ask.cards != null
-                || Io.KIND_CARD.equals(r.ask.kind) || Io.KIND_PICK.equals(r.ask.kind) && r.ask.cards != null);
+                || Io.KIND_CARD.equals(r.ask.kind) || Io.KIND_PICK.equals(r.ask.kind) && r.ask.cards != null || Io.KIND_DONE.equals(r.ask.kind));
         listMode = !direct && !r.pause;
         collapsed = false;
-        prompt.setText(r.pause ? "읽은 뒤 계속하세요" : r.ask.prompt);
+        String np = r.pause ? "읽은 뒤 계속하세요" : r.ask.prompt;
+        if (!r.pause) flash(); // 새 할 일: 띠를 번쩍여 놓치지 않게
+        prompt.setText(np);
         String ll = r.pause ? "" : lastLine(r.recent);
         last.setText(ll);
         last.setVisible(!ll.isEmpty());
@@ -119,6 +125,11 @@ class PromptPanel extends Table {
             addOption(0, "계속", "choice");
         } else if (Io.KIND_PICK.equals(r.ask.kind) && r.ask.cards != null) {
             options.add(Ui.button(theme, "카드 보기 창 다시 열기", "choice", new Runnable() { public void run() { app.openPick(); } })).growX().padBottom(4).row();
+        } else if (Io.KIND_DONE.equals(r.ask.kind)) {
+            TextButton b = Ui.button(theme, "턴 넘기기  ▶", "recommended", new Runnable() { public void run() { app.answer(req, 0); } });
+            options.add(b).growX().height(48).padBottom(2).row();
+            buttons.add(b);
+            options.add(Ui.label(theme, "다시 고르려면 되돌리기", "small", Theme.TEXT_DIM)).left().row();
         } else if (Io.KIND_CARD.equals(r.ask.kind)) {
             options.add(guide("손패에서 밝은 카드를 누르세요 (" + r.ask.labels.size() + "장 가능)")).growX().row();
         } else if (direct && Io.KIND_ORDER.equals(r.ask.kind)) {
@@ -128,11 +139,25 @@ class PromptPanel extends Table {
         } else {
             if (Io.KIND_TRACK.equals(r.ask.kind))
                 options.add(guide("아래 트랙의 깜빡이는 칸을 눌러도 됩니다")).growX().padBottom(4).row();
-            for (int i = 0; i < r.ask.labels.size(); i++)
-                addOption(i, r.ask.key(i) + ") " + optionText(r.ask, i), "choice");
+            boolean growth = Io.KIND_GROWTH.equals(r.ask.kind) || Io.KIND_TRACK.equals(r.ask.kind);
+            int sp = r.snap != null ? Math.max(0, r.snap.current) : 0;
+            for (int i = 0; i < r.ask.labels.size(); i++) {
+                if (growth) addIconOption(i, String.valueOf(r.ask.key(i)), optionText(r.ask, i), sp);
+                else addOption(i, r.ask.key(i) + ") " + optionText(r.ask, i), "choice");
+            }
         }
         relayout();
         optionScroll.setScrollPercentY(0);
+    }
+
+    /** 새 질문이 오면 머리줄을 노랗게 번쩍였다가 돌아온다 (연속된 같은 종류 질문도 바뀐 걸 알게) */
+    private void flash() {
+        glow.clearActions();
+        glow.setColor(1f, 0.85f, 0.29f, 0.55f);
+        glow.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.sequence(
+                com.badlogic.gdx.scenes.scene2d.actions.Actions.color(new Color(1f, 0.85f, 0.29f, 0.15f), 0.25f),
+                com.badlogic.gdx.scenes.scene2d.actions.Actions.color(new Color(1f, 0.85f, 0.29f, 0.5f), 0.25f),
+                com.badlogic.gdx.scenes.scene2d.actions.Actions.color(new Color(1f, 0.85f, 0.29f, 0f), 0.6f)));
     }
 
     /** 선택지 칸 높이: 내용만큼, 단 지도 높이의 MAX_FRAC 까지 (넘치면 스크롤) */
@@ -166,6 +191,32 @@ class PromptPanel extends Table {
         b.getLabel().setWrap(true);
         b.getLabel().setAlignment(Align.left);
         b.getLabelCell().growX().pad(5, 8, 5, 8);
+        options.add(b).growX().padBottom(4).row();
+        buttons.add(b);
+    }
+
+    /** 성장 선택지: 동작마다 그림 + 짧은 글 (예: [회수 그림] 카드 전부 회수  [카드 그림] 새 카드) */
+    private void addIconOption(final int idx, String key, String text, int spirit) {
+        TextButton b = Ui.button(theme, "", "choice", new Runnable() { public void run() { app.answer(req, idx); } });
+        b.clearChildren();
+        Table c = new Table(); c.left();
+        c.add(Ui.label(theme, key, "small", Theme.TEXT_DIM)).width(16).left().top().padTop(4);
+        Table parts = new Table(); parts.left();
+        String[] ps = text.split(", ");
+        for (int k = 0; k < ps.length; k++) {
+            String t = ps[k].trim();
+            String img = t.contains("회수") ? "act_reclaim" : t.contains("카드") || t.contains("능력") ? "act_card"
+                    : t.startsWith("존재") ? "presence_" + Math.min(2, spirit) : t.startsWith("에너지") ? "act_energy" : null;
+            Table pill = new Table();
+            pill.setBackground(theme.tint(new Color(0, 0, 0, 0.28f)));
+            com.badlogic.gdx.graphics.g2d.TextureRegion r = img != null ? theme.image(img) : null;
+            if (r != null) pill.add(new com.badlogic.gdx.scenes.scene2d.ui.Image(r)).size(24).padLeft(4);
+            pill.add(Ui.label(theme, t.replace("존재 놓기", "존재").replace("(범위 ", " 범위 ").replace(")", ""), "default", null)).pad(3, 5, 3, 8);
+            parts.add(pill).left().padRight(6).padBottom(3);
+            if (k % 2 == 1) parts.row();
+        }
+        c.add(parts).growX().left();
+        b.add(c).growX().pad(4, 8, 4, 6);
         options.add(b).growX().padBottom(4).row();
         buttons.add(b);
     }

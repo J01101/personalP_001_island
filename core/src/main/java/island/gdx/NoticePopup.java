@@ -89,6 +89,61 @@ class NoticePopup extends Table {
     }
     static final float CARD_W = 104, CARD_H = 146;
 
+    /** 라운드 결과: 칸 네 개 (처치 / 침략자 수 / 황폐 / 공포) + 잃은 것 + 승리까지 남은 것 */
+    void showSummary(String data, Runnable onClose) {
+        java.util.Map<String, String> d = new java.util.HashMap<>();
+        for (String kv : data.split(";")) { int i = kv.indexOf('='); if (i > 0) d.put(kv.substring(0, i), kv.substring(i + 1)); }
+        this.onClose = onClose;
+        title.setText("라운드 " + d.get("round") + " 결과");
+        title.setColor(Theme.HIGHLIGHT);
+        body.clear();
+        int invFrom = num(d, "invFrom"), invTo = num(d, "invTo"), blight = num(d, "blight"), bUsed = num(d, "bUsed"), bCap = Math.max(1, num(d, "bCap"));
+        Color good = Color.valueOf("7fe08a"), bad = Color.valueOf("ff8a7a"), mid = Theme.TEXT;
+        float tw = (W - 8) / 2;
+        Table grid = new Table();
+        grid.add(tile("처치", d.get("killed"), d.get("kp").isEmpty() ? "없음" : d.get("kp"), num(d, "killed") > 0 ? good : mid)).width(tw).uniformY().fillY().pad(2);
+        grid.add(tile("침략자", invFrom + " → " + invTo, invTo < invFrom ? "줄었어요" : invTo > invFrom ? "늘었어요" : "그대로", invTo < invFrom ? good : invTo > invFrom ? bad : mid)).width(tw).uniformY().fillY().pad(2).row();
+        String bsub = (num(d, "prevented") > 0 ? "막음 " + d.get("prevented") + " · " : "") + "황폐 " + bUsed + "/" + bCap;
+        grid.add(tile("황폐", "+" + blight, bsub, blight > 0 ? bad : good, bUsed / (float) bCap, bUsed * 3 >= bCap * 2 ? bad : Theme.BUILD)).width(tw).uniformY().fillY().pad(2);
+        String fsub = num(d, "terror") > 0 ? "공포 카드 " + d.get("terror") + "장!" : "다음 카드까지 " + d.get("fearLeft");
+        grid.add(tile("공포", "+" + d.get("fear"), fsub, num(d, "terror") > 0 ? Theme.FEAR : mid)).width(tw).uniformY().fillY().pad(2).row();
+        body.add(grid).width(W).row();
+        if (num(d, "natLost") + num(d, "preLost") > 0) {
+            String lost = (num(d, "natLost") > 0 ? "원주민 " + d.get("natLost") : "") + (num(d, "natLost") > 0 && num(d, "preLost") > 0 ? ", " : "") + (num(d, "preLost") > 0 ? "존재 " + d.get("preLost") : "");
+            Label l = new Label("잃음: " + lost, theme.skin, "default"); l.setColor(bad);
+            body.add(l).left().padTop(6).row();
+        }
+        Table goal = new Table(); goal.setBackground(theme.tint(new Color(1f, 0.85f, 0.29f, 0.14f)));
+        Label g1 = new Label("승리까지: " + d.get("goal") + " " + d.get("remain") + "개", theme.skin, "default"); g1.setColor(Theme.HIGHLIGHT);
+        Label g2 = new Label("공포 단계 " + d.get("level") + " · 남은 라운드 약 " + d.get("rounds"), theme.skin, "small"); g2.setColor(Theme.TEXT_DIM);
+        goal.add(g1).left().pad(6, 10, 0, 10).row();
+        goal.add(g2).left().pad(2, 10, 6, 10);
+        body.add(goal).width(W).padTop(8).row();
+        setVisible(true);
+        toFront();
+        scroll.layout();
+        scroll.setScrollPercentY(0);
+        scroll.updateVisualScroll();
+    }
+    private static int num(java.util.Map<String, String> d, String k) { try { return Integer.parseInt(d.get(k).trim()); } catch (Exception e) { return 0; } }
+    private Table tile(String head, String big, String sub, Color c) { return tile(head, big, sub, c, -1, null); }
+    /** 결과 칸 하나: 작은 제목, 큰 숫자, 한 줄 설명 (+ bar 0~1 이면 아래 막대) */
+    private Table tile(String head, String big, String sub, Color c, float bar, Color barColor) {
+        Table t = new Table(); t.setBackground(theme.tint(new Color(0.16f, 0.19f, 0.26f, 1))); t.pad(4, 8, 4, 8).top().left();
+        t.add(Ui.label(theme, head, "small", Theme.TEXT_DIM)).left().row();
+        Label b = new Label(big, theme.skin, "big"); b.setColor(c);
+        t.add(b).left().row();
+        Label s = new Label(sub, theme.skin, "small"); s.setColor(Theme.TEXT); s.setEllipsis(true);
+        t.add(s).left().growX().minWidth(0).row();
+        if (bar >= 0) {
+            Table track = new Table(); track.setBackground(theme.tint(new Color(0, 0, 0, 0.4f)));
+            Table fill = new Table(); fill.setBackground(theme.tint(barColor));
+            track.add(fill).width(Math.max(2, (W / 2 - 30) * Math.min(1, bar))).height(5).left(); track.add().growX();
+            t.add(track).growX().height(5).padTop(3).row();
+        }
+        return t;
+    }
+
     /** 뽑기 연출(TerrorShuffle.front)과 같은 카드 앞면: 색 테두리 + 밝은 바탕 + 이름 */
     static Table cardFace(Theme theme, Color color, String kind, String name) {
         Table outer = new Table(); outer.setBackground(theme.tint(color)); outer.pad(3);

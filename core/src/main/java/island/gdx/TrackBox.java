@@ -13,7 +13,10 @@ public class TrackBox extends Widget {
         this.theme = theme; this.text = text;
         bg = new Color(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 1);
     }
+    private boolean warn;
     public void setText(String t) { text = t; }
+    /** 글자를 경고색(노랑)으로 */
+    public void setWarn(boolean w) { warn = w; }
     @Override public float getPrefHeight() { return 28; }
     @Override public float getPrefWidth() { return 100; }
     @Override public void draw(Batch batch, float parentAlpha) {
@@ -22,7 +25,7 @@ public class TrackBox extends Widget {
         batch.draw(theme.whiteRegion(), getX(), getY(), getWidth(), getHeight());
         batch.setColor(old);
         BitmapFont f = theme.small;
-        f.setColor(Theme.TEXT);
+        f.setColor(warn ? Theme.HIGHLIGHT : Theme.TEXT);
         f.draw(batch, text, getX() + 4, getY() + getHeight() / 2 + f.getCapHeight() / 2, 0, text.length(), getWidth() - 8, Align.center, false, "..");
         f.setColor(Color.WHITE);
     }

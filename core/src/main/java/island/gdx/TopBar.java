@@ -5,7 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 
 import island.engine.Snapshot;
 
-/** 맨 위 상태 바: 라운드·공포 막대 / 승리까지·황폐 여유 / 알림 / 침략 트랙 한 줄(누르면 그 땅이 깜빡임). 단계·차례는 손패 위 흐름 줄에 있으니 여기엔 없음. */
+/** 맨 위 상태 바: 라운드·공포 막대 / 승리 사다리·황폐 n/N / 알림 / 침략 트랙 한 줄(누르면 그 땅이 깜빡임). 단계·차례는 손패 위 흐름 줄에 있으니 여기엔 없음. */
 class TopBar extends Table {
     /** 침략 트랙 칸을 눌렀을 때 ("explore" / "build" / "ravage") */
     java.util.function.Consumer<String> onTrack;
@@ -29,7 +29,7 @@ class TopBar extends Table {
     TopBar(Theme theme) {
         setBackground(theme.tint(Theme.PANEL));
         pad(5, 6, 5, 6);
-        // 큰 글씨, 필요한 숫자만: [라운드] [공포 막대 n/N] [단계] / [승리까지] [황폐 여유] / 침략 트랙
+        // 큰 글씨, 필요한 숫자만: [라운드] [공포 막대 n/N] [단계] / [황폐 n/N] / [단계별 승리 사다리] / 침략 트랙
         roundLabel = new Label("", theme.skin, "default");
         levelLabel = new Label("", theme.skin, "default");
         fearLabel = new Label("", theme.skin, "default");
@@ -85,7 +85,7 @@ class TopBar extends Table {
         roundLabel.setText("라운드 1"); levelLabel.setText("단계 1"); fearLabel.setText("공포"); fearBar.set(0, 1); fearBar.glow = false; blightLabel.setText("황폐"); blightLabel.setColor(Theme.TEXT);
         goalLabel.setText("승리:"); alertLabel.setText(""); showAlert(false);
         prevLevel = prevLeft = prevPool = -1; prevFlipped = false; alertRound = -99;
-        exploreBox.setText("탐험"); buildBox.setText("건설"); ravageBox.setText("약탈");
+        exploreBox.setText("탐험"); exploreBox.setWarn(false); buildBox.setText("건설"); ravageBox.setText("약탈");
     }
 
     /** 알림 줄 보이기/숨기기 (숨기면 자리도 차지하지 않음) */
@@ -133,7 +133,9 @@ class TopBar extends Table {
         if (!valid) alertRound = -99;
         showAlert(s.round <= alertRound + 1 && !s.over);
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
-        exploreBox.setText("탐험 " + s.nextStage + "단계");
+        // 침략자 덱이 바닥난 뒤 탐험하면 패배 -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
+        exploreBox.setText(s.deckLeft > 0 ? "탐험 " + s.nextStage + "단계 · 덱 " + s.deckLeft : "덱 0: 탐험 때 패배");
+        exploreBox.setWarn(s.deckLeft <= 2);
         buildBox.setText("건설 " + s.buildSlot);
         ravageBox.setText("약탈 " + s.ravageSlot);
     }

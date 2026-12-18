@@ -93,6 +93,13 @@ class StartScreen extends Table {
             body.add(card).width(w).padTop(4).row();
         }
 
+        // 탭: 기본 / 추가 (적대 세력·시나리오)
+        Table tabs = new Table();
+        int extras = (spec.advId.equals("none") ? 0 : 1) + (spec.scenId.equals("none") ? 0 : 1);
+        tabs.add(Ui.button(theme, "기본", !extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = false; showSetup(); } })).growX().uniformX().height(42).pad(2);
+        tabs.add(Ui.button(theme, "추가: 적대 세력 · 시나리오" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(42).pad(2);
+        body.add(tabs).width(w).padTop(12).row();
+        if (!extraTab) {
         // 난이도
         body.add(Ui.section(theme, "난이도")).left().padTop(12).row();
         Table diffs = new Table();
@@ -108,6 +115,25 @@ class StartScreen extends Table {
         if (spec.difficulty < cat.difficulties.size()) body.add(Ui.wrap(theme, cat.difficulties.get(spec.difficulty).desc, "dim", null)).width(w).left().row();
         if (!profile.difficultyUnlocked(2)) body.add(Ui.wrap(theme, "어려움은 한 번 승리하면 열립니다.", "dim", null)).width(w).left().row();
 
+        // 섬 크기
+        body.add(Ui.label(theme, "섬 크기", "small", Theme.TEXT_DIM)).left().padTop(8).row();
+        Table sizes = new Table();
+        final String[][] sz = {{"small", "작은 섬 (6칸)"}, {"normal", "보통 (8칸)"}, {"large", "큰 섬 (11칸)"}};
+        for (final String[] z : sz)
+            sizes.add(Ui.button(theme, z[1], spec.mapSize.equals(z[0]) ? "recommended" : "choice", new Runnable() { public void run() { spec.mapSize = z[0]; showSetup(); } })).growX().uniformX().height(40).pad(2);
+        body.add(sizes).width(w).row();
+        if (!spec.mapSize.equals("normal")) body.add(Ui.wrap(theme, spec.mapSize.equals("small") ? "정령 1명당 섬판 6칸. 짧은 판, 황폐 한도 작음" : "정령 1명당 섬판 11칸. 빈칸까지 땅, 긴 판", "dim", null)).width(w).left().row();
+
+        // 판 변주 (난이도 옵션)
+        body.add(Ui.label(theme, "판 변주", "small", Theme.TEXT_DIM)).left().padTop(8).row();
+        Table vars = new Table();
+        vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
+        vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; showSetup(); } })).growX().uniformX().height(40).pad(2);
+        body.add(vars).width(w).row();
+        if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 상륙, 돌 성벽). 조금 더 어려워요.", "dim", null)).width(w).left().row();
+
+            body.add(Ui.wrap(theme, "단계별 설명: 연습이면 자동으로 켜져요 (게임 중 설정에서 바꿈)", "dim", null)).width(w).left().padTop(10).row();
+        } else {
         // 적대 세력
         body.add(Ui.section(theme, "적대 세력 (선택)")).left().padTop(12).row();
         Table advs = new Table();
@@ -147,20 +173,7 @@ class StartScreen extends Table {
         body.add(scens).width(w).row();
         for (Setup.Catalog.Item it : cat.scenarios) if (it.id.equals(spec.scenId)) body.add(Ui.wrap(theme, it.desc, "dim", null)).width(w).left().row();
 
-        // 판 변주 (난이도 옵션)
-        body.add(Ui.section(theme, "판 변주 (난이도)")).left().padTop(12).row();
-        Table vars = new Table();
-        vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        body.add(vars).width(w).row();
-        if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 상륙, 돌 성벽). 조금 더 어려워요.", "dim", null)).width(w).left().row();
-
-        // 설명
-        body.add(Ui.section(theme, "단계별 설명")).left().padTop(12).row();
-        Table hints = new Table();
-        hints.add(Ui.button(theme, "켜기 (처음이면 추천)", spec.hints ? "recommended" : "choice", new Runnable() { public void run() { spec.hints = true; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        hints.add(Ui.button(theme, "끄기", !spec.hints ? "recommended" : "choice", new Runnable() { public void run() { spec.hints = false; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        body.add(hints).width(w).row();
+        }
 
         ScrollPane sc = new ScrollPane(body, theme.skin);
         sc.setScrollingDisabled(true, false);
@@ -171,11 +184,13 @@ class StartScreen extends Table {
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
         bottom.add().expandX();
         bottom.add(Ui.button(theme, "시작", "recommended", new Runnable() { public void run() {
-            GameSpec g = GameSpec.read(spec.write()); g.tutorialScenario = false; listener.start(g); } })).width(200).height(52).pad(6);
+            GameSpec g = GameSpec.read(spec.write()); g.tutorialScenario = false; g.hints = g.difficulty == 0; listener.start(g); } })).width(200).height(52).pad(6);
         add(bottom).growX();
         setVisible(true);
         toFront();
     }
+
+    private boolean extraTab;
 
     private int bestWon(String advId) { int[] a = profile.adv.get(advId); return a != null ? a[2] : 0; }
 

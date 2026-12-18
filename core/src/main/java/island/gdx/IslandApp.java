@@ -69,6 +69,7 @@ public class IslandApp extends ApplicationAdapter {
     /** 처음 보는 규칙 안내 창 (게임 진행과 따로, 눌러서 닫음) */
     private NoticePopup tipPopup;
     private LandPopup landPopup;
+    private volatile GameSpec curSpec;
     private final java.util.ArrayDeque<String[]> tipQueue = new java.util.ArrayDeque<>();
     private FxPlayer fx;
     private TextButton undoButton;
@@ -144,6 +145,7 @@ public class IslandApp extends ApplicationAdapter {
     /** 한 판 진행 (게임 스레드). 매 선택마다 저장하고, 끝나면 저장을 지운다. */
     private void runOne(final GameSpec spec, List<Integer> prev) {
         boolean resumed = prev != null;
+        curSpec = spec;
         try {
             io.game = null;
             if (LocalStore.web()) { io.setLogFile(null); InfoOverlay.logPath = null; } // 웹: 기록 파일 없음
@@ -290,6 +292,8 @@ public class IslandApp extends ApplicationAdapter {
                 String time = new java.text.SimpleDateFormat("M월 d일 HH:mm", java.util.Locale.KOREA).format(new java.util.Date());
                 return SaveStore.slot(i).copyFrom(save, time);
             }
+            @Override public boolean hints() { GameSpec c = curSpec; return c != null && c.hints; }
+            @Override public void setHints(boolean on) { GameSpec c = curSpec; if (c != null) c.hints = on; island.engine.Game g = io.game; if (g != null) g.tutorial = on; }
             @Override public void quitToMenu() { cardPopup.close(); pickPanel.setVisible(false); previewBox.hideSilently(); notice.hideSilently(); io.quit(); }
         };
         pickPanel = new PickPanel(theme, this); stage.addActor(pickPanel);
@@ -301,6 +305,7 @@ public class IslandApp extends ApplicationAdapter {
         fx = new FxPlayer(theme, mapArea.map, new FxPlayer.Host() {
             @Override public void showState(Snapshot s) { mapArea.map.setSnapshot(s); topBar.update(s); tension.update(s); }
             @Override public void onEvent(GdxIo.Event e) { eventFeedback(e); }
+            @Override public void banner(String text) { mapArea.setBanner(text); }
         });
         stage.addActor(fx);
         resultScreen = new ResultScreen(theme); stage.addActor(resultScreen);
@@ -321,7 +326,7 @@ public class IslandApp extends ApplicationAdapter {
         stage.addListener(new InputListener() {
             @Override public boolean keyDown(InputEvent event, int keycode) {
                 boolean back = keycode == Input.Keys.ESCAPE || keycode == Input.Keys.BACK;
-                if (fx.playing()) { if (back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) fx.skip(); return true; }
+                if (fx.playing()) { if (back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) { if (fx.waitingTap()) fx.tap(); else fx.skip(); } return true; }
                 if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && tipPopup.isVisible()) { tipPopup.dismiss(); return true; }
                 if (back && cardPopup.isVisible()) { cardPopup.close(); return true; }
                 if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && landPopup.isVisible()) { landPopup.setVisible(false); return true; }
@@ -368,9 +373,10 @@ public class IslandApp extends ApplicationAdapter {
             } else if (r != null) show(r);
             else prompt.disable();
         }
+        if (auto && fx.waitingTap() && (autoTimer += dt) >= autoDelay) { autoTimer = 0; fx.tap(); }
         if (auto && shown != null && !start.isVisible() && (autoTimer += dt) >= autoDelay) {
             autoTimer = 0;
-            if (fx.playing()) { if (autoDelay < 0.3f) fx.skip(); }
+            if (fx.playing()) { if (fx.waitingTap()) fx.tap(); else if (autoDelay < 0.3f) fx.skip(); }
             else if (GdxIo.KIND_END.equals(shown.ask.kind)) auto = false;
             else if (tipPopup.isVisible()) tipPopup.dismiss();
             else if (notice.isVisible()) notice.dismiss();
@@ -408,7 +414,10 @@ public class IslandApp extends ApplicationAdapter {
         cardPopup.close();
         previewBox.hideSilently();
         showNotice(r);
-        if (r.tips != null) for (String[] t : r.tips) if (profile.seenTips.add(t[0])) { tipQueue.add(t); profile.save(); }
+        if (r.tips != null) for (String[] t : r.tips) {
+            if (t[0].startsWith("~")) tipQueue.add(t); // 단계별 설명: 매 판 보여 줌
+            else if (profile.seenTips.add(t[0])) { tipQueue.add(t); profile.save(); }
+        }
         if (tipPopup.isVisible()) tipPopup.toFront();
         if (GdxIo.KIND_END.equals(r.ask.kind) && pendingResult != null) {
             // 승패 장면 (침략자 결과 창이 떠 있으면 그 창을 닫은 뒤)
@@ -649,6 +658,8 @@ public class IslandApp extends ApplicationAdapter {
                 }
                 notice.showCard(kind.equals("황폐 카드") ? "섬이 병들었어요" : kind, c, kind, name, clean, cont);
             } else notice.show(t, c.cpy().lerp(com.badlogic.gdx.graphics.Color.WHITE, 0.35f), lines, cont);
+        } else if (r.pause && r.snap != null && r.snap.roundSummary != null) {
+            notice.showSummary(r.snap.roundSummary, cont);
         } else if (r.recent != null && !r.recent.trim().isEmpty() && (r.pause || r.recent.contains("게임 시작!"))) {
             notice.show(NoticePopup.titleFor(r.recent), null, NoticePopup.split(r.recent), cont);
         }

@@ -10,7 +10,8 @@ final class Tips {
     static final String FEAR = "공포가 차면 공포 카드. 공포 카드를 모으면 승리.\n마을 파괴 +1, 요새 파괴 +2";
     static final String TERROR_CARD = "공포 카드는 다음 침략자 단계에 발동.\n4장, 7장에서 공포 단계가 올라 승리가 쉬워져요.";
     static final String TERROR_RESOLVE = "지금 공포 단계의 효과만 적용돼요.";
-    static final String BEASTS = "짐승은 '짐승 습격' 때 1마리당 피해 2.";
+    static final String BEASTS = "짐승: '짐승 습격' 때 1마리당 피해 2.\n탐험이 오면 정찰대 1개를 쫓아내고 사라져요.";
+    static final String SCARED = "한 라운드에 한 땅에서 공포가 2 이상 생기면\n침략자가 겁먹어 그 땅 다음 건설을 건너뛰어요.";
     static final String TRACKS = "존재를 놓으면 그 트랙 칸이 열려요.\n에너지 = 매 차례 수입, 카드 수 = 낼 수 있는 장수";
 
     static final String FEAR_LONG =
@@ -26,7 +27,8 @@ final class Tips {
     static final String BEASTS_LONG =
         "짐승은 스스로 움직이지 않아요.\n" +
         "'짐승 습격' 때 같은 땅 침략자에게 1마리당 피해 2\n" +
-        "약탈 피해 2마다 1마리 쓰러짐";
+        "약탈 피해 2마다 1마리 쓰러짐\n" +
+        "탐험이 오면 정찰대 1개를 쫓아내고 1마리 사라짐";
 
     static final String TRACKS_LONG =
         "존재를 섬에 놓을 때 꺼낼 트랙을 고르면, 그 칸이 열려 값이 올라요.\n" +

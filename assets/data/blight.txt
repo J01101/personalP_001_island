@@ -33,7 +33,7 @@ text=황폐가 번지면 그 땅 원주민 1명도 쓰러짐
 [blight]
 name=마지막 숨
 per_spirit=2
-text=효과 없음, 대신 황폐 여유가 아주 적음
+text=효과 없음, 대신 황폐 한도가 아주 작음
 
 [blight]
 name=굶주린 침략

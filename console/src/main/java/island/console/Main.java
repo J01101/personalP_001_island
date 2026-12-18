@@ -13,9 +13,9 @@ import java.util.*;
 public class Main {
     public static void main(String[] args) throws Exception {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
-        String dataDir = Files.isDirectory(Paths.get("assets/data")) ? "assets/data" : "data"; long seed = System.nanoTime(); boolean auto = false; int games = 0;
+        String dataDir = Files.isDirectory(Paths.get("assets/data")) ? "assets/data" : "data"; long seed = System.nanoTime(); boolean auto = false, smartBot = false; List<String> spiritPick = null; int games = 0;
         int difficulty = -1, players = 0; boolean scenarioTest = false;
-        String advId = null, scenId = null, variantId = null; int advLevel = -1;
+        String advId = null, scenId = null, variantId = null, mapSize = null; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--data": dataDir = args[++i]; break;
@@ -29,6 +29,9 @@ public class Main {
                 case "--level": advLevel = Integer.parseInt(args[++i]); break;
                 case "--scen": scenId = args[++i]; break;
                 case "--variant": variantId = args[++i]; break;
+                case "--map": mapSize = args[++i]; break;
+                case "--bot": smartBot = args[++i].equals("smart"); break;
+                case "--spirit": spiritPick = Arrays.asList(args[++i].split("\\+")); break;
                 default: System.out.println("알 수 없는 옵션: " + args[i]);
             }
         }
@@ -39,14 +42,27 @@ public class Main {
             Map<String, int[]> bySpirit = new TreeMap<>();
             Map<String, Integer> reasons = new TreeMap<>();
             Map<Integer, int[]> byPlayers = new TreeMap<>();
+            final DataSource data = new CachedData(dir);
+            List<java.util.concurrent.Future<Game>> results = new ArrayList<>();
+            java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
             for (int g = 0; g < games; g++) {
-                long gs = seeder.nextLong();
-                ConsoleIo io0 = new ConsoleIo(true, true, new Random(gs)); io0.skipOdds = 50;
-                Setup.Options o = new Setup.Options();
+                final long gs = seeder.nextLong();
+                final Setup.Options o = new Setup.Options();
                 o.autoPick = true; o.difficulty = difficulty < 0 ? 1 : difficulty; o.players = players; o.scenario = scenarioTest;
-                o.advId = advId == null ? "none" : advId; o.advLevel = Math.max(advLevel, advId == null ? 0 : 1); o.scenId = scenId == null ? "none" : scenId; o.variantId = variantId;
-                Game game = Setup.newGame(dir, io0, new Random(gs ^ 0x5DEECE66DL), o);
-                game.run();
+                o.advId = advId == null ? "none" : advId; o.advLevel = Math.max(advLevel, advId == null ? 0 : 1); o.scenId = scenId == null ? "none" : scenId; o.variantId = variantId; o.mapSize = mapSize; o.spiritIds = spiritPick;
+                final boolean smart = smartBot;
+                results.add(pool.submit(() -> {
+                    if (smart) return new SmartBot(data, o, gs ^ 0x5DEECE66DL).play();
+                    ConsoleIo io0 = new ConsoleIo(true, true, new Random(gs)); io0.skipOdds = 50;
+                    Game gm = Setup.newGame(data, io0, new Random(gs ^ 0x5DEECE66DL), o);
+                    gm.run();
+                    return gm;
+                }));
+            }
+            pool.shutdown();
+            for (java.util.concurrent.Future<Game> fut : results) {
+                Game game;
+                try { game = fut.get(); } catch (Exception ex) { throw new RuntimeException(ex); }
                 if (game.won) { wins++; winRounds += game.round; }
                 List<String> names = game.spiritNames();
                 for (String sp : names) { int[] w = bySpirit.computeIfAbsent(sp + (names.size() == 1 ? " (혼자)" : " (" + names.size() + "인)"), k -> new int[2]); w[1]++; if (game.won) w[0]++; }
@@ -73,11 +89,11 @@ public class Main {
         Game game;
         if (auto) {
             Setup.Options o = new Setup.Options();
-            o.autoPick = true; o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variantId;
+            o.autoPick = true; o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variantId; o.mapSize = mapSize;
             game = Setup.newGame(dir, io, rnd, o);
         } else {
             Setup.Options o = new Setup.Options();
-            o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variantId;
+            o.difficulty = difficulty; o.players = players; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variantId; o.mapSize = mapSize;
             game = Setup.interactive(dir, io, rnd, o);
         }
         game.run();
