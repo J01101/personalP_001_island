@@ -140,7 +140,7 @@ elements=돌,생명
 range=1
 target=natives
 effect=native_strike
-text=원주민이 맞서 싸움 (침략자에게 먼저 맞고, 살아남은 1명당 피해 2)
+text=원주민이 맞서 싸움 (침략자에게 먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
 
 [card]
 id=root_sprout
@@ -164,8 +164,9 @@ speed=fast
 elements=돌,빛
 range=1
 target=any
-effect=defend:3
-text=방어 3
+effect=defend:2
+sacred=defend:1
+text=방어 2 (성지면 3)
 
 [card]
 id=root_return
@@ -178,6 +179,57 @@ range=1
 target=any
 effect=add_native:2;gather:native:1
 text=원주민 2명 추가, 원주민 1명 끌어오기
+
+# ---------------- 씨앗 정령 전용 (성장형, 이름 임시)
+[card]
+id=seed_scatter
+name=씨앗 뿌리기
+type=unique
+cost=1
+speed=slow
+elements=생명,바람
+range=1
+target=noblight
+effect=add_presence:1
+text=내 존재 1 놓기 (트랙에서 꺼냄)
+
+[card]
+id=seed_dew
+name=아침 이슬
+type=unique
+cost=0
+speed=fast
+elements=물,생명
+range=1
+target=any
+effect=defend:1;energy:1
+text=방어 1, 에너지 1
+
+[card]
+id=seed_thicket
+name=덤불 자라기
+type=unique
+cost=1
+speed=fast
+elements=생명,돌
+range=1
+target=any
+effect=add:wilds:1;defend:1
+sacred=defend:1
+text=덤불 1, 방어 1
+
+[card]
+id=seed_flower
+name=만개
+type=unique
+cost=4
+speed=slow
+elements=생명,바람,빛
+range=1
+target=invaders
+effect=damage:3;fear:2
+bonus=생명3,바람2|damage_each:1
+text=피해 3, 공포 2
 
 # ---------------- 소형 능력
 [card]

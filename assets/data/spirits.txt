@@ -100,7 +100,7 @@ speed=fast
 range=1
 target=natives
 level=돌2,생명1|defend:2|방어 2
-level=돌3,생명2|native_strike|원주민이 맞서 싸움 (먼저 맞고, 살아남은 1명당 피해 2)
+level=돌3,생명2|native_strike|원주민이 맞서 싸움 (먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
 level=돌4|damage:2|추가로 피해 2
 
 [innate]
@@ -111,3 +111,39 @@ range=1
 target=any
 level=생명2|add_native:1|원주민 1명 추가
 level=생명3,물1|remove_blight:1|황폐 1개 제거
+
+# 성장형 (♦). 이름은 임시. 처음엔 약하고 존재·에너지가 빨리 늘어, 5라운드쯤부터 큰 카드를 연달아 냄
+[spirit]
+id=seed
+affinity=생명,바람
+name=씨앗 정령
+desc=성장형. 처음엔 약하지만 빨리 자라 후반에 몰아침
+energy_track=1,2,2,3+생명,4,5,6
+plays_track=1,1,2,2+바람,3,4,5
+growth=reclaim_all,energy:1
+growth=presence:1,presence:1
+growth=gain_power,presence:2
+growth=presence:0,energy:2
+special=bloom|무르익음|턴마다 에너지 3을 내고 카드 1장 더 낼 수 있음
+cards=seed_scatter,seed_dew,seed_thicket,seed_flower
+start=초원,초원
+
+[innate]
+spirit=seed
+name=꽃가루 바람
+speed=fast
+range=1
+target=invaders
+level=바람3|fear:1|공포 1
+level=바람4,생명2|damage:2|추가로 피해 2
+level=바람5,생명3|damage_each:1;fear:1|추가로 모든 침략자에게 각각 피해 1, 공포 1
+
+[innate]
+spirit=seed
+name=뻗어가는 덩굴
+speed=slow
+range=1
+target=any
+level=생명2|push:explorer:1|정찰대 1개 밀어내기
+level=생명3,물1|add:wilds:1|덤불 1
+level=생명5|destroy:town:1|추가로 마을 1개 파괴

@@ -27,6 +27,8 @@ fort_dmg=3
 # 원주민 체력 / 반격 피해(1명당)
 native_hp=2
 native_damage=2
+native_strike_max=3
+# ↑ 능력(대지의 함성 등)으로 부른 원주민 반격은 최대 이 인원만 싸움 (0 = 제한 없음). 약탈 때 반격은 제한 없음
 # 파괴 시 공포
 fear_town=1
 fear_fort=2
@@ -44,6 +46,8 @@ beast_damage=2
 beast_scare=1
 # 한 라운드에 한 땅에서 공포가 이만큼 생기면 침략자가 겁먹어 그 땅 다음 건설을 건너뜀 (0 = 끔)
 fear_scare=3
+# 씨앗 정령 고유 규칙(무르익음): 턴마다 이 에너지를 내고 카드 1장 더
+bloom_cost=3
 # 후반 압박: 침략 late_explore_stage 단계 카드로 탐험할 때 땅마다 정찰대 late_explore_extra 개 추가 (0 = 끔)
 late_explore_extra=1
 late_explore_stage=3

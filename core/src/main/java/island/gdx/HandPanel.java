@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 
+import island.engine.Game;
 import island.engine.Io;
 import island.engine.Snapshot;
 
@@ -132,7 +133,9 @@ class HandPanel extends Table {
         // 이번 턴에 낸 카드: 손패 앞에 초록 꼬리표 "냄" 으로 (무엇을 골랐는지 보이게)
         for (Snapshot.CardView c : sv.played) {
             CardView cv = new CardView(theme, c, false, false, false);
-            cv.mark("낸 카드", Color.valueOf("2f9e55"));
+            cv.played = true;
+            boolean undoable = r != null && r.ask.ids != null && r.ask.ids.contains(Game.CANCEL + c.id) && sv.idx == s.current;
+            cv.mark(undoable ? "낸 카드 · 눌러 취소" : "낸 카드", Color.valueOf("2f9e55"));
             list.add(cv);
         }
         for (Snapshot.CardView c : sv.hand) {

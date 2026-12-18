@@ -48,7 +48,7 @@ public final class Theme implements Disposable {
     public static final Color NATIVE = Color.valueOf("f2c94c");
     public static final Color CARD_FAST = Color.valueOf("7a3a22");
     public static final Color CARD_SLOW = Color.valueOf("24456e");
-    public static final Color[] SPIRIT = { Color.valueOf("ff8a3d"), Color.valueOf("8fe3ff"), Color.valueOf("b9e07a") };
+    public static final Color[] SPIRIT = { Color.valueOf("ff8a3d"), Color.valueOf("8fe3ff"), Color.valueOf("b9e07a"), Color.valueOf("ffd24a") };
 
     public static Color terrainColor(String terrain) {
         if ("언덕".equals(terrain)) return Color.valueOf("9a7650");

@@ -247,7 +247,7 @@ public class Game {
                 case "damage_each": out.add("모든 침략자에게 각각 피해 " + n); break;
                 case "fear": out.add("공포 " + n); break;
                 case "defend": out.add("방어 " + n); break;
-                case "native_strike": out.add("원주민이 맞서 싸움(침략자에게 먼저 맞고, 살아남은 1명당 피해 2)"); break;
+                case "native_strike": out.add("원주민이 맞서 싸움(침략자에게 먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)"); break;
                 case "add_native": out.add("원주민 " + n); break;
                 case "remove_blight": out.add("황폐 " + n + "개 제거"); break;
                 case "push": out.add(kindName(p[1]) + " " + n + "개 밀어내기"); break;
@@ -744,8 +744,25 @@ public class Game {
         s.extraPlays = s.nextExtraPlays; s.nextExtraPlays = 0;
         int plays = s.plays() + s.extraPlays;
         if (s.extraPlays > 0) io.println("동료의 도움으로 이번 턴 카드 사용 +" + s.extraPlays);
+        if (special(s, "bloom") && s.energy >= c("bloom_cost") && s.hand.size() > plays) {
+            int cost = c("bloom_cost");
+            Io.Ask ba = new Io.Ask(s.def.name.split(" ")[0] + " 무르익음: 에너지 " + cost + " 내고 이번 턴 카드 1장 더 낼까요?");
+            ba.labels.add("카드 +1 (에너지 " + s.energy + " → " + (s.energy - cost) + ")"); ba.labels.add("그대로");
+            // 남는 에너지로 손패의 카드를 하나 더 낼 수 있을 때만 이득
+            int left = s.energy - cost, cheapest = 99;
+            for (CardDef cd : s.hand) cheapest = Math.min(cheapest, cd.cost);
+            boolean good = left >= cheapest + Math.min(2, plays);
+            ba.scores = new double[] { good ? 2 : 0.5, good ? 1 : 1 };
+            ba.reasons = new String[] { good ? "남는 에너지로 카드를 더 낼 수 있음" : "에너지가 빠듯함", "에너지를 아껴 비싼 카드에" };
+            if (io.ask(ba) == 0) { s.energy -= cost; plays++; io.println(s.def.name + ": 무르익음, 에너지 -" + cost + ", 이번 턴 카드 +1"); }
+        }
         s.recomputeElements(); // 고르는 동안에도 원소 합계와 선천 능력 단계가 보이게
-        while (plays > 0) {
+        while (true) {
+            if (plays <= 0) {
+                int c = confirmEnd(s, s.played.isEmpty() ? "이번 턴엔 낼 수 있는 카드가 없어요" : "카드를 다 골랐어요");
+                if (c < 0) break;
+                plays += cancelPlayed(s, c); continue;
+            }
             List<CardDef> afford = new ArrayList<>();
             Io.Ask a = new Io.Ask(String.format("사용할 카드 (에너지 %d, 남은 사용 횟수 %d):", s.energy, plays));
             a.kind = Io.KIND_CARD; a.ids = new ArrayList<>(); a.notes = new ArrayList<>();
@@ -754,17 +771,22 @@ public class Game {
                 afford.add(cd); a.labels.add(cd.describe()); a.ids.add(cd.id); a.notes.add(canStopRavage(s, cd) ? "약탈 막기" : null);
                 String[] why = new String[1]; sc.add(cardScore(s, cd, why)); rs.add(why[0]);
             }
-            if (afford.isEmpty()) { io.println("에너지가 모자라 더 낼 카드가 없어요."); confirmEnd(s, "더 낼 수 있는 카드가 없어요"); break; }
+            if (afford.isEmpty()) {
+                io.println("에너지가 모자라 더 낼 카드가 없어요.");
+                int c = confirmEnd(s, "더 낼 수 있는 카드가 없어요");
+                if (c < 0) break;
+                plays += cancelPlayed(s, c); continue;
+            }
+            addCancels(s, a, sc, rs);
             a.scores = sc.stream().mapToDouble(Double::doubleValue).toArray(); a.reasons = rs.toArray(new String[0]);
             a.skipLabel = "그만 고르기"; a.skipReason = "남은 에너지는 다음 턴으로";
             int pick = io.ask(a);
             if (pick < 0) break;
+            if (pick >= afford.size()) { plays += cancelPlayed(s, pick - afford.size()); continue; }
             CardDef cd = afford.get(pick);
             s.hand.remove(cd); s.played.add(cd); s.energy -= cd.cost; plays--;
             s.recomputeElements();
-            if (plays == 0) confirmEnd(s, "카드를 다 골랐어요");
         }
-        if (plays <= 0 && s.played.isEmpty()) confirmEnd(s, "이번 턴엔 낼 수 있는 카드가 없어요");
         s.recomputeElements();
         if (io.visual()) {
             // 화면용 한 줄 요약: 낸 카드와 선천 능력 발동 단계 (자세한 단계는 '정령' 버튼)
@@ -1432,7 +1454,7 @@ public class Game {
                         int lost = Math.min(nat, hit / c("native_hp"));
                         if (lost > 0) { nat -= lost; other.add("원주민 " + lost + "명 희생"); }
                     }
-                    int dmg = p[0].equals("damage") ? n : p[0].equals("native_strike") ? nat * c("native_damage")
+                    int dmg = p[0].equals("damage") ? n : p[0].equals("native_strike") ? strikers(nat) * c("native_damage")
                             : p[0].equals("beast_strike") ? beasts * c("beast_damage") : nat * n;
                     simSync(rem, inv, hp);
                     while (dmg > 0 && inv[0] + inv[1] + inv[2] > 0) {
@@ -1759,12 +1781,32 @@ public class Game {
         }
     }
 
-    /** 카드 내기 끝: 바로 넘어가지 않고 '턴 넘기기'를 직접 누르게 한다 (화면에서 되돌리기로 다시 고를 수 있음) */
-    void confirmEnd(Spirit s, String why) {
-        if (!io.visual()) return;
+    /** 카드 내기 끝: 바로 넘어가지 않고 '턴 넘기기'를 직접 누르게 한다. 낸 카드를 눌러 취소하면 그 카드 번호(0부터), 넘기면 -1 */
+    int confirmEnd(Spirit s, String why) {
+        if (!io.visual()) return -1;
         Io.Ask a = new Io.Ask(why + ". 낸 카드를 확인하고 턴을 넘기세요:");
-        a.kind = Io.KIND_DONE; a.labels.add("턴 넘기기");
-        io.ask(a);
+        a.kind = Io.KIND_DONE; a.labels.add("턴 넘기기"); a.ids = new ArrayList<>(); a.ids.add("");
+        List<Double> sc = new ArrayList<>(); sc.add(1.0); List<String> rs = new ArrayList<>(); rs.add("");
+        addCancels(s, a, sc, rs);
+        a.scores = sc.stream().mapToDouble(Double::doubleValue).toArray(); a.reasons = rs.toArray(new String[0]);
+        int k = io.ask(a);
+        return k <= 0 ? -1 : k - 1;
+    }
+
+    /** 화면에서만: 이번 턴에 낸 카드를 다시 눌러 취소하는 선택지 (id 앞에 CANCEL). 봇·콘솔에는 없음 */
+    public static final String CANCEL = "~";
+    void addCancels(Spirit s, Io.Ask a, List<Double> sc, List<String> rs) {
+        if (!io.visual()) return;
+        for (CardDef cd : s.played) { a.labels.add("낸 카드 취소: " + cd.name); a.ids.add(CANCEL + cd.id); if (a.notes != null) a.notes.add(null); sc.add(-1000.0); rs.add("이 카드 내기 취소"); }
+    }
+
+    /** 낸 카드 i번째를 손패로 되돌리고 에너지를 돌려준다. 돌려받은 사용 횟수(1)를 돌려준다 */
+    int cancelPlayed(Spirit s, int i) {
+        CardDef cd = s.played.remove(i);
+        s.hand.add(cd); s.energy += cd.cost;
+        s.recomputeElements();
+        io.println(cd.name + " 내기 취소" + (cd.cost > 0 ? " (에너지 +" + cd.cost + ")" : ""));
+        return 1;
     }
 
     /** 단계 시작 알림 (화면용 연출). modal = 눌러서 닫는 창, 아니면 지도 위 띠. 글: "modal|제목|줄\n줄" */
@@ -1914,6 +1956,9 @@ public class Game {
     }
 
     /** 원주민이 맞서 싸움: 침략자가 먼저 원주민을 공격하고(방어만큼 줄고, 황폐는 생기지 않음), 살아남은 원주민이 1명당 피해를 준다. */
+    /** 능력으로 부른 반격에 나서는 원주민 수 (settings native_strike_max, 0 = 제한 없음) */
+    int strikers(int nat) { int m = c("native_strike_max"); return m > 0 ? Math.min(nat, m) : nat; }
+
     void nativeFight(Land l) {
         if (l.natives == 0) { io.println("  [" + l.id + "] 원주민 없음"); return; }
         if (l.invaders() == 0) { io.println("  [" + l.id + "] 싸울 침략자 없음"); return; }
@@ -1922,7 +1967,7 @@ public class Game {
         int lost = l.shelter ? 0 : Math.min(l.natives, hit / c("native_hp"));
         io.println("  [" + l.id + "] 원주민 " + l.natives + "명이 침략자에게 맞서 싸웁니다. (침략자 피해 " + hit + (l.shelter ? ", 피난처라 원주민 무사" : "") + ")");
         if (lost > 0) { l.natives -= lost; rNativesLost += lost; totalNativesLost += lost; io.println("    원주민 " + lost + "명 희생"); ev("native_lost", l, "원주민 " + lost + "명 희생"); }
-        if (l.natives > 0) { io.println("    살아남은 원주민 " + l.natives + "명이 반격!"); ev("strike", l, "원주민 반격!"); damage(l, l.natives * c("native_damage")); }
+        if (l.natives > 0) { int f = strikers(l.natives); io.println("    살아남은 원주민 " + l.natives + "명" + (f < l.natives ? " 중 " + f + "명" : "") + "이 반격!"); ev("strike", l, "원주민 반격!"); damage(l, f * c("native_damage")); }
         else io.println("    원주민이 다 쓰러져 반격 못 함");
     }
 

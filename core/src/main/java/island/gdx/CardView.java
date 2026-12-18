@@ -16,6 +16,8 @@ import island.engine.Snapshot;
  *  - 자세히(눌렀을 때 크게): 효과 전문, 범위·대상, 원소 강화까지
  */
 public class CardView extends Table {
+    /** 이번 턴에 낸 카드로 손패에 보이는 중 (눌러서 취소할 수 있음) */
+    public boolean played;
     /** 손패에서의 크기 */
     public static final float W = 134, H = 196;
     public final Snapshot.CardView card;

@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 
+import island.engine.Game;
 import island.engine.Io;
 
 /**
@@ -129,9 +130,10 @@ class PromptPanel extends Table {
             TextButton b = Ui.button(theme, "턴 넘기기  ▶", "recommended", new Runnable() { public void run() { app.answer(req, 0); } });
             options.add(b).growX().height(48).padBottom(2).row();
             buttons.add(b);
-            options.add(Ui.label(theme, "다시 고르려면 되돌리기", "small", Theme.TEXT_DIM)).left().row();
+            options.add(Ui.label(theme, r.ask.labels.size() > 1 ? "낸 카드를 누르면 취소할 수 있어요" : "다시 고르려면 되돌리기", "small", Theme.TEXT_DIM)).left().row();
         } else if (Io.KIND_CARD.equals(r.ask.kind)) {
-            options.add(guide("손패에서 밝은 카드를 누르세요 (" + r.ask.labels.size() + "장 가능)")).growX().row();
+            int playable = 0; for (String id : r.ask.ids) if (!id.startsWith(Game.CANCEL)) playable++;
+            options.add(guide("손패에서 밝은 카드를 누르세요 (" + playable + "장 가능)")).growX().row();
         } else if (direct && Io.KIND_ORDER.equals(r.ask.kind)) {
             options.add(guide("아래에서 해결할 능력을 누르세요 (" + r.ask.cards.size() + "개 남음)")).growX().row();
         } else if (direct && Io.KIND_LAND.equals(r.ask.kind)) {

@@ -523,6 +523,14 @@ public class IslandApp extends ApplicationAdapter {
     void openHandCard(CardView small) { openHandCard(small, null); }
     private void openHandCard(CardView small, String note) {
         final String id = small.card.id;
+        final GdxIo.Request cr = shown;
+        if (small.played && cr != null && cr.ask.ids != null && cr.ask.ids.contains(Game.CANCEL + id) && snap != null && viewSpirit == snap.current) {
+            handPanel.fan.setRaised(small);
+            cardPopup.open(small.card, false, small.card.cost > 0 ? "내기 취소 (에너지 +" + small.card.cost + ")" : "내기 취소", new Runnable() { public void run() {
+                sfx.play("card"); int i = cr.ask.ids.indexOf(Game.CANCEL + id); if (i >= 0 && shown == cr) io.answer(cr, i); } },
+                    "이번 턴에 낸 카드예요", new Runnable() { public void run() { handPanel.fan.setRaised(null); } });
+            return;
+        }
         boolean ok = playable(small.card);
         handPanel.fan.setRaised(small);
         boolean order = shown != null && Io.KIND_ORDER.equals(shown.ask.kind);
