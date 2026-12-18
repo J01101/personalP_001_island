@@ -26,6 +26,8 @@ class InfoOverlay extends Table {
         void settingsChanged();
         void openHelp();
         void openLog();
+        /** 최근 한 판 기록 전체를 클립보드로. 결과 안내 한 줄을 돌려줌 */
+        String copyLog();
         /** 처음 화면으로 (진행은 저장되어 있음). 게임 중이 아니면 null 을 돌려주지 않고 false */
         boolean inGame();
         void quitToMenu();
@@ -201,6 +203,7 @@ class InfoOverlay extends Table {
         open.add(Ui.button(theme, "도움말", new Runnable() { public void run() { host.openHelp(); } })).growX().uniformX().height(52).pad(3);
         open.add(Ui.button(theme, "게임 기록", new Runnable() { public void run() { host.openLog(); } })).growX().uniformX().height(52).pad(3);
         row(open, 0);
+        copyRow();
         // 단계별 설명 (게임 중)
         if (host.inGame()) {
             row(Ui.section(theme, "단계별 설명"), 14);
@@ -271,6 +274,15 @@ class InfoOverlay extends Table {
             body.getCells().peek().height(48);
         }
     }
+    /** '로그 복사' 버튼 + 결과 한 줄 (설정과 기록 창 맨 위) */
+    private String copyNote;
+    private void copyRow() {
+        Table t = new Table();
+        t.add(Ui.button(theme, "로그 복사", "choice", new Runnable() { public void run() { copyNote = host.copyLog(); fill(kind, null, 0, null, null, true); } })).width(130).height(44);
+        t.add(Ui.wrap(theme, copyNote != null ? copyNote : "최근 한 판 기록 전체를 복사해요", "small", copyNote != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
+        row(t, 4);
+    }
+
     private void changed() { host.profile().save(); host.settingsChanged(); fill(SETTINGS, null, 0, null, null, true); }
 
     // ---------------------------------------------------------------- 기록 (라운드별 접기)
@@ -281,6 +293,7 @@ class InfoOverlay extends Table {
     private void log(List<String> log) {
         if (log != null) lastLog = log; else log = lastLog;
         focus = null;
+        copyRow();
         if (log == null) { none(); return; }
         if (logPath != null) row(Ui.wrap(theme, "기록 파일: " + logPath, "dim", null), 0);
         // 라운드 머리줄로 나눈다

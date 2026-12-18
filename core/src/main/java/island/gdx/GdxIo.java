@@ -84,10 +84,15 @@ public class GdxIo extends Io {
     private com.badlogic.gdx.files.FileHandle logFile;
     void setLogFile(com.badlogic.gdx.files.FileHandle f) { synchronized (lock) { logFile = f; logText.setLength(0); } }
     com.badlogic.gdx.files.FileHandle logFile() { return logFile; }
+    /** 웹에서 최근 한 판 기록을 남겨 두는 이름 (로그 복사용) */
+    static final String LAST_LOG = "island-lastlog.txt";
+    /** 지금(또는 방금 끝난) 판의 기록 전체 */
+    String logSnapshot() { synchronized (lock) { return logText.toString(); } }
     void flushLog() {
         String text; com.badlogic.gdx.files.FileHandle f;
         synchronized (lock) { f = logFile; text = logText.toString(); }
-        if (f == null || LocalStore.web()) return; // 웹은 기록 파일을 남기지 않음 (게임 안 기록 창에는 있음)
+        if (LocalStore.web()) { if (text.length() > 0) LocalStore.write(LAST_LOG, text); return; } // 웹: 파일 대신 브라우저 저장소에 최근 한 판
+        if (f == null) return;
         try { f.writeString(text, false, "UTF-8"); } catch (Exception e) { com.badlogic.gdx.Gdx.app.error("island", "log write", e); }
     }
 

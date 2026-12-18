@@ -202,6 +202,24 @@ public class IslandApp extends ApplicationAdapter {
         }
     }
 
+    /** 플랫폼별 클립보드 복사 (웹 실행기가 브라우저용으로 바꿔 끼움). 성공하면 true */
+    public interface Copier { boolean copy(String text); }
+    public static Copier copier;
+
+    /** 최근 한 판 기록 전체를 클립보드로 (이번 실행의 판, 없으면 웹 저장소의 지난 판) */
+    String copyLastLog() {
+        String t = io.logSnapshot();
+        if (t == null || t.trim().isEmpty()) t = LocalStore.read(GdxIo.LAST_LOG);
+        if (t == null || t.trim().isEmpty()) return "복사할 기록이 아직 없어요";
+        boolean ok;
+        try {
+            if (copier != null) ok = copier.copy(t);
+            else { Gdx.app.getClipboard().setContents(t); ok = true; }
+        } catch (Throwable e) { ok = false; }
+        int lines = t.split("\n", -1).length;
+        return ok ? "복사했어요 (" + lines + "줄). 대화창에 붙여 넣으세요" : "복사가 막혔어요. 다시 눌러 보세요";
+    }
+
     /** 판 기록 파일: 같은 판(같은 seed)을 이어 하면 같은 파일을 다시 쓴다 */
     private static com.badlogic.gdx.files.FileHandle logFileFor(GameSpec spec) {
         String tail = "_seed" + spec.seed + ".txt";
@@ -286,6 +304,7 @@ public class IslandApp extends ApplicationAdapter {
             @Override public void settingsChanged() { }
             @Override public void openHelp() { toggleInfo(InfoOverlay.HELP); }
             @Override public void openLog() { toggleInfo(InfoOverlay.LOG); }
+            @Override public String copyLog() { return copyLastLog(); }
             @Override public boolean inGame() { return !start.isVisible() && shown != null && !GdxIo.KIND_END.equals(shown.ask.kind); }
             @Override public SaveStore.Saved slot(int i) { SaveStore s = SaveStore.slot(i); return s.exists() ? s.load() : null; }
             @Override public boolean saveSlot(int i) {
