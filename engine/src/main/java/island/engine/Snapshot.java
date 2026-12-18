@@ -14,6 +14,8 @@ public final class Snapshot {
         public int[] adj;
         public int explorers, towns, forts, natives, blight, defend;
         public int wilds, disease, strife, beasts;
+        /** 이번 라운드 이 땅에서 생긴 공포 (fearScare 이상이면 겁먹음) */
+        public int fearHere;
         public int[] presence;
         /** 이번 라운드에 피해를 받고 살아남은 침략자 수 (정찰대, 마을, 요새) */
         public int[] hurt = new int[3];
@@ -33,6 +35,8 @@ public final class Snapshot {
     }
     /** 라운드 결과 ("키=값;...") - 결과 창이 뜰 때만, 아니면 null */
     public String roundSummary;
+    /** 한 라운드에 한 땅 공포가 이만큼이면 겁먹음 (0 = 규칙 없음) */
+    public int fearScare;
     public static final class SpiritView {
         public int idx; public String name, desc;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
@@ -82,7 +86,7 @@ public final class Snapshot {
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
-        s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
+        s.fearScare = g.c("fear_scare"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
         s.winText = g.winText(); s.winStages = Tips.stages(g); s.difficulty = g.difficultyName;
         s.adversary = g.adversary != null ? g.adversary.name + " " + g.adversaryLevel + "단계" : "없음";
         s.scenario = g.scenarioDef != null ? g.scenarioDef.name : "없음";
@@ -100,6 +104,7 @@ public final class Snapshot {
             l.trimHurt(); for (int i = 0; i < 3; i++) v.hurt[i] = l.hurt.get(i).size();
             v.ravageNext = g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
             v.buildNext = g.buildSlot != null && g.matchesCard(l, g.buildSlot);
+            v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
             v.ravageSafe = l.skipRavage || l.invaders() == 0 || g.ravageDamage(l, 0) - g.guard(l) < g.c("blight_damage");
             v.detail = g.landLine(l).replace("\n      ", "\n");

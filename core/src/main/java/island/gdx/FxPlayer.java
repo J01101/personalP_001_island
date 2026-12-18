@@ -40,6 +40,9 @@ class FxPlayer extends Table {
     /** 단계 시작 창 (라운드 시작·침략자 단계): 누를 때까지 연출을 멈춤 */
     private Table modal;
     private boolean waiting;
+    private float modalTime;
+    /** 단계 시작 창이 떠 있는 시간 (2026-12-18 사용자: 매번 누르지 않고 몇 초 뒤 자동으로) */
+    static final float MODAL_SECONDS = 2.5f;
 
     FxPlayer(Theme theme, MapView map, Host host) {
         this.map = map; this.host = host;
@@ -102,7 +105,12 @@ class FxPlayer extends Table {
 
     @Override public void act(float delta) {
         super.act(delta);
-        if (!isVisible() || queue == null || waiting) return;
+        if (!isVisible() || queue == null) return;
+        if (waiting) { // 단계 시작 창: 잠시 보여 준 뒤 저절로 닫힘 (누르면 바로)
+            modalTime += delta;
+            if (modalTime >= MODAL_SECONDS) closeModal();
+            return;
+        }
         timer -= delta;
         while (timer <= 0) {
             if (index >= queue.size()) { finish(); return; }
@@ -148,7 +156,7 @@ class FxPlayer extends Table {
     private static int parseInt(String s) { try { return Integer.parseInt(s.trim()); } catch (Exception x) { return 5; } }
 
     private void openModal(String title, String lines) {
-        waiting = true;
+        waiting = true; modalTime = 0;
         chip.setVisible(false);
         modal = new Table();
         modal.setBackground(theme.tint(new Color(0.05f, 0.06f, 0.09f, 0.96f)));
@@ -162,7 +170,7 @@ class FxPlayer extends Table {
             Label l = new Label(ln, theme.skin, "default"); l.setWrap(true); l.setAlignment(Align.center);
             modal.add(l).width(Ui.VW - 90).pad(2, 16, 2, 16).row();
         }
-        Label tap = new Label("눌러서 계속", theme.skin, "dim"); tap.setAlignment(Align.center);
+        Label tap = new Label("잠시 후 계속 (누르면 바로)", theme.skin, "dim"); tap.setAlignment(Align.center);
         modal.add(tap).growX().pad(12, 16, 12, 16).row();
         modal.pack();
         modal.setWidth(Ui.VW - 60); modal.invalidate(); modal.pack(); modal.setWidth(Ui.VW - 60);

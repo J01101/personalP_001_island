@@ -500,6 +500,10 @@ public class MapView extends Actor {
         if (l.wilds > 0) { Tag w = new Tag(named("덤불", l.wilds), C_TOKEN, Theme.TEXT, "token_wilds", l.wilds); w.word = true; t.add(w); }
         if (l.disease > 0) { Tag w = new Tag(named("열병", l.disease), C_TOKEN, Theme.TEXT, "token_disease", l.disease); w.word = true; t.add(w); }
         if (l.strife > 0) { Tag w = new Tag(named("분열", l.strife), C_TOKEN, Theme.TEXT, "token_strife", l.strife); w.word = true; t.add(w); }
+        if (snap.fearScare > 0 && l.fearHere > 0) { // 이번 라운드 이 땅 공포: 다 차면 겁먹어 다음 건설 건너뜀
+            Tag w = new Tag(l.fearHere >= snap.fearScare ? "겁먹음" : "공포 " + l.fearHere + "/" + snap.fearScare, Theme.FEAR, Color.WHITE, null, l.fearHere);
+            t.add(w);
+        }
         if (l.defend > 0) t.add(new Tag(named("방어", l.defend), Color.valueOf("2f5a7a"), Theme.TEXT, "token_defend", l.defend));
         t.add(null);
         for (int i = 0; i < l.presence.length; i++) if (l.presence[i] > 0) {
