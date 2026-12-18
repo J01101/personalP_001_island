@@ -1776,7 +1776,8 @@ public class Game {
     void invaderPhase() {
         current = null;
         phase = "invader";
-        phaseFx(true, "침략자 단계", (round >= 2 && c("events") > 0 ? "이벤트, " : "") + "공포 카드, 약탈, 건설, 탐험 순서\n약탈: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n건설: " + (buildSlot == null ? "없음" : slotText(buildSlot)));
+        phaseFx(true, "침략자 단계", (round >= 2 && c("events") > 0 ? "이벤트, " : "") + "공포 카드, 약탈, 건설, 탐험 순서\n약탈: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n건설: " + (buildSlot == null ? "없음" : slotText(buildSlot))
+                + (!deckStage.isEmpty() && c("late_explore_extra") > 0 && deckStage.get(0) >= c("late_explore_stage") ? "\n후반 몰아치기: 탐험마다 정찰대 +" + c("late_explore_extra") : ""));
         io.println("\n====== 침략자 단계 ======");
         tut("invader", Tutorial.INVADER);
         if (!io.visual()) { io.println(forecast()); io.pause(); }
@@ -1805,6 +1806,7 @@ public class Game {
         }
         String card = invaderDeck.remove(0);
         curStage = deckStage.remove(0);
+        if (curStage >= c("late_explore_stage") && c("late_explore_extra") > 0) io.tip("late", "침략 " + curStage + "단계", Tips.LATE);
         io.event("draw_invader", -1, -1, slotText(card) + " 지형에 침략자가 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(card));
         explore(card);
         if (curStage == 2 && !escalations.isEmpty()) {
@@ -1835,7 +1837,7 @@ public class Game {
         }
         for (Land l : targets) {
             if (l.wilds > 0) { io.tip("wilds", "덤불", Tips.WILDS); l.wilds--; io.println("  [" + l.id + "] " + l.def.name + " : 덤불에 막혀 탐험 실패 (덤불 1 제거)"); ev("blocked", l, "덤불이 탐험을 막음"); continue; }
-            int n = 1 + (l.def.coastal ? rule("explore_coastal_extra") : 0);
+            int n = 1 + (l.def.coastal ? rule("explore_coastal_extra") : 0) + (curStage >= c("late_explore_stage") ? c("late_explore_extra") : 0); // 후반 압박 (기본 침략 3단계부터)
             if (l.beasts > 0 && c("beast_scare") > 0) { // 짐승이 정찰대 1개를 쫓아내고 함께 사라짐
                 io.tip("beasts", "짐승이란?", Tips.BEASTS);
                 l.beasts--; n--;

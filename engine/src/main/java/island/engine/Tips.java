@@ -11,6 +11,7 @@ final class Tips {
     static final String TERROR_CARD = "공포 카드는 다음 침략자 단계에 발동.\n4장, 7장에서 공포 단계가 올라 승리가 쉬워져요.";
     static final String TERROR_RESOLVE = "지금 공포 단계의 효과만 적용돼요.";
     static final String BEASTS = "짐승: '짐승 습격' 때 1마리당 피해 2.\n탐험이 오면 정찰대 1개를 쫓아내고 사라져요.";
+    static final String LATE = "이제 탐험마다 정찰대가 1개 더 와요.\n침략자의 마지막 몰아치기예요!";
     static final String SCARED = "한 라운드에 한 땅에서 공포가 2 이상 생기면\n침략자가 겁먹어 그 땅 다음 건설을 건너뛰어요.";
     static final String TRACKS = "존재를 놓으면 그 트랙 칸이 열려요.\n에너지 = 매 차례 수입, 카드 수 = 낼 수 있는 장수";
 

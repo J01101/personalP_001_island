@@ -102,6 +102,17 @@ class TopBar extends Table {
         return p;
     }
 
+    /** 승리가 가까울 때 한 줄: 다음 공포 카드로 바로 이기거나, 남은 목표가 2개 이하 */
+    static String winPreview(Snapshot s) {
+        if (s.terrorLevel < 3) {
+            int more = s.stageAt[s.terrorLevel] - s.terrorEarned; // 다음 단계까지 공포 카드
+            if (more == 1 && s.stageGoal[s.terrorLevel] == 0)
+                return "공포 " + Math.max(1, s.fearCap - s.fear) + " 더 모으면 바로 승리! (다음 단계 목표가 이미 0)";
+        }
+        if (s.winLeft > 0 && s.winLeft <= 2) return "승리까지 " + s.winGoal + " " + s.winLeft + "개!";
+        return null;
+    }
+
     void update(Snapshot s) {
         roundLabel.setText("라운드 " + s.round);
         levelLabel.setText("단계 " + s.terrorLevel);
@@ -131,7 +142,11 @@ class TopBar extends Table {
         if (alert != null) { alertLabel.setText(alert); alertRound = s.round; alertBlight = alert.startsWith("황폐"); }
         boolean valid = !alertBlight || (s.blightPool == 1 && s.blightFlipped == prevFlipped); // 황폐 알림은 그 상황일 때만
         if (!valid) alertRound = -99;
-        showAlert(s.round <= alertRound + 1 && !s.over);
+        boolean turning = s.round <= alertRound + 1 && !s.over;
+        // 승리 예고: 승리가 눈앞이면 늘 보여 줌 (2026-12-18 "흘러가다 이겼다" → 승리를 목표로 보이게)
+        String preview = winPreview(s);
+        if (!turning && preview != null) alertLabel.setText(preview);
+        showAlert(!s.over && (turning || preview != null));
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
         exploreBox.setText(s.deckLeft > 0 ? "탐험 " + s.nextStage + "단계 · 덱 " + s.deckLeft : "덱 0: 탐험 때 패배");
