@@ -886,7 +886,9 @@ public class Game {
                 CardDef cd = s.discard.remove(chooseCard("회수할 카드:", s.discard, l)); s.hand.add(cd); break;
             }
             case "gain_power": {
-                int t = io.choose("어떤 능력을 얻을까요?", Arrays.asList("소형 (가볍고 쌈)", "대형 (강함, 카드 1장 잊음)"));
+                double[] ps = new double[2]; String[] pr = new String[2];
+                powerKindScore(s, ps, pr);
+                int t = io.choose("어떤 능력을 얻을까요?", Arrays.asList("소형 (비용 0~2)", "대형 (비용 5~8, 카드 1장 잊음)"), ps, pr);
                 gainPower(s, t == 1); break;
             }
             case "gain_minor": gainPower(s, false); break;
@@ -929,7 +931,9 @@ public class Game {
             }
         }
         List<String> l = new ArrayList<>(); for (CardDef cd : drawn) l.add(cd.describe());
-        CardDef pick = drawn.remove(chooseCard("가져갈 카드를 고르세요:", drawn, l));
+        double[] sc = new double[drawn.size()]; String[] why = new String[drawn.size()];
+        for (int i = 0; i < drawn.size(); i++) { String[] w = new String[1]; sc[i] = pickScore(s, drawn.get(i), w); why[i] = w[0]; }
+        CardDef pick = drawn.remove(chooseCard("가져갈 카드를 고르세요:", drawn, l, sc, why));
         s.hand.add(pick);
         deck.addAll(drawn); // 나머지는 덱 맨 아래로
         io.println(pick.name + " 획득!");
@@ -937,7 +941,9 @@ public class Game {
             List<CardDef> all = new ArrayList<>(); all.addAll(s.hand); all.addAll(s.discard); all.remove(pick);
             if (!all.isEmpty()) {
                 List<String> names = new ArrayList<>(); for (CardDef cd : all) names.add(cd.name);
-                CardDef f = all.get(chooseCard("대형 능력의 대가로 잊을 카드를 고르세요:", all, names));
+                double[] fs = new double[all.size()]; String[] fw = new String[all.size()];
+                for (int i = 0; i < all.size(); i++) { CardDef x = all.get(i); fs[i] = 10 - x.cost - (fits(s, x) ? 0.5 : 0); fw[i] = "가장 가벼운 카드"; }
+                CardDef f = all.get(chooseCard("대형 능력의 대가로 잊을 카드를 고르세요:", all, names, fs, fw));
                 s.hand.remove(f); s.discard.remove(f);
                 io.println(j(f.name, "을") + " 잊었어요.");
             }
@@ -945,8 +951,9 @@ public class Game {
     }
 
     /** 카드 중 하나 고르기. 콘솔은 labels 목록, 그래픽 화면은 cards 로 카드 그림을 보여 준다. */
-    int chooseCard(String prompt, List<CardDef> cards, List<String> labels) {
-        Io.Ask a = new Io.Ask(prompt);
+    int chooseCard(String prompt, List<CardDef> cards, List<String> labels) { return chooseCard(prompt, cards, labels, null, null); }
+    int chooseCard(String prompt, List<CardDef> cards, List<String> labels, double[] scores, String[] reasons) {
+        Io.Ask a = new Io.Ask(prompt); a.scores = scores; a.reasons = reasons;
         a.labels.addAll(labels); a.kind = Io.KIND_PICK;
         a.cards = new ArrayList<>(); for (CardDef cd : cards) a.cards.add(Snapshot.card(cd));
         return io.ask(a);
@@ -2083,6 +2090,34 @@ public class Game {
         for (InnateDef in : s.def.innates) for (Map<String, Integer> req : in.req) for (String e : req.keySet())
             if (cd.elements.containsKey(e) && s.elems.getOrDefault(e, 0) < req.get(e)) { sc += 0.2; r.add("'" + in.name + "'에 필요한 " + e); break; }
         why[0] = r.isEmpty() ? "무난함" : String.join("; ", new LinkedHashSet<>(r));
+        return sc;
+    }
+
+    /** 소형/대형 고르기 추천: 2턴 안에 모을 에너지로 가장 싼 대형을 낼 수 있으면 대형 */
+    void powerKindScore(Spirit s, double[] sc, String[] why) {
+        int minMajor = 99; for (CardDef cd : majorDeck) minMajor = Math.min(minMajor, cd.cost);
+        int soon = s.energy + s.income() * 2, cards = s.hand.size() + s.discard.size();
+        boolean canMajor = !majorDeck.isEmpty() && soon >= minMajor;
+        sc[0] = 1.5; why[0] = canMajor ? "가볍게 바로 쓰기 좋음" : "에너지가 적어 바로 쓰기 좋음";
+        if (!canMajor) { sc[1] = 0.5; why[1] = "에너지 " + s.energy + ": 대형은 아직 못 냄"; }
+        else if (cards <= 4) { sc[1] = 1.0; why[1] = "손패가 적어 1장 잊기가 아픔"; }
+        else { sc[1] = 2 + Math.min(1.5, (soon - minMajor) * 0.2); why[1] = "에너지 " + s.energy + "(+" + s.income() + "): 곧 대형을 낼 수 있음"; }
+    }
+
+    /** 새 카드 고르기 추천: 곧 낼 수 있는지 + 침략자 처치·공포·황폐 */
+    double pickScore(Spirit s, CardDef cd, String[] why) {
+        int next = s.energy + s.income(), soon = s.energy + s.income() * 2;
+        double sc = 1 + cd.cost * 0.25;
+        String r;
+        if (cd.cost <= next) { sc += 1; r = "다음 턴에 바로 낼 수 있음"; }
+        else if (cd.cost <= soon) { sc += 0.3; r = "2턴 모으면 낼 수 있음"; }
+        else { sc -= 1; r = "에너지를 오래 모아야 함"; }
+        String e = cd.effect;
+        if (e.contains("damage") || e.contains("destroy") || e.contains("native_strike") || e.contains("beast_strike")) sc += 0.5;
+        if (e.contains("fear")) sc += 0.3;
+        if (e.contains("remove_blight") && lands.stream().anyMatch(x -> x.blight > 0)) { sc += 0.4; r += ", 황폐 제거"; }
+        if (fits(s, cd)) { sc += 0.4; r += ", 정령과 잘 맞음"; }
+        why[0] = r;
         return sc;
     }
 

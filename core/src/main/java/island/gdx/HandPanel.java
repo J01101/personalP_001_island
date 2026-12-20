@@ -142,6 +142,8 @@ class HandPanel extends Table {
             boolean sel = cardAsk && r.ask.ids.contains(c.id);
             CardView cv = new CardView(theme, c, sel, cardAsk && !sel, false);
             if (sel && r.ask.notes != null) { String n = r.ask.notes.get(r.ask.ids.indexOf(c.id)); if (n != null) cv.mark(n); }
+            else if (c.cost > sv.energy && sv.income > 0) // 비싼 카드: 에너지를 모으면 언제 낼 수 있는지 (사실만)
+                cv.mark((c.cost - sv.energy + sv.income - 1) / sv.income + "턴 뒤", Color.valueOf("5a6678"));
             list.add(cv);
         }
         fan.setCards(list);
