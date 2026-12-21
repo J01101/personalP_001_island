@@ -30,6 +30,9 @@ public final class Campaign {
     }
     /** 토끼굴을 두른 성벽 칸 {행, 열}. 땅이 아님. 다섯 지역을 모두 되찾으면 무너진다 */
     public final List<int[]> walls = new ArrayList<>();
+    /** 호수 칸 {행, 열}. 땅이 아님. 원작의 바다: 호수와 맞닿은 땅이 경계 */
+    public final List<int[]> lakes = new ArrayList<>();
+    public boolean isLake(int row, int col) { for (int[] w : lakes) if (w[0] == row && w[1] == col) return true; return false; }
     public boolean isWall(int row, int col) { for (int[] w : walls) if (w[0] == row && w[1] == col) return true; return false; }
     /** 마지막 지역(토끼굴)만 남아 성벽이 무너졌나 */
     public boolean wallDown() {
@@ -119,6 +122,7 @@ public final class Campaign {
         }
         // 전체 지도
         for (Data.Block b : Data.parse(ds, "campaign/world.txt")) {
+            if (b.type.equals("lake")) { String[] at = b.req("at").split(","); c.lakes.add(new int[]{Integer.parseInt(at[0].trim()), Integer.parseInt(at[1].trim())}); continue; }
             if (b.type.equals("wall")) { String[] at = b.req("at").split(","); c.walls.add(new int[]{Integer.parseInt(at[0].trim()), Integer.parseInt(at[1].trim())}); continue; }
             if (!b.type.equals("land")) continue;
             WorldLand w = new WorldLand();
@@ -197,12 +201,17 @@ public final class Campaign {
         for (int[] n : neighbors(w.row, w.col)) if (landAt(n[0], n[1]) == null) return true;
         return false;
     }
+    /** 호수와 맞닿았나 */
+    boolean touchesLake(WorldLand w) {
+        for (int[] n : neighbors(w.row, w.col)) if (isLake(n[0], n[1])) return true;
+        return false;
+    }
     /** 성벽과 맞닿았나 */
     boolean touchesWall(WorldLand w) {
         for (int[] n : neighbors(w.row, w.col)) if (isWall(n[0], n[1])) return true;
         return false;
     }
-    public static final String WALL = "성벽", WALL_DOWN = "무너진 성벽";
+    public static final String WALL = "성벽", WALL_DOWN = "무너진 성벽", LAKE = "호수";
     /** 순서가 order 인 지역과 맞닿았나 */
     boolean bordersRegionOrder(WorldLand w, int order) {
         for (int[] n : neighbors(w.row, w.col)) {
@@ -223,6 +232,10 @@ public final class Campaign {
             int q = wl[1] - (wl[0] - (wl[0] & 1)) / 2;
             out.add(new String[]{down ? "무너진 성벽" : "성벽", down ? WALL_DOWN : WALL, String.valueOf(wl[0] - minR), String.valueOf(q - minQ), "0"});
         }
+        for (int[] lk : lakes) {
+            int q = lk[1] - (lk[0] - (lk[0] & 1)) / 2;
+            out.add(new String[]{"호수", LAKE, String.valueOf(lk[0] - minR), String.valueOf(q - minQ), "0"});
+        }
         return out;
     }
 
@@ -238,8 +251,8 @@ public final class Campaign {
         for (WorldLand w : r.lands) {
             LandDef d = w.def.copy();
             d.id = id++; d.row = w.row - minR; d.col = axialQ(w) - minQ;
-            // 경계(현실이 들어오는 곳) = 성벽과 맞닿은 땅 (성벽이 없으면 토끼굴과 맞닿은 땅). 토끼굴 판에서는 굴 입구(entry)
-            d.coastal = last ? w.entry : walls.isEmpty() ? bordersRegionOrder(w, lastOrder()) : touchesWall(w);
+            // 경계(현실이 들어오는 곳) = 호수와 맞닿은 땅 (호수가 없으면 성벽, 그것도 없으면 토끼굴과 맞닿은 땅). 토끼굴 판에서는 굴 입구(entry)
+            d.coastal = last ? w.entry : !lakes.isEmpty() ? touchesLake(w) : !walls.isEmpty() ? touchesWall(w) : bordersRegionOrder(w, lastOrder());
             d.adj = new ArrayList<>();
             made.put(w, d);
         }
