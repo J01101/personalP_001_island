@@ -60,7 +60,7 @@ public final class Setup {
     /** main: 본 게임을 고를 때 쓸 옵션 (명령줄에서 미리 정한 값). */
     public static Game interactive(DataSource ds, Io io, Random rnd, Options main) {
         int mode = io.choose("어떻게 시작할까요?", Arrays.asList(
-                "튜토리얼 시나리오 - 발자국 몇 개를 몰아내는 짧은 연습 판 (처음이면 추천)",
+                "튜토리얼 시나리오 - 침식Ⅰ 몇 개를 몰아내는 짧은 연습 판 (처음이면 추천)",
                 "본 게임 + 단계별 설명",
                 "본 게임"));
         Game game;
@@ -121,7 +121,7 @@ public final class Setup {
         if (!scenario) {
             List<RuleDef> advs = ruleDefs(ds, "adversaries.txt"), scens = ruleDefs(ds, "scenarios.txt");
             if (advId == null && !autoPick && !advs.isEmpty()) {
-                List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 흔적"));
+                List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 침식"));
                 for (RuleDef r : advs) names.add(r.name + " - " + r.desc);
                 int k = io.choose("적대 세력을 고르세요 (단계가 높을수록 어려움):", names);
                 if (k > 0) {

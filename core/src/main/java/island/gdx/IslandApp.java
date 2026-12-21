@@ -584,9 +584,9 @@ public class IslandApp extends ApplicationAdapter {
         List<Integer> ids = new ArrayList<>();
         for (Snapshot.LandView l : snap.lands) if (kind.equals("build") ? l.buildNext : kind.equals("ravage") && l.ravageNext) ids.add(l.id);
         mapArea.map.flash(ids, 2.2f);
-        String msg = kind.equals("explore") ? "다음 침투 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드, 남은 " + snap.deckLeft + "장)"
-                : ids.isEmpty() ? (kind.equals("build") ? "이번 라운드 정착될 땅이 없어요" : "이번 라운드 침식될 땅이 없어요")
-                : (kind.equals("build") ? "이번 라운드 정착: " : "이번 라운드 침식: ") + ids.size() + "곳 (깜빡이는 땅)";
+        String msg = kind.equals("explore") ? "다음 등장 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드, 남은 " + snap.deckLeft + "장)"
+                : ids.isEmpty() ? (kind.equals("build") ? "이번 라운드 강화될 땅이 없어요" : "이번 라운드 공격될 땅이 없어요")
+                : (kind.equals("build") ? "이번 라운드 강화: " : "이번 라운드 공격: ") + ids.size() + "곳 (깜빡이는 땅)";
         bubble.show(msg, null, bubblePad());
     }
 
@@ -670,7 +670,7 @@ public class IslandApp extends ApplicationAdapter {
         notice.hideSilently();
         Runnable cont = r.pause ? new Runnable() { public void run() { io.answer(r, 0); } } : null;
         if (r.invader != null) {
-            String t = r.title != null ? r.title : "흔적 단계 결과";
+            String t = r.title != null ? r.title : "침식 단계 결과";
             com.badlogic.gdx.graphics.Color c = t.startsWith("혼란 카드") ? Theme.FEAR : t.startsWith("이벤트") ? Theme.EXPLORE : t.startsWith("얼룩 카드") ? Theme.BUILD : Theme.RAVAGE;
             List<String> lines = NoticePopup.compress(r.invader);
             String kind = t.startsWith("이벤트: ") ? "이벤트" : t.startsWith("혼란 카드: ") ? "혼란 카드" : t.startsWith("얼룩 카드") ? "얼룩 카드" : null;

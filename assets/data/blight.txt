@@ -10,13 +10,13 @@
 name=바래는 장미
 per_spirit=5
 round=lose_presence
-text=매 흔적 단계마다 수호자마다 꿈조각 1개가 시듦
+text=매 침식 단계마다 수호자마다 꿈조각 1개가 시듦
 
 [blight]
 name=무너진 물가
 per_spirit=4
 flip=all:coastal:add:explorer:1
-text=지금 모든 물가 땅에 발자국 1
+text=지금 모든 물가 땅에 침식Ⅰ 1
 
 [blight]
 name=지친 나라
@@ -39,4 +39,4 @@ text=효과 없음, 대신 얼룩 한도가 아주 작음
 name=굶주린 현실
 per_spirit=4
 flip=top:invaders:add:town:1
-text=지금 지도판마다 가장 센 땅에 이정표 1
+text=지금 지도판마다 가장 센 땅에 침식Ⅱ 1

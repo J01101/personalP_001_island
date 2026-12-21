@@ -25,7 +25,7 @@ class InvaderPopup extends Table {
         Table win = new Table();
         win.setBackground(theme.tint(new Color(0.09f, 0.07f, 0.08f, 0.96f)));
         win.pad(12);
-        win.add(Ui.label(theme, "흔적 단계", "big", Theme.RAVAGE.cpy().lerp(Color.WHITE, 0.35f))).left().row();
+        win.add(Ui.label(theme, "침식 단계", "big", Theme.RAVAGE.cpy().lerp(Color.WHITE, 0.35f))).left().row();
         body.top().left();
         ScrollPane sc = new ScrollPane(body, theme.skin);
         sc.setScrollingDisabled(true, false);
@@ -44,9 +44,9 @@ class InvaderPopup extends Table {
             String t = raw.trim();
             int indent = raw.length() - raw.replaceAll("^\\s+", "").length();
             Color c = null; String head = null;
-            if (t.startsWith("-- 침투")) { c = Theme.EXPLORE; head = t.substring(3); }
-            else if (t.startsWith("-- 정착")) { c = Theme.BUILD; head = t.substring(3); }
-            else if (t.startsWith("-- 침식")) { c = Theme.RAVAGE; head = t.substring(3); }
+            if (t.startsWith("-- 등장")) { c = Theme.EXPLORE; head = t.substring(3); }
+            else if (t.startsWith("-- 강화")) { c = Theme.BUILD; head = t.substring(3); }
+            else if (t.startsWith("-- 공격")) { c = Theme.RAVAGE; head = t.substring(3); }
             else if (t.startsWith("== ")) { c = Theme.FEAR; head = t.replace("==", "").trim(); }
             else if (t.startsWith("혼란 카드")) { c = Theme.FEAR; head = t; }
             if (head != null) {

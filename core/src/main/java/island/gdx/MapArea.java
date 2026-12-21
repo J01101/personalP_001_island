@@ -56,17 +56,17 @@ class MapArea extends Table {
 
     // ---------------------------------------------------------------- 오른쪽 위 아이콘 설명
     private static final String[][] LEGEND = {
-        {"piece_explorer", "발자국", "체력 1"},
-        {"piece_town", "이정표", "체력 2 · 파괴 혼란 +1"},
-        {"piece_fort", "시계탑", "체력 3 · 파괴 혼란 +2"},
-        {"piece_native", "주민", "체력 2 · 흔적과 싸움"},
+        {"piece_explorer", "침식Ⅰ", "체력 1"},
+        {"piece_town", "침식Ⅱ", "체력 2 · 파괴 혼란 +1"},
+        {"piece_fort", "침식Ⅲ", "체력 3 · 파괴 혼란 +2"},
+        {"piece_native", "주민", "체력 2 · 침식과 싸움"},
         {"piece_blight", "얼룩", "망가진 땅"},
         {"presence_0", "꿈조각", "수호자의 꿈조각 (색 = 수호자)"},
-        {"token_beast", "병정", "습격 피해 2 · 발자국 1 쫓아냄"},
-        {"token_wilds", "미로", "침투 1번 막음"},
-        {"token_disease", "다과회", "정착 1번 막음"},
-        {"token_strife", "말다툼", "침식 때 흔적 1개 빠짐"},
-        {"token_defend", "방어", "침식 피해 줄임"},
+        {"token_beast", "병정", "습격 피해 2 · 침식Ⅰ 1 쫓아냄"},
+        {"token_wilds", "미로", "등장 1번 막음"},
+        {"token_disease", "다과회", "강화 1번 막음"},
+        {"token_strife", "말다툼", "공격 때 침식 1개 빠짐"},
+        {"token_defend", "방어", "공격 피해 줄임"},
     };
     private Table legendPanel;
 
@@ -96,8 +96,8 @@ class MapArea extends Table {
         if (compact) legendPanel.row();
         final int span = compact ? 6 : 3;
         Table badges = new Table();
-        badges.add(Ui.chip(theme, "침식", Theme.RAVAGE, Color.WHITE)).padRight(4);
-        badges.add(Ui.chip(theme, "정착", Theme.BUILD, Color.BLACK)).padRight(8);
+        badges.add(Ui.chip(theme, "공격", Theme.RAVAGE, Color.WHITE)).padRight(4);
+        badges.add(Ui.chip(theme, "강화", Theme.BUILD, Color.BLACK)).padRight(8);
         badges.add(Ui.label(theme, "이번 라운드 대상 땅", "small", Theme.TEXT_DIM));
         legendPanel.add(badges).colspan(span).left().padTop(4).row();
         legendPanel.add(Ui.label(theme, compact ? "땅을 누르고 있거나 크게 확대하면 이름 표시" : "땅에 마우스를 올리거나 누르고 있으면, 또는 크게 확대하면 이름 표시", "small", Theme.TEXT_DIM)).colspan(span).left().padTop(2);

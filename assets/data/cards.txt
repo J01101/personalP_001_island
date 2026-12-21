@@ -30,7 +30,7 @@
 # ---------------- 잿불 정령 전용
 [card]
 id=ember_ash
-name=불꽃 콧김
+name=재버워크의 콧김
 type=unique
 cost=1
 speed=fast
@@ -43,7 +43,7 @@ text=혼란 1, 피해 1
 
 [card]
 id=ember_scorch
-name=이글거리는 눈
+name=재버워크의 불타는 눈
 type=unique
 cost=2
 speed=slow
@@ -56,7 +56,7 @@ text=피해 2
 
 [card]
 id=ember_smoke
-name=날개 그림자
+name=재버워크의 날개 그림자
 type=unique
 cost=0
 speed=fast
@@ -64,11 +64,11 @@ elements=불꽃,그림자
 range=1
 target=any
 effect=defend:2|push:explorer:1
-text=방어 2 또는 발자국 1개 밀어내기 (둘 중 하나)
+text=방어 2 또는 침식Ⅰ 1개 밀어내기 (둘 중 하나)
 
 [card]
 id=ember_wildfire
-name=부글부글 포효
+name=재버워크의 포효
 type=unique
 cost=3
 speed=slow
@@ -76,12 +76,12 @@ elements=불꽃,불꽃,별
 range=0
 target=any
 effect=damage_each:1;fear:1
-text=모든 흔적에 각각 피해 1, 혼란 1
+text=모든 침식에 각각 피해 1, 혼란 1
 
 # ---------------- 물안개 정령 전용
 [card]
 id=mist_echo
-name=엉뚱한 길 안내
+name=체셔의 엉뚱한 길 안내
 type=unique
 cost=0
 speed=slow
@@ -90,11 +90,11 @@ range=1
 target=any
 effect=fear:1;remove:explorer:1
 sacred=fear:1
-text=혼란 1, 발자국 1개 제거
+text=혼란 1, 침식Ⅰ 1개 제거
 
 [card]
 id=mist_tide
-name=이쪽저쪽 손짓
+name=체셔의 손짓
 type=unique
 cost=0
 speed=slow
@@ -102,11 +102,11 @@ elements=눈물,시간
 range=1
 target=coastal
 effect=push:invader:2
-text=발자국/이정표 2개까지 밀어내기
+text=침식Ⅰ/침식Ⅱ 2개까지 밀어내기
 
 [card]
 id=mist_shade
-name=허공에 뜬 웃음
+name=체셔의 허공에 뜬 웃음
 type=unique
 cost=1
 speed=fast
@@ -118,7 +118,7 @@ text=혼란 2
 
 [card]
 id=mist_sunken
-name=사라지는 꼬리
+name=체셔의 사라지는 꼬리
 type=unique
 cost=1
 speed=fast
@@ -127,12 +127,12 @@ range=1
 target=any
 effect=skip_build|defend:2
 sacred=defend:1
-text=다음 정착 무효 또는 방어 2 (둘 중 하나)
+text=다음 강화 무효 또는 방어 2 (둘 중 하나)
 
 # ---------------- 뿌리돌 정령 전용
 [card]
 id=root_roar
-name=목을 쳐라!
+name=여왕의 호령: 목을 쳐라!
 type=unique
 cost=1
 speed=fast
@@ -140,11 +140,11 @@ elements=체스,버섯
 range=1
 target=natives
 effect=native_strike
-text=주민이 맞서 싸움 (흔적에 먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
+text=주민이 맞서 싸움 (침식에 먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
 
 [card]
 id=root_sprout
-name=장미 다시 칠하기
+name=여왕의 장미 다시 칠하기
 type=unique
 cost=1
 speed=fast
@@ -157,7 +157,7 @@ text=얼룩 1개 제거, 방어 1
 
 [card]
 id=root_shield
-name=카드 병사 방패
+name=여왕의 카드 병사 방패
 type=unique
 cost=1
 speed=fast
@@ -166,11 +166,11 @@ range=1
 target=any
 effect=defend:2
 sacred=defend:1
-text=방어 2 (깊은 꿈이면 3)
+text=방어 2 (거점이면 3)
 
 [card]
 id=root_return
-name=신하 소집
+name=여왕의 신하 소집
 type=unique
 cost=2
 speed=slow
@@ -183,7 +183,7 @@ text=주민 2명 추가, 주민 1명 끌어오기
 # ---------------- 씨앗 정령 전용 (성장형, 이름 임시)
 [card]
 id=seed_scatter
-name=버섯 한 입
+name=애벌레의 버섯 한 입
 type=unique
 cost=1
 speed=slow
@@ -195,7 +195,7 @@ text=내 꿈조각 1 놓기 (트랙에서 꺼냄)
 
 [card]
 id=seed_dew
-name=물담배 연기
+name=애벌레의 물담배 연기
 type=unique
 cost=0
 speed=fast
@@ -207,7 +207,7 @@ text=방어 1, 에너지 1
 
 [card]
 id=seed_thicket
-name=버섯 울타리
+name=애벌레의 버섯 울타리
 type=unique
 cost=1
 speed=fast
@@ -220,7 +220,7 @@ text=미로 1, 방어 1
 
 [card]
 id=seed_flower
-name=날개 돋기
+name=애벌레의 날개 돋기
 type=unique
 cost=4
 speed=slow
@@ -293,7 +293,7 @@ elements=눈물,버섯
 range=1
 target=웅덩이/버섯숲
 effect=destroy:explorer:2
-text=발자국 2개 파괴
+text=침식Ⅰ 2개 파괴
 
 [card]
 id=m_landslide
@@ -318,7 +318,7 @@ elements=시간
 range=1
 target=any
 effect=push:explorer:1;gather:native:1
-text=발자국 1개 밀어내기, 주민 1명 끌어오기
+text=침식Ⅰ 1개 밀어내기, 주민 1명 끌어오기
 
 [card]
 id=m_torch
@@ -330,7 +330,7 @@ elements=불꽃,버섯
 range=1
 target=natives&invaders
 effect=destroy:explorer:2;fear:1
-text=주민이 횃불로 발자국 2개를 쫓아냄, 혼란 1
+text=주민이 횃불로 침식Ⅰ 2개를 쫓아냄, 혼란 1
 
 [card]
 id=m_rain
@@ -354,7 +354,7 @@ elements=별,시간
 range=2
 target=any
 effect=fear:1;push:invader:1
-text=혼란 1, 발자국/이정표 1개 밀어내기
+text=혼란 1, 침식Ⅰ/침식Ⅱ 1개 밀어내기
 
 [card]
 id=m_whirl
@@ -366,7 +366,7 @@ elements=눈물,시간
 range=1
 target=coastal
 effect=push:invader:2
-text=발자국/이정표 2개까지 밀어내기
+text=침식Ⅰ/침식Ⅱ 2개까지 밀어내기
 
 [card]
 id=m_roots
@@ -378,7 +378,7 @@ elements=버섯,체스
 range=1
 target=any
 effect=skip_build
-text=다음 정착 무효
+text=다음 강화 무효
 
 [card]
 id=m_shadowstep
@@ -391,7 +391,7 @@ range=1
 target=natives
 effect=gather:explorer:1
 bonus=그림자2|fear:1
-text=발자국 1개를 주민 곁으로 끌어오기
+text=침식Ⅰ 1개를 주민 곁으로 끌어오기
 
 [card]
 id=m_sparks
@@ -416,7 +416,7 @@ elements=체스,별
 range=1
 target=invaders
 effect=skip_ravage
-text=다음 침식 무효
+text=다음 공격 무효
 
 [card]
 id=m_spring
@@ -444,7 +444,7 @@ range=1
 target=any
 effect=damage_each:2;fear:2
 bonus=불꽃2,시간2|fear:2
-text=모든 흔적에 각각 피해 2, 혼란 2
+text=모든 침식에 각각 피해 2, 혼란 2
 
 [card]
 id=M_howl
@@ -458,7 +458,7 @@ target=invaders
 effect=fear:4;push:town:1
 sacred=fear:1
 bonus=그림자2,체스2|fear:2
-text=혼란 4, 이정표 1개 밀어내기
+text=혼란 4, 침식Ⅱ 1개 밀어내기
 
 [card]
 id=M_wave
@@ -538,7 +538,7 @@ range=1
 target=any
 effect=gather:explorer:3;damage:4
 bonus=눈물2,그림자2|fear:2
-text=발자국 3개까지 끌어온 뒤 피해 4
+text=침식Ⅰ 3개까지 끌어온 뒤 피해 4
 
 # ================================================================ 확장 카드: 토큰, 협력, 원주민, 강한 원소 강화
 # ---------------- 소형
@@ -566,7 +566,7 @@ range=1
 target=any
 effect=add:disease:1
 bonus=눈물2,그림자1|fear:1;add:disease:1
-text=다과회 1 (다음 정착을 막음)
+text=다과회 1 (다음 강화를 막음)
 
 [card]
 id=m_doubt
@@ -579,7 +579,7 @@ range=1
 target=invaders
 effect=add:strife:1;fear:1
 bonus=시간2,그림자2|add:strife:1
-text=말다툼 1 (다음 침식에서 가장 센 흔적이 빠짐), 혼란 1
+text=말다툼 1 (다음 공격에서 가장 센 침식이 빠짐), 혼란 1
 
 [card]
 id=m_herd
@@ -681,7 +681,7 @@ elements=눈물,버섯
 range=1
 target=natives
 effect=shelter;add_native:1
-text=주민 1, 이번 라운드 이 땅 주민은 침식 피해를 받지 않음
+text=주민 1, 이번 라운드 이 땅 주민은 공격 피해를 받지 않음
 
 [card]
 id=m_ambush
@@ -694,7 +694,7 @@ range=1
 target=natives
 effect=native_first;gather:native:1
 bonus=시간1,그림자2|defend:2
-text=주민 1명 끌어오기, 이번 라운드 침식 전에 주민이 먼저 반격
+text=주민 1명 끌어오기, 이번 라운드 공격 전에 주민이 먼저 반격
 
 [card]
 id=m_ancestor
@@ -719,7 +719,7 @@ range=1
 target=building
 effect=downgrade:1;fear:1
 bonus=체스2,불꽃2|downgrade:1;fear:1
-text=이정표/시계탑 1개를 한 단계 격하 (시계탑->이정표, 이정표->발자국), 혼란 1
+text=침식Ⅱ/침식Ⅲ 1개를 한 단계 격하 (침식Ⅲ->침식Ⅱ, 침식Ⅱ->침식Ⅰ), 혼란 1
 
 [card]
 id=m_mistsnare
@@ -732,7 +732,7 @@ range=1
 target=웅덩이/버섯숲
 effect=damage:2
 bonus=눈물3|!damage_each:2;fear:1
-bonus_text=원소 눈물3 충족 시 대신: 모든 흔적에 각각 피해 2, 혼란 1
+bonus_text=원소 눈물3 충족 시 대신: 모든 침식에 각각 피해 2, 혼란 1
 text=피해 2
 
 [card]
@@ -787,7 +787,7 @@ range=2
 target=invaders
 effect=add:strife:2;fear:3
 bonus=그림자3,시간2|!add:strife:3;fear:4;push:invader:2
-bonus_text=원소 그림자3 시간2 충족 시 대신: 말다툼 3, 혼란 4, 발자국/이정표 2개 밀어내기
+bonus_text=원소 그림자3 시간2 충족 시 대신: 말다툼 3, 혼란 4, 침식Ⅰ/침식Ⅱ 2개 밀어내기
 text=말다툼 2, 혼란 3
 
 [card]
@@ -829,7 +829,7 @@ range=2
 target=building
 effect=add:disease:2;downgrade:1;fear:3
 bonus=눈물2,그림자3|add:disease:1;downgrade:2
-text=다과회 2, 이정표/시계탑 1개 격하, 혼란 3
+text=다과회 2, 침식Ⅱ/침식Ⅲ 1개 격하, 혼란 3
 
 [card]
 id=M_judgement
@@ -842,7 +842,7 @@ range=1
 target=any
 effect=damage:5;add:wilds:1;fear:2
 bonus=체스3,불꽃2|!damage_each:3;add:wilds:2;fear:4
-bonus_text=원소 체스3 불꽃2 충족 시 대신: 모든 흔적에 각각 피해 3, 미로 2, 혼란 4
+bonus_text=원소 체스3 불꽃2 충족 시 대신: 모든 침식에 각각 피해 3, 미로 2, 혼란 4
 text=피해 5, 미로 1, 혼란 2
 
 [card]
@@ -861,7 +861,7 @@ text=피해 4, 이 땅에 꿈조각이 있는 모든 수호자 에너지 +2
 # ---------------- 2026-12-16 추가 소형 능력
 [card]
 id=m_falsetrail
-name=거꾸로 찍힌 발자국
+name=거꾸로 찍힌 침식Ⅰ
 type=minor
 cost=0
 speed=slow
@@ -870,7 +870,7 @@ range=2
 target=any
 effect=push:explorer:1
 bonus=시간2|add:wilds:1
-text=발자국 1 밀어내기
+text=침식Ⅰ 1 밀어내기
 
 [card]
 id=m_ashrain
@@ -883,7 +883,7 @@ range=1
 target=invaders
 effect=damage_each:1
 bonus=불꽃2|fear:1
-text=모든 흔적에 각각 피해 1
+text=모든 침식에 각각 피해 1
 
 [card]
 id=m_rockfall
@@ -896,7 +896,7 @@ range=1
 target=체스판/버섯숲
 effect=damage:1;push:explorer:1
 sacred=damage:1
-text=피해 1, 발자국 1 밀어내기
+text=피해 1, 침식Ⅰ 1 밀어내기
 
 [card]
 id=m_deepwater
@@ -908,7 +908,7 @@ elements=눈물,그림자
 range=1
 target=웅덩이/coastal
 effect=remove:explorer:1;fear:1
-text=발자국 1 제거, 혼란 1
+text=침식Ⅰ 1 제거, 혼란 1
 
 [card]
 id=m_kinship
@@ -948,7 +948,7 @@ range=2
 target=any
 effect=gather:explorer:2
 bonus=별2|damage:1
-text=발자국 2 끌어오기
+text=침식Ⅰ 2 끌어오기
 
 [card]
 id=m_beastcall
@@ -975,7 +975,7 @@ range=1
 target=invaders
 effect=fear:3;push:explorer:3
 bonus=그림자3|fear:2
-text=혼란 3, 발자국 3 밀어내기
+text=혼란 3, 침식Ⅰ 3 밀어내기
 
 [card]
 id=M_quake
@@ -988,7 +988,7 @@ range=1
 target=invaders
 effect=damage_each:1;downgrade:1;fear:2
 bonus=체스3|damage:3
-text=모든 흔적에 각각 피해 1, 건물 1개 격하, 혼란 2
+text=모든 침식에 각각 피해 1, 침식Ⅱ·Ⅲ 1개 격하, 혼란 2
 
 [card]
 id=M_stampede
@@ -1001,7 +1001,7 @@ range=1
 target=any
 effect=gather:beast:2;beast_strike;push:explorer:2
 bonus=버섯2|add:beast:1
-text=병정 2 끌어오기, 병정 습격, 발자국 2 밀어내기
+text=병정 2 끌어오기, 병정 습격, 침식Ⅰ 2 밀어내기
 
 [card]
 id=M_sunkencoast
@@ -1013,7 +1013,7 @@ elements=눈물,체스,그림자
 range=1
 target=coastal
 effect=damage_each:3;fear:3;blight:1
-text=모든 흔적에 각각 피해 3, 혼란 3, 이 땅에 얼룩 1
+text=모든 침식에 각각 피해 3, 혼란 3, 이 땅에 얼룩 1
 
 [card]
 id=M_forestwrath
@@ -1038,4 +1038,4 @@ elements=눈물,시간
 range=1
 target=웅덩이/coastal
 effect=push:invader:3;remove_blight:1;fear:2
-text=발자국/이정표 3개 밀어내기, 얼룩 1 제거, 혼란 2
+text=침식Ⅰ/침식Ⅱ 3개 밀어내기, 얼룩 1 제거, 혼란 2

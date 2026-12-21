@@ -157,8 +157,8 @@ class InfoOverlay extends Table {
             if (t.isEmpty() || t.startsWith("--") || t.startsWith("선명한 나라")) continue;
             if (t.startsWith("*") && !t.contains("특수 패배")) continue;
             Color c = null; String tag = null;
-            if (t.startsWith("[침식]")) { c = Theme.RAVAGE; tag = "침식"; }
-            else if (t.startsWith("[정착]")) { c = Theme.BUILD; tag = "정착"; }
+            if (t.startsWith("[공격]")) { c = Theme.RAVAGE; tag = "공격"; }
+            else if (t.startsWith("[강화]")) { c = Theme.BUILD; tag = "강화"; }
             Table r = new Table();
             if (tag != null) {
                 r.add(Ui.chip(theme, tag, Ui.dark(c, 0.6f), Color.WHITE)).top().left().padRight(6);

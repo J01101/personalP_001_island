@@ -102,7 +102,7 @@ class NoticePopup extends Table {
         float tw = (W - 8) / 2;
         Table grid = new Table();
         grid.add(tile("처치", d.get("killed"), d.get("kp").isEmpty() ? "없음" : d.get("kp"), num(d, "killed") > 0 ? good : mid)).width(tw).uniformY().fillY().pad(2);
-        grid.add(tile("흔적", invFrom + " → " + invTo, invTo < invFrom ? "줄었어요" : invTo > invFrom ? "늘었어요" : "그대로", invTo < invFrom ? good : invTo > invFrom ? bad : mid)).width(tw).uniformY().fillY().pad(2).row();
+        grid.add(tile("침식", invFrom + " → " + invTo, invTo < invFrom ? "줄었어요" : invTo > invFrom ? "늘었어요" : "그대로", invTo < invFrom ? good : invTo > invFrom ? bad : mid)).width(tw).uniformY().fillY().pad(2).row();
         String bsub = (num(d, "prevented") > 0 ? "막음 " + d.get("prevented") + " · " : "") + "얼룩 " + bUsed + "/" + bCap;
         grid.add(tile("얼룩", "+" + blight, bsub, blight > 0 ? bad : good, bUsed / (float) bCap, bUsed * 3 >= bCap * 2 ? bad : Theme.BUILD)).width(tw).uniformY().fillY().pad(2);
         String fsub = num(d, "terror") > 0 ? "혼란 카드 " + d.get("terror") + "장!" : "다음 카드까지 " + d.get("fearLeft");
@@ -239,15 +239,15 @@ class NoticePopup extends Table {
             if (s.isEmpty()) { inTut = false; tutBox = null; continue; }
             if (s.matches("#+")) continue;
             Color c = null; String head = null;
-            if (s.startsWith("-- 침투")) { c = Theme.EXPLORE; head = s.substring(3).trim(); }
-            else if (s.startsWith("-- 정착")) { c = Theme.BUILD; head = s.substring(3).trim(); }
-            else if (s.startsWith("-- 침식")) { c = Theme.RAVAGE; head = s.substring(3).trim(); }
+            if (s.startsWith("-- 등장")) { c = Theme.EXPLORE; head = s.substring(3).trim(); }
+            else if (s.startsWith("-- 강화")) { c = Theme.BUILD; head = s.substring(3).trim(); }
+            else if (s.startsWith("-- 공격")) { c = Theme.RAVAGE; head = s.substring(3).trim(); }
             else if (s.startsWith("-- ") && s.endsWith("--")) { c = Theme.PANEL_LIGHT; head = s.replace("--", "").trim(); }
             else if (s.startsWith("-- 현실 확대")) { c = Theme.RAVAGE; head = s.substring(3).trim(); }
             else if (s.startsWith("== ")) { c = Theme.FEAR; head = s.replace("==", "").trim(); }
             else if (s.startsWith("혼란 카드")) { c = Theme.FEAR; head = s; }
             else if (s.startsWith("####")) { c = Theme.FEAR; head = s.replace("#", "").trim(); }
-            else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("흔적") ? Theme.RAVAGE : Color.valueOf("4f6fa8"); head = h; }
+            else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("침식") ? Theme.RAVAGE : Color.valueOf("4f6fa8"); head = h; }
             else if (s.startsWith("-----")) { c = Color.valueOf("5a7a4a"); head = s.replace("-", " ").trim().replaceAll(" +", " "); }
             if (head != null) {
                 inTut = false; tutBox = null;

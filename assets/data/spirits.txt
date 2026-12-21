@@ -33,7 +33,7 @@ range=1
 target=invaders
 level=불꽃3|damage:1|피해 1
 level=불꽃3,시간1|damage:2;fear:1|추가로 피해 2, 혼란 1
-level=불꽃4,별2|damage_each:1|추가로 모든 흔적에 각각 피해 1
+level=불꽃4,별2|damage_each:1|추가로 모든 침식에 각각 피해 1
 
 [innate]
 spirit=ember
@@ -42,7 +42,7 @@ speed=fast
 range=0
 target=any
 level=별1,불꽃1|fear:1|혼란 1
-level=별2,그림자1|push:town:1|이정표 1개 밀어내기
+level=별2,그림자1|push:town:1|침식Ⅱ 1개 밀어내기
 
 [spirit]
 id=mist
@@ -55,7 +55,7 @@ growth=reclaim_all,energy:2
 growth=presence:1,presence:1
 growth=gain_power,presence:1
 growth=gain_power,reclaim1
-special=fog|남는 웃음|내 꿈조각이 있는 땅에 정착하면 혼란 1
+special=fog|남는 웃음|내 꿈조각이 있는 땅에 강화되면 혼란 1
 cards=mist_echo,mist_tide,mist_shade,mist_sunken
 start=웅덩이,웅덩이
 
@@ -66,8 +66,8 @@ speed=fast
 range=1
 target=invaders
 level=그림자1|fear:1|혼란 1
-level=그림자2,시간1|push:explorer:2|발자국 2개까지 밀어내기
-level=그림자3,눈물2|fear:2;push:town:1|추가로 혼란 2, 이정표 1개 밀어내기
+level=그림자2,시간1|push:explorer:2|침식Ⅰ 2개까지 밀어내기
+level=그림자3,눈물2|fear:2;push:town:1|추가로 혼란 2, 침식Ⅱ 1개 밀어내기
 
 [innate]
 spirit=mist
@@ -75,9 +75,9 @@ name=웅덩이의 부름
 speed=slow
 range=1
 target=coastal/웅덩이
-level=눈물2|remove:explorer:1|발자국 1개 제거
-level=눈물3,체스1|remove:explorer:1;fear:1|추가로 발자국 1개 제거, 혼란 1
-level=눈물4,시간2|remove:town:1;fear:1|추가로 이정표 1개 제거, 혼란 1
+level=눈물2|remove:explorer:1|침식Ⅰ 1개 제거
+level=눈물3,체스1|remove:explorer:1;fear:1|추가로 침식Ⅰ 1개 제거, 혼란 1
+level=눈물4,시간2|remove:town:1;fear:1|추가로 침식Ⅱ 1개 제거, 혼란 1
 
 [spirit]
 id=root
@@ -90,7 +90,7 @@ growth=reclaim_all,presence:1
 growth=gain_power,presence:0
 growth=presence:2,energy:2
 growth=gain_power,reclaim1
-special=rootguard|내 백성|내 꿈조각이 있는 땅의 주민은 침식 피해 -2
+special=rootguard|내 백성|내 꿈조각이 있는 땅의 주민은 공격 피해 -2
 cards=root_roar,root_sprout,root_shield,root_return
 start=버섯숲,버섯숲
 
@@ -137,7 +137,7 @@ range=1
 target=invaders
 level=시간3|fear:1|혼란 1
 level=시간4,버섯2|damage:2|추가로 피해 2
-level=시간5,버섯3|damage_each:1;fear:1|추가로 모든 흔적에 각각 피해 1, 혼란 1
+level=시간5,버섯3|damage_each:1;fear:1|추가로 모든 침식에 각각 피해 1, 혼란 1
 
 [innate]
 spirit=seed
@@ -145,6 +145,6 @@ name=자라나는 버섯
 speed=slow
 range=1
 target=any
-level=버섯2|push:explorer:1|발자국 1개 밀어내기
+level=버섯2|push:explorer:1|침식Ⅰ 1개 밀어내기
 level=버섯3,눈물1|add:wilds:1|미로 1
-level=버섯5|destroy:town:1|추가로 이정표 1개 파괴
+level=버섯5|destroy:town:1|추가로 침식Ⅱ 1개 파괴

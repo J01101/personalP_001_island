@@ -15,17 +15,17 @@ effect=pick:blight:remove_blight:1
 score=3
 
 [reward]
-name=발자국 1개 쫓기
+name=침식Ⅰ 1개 쫓기
 effect=pick:invaders:remove:explorer:1
 score=2
 
 [reward]
-name=이번 정착 막기 (한 땅)
+name=이번 강화 막기 (한 땅)
 effect=pick:build:skip_build
 score=3
 
 [reward]
-name=방어 2 (침식 땅 하나)
+name=방어 2 (공격 땅 하나)
 effect=pick:ravage:defend:2
 score=3
 
@@ -40,7 +40,7 @@ effect=fear:2
 score=2
 
 [reward]
-name=이정표 1개를 발자국으로
+name=침식Ⅱ 1개를 침식Ⅰ로
 effect=pick:building:downgrade:1
 score=3
 

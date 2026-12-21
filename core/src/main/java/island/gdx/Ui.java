@@ -64,6 +64,6 @@ final class Ui {
     /** 인접은 지도에서 보이므로 글자 "인접:[1, 2]" 는 뺀다. */
     static String noAdj(String s) { return s.replaceAll(" ?인접:\\[[^\\]]*\\]", ""); }
 
-    static final String LEGEND = "빨강 \"침식\"/주황 \"정착\" = 이번 라운드 · 땅 누르기 = 자세히 · 두 번 탭 = 확대";
-    static final String LEGEND_SHORT = "빨강 \"침식\"/주황 \"정착\" = 이번 라운드 대상 · 두 번 탭 = 확대";
+    static final String LEGEND = "빨강 \"공격\"/주황 \"강화\" = 이번 라운드 · 땅 누르기 = 자세히 · 두 번 탭 = 확대";
+    static final String LEGEND_SHORT = "빨강 \"공격\"/주황 \"강화\" = 이번 라운드 대상 · 두 번 탭 = 확대";
 }

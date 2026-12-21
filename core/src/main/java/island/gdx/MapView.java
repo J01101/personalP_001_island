@@ -490,9 +490,9 @@ public class MapView extends Actor {
     /** 땅의 말 목록. null = 줄 나눔 후보 (침략자 / 원주민·황폐·토큰 / 정령 존재). */
     private List<Tag> tags(LandView l) {
         List<Tag> t = new ArrayList<>();
-        if (l.explorers > 0) t.add(new Tag(named("발자국", l.explorers), C_EXPLORER, Color.WHITE, "piece_explorer", l.explorers));
-        if (l.towns > 0) t.add(new Tag(named("이정표", l.towns), C_TOWN, Color.WHITE, "piece_town", l.towns));
-        if (l.forts > 0) t.add(new Tag(named("시계탑", l.forts), C_FORT, Color.WHITE, "piece_fort", l.forts));
+        if (l.explorers > 0) t.add(new Tag(named("침식Ⅰ", l.explorers), C_EXPLORER, Color.WHITE, "piece_explorer", l.explorers));
+        if (l.towns > 0) t.add(new Tag(named("침식Ⅱ", l.towns), C_TOWN, Color.WHITE, "piece_town", l.towns));
+        if (l.forts > 0) t.add(new Tag(named("침식Ⅲ", l.forts), C_FORT, Color.WHITE, "piece_fort", l.forts));
         t.add(null);
         if (l.natives > 0) t.add(new Tag(named("주민", l.natives), C_NATIVE, Color.BLACK, "piece_native", l.natives));
         if (l.blight > 0) t.add(new Tag(named("얼룩", l.blight), C_BLIGHT, Color.valueOf("d9b38c"), "piece_blight", l.blight));
@@ -508,7 +508,7 @@ public class MapView extends Actor {
         t.add(null);
         for (int i = 0; i < l.presence.length; i++) if (l.presence[i] > 0) {
             String nm = snap.spirits.size() > i ? snap.spirits.get(i).name.split(" ")[0] : "수호자" + (i + 1);
-            Tag pt = new Tag(named(l.presence[i] >= snap.sacredAt ? nm + " 깊은 꿈" : nm, l.presence[i]), Theme.spiritColor(i), Color.BLACK, "presence_" + i, l.presence[i]);
+            Tag pt = new Tag(named(l.presence[i] >= snap.sacredAt ? nm + " 거점" : nm, l.presence[i]), Theme.spiritColor(i), Color.BLACK, "presence_" + i, l.presence[i]);
             pt.ring = l.presence[i] >= snap.sacredAt; t.add(pt);
         }
         return t;
@@ -617,14 +617,14 @@ public class MapView extends Actor {
         BitmapFont f = compact ? theme.mapTag : theme.mapBadge;
         float h = f.getCapHeight() + (compact ? 6 : 8), pad = compact ? 4 : 6, gap = 3;
         List<String> names = new ArrayList<>();
-        if (l.ravageNext) names.add("침식");
-        if (l.buildNext) names.add("정착");
+        if (l.ravageNext) names.add("공격");
+        if (l.buildNext) names.add("강화");
         float total = 0; float[] ws = new float[names.size()];
         for (int i = 0; i < ws.length; i++) { gl.setText(f, names.get(i)); ws[i] = gl.width + pad * 2; total += ws[i] + (i > 0 ? gap : 0); }
         float x = cx - total / 2, y = cy - R * 0.80f + 2;
         for (int i = 0; i < ws.length; i++) {
-            Color c = names.get(i).equals("침식") ? Theme.RAVAGE : Theme.BUILD;
-            boolean rav = names.get(i).equals("침식");
+            Color c = names.get(i).equals("공격") ? Theme.RAVAGE : Theme.BUILD;
+            boolean rav = names.get(i).equals("공격");
             boolean blocked = rav ? l.ravageSafe : l.skipBuild; // 막아낸 약탈·건설: 흐리게 + 빗금
             if (shapes) {
                 sr.setColor(0, 0, 0, 0.6f); sr.rect(x - 1.5f, y - 1.5f, ws[i] + 3, h + 3);
