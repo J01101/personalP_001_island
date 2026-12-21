@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
+import island.engine.Campaign;
 import island.engine.DataSource;
 import island.engine.Game;
 import island.engine.Io;
@@ -23,10 +24,18 @@ class GameSpec {
     String mapSize = "normal";
     List<String> spiritIds = new ArrayList<>();
     long seed;
+    /** 캠페인 지역 id (빈 문자열 = 캠페인 아님). 판 설정은 저장된 캠페인 상태에서 다시 만든다 */
+    String campaignRegion = "";
 
     Game build(DataSource ds, Io io) {
         Random rnd = new Random(seed);
         if (tutorialScenario) return Setup.tutorialGame(ds, io, rnd);
+        if (!campaignRegion.isEmpty()) {
+            Campaign c = CampaignStore.load(ds);
+            Game g = Setup.newGame(ds, io, rnd, c.optionsFor(c.region(campaignRegion)));
+            g.tutorial = hints;
+            return g;
+        }
         Setup.Options o = new Setup.Options();
         o.difficulty = difficulty; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variant; o.mapSize = mapSize;
         o.spiritIds = spiritIds; o.players = spiritIds.size();
@@ -37,7 +46,7 @@ class GameSpec {
 
     String write() {
         return "tutorial=" + tutorialScenario + "\nhints=" + hints + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
-                + "\nscen=" + scenId + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\n";
+                + "\nscen=" + scenId + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\n";
     }
 
     static GameSpec read(String text) {
@@ -56,6 +65,7 @@ class GameSpec {
                 case "map": g.mapSize = v; break;
                 case "spirits": g.spiritIds = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
                 case "seed": g.seed = Long.parseLong(v); break;
+                case "campaign": g.campaignRegion = v; break;
                 default: break;
             }
         }

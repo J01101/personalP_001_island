@@ -16,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 
+import island.engine.Campaign;
 import island.engine.Game;
 import island.engine.Io;
 import island.engine.Setup;
@@ -75,6 +76,8 @@ public class IslandApp extends ApplicationAdapter {
     private TextButton undoButton;
     private PreviewBox previewBox;
     private ResultScreen resultScreen;
+    /** 캠페인 판이 끝나면 처음 화면 대신 지역 지도로. 되찾은 지역의 장면 글 */
+    private volatile boolean backToCampaign; private volatile String campaignStory = "";
     private final Profile profile = new Profile();
     private volatile Profile.Result pendingResult;
     private Sfx sfx;
@@ -133,7 +136,10 @@ public class IslandApp extends ApplicationAdapter {
                         try { spec = startQueue.take(); } catch (InterruptedException e) { return; }
                         final List<Integer> prev = resumeAnswers; resumeAnswers = null;
                         runOne(spec, prev);
-                        Gdx.app.postRunnable(new Runnable() { public void run() { showStartMenu(); } });
+                        Gdx.app.postRunnable(new Runnable() { public void run() {
+                            if (backToCampaign) { backToCampaign = false; clearBoard(); start.showCampaign(campaignStory); campaignStory = ""; }
+                            else showStartMenu();
+                        } });
                     }
                 } catch (GdxIo.Shutdown ignored) { }
             }
@@ -179,7 +185,20 @@ public class IslandApp extends ApplicationAdapter {
             io.flushLog();
             save.delete();
             pendingResult = profile.record(spec, g.summary(), catalog);
-            Io.Ask a = new Io.Ask((g.won ? "승리! " : "패배... ") + g.result + "\n(결과 요약: 설정 > 게임 기록)");
+            String campaignLine = "";
+            if (!spec.campaignRegion.isEmpty()) {
+                // 캠페인: 계절 1 소모, 이기면 지역을 되찾음. 끝나면 지역 지도로 돌아감
+                Campaign c = CampaignStore.load(new GdxData());
+                Campaign.Region cr = c.region(spec.campaignRegion);
+                if (cr != null) {
+                    c.record(cr, g.won);
+                    CampaignStore.save(c);
+                    campaignStory = g.won ? cr.story : "";
+                    campaignLine = "\n" + (g.won ? cr.name + " 되찾음!" : cr.name + " 실패. 침식 수위 +1") + " · 남은 계절 " + c.seasonsLeft;
+                }
+                backToCampaign = true;
+            }
+            Io.Ask a = new Io.Ask((g.won ? "승리! " : "패배... ") + g.result + campaignLine + "\n(결과 요약: 설정 > 게임 기록)");
             a.kind = GdxIo.KIND_END;
             a.labels.add("처음 화면으로");
             io.ask(a);

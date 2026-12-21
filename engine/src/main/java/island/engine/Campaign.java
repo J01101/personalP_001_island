@@ -11,7 +11,8 @@ public final class Campaign {
     public static final class Region {
         public String id, name, desc, story, perkText = "";
         public int order, advLevel;
-        String scenId, advId, perkSpec;
+        public String scenId, advId;
+        String perkSpec;
     }
 
     public String name = "캠페인", ending = "", failText = "";
