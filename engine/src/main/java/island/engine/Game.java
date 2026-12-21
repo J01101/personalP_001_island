@@ -377,6 +377,7 @@ public class Game {
     void addRules(RuleDef r, int level) {
         if (r.kind.equals("adversary")) { adversary = r; adversaryLevel = level; if (r.escalation != null) escalations.add(r.escalation); }
         else if (r.kind.equals("variant")) variantDef = r;
+        else if (r.kind.equals("campaign")) { /* 캠페인 혜택·침식 수위: 규칙만 붙임 */ }
         else scenarioDef = r;
         for (int i : r.active(level)) {
             String sp = r.spec.get(i); int c = sp.indexOf(':');

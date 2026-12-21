@@ -20,6 +20,9 @@ public final class Setup {
         public String mapSize;
         /** 정령 id 목록 (null 이면 물어봄). 시작 화면에서 미리 고른 경우 */
         public List<String> spiritIds;
+        /** 캠페인에서 덧붙이는 규칙 (지역 혜택, 침식 수위). Campaign 이 채움 */
+        final List<RuleDef> extraRules = new ArrayList<>();
+        final List<Integer> extraLevels = new ArrayList<>();
     }
 
     /** 시작 화면에 보여 줄 선택지 목록. */
@@ -155,11 +158,15 @@ public final class Setup {
                     else for (RuleDef r : vs) if (r.id.equals(o.variantId)) variant = r;
                 }
             }
-            for (RuleDef r : new RuleDef[]{adv, scen, variant}) if (r != null)
-                for (int i : r.active(r == adv ? advLevel : 0)) {
+            List<RuleDef> withLv = new ArrayList<>(); List<Integer> lvs = new ArrayList<>();
+            for (RuleDef r : new RuleDef[]{adv, scen, variant}) if (r != null) { withLv.add(r); lvs.add(r == adv ? advLevel : 0); }
+            withLv.addAll(o.extraRules); lvs.addAll(o.extraLevels);
+            for (int k = 0; k < withLv.size(); k++) { RuleDef r = withLv.get(k);
+                for (int i : r.active(lvs.get(k))) {
                     String sp = r.spec.get(i);
                     if (sp.startsWith("cfg:")) { String[] p = sp.split(":"); cfg.merge(p[1], Integer.parseInt(p[2]), Integer::sum); }
                 }
+            }
         }
 
         List<CardDef> cards = new ArrayList<>();
@@ -221,6 +228,7 @@ public final class Setup {
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);
         if (variant != null) g.addRules(variant, 0);
+        if (!scenario) for (int k = 0; k < o.extraRules.size(); k++) g.addRules(o.extraRules.get(k), o.extraLevels.get(k));
         for (Data.Block b : Data.parse(ds, "blight.txt")) if (b.type.equals("blight")) g.blightCards.add(BlightDef.from(b));
         g.setup(map, links, chosen, cards, terrors, stages, events);
         for (Data.Block b : Data.parse(ds, "rewards.txt")) if (b.type.equals("reward"))

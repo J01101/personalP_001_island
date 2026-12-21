@@ -1,0 +1,93 @@
+# 캠페인: 이상한 나라의 지역 6곳을 한 판씩 되찾는다.
+# [campaign]
+#   seasons : 계절 수. 판 하나를 할 때마다(이기든 지든) 1 줄어듦. 0이 되면 캠페인 실패. 남은 계절 = 점수
+# [pressure] : 침식 수위. 되찾은 지역 수 + 진 횟수만큼 단계가 오르고, 그 단계까지의 규칙이 모든 판에 붙음
+#   level=단계|규칙|설명   (규칙 형식은 adversaries.txt 와 같음: cfg / setup / rule)
+# [region] : 지역 하나 = 완결된 한 판
+#   order : 1 = 처음 (고정), 6 = 마지막 (고정), 그 사이 2~5는 순서 자유
+#   scenario / adversary / level : scenarios.txt, adversaries.txt 의 id (none = 없음)
+#   perk : 되찾으면 이후 모든 판에 붙는 혜택. 규칙|설명
+#   story : 되찾았을 때 나오는 짧은 장면
+
+[campaign]
+id=wonderland
+name=꿈에서 깨어나는 나라
+seasons=9
+ending=하트 여왕이 외쳤다. "저 아이의 목을 쳐라!" 트럼프 카드가 한꺼번에 날아오르고, 앨리스는 이상한 나라에서 사라졌다. 나라는 색을 지켰다.
+fail=계절이 모두 지나갔다. 앨리스가 눈을 떴고, 이상한 나라는 회색 현실 속으로 잠겼다.
+
+[pressure]
+id=pressure
+name=침식 수위
+level=1|cfg:fear_base:1|혼란 카드에 필요한 혼란 +1
+level=2|setup:all:coastal:add:explorer:1|시작 때 물가마다 침식Ⅰ 1
+level=3|cfg:blight_healthy_base:-1|얼룩 한도 -1
+level=4|rule:deck_short:1|1단계 현실 카드 1장 제거
+level=5|cfg:town_hp:1|침식Ⅱ 체력 +1
+level=6|cfg:fear_base:1|혼란 카드에 필요한 혼란 +1 더
+
+[region]
+id=pool
+order=1
+name=눈물 웅덩이
+desc=앨리스가 처음 떨어진 곳. 특별한 규칙 없음
+scenario=none
+adversary=none
+level=0
+perk=cfg:start_energy:1|시작 에너지 +1
+story=눈물 웅덩이가 다시 맑아졌다. 헤엄치던 동물들이 물가로 올라와 몸을 말린다.
+
+[region]
+id=rosegarden
+order=2
+name=여왕의 장미 정원
+desc=성소가 얼룩지면 패배
+scenario=grove
+adversary=none
+level=0
+perk=setup:pick:any:add:wilds:1|시작 때 고른 땅 하나에 미로 1
+story=정원사들이 하얀 장미를 다시 빨갛게 칠한다. 여왕은 아직 눈치채지 못했다.
+
+[region]
+id=riverbank
+order=3
+name=강둑
+desc=물가가 침식Ⅰ로 넘침 (강둑의 언니 1단계)
+scenario=none
+adversary=sail
+level=1
+perk=setup:pick:coastal:add:wilds:1|시작 때 고른 물가 땅 하나에 미로 1
+story=언니의 목소리가 멀어진다. 강둑에는 다시 데이지 꽃만 흔들린다.
+
+[region]
+id=croquet
+order=4
+name=크로켓 경기장
+desc=병정이 공격 전에 덤빔, 현실이 빨리 거세짐
+scenario=beasts
+adversary=none
+level=0
+perk=setup:pick:inland:add:beast:1|시작 때 고른 내륙 땅 하나에 병정 1
+story=플라밍고 채와 고슴도치 공이 제자리로 돌아왔다. 병정들이 대열을 맞춘다.
+
+[region]
+id=court
+order=5
+name=재판정
+desc=주민이 많고 강함
+scenario=uprising
+adversary=none
+level=0
+perk=setup:pick:natives:add_native:2|시작 때 고른 주민 땅 하나에 주민 2
+story=배심원 도마뱀이 석판에 무언가를 적는다. "지금까지 들은 것 중 가장 중요한 증거로군."
+
+[region]
+id=rabbithouse
+order=6
+name=흰 토끼의 집
+desc=거대해진 앨리스가 끼어 있는 곳 (거대해진 앨리스 3단계)
+scenario=none
+adversary=guild
+level=3
+perk=
+story=집을 가득 채웠던 팔과 다리가 줄어든다. 앨리스가 작아지고 있다.

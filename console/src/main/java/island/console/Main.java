@@ -9,12 +9,13 @@ import java.util.*;
  * 실행: java -cp out island.console.Main [--data 폴더] [--seed 숫자] [--auto] [--games N]
  *   --auto      : 모든 선택을 무작위로 자동 진행 (테스트용)
  *   --games N   : 자동으로 N판을 돌려 승률만 출력 (밸런스 확인용)
+ *   --campaign  : 캠페인 (지역 6곳). --games N 과 함께 쓰면 봇 캠페인 N번 (--new = 저장 무시하고 새로)
  */
 public class Main {
     public static void main(String[] args) throws Exception {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         String dataDir = Files.isDirectory(Paths.get("assets/data")) ? "assets/data" : "data"; long seed = System.nanoTime(); boolean auto = false, smartBot = false; List<String> spiritPick = null; int games = 0;
-        int difficulty = -1, players = 0; boolean scenarioTest = false;
+        int difficulty = -1, players = 0; boolean scenarioTest = false, campaign = false, fresh = false;
         String advId = null, scenId = null, variantId = null, mapSize = null; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -31,11 +32,18 @@ public class Main {
                 case "--variant": variantId = args[++i]; break;
                 case "--map": mapSize = args[++i]; break;
                 case "--bot": smartBot = args[++i].equals("smart"); break;
+                case "--campaign": campaign = true; break;
+                case "--new": fresh = true; break;
                 case "--spirit": spiritPick = Arrays.asList(args[++i].split("\\+")); break;
                 default: System.out.println("알 수 없는 옵션: " + args[i]);
             }
         }
         DataSource dir = new FolderData(Paths.get(dataDir));
+        if (campaign) {
+            if (games > 0) CampaignMain.simulate(dir, seed, games, smartBot, difficulty, spiritPick);
+            else CampaignMain.interactive(dir, seed, auto, fresh, difficulty, spiritPick);
+            return;
+        }
         if (games > 0) {
             int wins = 0; long rounds = 0, winRounds = 0;
             Random seeder = new Random(seed);
