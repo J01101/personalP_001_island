@@ -1005,7 +1005,7 @@ text=병정 2 끌어오기, 병정 습격, 침식Ⅰ 2 밀어내기
 
 [card]
 id=M_sunkencoast
-name=가라앉는 물가
+name=가라앉는 웅덩이
 type=major
 cost=8
 speed=slow

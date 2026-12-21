@@ -333,14 +333,7 @@ public class MapView extends Actor {
             float x = SQ3 * (hq(l) + hr(l) / 2f), y = -1.5f * hr(l);
             minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
-        // 맞닿은 나머지 지도 칸까지 보이게 범위를 넓힘 (그 밖은 화면에 들어오는 만큼만)
-        for (Snapshot.GhostView gv : snap.ghosts) {
-            boolean near = false;
-            for (LandView l : snap.lands) for (int[] d : DIRS) if (hq(l) + d[0] == gv.col && hr(l) + d[1] == gv.row) near = true;
-            if (!near) continue;
-            float x = SQ3 * (gv.col + gv.row / 2f), y = -1.5f * gv.row;
-            minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-        }
+        // 나머지 지도(흐린 칸)는 범위에 넣지 않음: 내 지역을 최대한 크게, 둘레는 화면에 들어오는 만큼만
         float uw = maxX - minX + SQ3 * 1.6f, uh = maxY - minY + 2.6f;
         R = Math.min((aw - 16) / uw, (ah - 16) / uh);
         float cx = aw / 2 - R * (minX + maxX) / 2, cy = bottomInset + ah / 2 - R * (minY + maxY) / 2;
@@ -351,9 +344,10 @@ public class MapView extends Actor {
             rects.put(l.id, new Rectangle(x - w / 2, y - h / 2, w, h));
         }
         for (Snapshot.GhostView gv : snap.ghosts) {
+            boolean wall = island.engine.Campaign.WALL.equals(gv.terrain), down = island.engine.Campaign.WALL_DOWN.equals(gv.terrain);
             Color t = Theme.terrainColor(gv.terrain);
-            Color c = gv.reclaimed ? t.cpy().lerp(Theme.SEA, 0.55f) : new Color(0.30f, 0.31f, 0.34f, 1).lerp(Theme.SEA, 0.35f);
-            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b});
+            Color c = wall ? Theme.WALL : down ? Theme.RUBBLE : gv.reclaimed ? t.cpy().lerp(Theme.SEA, 0.55f) : new Color(0.30f, 0.31f, 0.34f, 1).lerp(Theme.SEA, 0.35f);
+            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, wall ? 1 : 0});
         }
         for (long k : wildCells) {
             int q = (int) (k >> 32), r = (int) k;
@@ -404,6 +398,8 @@ public class MapView extends Actor {
         sr.setColor(Theme.SEA); sr.rect(getX(), getY(), getWidth(), getHeight());
         // 나머지 지도 (캠페인, 흐리게)
         for (float[] gc : ghostCells) { sr.setColor(gc[2], gc[3], gc[4], 1); hex(ox + gc[0], oy + gc[1], R * 0.96f); }
+        sr.setColor(Theme.WALL_LINE); // 성벽: 벽돌 줄
+        for (float[] gc : ghostCells) if (gc[5] > 0) bricks(sr, ox + gc[0], oy + gc[1], R);
         // 경계 땅 둘레 (보통 지도: 옅은 파랑 물결, 캠페인: 현실이 스며드는 보라)
         sr.setColor(snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY);
         for (LandView l : snap.lands) if (l.coastal) { float[] c = centers.get(l.id); hex(ox + c[0], oy + c[1], R * 1.18f); }
@@ -664,5 +660,15 @@ public class MapView extends Actor {
         layout();
         Rectangle r = rects.get(id);
         return r == null ? null : new Vector2(r.x + r.width / 2, r.y + r.height / 2);
+    }
+
+    /** 성벽 칸에 벽돌 줄 (가로 두 줄 + 엇갈린 세로 줄) */
+    static void bricks(ShapeRenderer sr, float cx, float cy, float r) {
+        float w = r * 0.8f, t = Math.max(1.5f, r * 0.07f);
+        for (int i = -1; i <= 1; i += 2) sr.rectLine(cx - w, cy + i * r * 0.28f, cx + w, cy + i * r * 0.28f, t);
+        sr.rectLine(cx, cy + r * 0.28f, cx, cy + r * 0.62f, t);
+        sr.rectLine(cx - r * 0.4f, cy - r * 0.28f, cx - r * 0.4f, cy + r * 0.28f, t);
+        sr.rectLine(cx + r * 0.4f, cy - r * 0.28f, cx + r * 0.4f, cy + r * 0.28f, t);
+        sr.rectLine(cx, cy - r * 0.62f, cx, cy - r * 0.28f, t);
     }
 }

@@ -15,7 +15,7 @@
 board=1
 id=1
 pos=0,0
-name=흑백 칸 물가
+name=흑백 칸 끝자락
 terrain=체스판
 coastal=yes
 adj=2,4
@@ -198,7 +198,7 @@ beasts=1
 board=3
 id=23
 pos=0,2
-name=도도새 물가
+name=도도새 둥지
 terrain=웅덩이
 coastal=yes
 adj=22,25,26

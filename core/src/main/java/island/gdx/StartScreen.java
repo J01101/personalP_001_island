@@ -415,7 +415,8 @@ class StartScreen extends Table {
             Table legend = new Table();
             legend.add(Ui.chip(theme, "도전 가능", WorldMap.OPEN, Color.BLACK)).padRight(4);
             legend.add(Ui.chip(theme, "되찾음", Theme.terrainColor("정원"), Color.BLACK)).padRight(4);
-            legend.add(Ui.chip(theme, "잠김", WorldMap.LOCKED, Color.WHITE)).padRight(6);
+            legend.add(Ui.chip(theme, "잠김", WorldMap.LOCKED, Color.WHITE)).padRight(4);
+            legend.add(Ui.chip(theme, "성벽", Theme.WALL, Color.WHITE)).padRight(6);
             legend.add(Ui.label(theme, "지역을 누르면 자세히", "dim", null));
             body.add(legend).left().padTop(4).row();
 
@@ -439,7 +440,7 @@ class StartScreen extends Table {
                 for (String t : press) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
             }
             if (!c.isOver()) {
-                body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 가운데 토끼굴은 나머지 다섯 곳을 모두 되찾으면 열려요. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(10).row();
+                body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 현실은 성벽 쪽 땅(경계)으로 스며들어요. 다섯 곳을 모두 되찾으면 성벽이 무너지고 토끼굴이 열려요. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(10).row();
                 // 캠페인 포기: 무거운 버튼이라 맨 아래 따로, 두 번 눌러야 함
                 body.add(Ui.wrap(theme, campGiveUpArmed ? "정말 포기할까요? 진행이 모두 사라져요. 한 번 더 누르면 포기." : "", "small", Color.valueOf("ffb4a8"))).width(w).left().padTop(24).row();
                 body.add(Ui.button(theme, campGiveUpArmed ? "캠페인 포기 (확인)" : "캠페인 포기", "skip", new Runnable() { public void run() {

@@ -57,6 +57,10 @@ class WorldMap extends Widget {
             float x = SQ3 * (w.col + 0.5f * (w.row & 1)), y = 1.5f * w.row;
             x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }
+        for (int[] w : c.walls) {
+            float x = SQ3 * (w[1] + 0.5f * (w[0] & 1)), y = 1.5f * w[0];
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
         return new float[]{x0, y0, (x1 - x0) + SQ3 * 1.05f, (y1 - y0) + 2.1f};
     }
 
@@ -90,6 +94,13 @@ class WorldMap extends Widget {
         for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
             sr.setColor(fill(m.getKey()));
             hex(m.getValue()[0], m.getValue()[1], R * 0.95f);
+        }
+        // 토끼굴을 두른 성벽 (다섯 지역을 되찾으면 무너짐)
+        boolean down = c.wallDown();
+        for (int[] w : c.walls) {
+            float x = ox + R * SQ3 * (w[1] + 0.5f * (w[0] & 1)), y = oy - R * 1.5f * w[0];
+            sr.setColor(down ? Theme.RUBBLE : Theme.WALL); hex(x, y, R * 0.95f);
+            if (!down) { sr.setColor(Theme.WALL_LINE); MapView.bricks(sr, x, y, R); }
         }
         // 지역 경계 (진한 선), 도전 가능 지역 (흰 선), 고른 지역 (노란 선)
         for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
