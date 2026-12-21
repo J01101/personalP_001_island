@@ -432,112 +432,113 @@ sacred=energy:1
 text=에너지 +1, 방어 1
 
 # ---------------- 대형 능력
+# 2026-12-20: 대형은 비용 5~8 (에너지를 모아서 쓰는 목표). 소형은 0~2
 [card]
 id=M_storm
 name=하늘 찢는 뇌우
 type=major
-cost=4
+cost=6
 speed=slow
 elements=불,바람,빛
 range=1
 target=any
-effect=damage_each:2;fear:1
+effect=damage_each:2;fear:2
 bonus=불2,바람2|fear:2
-text=모든 침략자에게 각각 피해 2, 공포 1
+text=모든 침략자에게 각각 피해 2, 공포 2
 
 [card]
 id=M_howl
 name=대지의 울부짖음
 type=major
-cost=3
+cost=5
 speed=fast
 elements=돌,생명,어둠
 range=1
 target=invaders
-effect=fear:3;push:town:1
+effect=fear:4;push:town:1
 sacred=fear:1
 bonus=어둠2,돌2|fear:2
-text=공포 3, 마을 1개 밀어내기
+text=공포 4, 마을 1개 밀어내기
 
 [card]
 id=M_wave
 name=해일
 type=major
-cost=5
+cost=6
 speed=slow
 elements=물,물,바람
 range=1
 target=coastal
-effect=damage:6
+effect=damage:7
 bonus=물3|damage_each:1
-text=피해 6
+text=피해 7
 
 [card]
 id=M_awaken
 name=원시림의 각성
 type=major
-cost=4
+cost=6
 speed=slow
 elements=생명,생명,돌
 range=1
 target=any
-effect=add_native:2;native_strike
+effect=add_native:3;native_strike
 bonus=생명3|defend:4
-text=원주민 2명 추가 후 원주민이 맞서 싸움
+text=원주민 3명 추가 후 원주민이 맞서 싸움
 
 [card]
 id=M_veil
 name=어둠의 장막
 type=major
-cost=3
+cost=5
 speed=fast
 elements=어둠,어둠,바람
 range=2
 target=invaders
-effect=fear:4
+effect=fear:5
 sacred=fear:1
 bonus=어둠3|remove:explorer:2
-text=공포 4
+text=공포 5
 
 [card]
 id=M_eruption
 name=용암 분출
 type=major
-cost=7
+cost=8
 speed=slow
 elements=불,불,돌
 range=1
 source=sacred
 target=any
-effect=damage:7;fear:2
+effect=damage:8;fear:2
 bonus=불3,돌2|damage_each:1
-text=피해 7, 공포 2
+text=피해 8, 공포 2
 
 [card]
 id=M_renewal
 name=되살아나는 섬
 type=major
-cost=3
+cost=5
 speed=fast
 elements=생명,물,빛
 range=1
 target=any
-effect=remove_blight:2;defend:2;add_native:1
+effect=remove_blight:2;defend:3;add_native:1
 sacred=remove_blight:1
-text=황폐 2개 제거, 방어 2, 원주민 1명 추가
+text=황폐 2개 제거, 방어 3, 원주민 1명 추가
 
 [card]
 id=M_maelstrom
 name=사로잡는 소용돌이
 type=major
-cost=4
+cost=6
 speed=fast
 elements=물,바람,어둠
 range=1
 target=any
-effect=gather:explorer:2;damage:3
+effect=gather:explorer:3;damage:4
 bonus=물2,어둠2|fear:2
-text=정찰대 2개까지 끌어온 뒤 피해 3
+text=정찰대 3개까지 끌어온 뒤 피해 4
 
 # ================================================================ 확장 카드: 토큰, 협력, 원주민, 강한 원소 강화
 # ---------------- 소형
@@ -752,83 +753,83 @@ text=대상 정령 에너지 +1, 버린 카드 1장 회수
 id=M_beastking
 name=짐승 왕의 포효
 type=major
-cost=4
+cost=6
 speed=slow
 elements=생명,불,바람
 range=1
 target=any
-effect=add:beast:1;beast_strike;fear:1
+effect=add:beast:2;beast_strike;fear:1
 bonus=생명2,불2|add:beast:1;beast_strike
-text=짐승 1, 짐승 1마리당 피해 2, 공포 1
+text=짐승 2, 짐승 1마리당 피해 2, 공포 1
 
 [card]
 id=M_thornwood
 name=끝없는 가시숲
 type=major
-cost=3
+cost=5
 speed=fast
 elements=생명,돌,생명
 range=1
 target=any
-effect=add:wilds:2|defend:4
+effect=add:wilds:3|defend:5
 sacred=defend:1
 bonus=생명3,돌2|add:wilds:1;skip_ravage
-text=덤불 2 또는 방어 4 (둘 중 하나)
+text=덤불 3 또는 방어 5 (둘 중 하나)
 
 [card]
 id=M_madfog
 name=광기의 안개
 type=major
-cost=4
+cost=6
 speed=fast
 elements=어둠,바람,물
 range=2
 target=invaders
-effect=add:strife:2;fear:2
+effect=add:strife:2;fear:3
 bonus=어둠3,바람2|!add:strife:3;fear:4;push:invader:2
 bonus_text=원소 어둠3 바람2 충족 시 대신: 분열 3, 공포 4, 정찰대/마을 2개 밀어내기
-text=분열 2, 공포 2
+text=분열 2, 공포 3
 
 [card]
 id=M_dawnoath
 name=새벽의 맹세
 type=major
-cost=3
+cost=5
 speed=fast
 elements=빛,바람,생명
 range=0
 target=spirit
-effect=s_energy:3;s_haste
+effect=s_energy:4;s_haste
 bonus=동료|s_plays:1
 bonus=빛2,바람2|s_reclaim:2
-text=대상 정령 에너지 +3, 이번 턴 느린 능력이 빠르게 해결됨
+text=대상 정령 에너지 +4, 이번 턴 느린 능력이 빠르게 해결됨
 
 [card]
 id=M_uprising
 name=원주민 대봉기
 type=major
-cost=4
+cost=6
 speed=slow
 elements=돌,생명,불
 range=1
 target=natives
-effect=add_native:2;damage_per_native:2;fear:1
+effect=add_native:2;damage_per_native:2;fear:2
 bonus=돌3,생명2|!add_native:3;damage_per_native:3;fear:3
 bonus_text=원소 돌3 생명2 충족 시 대신: 원주민 3, 원주민 1명당 피해 3, 공포 3
-text=원주민 2, 원주민 1명당 피해 2, 공포 1
+text=원주민 2, 원주민 1명당 피해 2, 공포 2
 
 [card]
 id=M_feverseason
 name=열병의 계절
 type=major
-cost=4
+cost=6
 speed=slow
 elements=물,어둠,생명
 range=2
 target=building
-effect=add:disease:2;downgrade:1;fear:2
+effect=add:disease:2;downgrade:1;fear:3
 bonus=물2,어둠3|add:disease:1;downgrade:2
-text=열병 2, 마을/요새 1개 격하, 공포 2
+text=열병 2, 마을/요새 1개 격하, 공포 3
 
 [card]
 id=M_judgement
@@ -848,14 +849,14 @@ text=피해 5, 덤불 1, 공포 2
 id=M_sharedstorm
 name=함께 부르는 폭풍
 type=major
-cost=4
+cost=5
 speed=fast
 elements=바람,물,불
 range=1
 target=invaders
-effect=damage:3;energy_present:2
+effect=damage:4;energy_present:2
 bonus=바람3,물2|damage:3
-text=피해 3, 이 땅에 존재가 있는 모든 정령 에너지 +2
+text=피해 4, 이 땅에 존재가 있는 모든 정령 에너지 +2
 
 # ---------------- 2026-12-16 추가 소형 능력
 [card]
@@ -967,14 +968,14 @@ text=짐승 1 끌어오기
 id=M_twinmoon
 name=두 개의 달
 type=major
-cost=2
+cost=5
 speed=slow
 elements=어둠,바람
 range=1
 target=invaders
-effect=fear:2;push:explorer:2
+effect=fear:3;push:explorer:3
 bonus=어둠3|fear:2
-text=공포 2, 정찰대 2 밀어내기
+text=공포 3, 정찰대 3 밀어내기
 
 [card]
 id=M_quake
@@ -1031,10 +1032,10 @@ text=피해 6, 덤불 2, 공포 2
 id=M_flood
 name=범람
 type=major
-cost=4
+cost=5
 speed=slow
 elements=물,바람
 range=1
 target=늪/coastal
-effect=push:invader:3;remove_blight:1;fear:1
-text=정찰대/마을 3개 밀어내기, 황폐 1 제거, 공포 1
+effect=push:invader:3;remove_blight:1;fear:2
+text=정찰대/마을 3개 밀어내기, 황폐 1 제거, 공포 2
