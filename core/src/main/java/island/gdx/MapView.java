@@ -307,6 +307,7 @@ public class MapView extends Actor {
     private final List<float[]> wild = new ArrayList<>();           // 황무지 칸 중심
     /** 캠페인: 판 밖 나머지 지도 칸 {x, y, r, g, b} (흐리게) */
     private final List<float[]> ghostCells = new ArrayList<>();
+    private static final Color GHOST = new Color(0.30f, 0.31f, 0.34f, 1).lerp(Theme.SEA, 0.45f);
     private float R; // 육각형 반지름 (중심~꼭짓점)
     private String geomWarning;
 
@@ -325,7 +326,7 @@ public class MapView extends Actor {
         for (Snapshot.GhostView gv : snap.ghosts) ghostKeys.add(key(gv.col, gv.row));
         // 황무지 칸 (해안이 아닌 땅의 빈 이웃)
         Set<Long> wildCells = new LinkedHashSet<>();
-        for (LandView l : snap.lands) if (!l.coastal)
+        if (snap.ghosts.isEmpty()) for (LandView l : snap.lands) if (!l.coastal) // 캠페인은 둘레가 흐린 지도라 황무지 칸 없음
             for (int[] d : DIRS) { long k = key(hq(l) + d[0], hr(l) + d[1]); if (!cellLand.containsKey(k) && !ghostKeys.contains(k)) wildCells.add(k); }
         // 범위 (단위 반지름 1 기준), 바깥 한 줄 여유
         float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
@@ -333,7 +334,7 @@ public class MapView extends Actor {
             float x = SQ3 * (hq(l) + hr(l) / 2f), y = -1.5f * hr(l);
             minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
-        // 나머지 지도(흐린 칸)는 범위에 넣지 않음: 내 지역을 최대한 크게, 둘레는 화면에 들어오는 만큼만
+        // 나머지 지도(흐린 칸)는 범위에 넣지 않음: 내 지역을 최대한 크게
         float uw = maxX - minX + SQ3 * 1.6f, uh = maxY - minY + 2.6f;
         R = Math.min((aw - 16) / uw, (ah - 16) / uh);
         float cx = aw / 2 - R * (minX + maxX) / 2, cy = bottomInset + ah / 2 - R * (minY + maxY) / 2;
@@ -344,10 +345,11 @@ public class MapView extends Actor {
             rects.put(l.id, new Rectangle(x - w / 2, y - h / 2, w, h));
         }
         for (Snapshot.GhostView gv : snap.ghosts) {
-            boolean wall = island.engine.Campaign.WALL.equals(gv.terrain), down = island.engine.Campaign.WALL_DOWN.equals(gv.terrain);
-            Color t = Theme.terrainColor(gv.terrain);
-            Color c = wall ? Theme.WALL : down ? Theme.RUBBLE : gv.reclaimed ? t.cpy().lerp(Theme.SEA, 0.55f) : new Color(0.30f, 0.31f, 0.34f, 1).lerp(Theme.SEA, 0.35f);
-            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, wall ? 1 : 0});
+            // 지금 판이 아닌 지역은 한 색으로 흐리게 (게임에 방해 안 되게). 호수는 물색, 성벽은 보라 (경계가 성벽 쪽이라)
+            String tr = gv.terrain;
+            Color c = island.engine.Campaign.LAKE.equals(tr) ? Theme.LAKE.cpy().lerp(Theme.SEA, 0.3f)
+                    : island.engine.Campaign.WALL.equals(tr) ? Theme.WALL : island.engine.Campaign.WALL_DOWN.equals(tr) ? Theme.RUBBLE : GHOST;
+            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, island.engine.Campaign.WALL.equals(tr) ? 1 : 0});
         }
         for (long k : wildCells) {
             int q = (int) (k >> 32), r = (int) k;
