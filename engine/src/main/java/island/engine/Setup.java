@@ -30,6 +30,8 @@ public final class Setup {
         final List<String> extraStartCards = new ArrayList<>();
         /** 캠페인: 판 화면에 흐리게 보여 줄 나머지 지도 */
         final List<String[]> ghosts = new ArrayList<>();
+        /** 캠페인: 시작 안내 창에 보여 줄 지역 이름과 짧은 장면 */
+        String regionName = "", regionScene = "";
     }
 
     /** 시작 화면에 보여 줄 선택지 목록. */
@@ -235,6 +237,7 @@ public final class Setup {
         Game g = new Game(io, rnd, cfg);
         g.extraStartCards.addAll(o.extraStartCards);
         if (!scenario) g.ghosts.addAll(o.ghosts);
+        g.regionName = o.regionName; g.regionScene = o.regionScene;
         g.difficultyName = diffName; g.mapSize = mapSize;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);

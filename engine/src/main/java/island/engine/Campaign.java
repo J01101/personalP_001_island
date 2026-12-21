@@ -50,7 +50,7 @@ public final class Campaign {
     /** 보상 선택지 id: 이번 판에서 얻은 카드 1장을 다음 판부터 시작 손에 */
     public static final String KEEP_CARD = "keep_card";
 
-    public String name = "캠페인", ending = "", failText = "";
+    public String name = "캠페인", ending = "", failText = "", prologue = "";
     public final List<Region> regions = new ArrayList<>();
     public final List<Reward> rewardPool = new ArrayList<>();
     public int seasonsMax = 9;
@@ -76,7 +76,7 @@ public final class Campaign {
             switch (b.type) {
                 case "campaign":
                     c.name = b.get("name", c.name); c.seasonsMax = b.getInt("seasons", 9);
-                    c.ending = b.get("ending", ""); c.failText = b.get("fail", "");
+                    c.ending = b.get("ending", ""); c.failText = b.get("fail", ""); c.prologue = b.get("prologue", "");
                     break;
                 case "pressure": { RuleDef r = RuleDef.from(b); r.kind = "campaign"; c.pressure = r; break; }
                 case "reward": {
@@ -277,6 +277,7 @@ public final class Campaign {
         o.scenId = r.scenId; o.advId = r.advId; o.advLevel = r.advLevel;
         o.regionMap = regionMap(r);
         o.ghosts.addAll(ghostsFor(r));
+        o.regionName = r.name; o.regionScene = r.alice;
         if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
         for (String id : rewards) {
             Reward w = reward(id);

@@ -125,6 +125,8 @@ public class Game {
     final List<String> extraStartCards = new ArrayList<>();
     /** 캠페인: 판 밖의 나머지 지도 {이름, 지형, 행, 열, 되찾음} (화면에 흐리게) */
     final List<String[]> ghosts = new ArrayList<>();
+    /** 캠페인 지역 판: 이름과 시작 장면 (빈 문자열 = 캠페인 아님) */
+    String regionName = "", regionScene = "";
     final List<String> setupEffects = new ArrayList<>(), roundEffects = new ArrayList<>(), escalations = new ArrayList<>();
     final List<String> ruleNotes = new ArrayList<>();
     int rule(String k) { return rules.getOrDefault(k, 0); }
@@ -667,7 +669,18 @@ public class Game {
         io.map = () -> renderMap(Collections.<Integer>emptySet()) + "\n" + forecast();
         if (scenario) { tut("scenario", Tutorial.SCENARIO_INTRO); tutorialShown.add("intro"); }
         else tut("intro", Tutorial.INTRO);
-        if (!ruleNotes.isEmpty()) {
+        if (!regionName.isEmpty()) {
+            // 캠페인: 장면 몇 줄("> ") → 큰 머리줄("## ") + 구분선 → 규칙
+            // 화면판의 "게임 시작" 창에 그대로 나옴 (NoticePopup: "> " 장면, "## " 큰 머리줄 + 구분선)
+            StringBuilder intro = new StringBuilder();
+            for (String line : regionScene.split("\\|")) if (!line.trim().isEmpty()) intro.append("> ").append(line.trim()).append('\n');
+            intro.append("## ").append(regionName).append(" - 특수 룰\n");
+            if (ruleNotes.isEmpty()) intro.append("· 특별한 규칙 없음\n");
+            for (String n : ruleNotes) intro.append("· ").append(n.startsWith(regionName + ": ") ? n.substring(regionName.length() + 2) : n).append('\n');
+            if (!escalations.isEmpty() && adversary != null) intro.append("· 현실 확대 (2단계 현실 카드가 뒤집힐 때마다): ").append(adversary.escalationText).append('\n');
+            String text = intro.toString().trim();
+            io.println("\n" + text);
+        } else if (!ruleNotes.isEmpty()) {
             io.println("\n-- 이번 판 특별 규칙 --");
             for (String n : ruleNotes) io.println("  * " + n);
             if (!escalations.isEmpty() && adversary != null) io.println("  * 현실 확대 (2단계 현실 카드가 뒤집힐 때마다): " + adversary.escalationText);

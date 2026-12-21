@@ -327,6 +327,7 @@ class StartScreen extends Table {
 
         if (c.spiritId == null) {
             // ---- 새 캠페인: 수호자 1명 + 난이도
+            if (!c.prologue.isEmpty()) body.add(Ui.wrap(theme, c.prologue.replace("|", "\n"), "default", NoticePopup.SCENE)).width(w).left().padTop(6).row();
             body.add(Ui.wrap(theme, "지역 6곳을 한 판씩 되찾아요. 계절 " + c.seasonsMax + "번 안에 모두 되찾으면 승리. 질 때마다 침식 수위가 올라요.", "dim", null)).width(w).left().padTop(4).row();
             body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(12).row();
             if (campSpirit == null && !cat.spirits.isEmpty()) campSpirit = cat.spirits.get(0).id;
@@ -365,7 +366,7 @@ class StartScreen extends Table {
                 Campaign.Region done = c.region(c.pendingReward);
                 Table st = new Table(); st.setBackground(theme.tint(Color.valueOf("2f2850"))); st.pad(10);
                 st.add(Ui.label(theme, done.name + " 되찾음!", "big", Theme.HIGHLIGHT)).left().row();
-                st.add(Ui.wrap(theme, done.story, "default", null)).width(w - 20).left().padTop(6).row();
+                st.add(Ui.wrap(theme, done.story.replace("|", "\n"), "default", null)).width(w - 20).left().padTop(6).row();
                 if (!done.unlockNames.isEmpty()) st.add(Ui.wrap(theme, "새 카드가 능력 덱에 들어와요: " + String.join(", ", done.unlockNames), "small", Color.valueOf("b4f0c8"))).width(w - 20).left().padTop(6).row();
                 body.add(st).width(w).padTop(8).row();
                 if (!campKeepPick) {
@@ -401,7 +402,7 @@ class StartScreen extends Table {
             if (c.isOver()) {
                 Table st = new Table(); st.setBackground(theme.tint(c.isWon() ? Color.valueOf("2f2850") : Theme.PANEL)); st.pad(8);
                 st.add(Ui.label(theme, c.isWon() ? "캠페인 승리!" : "캠페인 실패", "big", c.isWon() ? Theme.HIGHLIGHT : Color.valueOf("ffb4a8"))).left().row();
-                st.add(Ui.wrap(theme, c.isWon() ? c.ending : c.failText, "default", null)).width(w - 16).left().padTop(4).row();
+                st.add(Ui.wrap(theme, (c.isWon() ? c.ending : c.failText).replace("|", "\n"), "default", null)).width(w - 16).left().padTop(4).row();
                 st.add(Ui.label(theme, "점수 " + c.score() + " (남은 계절 x10 + 되찾은 지역 x5)", "small", Theme.TEXT_DIM)).left().padTop(4);
                 body.add(st).width(w).padTop(8).row();
                 bottom.add(Ui.button(theme, "새 캠페인", "recommended", new Runnable() { public void run() { CampaignStore.delete(); showCampaign(""); } })).width(200).height(52).pad(6);
@@ -424,7 +425,7 @@ class StartScreen extends Table {
             boolean done = c.reclaimed.contains(sel.id), can = open.contains(sel);
             Table rp = new Table(); rp.setBackground(theme.tint(done ? Color.valueOf("23402f") : Theme.PANEL)); rp.pad(8); rp.left();
             rp.add(Ui.label(theme, sel.name + " · 땅 " + sel.lands.size() + "칸" + (done ? "  ★ 되찾음" : can ? "  도전 가능" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
-            if (!sel.alice.isEmpty() && !done) rp.add(Ui.wrap(theme, "앨리스: " + sel.alice, "small", Theme.ENEMY.cpy().lerp(Color.WHITE, 0.45f))).width(w - 16).left().padTop(4).row();
+            if (!sel.alice.isEmpty() && !done) rp.add(Ui.wrap(theme, sel.alice.replace("|", "\n"), "small", NoticePopup.SCENE)).width(w - 16).left().padTop(4).row();
             if (sel.ruleTexts.isEmpty()) rp.add(Ui.wrap(theme, "특별한 규칙 없음", "small", null)).width(w - 16).left().padTop(4).row();
             else for (String t : sel.ruleTexts) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
             if (!done) rp.add(Ui.wrap(theme, "되찾으면\n· 수호자 강화 1개" + (sel.unlockNames.isEmpty() ? "" : "\n· 새 카드: " + String.join(", ", sel.unlockNames)), "small", Theme.TEXT_DIM)).width(w - 16).left().padTop(4).row();
