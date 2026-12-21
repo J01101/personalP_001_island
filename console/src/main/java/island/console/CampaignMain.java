@@ -45,7 +45,7 @@ final class CampaignMain {
             Game g = Setup.newGame(data, io, new Random(rnd.nextLong()), c.optionsFor(r));
             g.run();
             c.record(r, g.won, g.summary().gainedCards);
-            io.println(g.won ? "\n** " + eul(r.name) + " 되찾았어요! **\n" + r.story : "\n" + eul(r.name) + " 되찾지 못했어요. 침식 수위가 올라요.");
+            io.println(g.won ? "\n** " + eul(r.name) + " 되찾았어요! **\n" + r.story : "\n" + eul(r.name) + " 되찾지 못했어요. 이 지역과 이웃 지역의 침식 수위가 올라요.");
             Files.write(save, c.save().getBytes(StandardCharsets.UTF_8));
             if (!c.isOver()) io.pause("Enter를 누르면 지역 지도로 돌아갑니다.");
         }
@@ -80,10 +80,11 @@ final class CampaignMain {
         StringBuilder sb = new StringBuilder("\n------ 이상한 나라 지도 ------\n");
         for (Campaign.Region r : c.regions) {
             boolean done = c.reclaimed.contains(r.id), open = c.available().contains(r);
-            sb.append(done ? "  [되찾음] " : open ? "  [도전 가능] " : "  [잠김] ").append(r.order).append(". ").append(r.name).append('\n');
+            sb.append(done ? "  [되찾음] " : open ? "  [도전 가능] " : "  [잠김] ").append(r.order).append(". ").append(r.name);
+            if (!done && c.pressureLevel(r) > 0) sb.append("  (침식 수위 ").append(c.pressureLevel(r)).append(": ").append(String.join(", ", c.pressureNotes(r))).append(")");
+            sb.append('\n');
         }
-        sb.append("남은 계절 ").append(c.seasonsLeft).append("/").append(c.seasonsMax).append(" · 침식 수위 ").append(c.pressureLevel());
-        for (String n : c.pressureNotes()) sb.append("\n  수위: ").append(n);
+        sb.append("남은 계절 ").append(c.seasonsLeft).append("/").append(c.seasonsMax).append(" · 지면 그 지역과 이웃 지역의 침식 수위 +1");
         for (String n : c.rewardNotes()) sb.append("\n  강화: ").append(n);
         return sb.toString();
     }
@@ -118,7 +119,7 @@ final class CampaignMain {
                     Game g;
                     if (smart) g = new SmartBot(data, o, gs).play();
                     else { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; g = Setup.newGame(data, io, new Random(gs ^ 0x5DEECE66DL), o); g.run(); }
-                    String key = r.order + " " + r.name + " (수위 " + c.pressureLevel() + ")";
+                    String key = r.order + " " + r.name + " (수위 " + c.pressureLevel(r) + ")";
                     synchronized (byRegion) { int[] w = byRegion.computeIfAbsent(key, x -> new int[2]); w[1]++; if (g.won) w[0]++; }
                     c.record(r, g.won, g.summary().gainedCards);
                 }

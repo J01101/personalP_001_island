@@ -132,7 +132,7 @@ class WorldMap extends Widget {
             float sx = 0, sy = 0;
             for (Campaign.WorldLand w : r.lands) { float[] p = centers.get(w); sx += p[0]; sy += p[1]; }
             sx /= r.lands.size(); sy /= r.lands.size();
-            String t = (c.reclaimed.contains(r.id) ? "★ " : "") + r.name;
+            String t = (c.reclaimed.contains(r.id) ? "★ " : "") + r.name + (!c.reclaimed.contains(r.id) && c.pressureLevel(r) > 0 ? " ▲" + c.pressureLevel(r) : "");
             gl.setText(f, t);
             float x = getX() + sx - gl.width / 2, y = getY() + sy + gl.height / 2;
             batch.setColor(0, 0, 0, 0.65f * parentAlpha);

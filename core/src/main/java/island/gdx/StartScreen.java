@@ -327,7 +327,7 @@ class StartScreen extends Table {
 
         if (c.spiritId == null) {
             // ---- 새 캠페인: 수호자 1명 + 난이도
-            body.add(Ui.wrap(theme, "지역 6곳을 한 판씩 되찾아요. 계절 " + c.seasonsMax + "번 안에 모두 되찾으면 승리. 질 때마다 침식 수위가 올라요.", "dim", null)).width(w).left().padTop(4).row();
+            body.add(Ui.wrap(theme, "지역 6곳을 한 판씩 되찾아요. 계절 " + c.seasonsMax + "번 안에 모두 되찾으면 승리. 지면 그 지역과 이웃 지역의 침식 수위가 올라요.", "dim", null)).width(w).left().padTop(4).row();
             body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(12).row();
             if (campSpirit == null && !cat.spirits.isEmpty()) campSpirit = cat.spirits.get(0).id;
             for (final Setup.Catalog.Item it : cat.spirits) {
@@ -389,7 +389,7 @@ class StartScreen extends Table {
             } else {
             // ---- 진행 상황
             Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
-            String[][] stat = {{"남은 계절", c.seasonsLeft + " / " + c.seasonsMax}, {"되찾은 지역", c.reclaimed.size() + " / " + c.regions.size()}, {"침식 수위", String.valueOf(c.pressureLevel())}};
+            String[][] stat = {{"남은 계절", c.seasonsLeft + " / " + c.seasonsMax}, {"되찾은 지역", c.reclaimed.size() + " / " + c.regions.size()}, {"최고 침식 수위", String.valueOf(c.pressureLevel())}};
             for (String[] x : stat) {
                 Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
                 b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
@@ -428,19 +428,20 @@ class StartScreen extends Table {
             if (sel.ruleTexts.isEmpty()) rp.add(Ui.wrap(theme, "특별한 규칙 없음", "small", null)).width(w - 16).left().padTop(4).row();
             else for (String t : sel.ruleTexts) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
             if (!done) rp.add(Ui.wrap(theme, "되찾으면\n· 수호자 강화 1개" + (sel.unlockNames.isEmpty() ? "" : "\n· 새 카드: " + String.join(", ", sel.unlockNames)), "small", Theme.TEXT_DIM)).width(w - 16).left().padTop(4).row();
+            java.util.List<String> press = done ? new java.util.ArrayList<String>() : c.pressureNotes(sel);
+            if (!press.isEmpty()) {
+                rp.add(Ui.label(theme, "침식 수위 " + c.pressureLevel(sel) + " (이 지역에 붙음)", "small", Color.valueOf("ffb4a8"))).left().padTop(6).row();
+                for (String t : press) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
+            }
             body.add(rp).width(w).padTop(6).row();
 
-            java.util.List<String> press = c.pressureNotes(), gains = c.rewardNotes();
+            java.util.List<String> gains = c.rewardNotes();
             if (!gains.isEmpty()) {
                 body.add(Ui.section(theme, nameOf(cat.spirits, c.spiritId) + " 강화 (모든 판에 붙음)")).left().padTop(12).row();
                 for (String t : gains) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("b4f0c8"))).width(w).left().row();
             }
-            if (!press.isEmpty()) {
-                body.add(Ui.section(theme, "침식 수위 " + c.pressureLevel() + " (진 만큼 오름, 모든 판에 붙음)")).left().padTop(12).row();
-                for (String t : press) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
-            }
             if (!c.isOver()) {
-                body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 현실은 성벽 쪽 땅(경계)으로 스며들어요. 다섯 곳을 모두 되찾으면 성벽이 무너지고 토끼굴이 열려요. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(10).row();
+                body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 현실은 성벽 쪽 땅(경계)으로 스며들어요. 다섯 곳을 모두 되찾으면 성벽이 무너지고 토끼굴이 열려요. 판마다 계절 1이 지나가요. 지면 그 지역과 이웃 지역의 침식 수위가 올라요(▲).", "dim", null)).width(w).left().padTop(10).row();
                 // 캠페인 포기: 무거운 버튼이라 맨 아래 따로, 두 번 눌러야 함
                 body.add(Ui.wrap(theme, campGiveUpArmed ? "정말 포기할까요? 진행이 모두 사라져요. 한 번 더 누르면 포기." : "", "small", Color.valueOf("ffb4a8"))).width(w).left().padTop(24).row();
                 body.add(Ui.button(theme, campGiveUpArmed ? "캠페인 포기 (확인)" : "캠페인 포기", "skip", new Runnable() { public void run() {
