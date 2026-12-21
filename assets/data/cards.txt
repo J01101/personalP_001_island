@@ -30,24 +30,24 @@
 # ---------------- 잿불 정령 전용
 [card]
 id=ember_ash
-name=잿가루 폭풍
+name=불꽃 콧김
 type=unique
 cost=1
 speed=fast
-elements=불,바람
+elements=불꽃,시간
 range=1
 target=any
 effect=fear:1;damage:1
 sacred=defend:1
-text=공포 1, 피해 1
+text=혼란 1, 피해 1
 
 [card]
 id=ember_scorch
-name=타는 대지
+name=이글거리는 눈
 type=unique
 cost=2
 speed=slow
-elements=불,돌
+elements=불꽃,체스
 range=1
 target=invaders
 effect=damage:2
@@ -56,150 +56,150 @@ text=피해 2
 
 [card]
 id=ember_smoke
-name=연기 장막
+name=날개 그림자
 type=unique
 cost=0
 speed=fast
-elements=불,어둠
+elements=불꽃,그림자
 range=1
 target=any
 effect=defend:2|push:explorer:1
-text=방어 2 또는 정찰대 1개 밀어내기 (둘 중 하나)
+text=방어 2 또는 발자국 1개 밀어내기 (둘 중 하나)
 
 [card]
 id=ember_wildfire
-name=들불 선언
+name=부글부글 포효
 type=unique
 cost=3
 speed=slow
-elements=불,불,빛
+elements=불꽃,불꽃,별
 range=0
 target=any
 effect=damage_each:1;fear:1
-text=모든 침략자에게 각각 피해 1, 공포 1
+text=모든 흔적에 각각 피해 1, 혼란 1
 
 # ---------------- 물안개 정령 전용
 [card]
 id=mist_echo
-name=길 잃은 메아리
+name=엉뚱한 길 안내
 type=unique
 cost=0
 speed=slow
-elements=바람,어둠
+elements=시간,그림자
 range=1
 target=any
 effect=fear:1;remove:explorer:1
 sacred=fear:1
-text=공포 1, 정찰대 1개 제거
+text=혼란 1, 발자국 1개 제거
 
 [card]
 id=mist_tide
-name=밀려드는 조수
+name=이쪽저쪽 손짓
 type=unique
 cost=0
 speed=slow
-elements=물,바람
+elements=눈물,시간
 range=1
 target=coastal
 effect=push:invader:2
-text=정찰대/마을 2개까지 밀어내기
+text=발자국/이정표 2개까지 밀어내기
 
 [card]
 id=mist_shade
-name=안개 속 그림자
+name=허공에 뜬 웃음
 type=unique
 cost=1
 speed=fast
-elements=어둠,물
+elements=그림자,눈물
 range=2
 target=invaders
 effect=fear:2
-text=공포 2
+text=혼란 2
 
 [card]
 id=mist_sunken
-name=잠긴 길
+name=사라지는 꼬리
 type=unique
 cost=1
 speed=fast
-elements=물,돌
+elements=눈물,체스
 range=1
 target=any
 effect=skip_build|defend:2
 sacred=defend:1
-text=다음 건설 무효 또는 방어 2 (둘 중 하나)
+text=다음 정착 무효 또는 방어 2 (둘 중 하나)
 
 # ---------------- 뿌리돌 정령 전용
 [card]
 id=root_roar
-name=대지의 함성
+name=목을 쳐라!
 type=unique
 cost=1
 speed=fast
-elements=돌,생명
+elements=체스,버섯
 range=1
 target=natives
 effect=native_strike
-text=원주민이 맞서 싸움 (침략자에게 먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
+text=주민이 맞서 싸움 (흔적에 먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
 
 [card]
 id=root_sprout
-name=새싹 피우기
+name=장미 다시 칠하기
 type=unique
 cost=1
 speed=fast
-elements=생명,물
+elements=버섯,눈물
 range=1
 target=any
 effect=remove_blight:1;defend:1
 sacred=defend:1
-text=황폐 1개 제거, 방어 1
+text=얼룩 1개 제거, 방어 1
 
 [card]
 id=root_shield
-name=돌방패
+name=카드 병사 방패
 type=unique
 cost=1
 speed=fast
-elements=돌,빛
+elements=체스,별
 range=1
 target=any
 effect=defend:2
 sacred=defend:1
-text=방어 2 (성지면 3)
+text=방어 2 (깊은 꿈이면 3)
 
 [card]
 id=root_return
-name=부족의 귀환
+name=신하 소집
 type=unique
 cost=2
 speed=slow
-elements=생명,돌
+elements=버섯,체스
 range=1
 target=any
 effect=add_native:2;gather:native:1
-text=원주민 2명 추가, 원주민 1명 끌어오기
+text=주민 2명 추가, 주민 1명 끌어오기
 
 # ---------------- 씨앗 정령 전용 (성장형, 이름 임시)
 [card]
 id=seed_scatter
-name=씨앗 뿌리기
+name=버섯 한 입
 type=unique
 cost=1
 speed=slow
-elements=생명,바람
+elements=버섯,시간
 range=1
 target=noblight
 effect=add_presence:1
-text=내 존재 1 놓기 (트랙에서 꺼냄)
+text=내 꿈조각 1 놓기 (트랙에서 꺼냄)
 
 [card]
 id=seed_dew
-name=아침 이슬
+name=물담배 연기
 type=unique
 cost=0
 speed=fast
-elements=물,생명
+elements=눈물,버섯
 range=1
 target=any
 effect=defend:1;energy:1
@@ -207,52 +207,52 @@ text=방어 1, 에너지 1
 
 [card]
 id=seed_thicket
-name=덤불 자라기
+name=버섯 울타리
 type=unique
 cost=1
 speed=fast
-elements=생명,돌
+elements=버섯,체스
 range=1
 target=any
 effect=add:wilds:1;defend:1
 sacred=defend:1
-text=덤불 1, 방어 1
+text=미로 1, 방어 1
 
 [card]
 id=seed_flower
-name=만개
+name=날개 돋기
 type=unique
 cost=4
 speed=slow
-elements=생명,바람,빛
+elements=버섯,시간,별
 range=1
 target=invaders
 effect=damage:3;fear:2
-bonus=생명3,바람2|damage_each:1
-text=피해 3, 공포 2
+bonus=버섯3,시간2|damage_each:1
+text=피해 3, 혼란 2
 
 # ---------------- 소형 능력
 [card]
 id=m_thorn
-name=가시 울타리
+name=장미 가시 울타리
 type=minor
 cost=0
 speed=fast
-elements=생명
+elements=버섯
 range=1
 target=any
 effect=defend:2
 sacred=defend:1
-bonus=생명2|defend:2
+bonus=버섯2|defend:2
 text=방어 2
 
 [card]
 id=m_flash
-name=번개 섬광
+name=번쩍이는 회중시계
 type=minor
 cost=1
 speed=fast
-elements=빛,바람,불
+elements=별,시간,불꽃
 range=1
 target=invaders
 effect=damage:2
@@ -260,171 +260,171 @@ text=피해 2
 
 [card]
 id=m_beasts
-name=들짐승 습격
+name=병정 돌격
 type=minor
 cost=1
 speed=slow
-elements=생명,돌
+elements=버섯,체스
 range=1
 target=invaders
 effect=damage:2
-bonus=생명2|damage:1
+bonus=버섯2|damage:1
 text=피해 2
 
 [card]
 id=m_nightmare
-name=악몽의 밤
+name=뒤죽박죽 꿈
 type=minor
 cost=1
 speed=slow
-elements=어둠,바람
+elements=그림자,시간
 range=2
 target=invaders
 effect=fear:2
-text=공포 2
+text=혼란 2
 
 [card]
 id=m_mire
-name=굶주린 늪
+name=눈물 웅덩이
 type=minor
 cost=1
 speed=slow
-elements=물,생명
+elements=눈물,버섯
 range=1
-target=늪/숲
+target=웅덩이/버섯숲
 effect=destroy:explorer:2
-text=정찰대 2개 파괴
+text=발자국 2개 파괴
 
 [card]
 id=m_landslide
-name=산사태
+name=무너지는 카드탑
 type=minor
 cost=1
 speed=slow
-elements=돌,돌
+elements=체스,체스
 range=1
-target=언덕
+target=체스판
 effect=damage:2;fear:1
-bonus=돌3|damage:2
-text=피해 2, 공포 1
+bonus=체스3|damage:2
+text=피해 2, 혼란 1
 
 [card]
 id=m_guidewind
-name=길잡이 바람
+name=흰 토끼 따라가기
 type=minor
 cost=0
 speed=slow
-elements=바람
+elements=시간
 range=1
 target=any
 effect=push:explorer:1;gather:native:1
-text=정찰대 1개 밀어내기, 원주민 1명 끌어오기
+text=발자국 1개 밀어내기, 주민 1명 끌어오기
 
 [card]
 id=m_torch
-name=원주민의 횃불
+name=주민들의 촛불
 type=minor
 cost=1
 speed=slow
-elements=불,생명
+elements=불꽃,버섯
 range=1
 target=natives&invaders
 effect=destroy:explorer:2;fear:1
-text=원주민이 횃불로 정찰대 2개를 쫓아냄, 공포 1
+text=주민이 횃불로 발자국 2개를 쫓아냄, 혼란 1
 
 [card]
 id=m_rain
-name=정화의 비
+name=물감 소나기
 type=minor
 cost=1
 speed=slow
-elements=물,빛
+elements=눈물,별
 range=1
 target=blight
 effect=remove_blight:1
-text=황폐 1개 제거
+text=얼룩 1개 제거
 
 [card]
 id=m_mirage
-name=신기루
+name=거울 너머
 type=minor
 cost=1
 speed=slow
-elements=빛,바람
+elements=별,시간
 range=2
 target=any
 effect=fear:1;push:invader:1
-text=공포 1, 정찰대/마을 1개 밀어내기
+text=혼란 1, 발자국/이정표 1개 밀어내기
 
 [card]
 id=m_whirl
-name=소용돌이
+name=코커스 경주
 type=minor
 cost=1
 speed=slow
-elements=물,바람
+elements=눈물,시간
 range=1
 target=coastal
 effect=push:invader:2
-text=정찰대/마을 2개까지 밀어내기
+text=발자국/이정표 2개까지 밀어내기
 
 [card]
 id=m_roots
-name=뿌리 얽기
+name=엉킨 털실
 type=minor
 cost=1
 speed=fast
-elements=생명,돌
+elements=버섯,체스
 range=1
 target=any
 effect=skip_build
-text=다음 건설 무효
+text=다음 정착 무효
 
 [card]
 id=m_shadowstep
-name=그림자 걸음
+name=토끼굴 지름길
 type=minor
 cost=0
 speed=fast
-elements=어둠
+elements=그림자
 range=1
 target=natives
 effect=gather:explorer:1
-bonus=어둠2|fear:1
-text=정찰대 1개를 원주민 곁으로 끌어오기
+bonus=그림자2|fear:1
+text=발자국 1개를 주민 곁으로 끌어오기
 
 [card]
 id=m_sparks
-name=불티 바람
+name=불티 날리기
 type=minor
 cost=1
 speed=slow
-elements=불,바람
+elements=불꽃,시간
 range=1
 target=any
 effect=damage:1;fear:1
 sacred=damage:1
-text=피해 1, 공포 1
+text=피해 1, 혼란 1
 
 [card]
 id=m_stillness
-name=고요한 땅
+name=멈춘 시계
 type=minor
 cost=1
 speed=fast
-elements=돌,빛
+elements=체스,별
 range=1
 target=invaders
 effect=skip_ravage
-text=다음 약탈 무효
+text=다음 침식 무효
 
 [card]
 id=m_spring
-name=샘의 축복
+name=나를 마셔요
 type=minor
 cost=0
 speed=fast
-elements=물
+elements=눈물
 range=0
 target=any
 effect=energy:1;defend:1
@@ -435,607 +435,607 @@ text=에너지 +1, 방어 1
 # 2026-12-20: 대형은 비용 5~8 (에너지를 모아서 쓰는 목표). 소형은 0~2
 [card]
 id=M_storm
-name=하늘 찢는 뇌우
+name=쏟아지는 카드
 type=major
 cost=6
 speed=slow
-elements=불,바람,빛
+elements=불꽃,시간,별
 range=1
 target=any
 effect=damage_each:2;fear:2
-bonus=불2,바람2|fear:2
-text=모든 침략자에게 각각 피해 2, 공포 2
+bonus=불꽃2,시간2|fear:2
+text=모든 흔적에 각각 피해 2, 혼란 2
 
 [card]
 id=M_howl
-name=대지의 울부짖음
+name=공작부인의 고함
 type=major
 cost=5
 speed=fast
-elements=돌,생명,어둠
+elements=체스,버섯,그림자
 range=1
 target=invaders
 effect=fear:4;push:town:1
 sacred=fear:1
-bonus=어둠2,돌2|fear:2
-text=공포 4, 마을 1개 밀어내기
+bonus=그림자2,체스2|fear:2
+text=혼란 4, 이정표 1개 밀어내기
 
 [card]
 id=M_wave
-name=해일
+name=눈물의 홍수
 type=major
 cost=6
 speed=slow
-elements=물,물,바람
+elements=눈물,눈물,시간
 range=1
 target=coastal
 effect=damage:7
-bonus=물3|damage_each:1
+bonus=눈물3|damage_each:1
 text=피해 7
 
 [card]
 id=M_awaken
-name=원시림의 각성
+name=깨어나는 꽃밭
 type=major
 cost=6
 speed=slow
-elements=생명,생명,돌
+elements=버섯,버섯,체스
 range=1
 target=any
 effect=add_native:3;native_strike
-bonus=생명3|defend:4
-text=원주민 3명 추가 후 원주민이 맞서 싸움
+bonus=버섯3|defend:4
+text=주민 3명 추가 후 주민이 맞서 싸움
 
 [card]
 id=M_veil
-name=어둠의 장막
+name=알쏭달쏭 시 낭송
 type=major
 cost=5
 speed=fast
-elements=어둠,어둠,바람
+elements=그림자,그림자,시간
 range=2
 target=invaders
 effect=fear:5
 sacred=fear:1
-bonus=어둠3|remove:explorer:2
-text=공포 5
+bonus=그림자3|remove:explorer:2
+text=혼란 5
 
 [card]
 id=M_eruption
-name=용암 분출
+name=불타는 눈의 분노
 type=major
 cost=8
 speed=slow
-elements=불,불,돌
+elements=불꽃,불꽃,체스
 range=1
 source=sacred
 target=any
 effect=damage:8;fear:2
-bonus=불3,돌2|damage_each:1
-text=피해 8, 공포 2
+bonus=불꽃3,체스2|damage_each:1
+text=피해 8, 혼란 2
 
 [card]
 id=M_renewal
-name=되살아나는 섬
+name=다시 칠해지는 나라
 type=major
 cost=5
 speed=fast
-elements=생명,물,빛
+elements=버섯,눈물,별
 range=1
 target=any
 effect=remove_blight:2;defend:3;add_native:1
 sacred=remove_blight:1
-text=황폐 2개 제거, 방어 3, 원주민 1명 추가
+text=얼룩 2개 제거, 방어 3, 주민 1명 추가
 
 [card]
 id=M_maelstrom
-name=사로잡는 소용돌이
+name=토끼굴 낙하
 type=major
 cost=6
 speed=fast
-elements=물,바람,어둠
+elements=눈물,시간,그림자
 range=1
 target=any
 effect=gather:explorer:3;damage:4
-bonus=물2,어둠2|fear:2
-text=정찰대 3개까지 끌어온 뒤 피해 4
+bonus=눈물2,그림자2|fear:2
+text=발자국 3개까지 끌어온 뒤 피해 4
 
 # ================================================================ 확장 카드: 토큰, 협력, 원주민, 강한 원소 강화
 # ---------------- 소형
 [card]
 id=m_thornwall
-name=가시덩굴 장벽
+name=산울타리 장벽
 type=minor
 cost=0
 speed=fast
-elements=생명,돌
+elements=버섯,체스
 range=1
 target=any
 effect=add:wilds:1|defend:2
-bonus=생명2,돌1|add:wilds:1
-text=덤불 1 또는 방어 2 (둘 중 하나)
+bonus=버섯2,체스1|add:wilds:1
+text=미로 1 또는 방어 2 (둘 중 하나)
 
 [card]
 id=m_feverwind
-name=열병 실은 바람
+name=다과회 초대장
 type=minor
 cost=1
 speed=slow
-elements=물,바람,어둠
+elements=눈물,시간,그림자
 range=1
 target=any
 effect=add:disease:1
-bonus=물2,어둠1|fear:1;add:disease:1
-text=열병 1 (다음 건설을 막음)
+bonus=눈물2,그림자1|fear:1;add:disease:1
+text=다과회 1 (다음 정착을 막음)
 
 [card]
 id=m_doubt
-name=의심의 씨앗
+name=답 없는 수수께끼
 type=minor
 cost=1
 speed=fast
-elements=바람,어둠
+elements=시간,그림자
 range=1
 target=invaders
 effect=add:strife:1;fear:1
-bonus=바람2,어둠2|add:strife:1
-text=분열 1 (다음 약탈에서 가장 센 침략자가 빠짐), 공포 1
+bonus=시간2,그림자2|add:strife:1
+text=말다툼 1 (다음 침식에서 가장 센 흔적이 빠짐), 혼란 1
 
 [card]
 id=m_herd
-name=무리를 부르는 소리
+name=병정 나팔
 type=minor
 cost=1
 speed=slow
-elements=생명,바람
+elements=버섯,시간
 range=1
 target=any
 effect=add:beast:1;gather:beast:1
-text=짐승 1, 인접한 땅의 짐승 1마리 끌어오기
+text=병정 1, 인접한 땅의 병정 1마리 끌어오기
 
 [card]
 id=m_nighthunt
-name=달 없는 밤의 사냥
+name=그리폰의 사냥
 type=minor
 cost=1
 speed=fast
-elements=생명,어둠
+elements=버섯,그림자
 range=1
 target=any
 effect=beast_if_none;beast_strike
-bonus=생명2,어둠2|fear:2
-text=짐승이 없으면 짐승 1, 짐승 1마리당 피해 2
+bonus=버섯2,그림자2|fear:2
+text=병정이 없으면 병정 1, 병정 1마리당 피해 2
 
 [card]
 id=m_ember_gift
-name=나눠 주는 불씨
+name=나눠 먹는 케이크
 type=minor
 cost=0
 speed=fast
-elements=불,빛
+elements=불꽃,별
 range=0
 target=spirit
 effect=s_energy:2
-bonus=동료|s_elem:불1
-text=대상 정령 에너지 +2
+bonus=동료|s_elem:불꽃1
+text=대상 수호자 에너지 +2
 
 [card]
 id=m_tailwind
-name=등 뒤에서 부는 바람
+name=서두르는 회중시계
 type=minor
 cost=1
 speed=fast
-elements=바람,빛
+elements=시간,별
 range=0
 target=spirit
 effect=s_haste
 bonus=동료|s_energy:1
-text=대상 정령의 이번 턴 느린 능력이 모두 빠르게 해결됨
+text=대상 수호자의 이번 턴 느린 능력이 모두 빠르게 해결됨
 
 [card]
 id=m_wovenroots
-name=서로 엮인 뿌리
+name=손잡고 춤추기
 type=minor
 cost=0
 speed=slow
-elements=돌,생명
+elements=체스,버섯
 range=0
 target=spirit
 effect=s_plays:1
 bonus=동료|s_reclaim:1
-text=대상 정령 다음 턴 카드 사용 +1
+text=대상 수호자 다음 턴 카드 사용 +1
 
 [card]
 id=m_dusk_chord
-name=황혼의 화음
+name=반짝반짝 작은 박쥐
 type=minor
 cost=1
 speed=fast
-elements=빛,어둠
+elements=별,그림자
 range=0
 target=spirit
-effect=s_elem:빛1,어둠1,생명1
-bonus=동료|s_elem:바람1
-text=대상 정령 이번 턴 원소 빛1 어둠1 생명1 추가 (선천 능력 단계를 올림)
+effect=s_elem:별1,그림자1,버섯1
+bonus=동료|s_elem:시간1
+text=대상 수호자 이번 턴 원소 별1 그림자1 버섯1 추가 (선천 능력 단계를 올림)
 
 [card]
 id=m_warcry
-name=마을 사람들의 함성
+name=주민들의 함성
 type=minor
 cost=1
 speed=fast
-elements=돌,생명,불
+elements=체스,버섯,불꽃
 range=1
 target=natives
 effect=damage_per_native:1;fear:1
-bonus=돌2,생명1|native_first
-text=원주민 1명당 피해 1, 공포 1
+bonus=체스2,버섯1|native_first
+text=주민 1명당 피해 1, 혼란 1
 
 [card]
 id=m_refuge
-name=숨겨진 피난처
+name=찻주전자 속 피난처
 type=minor
 cost=0
 speed=fast
-elements=물,생명
+elements=눈물,버섯
 range=1
 target=natives
 effect=shelter;add_native:1
-text=원주민 1, 이번 라운드 이 땅 원주민은 약탈 피해를 받지 않음
+text=주민 1, 이번 라운드 이 땅 주민은 침식 피해를 받지 않음
 
 [card]
 id=m_ambush
-name=매복의 오솔길
+name=크로켓 매복
 type=minor
 cost=1
 speed=fast
-elements=바람,어둠,생명
+elements=시간,그림자,버섯
 range=1
 target=natives
 effect=native_first;gather:native:1
-bonus=바람1,어둠2|defend:2
-text=원주민 1명 끌어오기, 이번 라운드 약탈 전에 원주민이 먼저 반격
+bonus=시간1,그림자2|defend:2
+text=주민 1명 끌어오기, 이번 라운드 침식 전에 주민이 먼저 반격
 
 [card]
 id=m_ancestor
-name=조상의 노래
+name=가짜 거북의 노래
 type=minor
 cost=1
 speed=slow
-elements=빛,생명,돌
+elements=별,버섯,체스
 range=1
 target=natives
 effect=add_native:1;energy_present:1
-text=원주민 1, 이 땅에 존재가 있는 모든 정령 에너지 +1
+text=주민 1, 이 땅에 꿈조각이 있는 모든 수호자 에너지 +1
 
 [card]
 id=m_crumble
-name=무너지는 성벽
+name=거꾸로 가는 시간
 type=minor
 cost=1
 speed=slow
-elements=돌,불
+elements=체스,불꽃
 range=1
 target=building
 effect=downgrade:1;fear:1
-bonus=돌2,불2|downgrade:1;fear:1
-text=마을/요새 1개를 한 단계 격하 (요새->마을, 마을->정찰대), 공포 1
+bonus=체스2,불꽃2|downgrade:1;fear:1
+text=이정표/시계탑 1개를 한 단계 격하 (시계탑->이정표, 이정표->발자국), 혼란 1
 
 [card]
 id=m_mistsnare
-name=물안개 올가미
+name=희미한 올가미
 type=minor
 cost=1
 speed=slow
-elements=물,어둠
+elements=눈물,그림자
 range=1
-target=늪/숲
+target=웅덩이/버섯숲
 effect=damage:2
-bonus=물3|!damage_each:2;fear:1
-bonus_text=원소 물3 충족 시 대신: 모든 침략자에게 각각 피해 2, 공포 1
+bonus=눈물3|!damage_each:2;fear:1
+bonus_text=원소 눈물3 충족 시 대신: 모든 흔적에 각각 피해 2, 혼란 1
 text=피해 2
 
 [card]
 id=m_swiftpact
-name=날랜 연대
+name=3월 토끼의 재촉
 type=minor
 cost=0
 speed=fast
-elements=바람,물
+elements=시간,눈물
 range=0
 target=spirit
 effect=s_energy:1;s_reclaim:1
 bonus=동료|s_energy:1
-text=대상 정령 에너지 +1, 버린 카드 1장 회수
+text=대상 수호자 에너지 +1, 버린 카드 1장 회수
 
 # ---------------- 대형
 [card]
 id=M_beastking
-name=짐승 왕의 포효
+name=병정 대장의 호령
 type=major
 cost=6
 speed=slow
-elements=생명,불,바람
+elements=버섯,불꽃,시간
 range=1
 target=any
 effect=add:beast:2;beast_strike;fear:1
-bonus=생명2,불2|add:beast:1;beast_strike
-text=짐승 2, 짐승 1마리당 피해 2, 공포 1
+bonus=버섯2,불꽃2|add:beast:1;beast_strike
+text=병정 2, 병정 1마리당 피해 2, 혼란 1
 
 [card]
 id=M_thornwood
-name=끝없는 가시숲
+name=끝없는 산울타리 미로
 type=major
 cost=5
 speed=fast
-elements=생명,돌,생명
+elements=버섯,체스,버섯
 range=1
 target=any
 effect=add:wilds:3|defend:5
 sacred=defend:1
-bonus=생명3,돌2|add:wilds:1;skip_ravage
-text=덤불 3 또는 방어 5 (둘 중 하나)
+bonus=버섯3,체스2|add:wilds:1;skip_ravage
+text=미로 3 또는 방어 5 (둘 중 하나)
 
 [card]
 id=M_madfog
-name=광기의 안개
+name=여긴 모두 미쳤어
 type=major
 cost=6
 speed=fast
-elements=어둠,바람,물
+elements=그림자,시간,눈물
 range=2
 target=invaders
 effect=add:strife:2;fear:3
-bonus=어둠3,바람2|!add:strife:3;fear:4;push:invader:2
-bonus_text=원소 어둠3 바람2 충족 시 대신: 분열 3, 공포 4, 정찰대/마을 2개 밀어내기
-text=분열 2, 공포 3
+bonus=그림자3,시간2|!add:strife:3;fear:4;push:invader:2
+bonus_text=원소 그림자3 시간2 충족 시 대신: 말다툼 3, 혼란 4, 발자국/이정표 2개 밀어내기
+text=말다툼 2, 혼란 3
 
 [card]
 id=M_dawnoath
-name=새벽의 맹세
+name=하얀 여왕의 약속
 type=major
 cost=5
 speed=fast
-elements=빛,바람,생명
+elements=별,시간,버섯
 range=0
 target=spirit
 effect=s_energy:4;s_haste
 bonus=동료|s_plays:1
-bonus=빛2,바람2|s_reclaim:2
-text=대상 정령 에너지 +4, 이번 턴 느린 능력이 빠르게 해결됨
+bonus=별2,시간2|s_reclaim:2
+text=대상 수호자 에너지 +4, 이번 턴 느린 능력이 빠르게 해결됨
 
 [card]
 id=M_uprising
-name=원주민 대봉기
+name=주민 대행진
 type=major
 cost=6
 speed=slow
-elements=돌,생명,불
+elements=체스,버섯,불꽃
 range=1
 target=natives
 effect=add_native:2;damage_per_native:2;fear:2
-bonus=돌3,생명2|!add_native:3;damage_per_native:3;fear:3
-bonus_text=원소 돌3 생명2 충족 시 대신: 원주민 3, 원주민 1명당 피해 3, 공포 3
-text=원주민 2, 원주민 1명당 피해 2, 공포 2
+bonus=체스3,버섯2|!add_native:3;damage_per_native:3;fear:3
+bonus_text=원소 체스3 버섯2 충족 시 대신: 주민 3, 주민 1명당 피해 3, 혼란 3
+text=주민 2, 주민 1명당 피해 2, 혼란 2
 
 [card]
 id=M_feverseason
-name=열병의 계절
+name=끝나지 않는 여섯 시
 type=major
 cost=6
 speed=slow
-elements=물,어둠,생명
+elements=눈물,그림자,버섯
 range=2
 target=building
 effect=add:disease:2;downgrade:1;fear:3
-bonus=물2,어둠3|add:disease:1;downgrade:2
-text=열병 2, 마을/요새 1개 격하, 공포 3
+bonus=눈물2,그림자3|add:disease:1;downgrade:2
+text=다과회 2, 이정표/시계탑 1개 격하, 혼란 3
 
 [card]
 id=M_judgement
-name=대지의 심판
+name=하트 여왕의 재판
 type=major
 cost=7
 speed=slow
-elements=돌,불,돌
+elements=체스,불꽃,체스
 range=1
 target=any
 effect=damage:5;add:wilds:1;fear:2
-bonus=돌3,불2|!damage_each:3;add:wilds:2;fear:4
-bonus_text=원소 돌3 불2 충족 시 대신: 모든 침략자에게 각각 피해 3, 덤불 2, 공포 4
-text=피해 5, 덤불 1, 공포 2
+bonus=체스3,불꽃2|!damage_each:3;add:wilds:2;fear:4
+bonus_text=원소 체스3 불꽃2 충족 시 대신: 모든 흔적에 각각 피해 3, 미로 2, 혼란 4
+text=피해 5, 미로 1, 혼란 2
 
 [card]
 id=M_sharedstorm
-name=함께 부르는 폭풍
+name=다 함께 부르는 노래
 type=major
 cost=5
 speed=fast
-elements=바람,물,불
+elements=시간,눈물,불꽃
 range=1
 target=invaders
 effect=damage:4;energy_present:2
-bonus=바람3,물2|damage:3
-text=피해 4, 이 땅에 존재가 있는 모든 정령 에너지 +2
+bonus=시간3,눈물2|damage:3
+text=피해 4, 이 땅에 꿈조각이 있는 모든 수호자 에너지 +2
 
 # ---------------- 2026-12-16 추가 소형 능력
 [card]
 id=m_falsetrail
-name=엇갈린 발자국
+name=거꾸로 찍힌 발자국
 type=minor
 cost=0
 speed=slow
-elements=바람,어둠
+elements=시간,그림자
 range=2
 target=any
 effect=push:explorer:1
-bonus=바람2|add:wilds:1
-text=정찰대 1 밀어내기
+bonus=시간2|add:wilds:1
+text=발자국 1 밀어내기
 
 [card]
 id=m_ashrain
-name=재의 비
+name=잉크 비
 type=minor
 cost=1
 speed=slow
-elements=불,바람
+elements=불꽃,시간
 range=1
 target=invaders
 effect=damage_each:1
-bonus=불2|fear:1
-text=모든 침략자에게 각각 피해 1
+bonus=불꽃2|fear:1
+text=모든 흔적에 각각 피해 1
 
 [card]
 id=m_rockfall
-name=굴러떨어지는 바위
+name=굴러오는 체스말
 type=minor
 cost=1
 speed=slow
-elements=돌,바람
+elements=체스,시간
 range=1
-target=언덕/숲
+target=체스판/버섯숲
 effect=damage:1;push:explorer:1
 sacred=damage:1
-text=피해 1, 정찰대 1 밀어내기
+text=피해 1, 발자국 1 밀어내기
 
 [card]
 id=m_deepwater
-name=깊은 물웅덩이
+name=깊은 잉크병
 type=minor
 cost=1
 speed=slow
-elements=물,어둠
+elements=눈물,그림자
 range=1
-target=늪/coastal
+target=웅덩이/coastal
 effect=remove:explorer:1;fear:1
-text=정찰대 1 제거, 공포 1
+text=발자국 1 제거, 혼란 1
 
 [card]
 id=m_kinship
-name=부족의 부름
+name=이웃 부르기
 type=minor
 cost=0
 speed=fast
-elements=생명,빛
+elements=버섯,별
 range=2
 target=any
 effect=gather:native:2
 sacred=add_native:1
-text=원주민 2명 끌어오기
+text=주민 2명 끌어오기
 
 [card]
 id=m_omen
-name=흉조
+name=도도새의 예언
 type=minor
 cost=1
 speed=slow
-elements=어둠,빛
+elements=그림자,별
 range=1
 target=building
 effect=fear:1
 sacred=fear:1
-bonus=어둠2|fear:2
-text=공포 1
+bonus=그림자2|fear:2
+text=혼란 1
 
 [card]
 id=m_lure
-name=미끼 불빛
+name=미끼 과자
 type=minor
 cost=1
 speed=fast
-elements=빛,불
+elements=별,불꽃
 range=2
 target=any
 effect=gather:explorer:2
-bonus=빛2|damage:1
-text=정찰대 2 끌어오기
+bonus=별2|damage:1
+text=발자국 2 끌어오기
 
 [card]
 id=m_beastcall
-name=울음으로 부르기
+name=병정 휘파람
 type=minor
 cost=0
 speed=slow
-elements=생명,바람
+elements=버섯,시간
 range=1
 target=any
 effect=gather:beast:1
-bonus=생명2|add:beast:1
-text=짐승 1 끌어오기
+bonus=버섯2|add:beast:1
+text=병정 1 끌어오기
 
 # ---------------- 2026-12-16 추가 대형 능력
 [card]
 id=M_twinmoon
-name=두 개의 달
+name=쌍둥이의 말다툼
 type=major
 cost=5
 speed=slow
-elements=어둠,바람
+elements=그림자,시간
 range=1
 target=invaders
 effect=fear:3;push:explorer:3
-bonus=어둠3|fear:2
-text=공포 3, 정찰대 3 밀어내기
+bonus=그림자3|fear:2
+text=혼란 3, 발자국 3 밀어내기
 
 [card]
 id=M_quake
-name=땅울림
+name=체스판 뒤집기
 type=major
 cost=5
 speed=slow
-elements=돌,불
+elements=체스,불꽃
 range=1
 target=invaders
 effect=damage_each:1;downgrade:1;fear:2
-bonus=돌3|damage:3
-text=모든 침략자에게 각각 피해 1, 건물 1개 격하, 공포 2
+bonus=체스3|damage:3
+text=모든 흔적에 각각 피해 1, 건물 1개 격하, 혼란 2
 
 [card]
 id=M_stampede
-name=짐승 떼의 질주
+name=병정 행진
 type=major
 cost=5
 speed=fast
-elements=생명,바람,불
+elements=버섯,시간,불꽃
 range=1
 target=any
 effect=gather:beast:2;beast_strike;push:explorer:2
-bonus=생명2|add:beast:1
-text=짐승 2 끌어오기, 짐승 습격, 정찰대 2 밀어내기
+bonus=버섯2|add:beast:1
+text=병정 2 끌어오기, 병정 습격, 발자국 2 밀어내기
 
 [card]
 id=M_sunkencoast
-name=가라앉는 해안
+name=가라앉는 물가
 type=major
 cost=8
 speed=slow
-elements=물,돌,어둠
+elements=눈물,체스,그림자
 range=1
 target=coastal
 effect=damage_each:3;fear:3;blight:1
-text=모든 침략자에게 각각 피해 3, 공포 3, 이 땅에 황폐 1
+text=모든 흔적에 각각 피해 3, 혼란 3, 이 땅에 얼룩 1
 
 [card]
 id=M_forestwrath
-name=숲의 분노
+name=버섯숲의 분노
 type=major
 cost=7
 speed=slow
-elements=생명,돌,불
+elements=버섯,체스,불꽃
 range=1
-target=숲/늪
+target=버섯숲/웅덩이
 effect=damage:6;add:wilds:2;fear:2
-bonus=생명3|add_native:2
-text=피해 6, 덤불 2, 공포 2
+bonus=버섯3|add_native:2
+text=피해 6, 미로 2, 혼란 2
 
 [card]
 id=M_flood
-name=범람
+name=넘치는 찻주전자
 type=major
 cost=5
 speed=slow
-elements=물,바람
+elements=눈물,시간
 range=1
-target=늪/coastal
+target=웅덩이/coastal
 effect=push:invader:3;remove_blight:1;fear:2
-text=정찰대/마을 3개 밀어내기, 황폐 1 제거, 공포 2
+text=발자국/이정표 3개 밀어내기, 얼룩 1 제거, 혼란 2

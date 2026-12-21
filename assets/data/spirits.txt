@@ -12,139 +12,139 @@
 
 [spirit]
 id=ember
-affinity=불
-name=잿불 정령
+affinity=불꽃
+name=재버워크
 desc=공격형. 피해가 크고 보호는 약함
-energy_track=1,2,3+불,4,4+불,5
-plays_track=1,2,3,3+빛,4,5
+energy_track=1,2,3+불꽃,4,4+불꽃,5
+plays_track=1,2,3,3+별,4,5
 growth=reclaim_all,gain_power
 growth=presence:1,presence:0
 growth=presence:2,energy:2
 growth=gain_power,energy:1
-special=relight|되살아나는 불씨|황폐로 존재가 파괴되면 옆 땅으로 옮겨붙음
+special=relight|꺼지지 않는 눈|얼룩으로 꿈조각이 파괴되면 옆 땅으로 옮겨붙음
 cards=ember_ash,ember_scorch,ember_smoke,ember_wildfire
-start=언덕,언덕
+start=체스판,체스판
 
 [innate]
 spirit=ember
-name=분화의 숨결
+name=불타는 숨
 speed=slow
 range=1
 target=invaders
-level=불3|damage:1|피해 1
-level=불3,바람1|damage:2;fear:1|추가로 피해 2, 공포 1
-level=불4,빛2|damage_each:1|추가로 모든 침략자에게 각각 피해 1
+level=불꽃3|damage:1|피해 1
+level=불꽃3,시간1|damage:2;fear:1|추가로 피해 2, 혼란 1
+level=불꽃4,별2|damage_each:1|추가로 모든 흔적에 각각 피해 1
 
 [innate]
 spirit=ember
-name=재의 표식
+name=번뜩이는 눈
 speed=fast
 range=0
 target=any
-level=빛1,불1|fear:1|공포 1
-level=빛2,어둠1|push:town:1|마을 1개 밀어내기
+level=별1,불꽃1|fear:1|혼란 1
+level=별2,그림자1|push:town:1|이정표 1개 밀어내기
 
 [spirit]
 id=mist
-affinity=물,어둠
-name=물안개 정령
-desc=통제형. 공포와 밀어내기
-energy_track=1,2,2+물,3,4,4+바람,5
-plays_track=1,2,회수,3,4+어둠
+affinity=눈물,그림자
+name=체셔 고양이
+desc=통제형. 혼란과 밀어내기
+energy_track=1,2,2+눈물,3,4,4+시간,5
+plays_track=1,2,회수,3,4+그림자
 growth=reclaim_all,energy:2
 growth=presence:1,presence:1
 growth=gain_power,presence:1
 growth=gain_power,reclaim1
-special=fog|짙은 안개|내 존재가 있는 땅에 건설되면 공포 1
+special=fog|남는 웃음|내 꿈조각이 있는 땅에 정착하면 혼란 1
 cards=mist_echo,mist_tide,mist_shade,mist_sunken
-start=늪,늪
+start=웅덩이,웅덩이
 
 [innate]
 spirit=mist
-name=속삭이는 공포
+name=속삭이는 웃음
 speed=fast
 range=1
 target=invaders
-level=어둠1|fear:1|공포 1
-level=어둠2,바람1|push:explorer:2|정찰대 2개까지 밀어내기
-level=어둠3,물2|fear:2;push:town:1|추가로 공포 2, 마을 1개 밀어내기
+level=그림자1|fear:1|혼란 1
+level=그림자2,시간1|push:explorer:2|발자국 2개까지 밀어내기
+level=그림자3,눈물2|fear:2;push:town:1|추가로 혼란 2, 이정표 1개 밀어내기
 
 [innate]
 spirit=mist
-name=깊은 물의 부름
+name=웅덩이의 부름
 speed=slow
 range=1
-target=coastal/늪
-level=물2|remove:explorer:1|정찰대 1개 제거
-level=물3,돌1|remove:explorer:1;fear:1|추가로 정찰대 1개 제거, 공포 1
-level=물4,바람2|remove:town:1;fear:1|추가로 마을 1개 제거, 공포 1
+target=coastal/웅덩이
+level=눈물2|remove:explorer:1|발자국 1개 제거
+level=눈물3,체스1|remove:explorer:1;fear:1|추가로 발자국 1개 제거, 혼란 1
+level=눈물4,시간2|remove:town:1;fear:1|추가로 이정표 1개 제거, 혼란 1
 
 [spirit]
 id=root
-affinity=돌,생명
-name=뿌리돌 정령
-desc=수비형. 원주민 반격과 방어
-energy_track=2,3,3+돌,4,5,6
-plays_track=1,2,2+생명,3,회수,4
+affinity=체스,버섯
+name=하트 여왕
+desc=수비형. 주민 반격과 방어
+energy_track=2,3,3+체스,4,5,6
+plays_track=1,2,2+버섯,3,회수,4
 growth=reclaim_all,presence:1
 growth=gain_power,presence:0
 growth=presence:2,energy:2
 growth=gain_power,reclaim1
-special=rootguard|뿌리 그늘|내 존재가 있는 땅의 원주민은 약탈 피해 -2
+special=rootguard|내 백성|내 꿈조각이 있는 땅의 주민은 침식 피해 -2
 cards=root_roar,root_sprout,root_shield,root_return
-start=숲,숲
+start=버섯숲,버섯숲
 
 [innate]
 spirit=root
-name=땅의 분노
+name=여왕의 분노
 speed=fast
 range=1
 target=natives
-level=돌2,생명1|defend:2|방어 2
-level=돌3,생명2|native_strike|원주민이 맞서 싸움 (먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
-level=돌4|damage:2|추가로 피해 2
+level=체스2,버섯1|defend:2|방어 2
+level=체스3,버섯2|native_strike|주민이 맞서 싸움 (먼저 맞고, 살아남은 최대 3명이 1명당 피해 2)
+level=체스4|damage:2|추가로 피해 2
 
 [innate]
 spirit=root
-name=생명의 축복
+name=여왕의 은총
 speed=slow
 range=1
 target=any
-level=생명2|add_native:1|원주민 1명 추가
-level=생명3,물1|remove_blight:1|황폐 1개 제거
+level=버섯2|add_native:1|주민 1명 추가
+level=버섯3,눈물1|remove_blight:1|얼룩 1개 제거
 
 # 성장형 (♦). 이름은 임시. 처음엔 약하고 존재·에너지가 빨리 늘어, 5라운드쯤부터 큰 카드를 연달아 냄
 [spirit]
 id=seed
-affinity=생명,바람
-name=씨앗 정령
+affinity=버섯,시간
+name=애벌레
 desc=성장형. 처음엔 약하지만 빨리 자라 후반에 몰아침
-energy_track=1,2,3+생명,4,5,6
-plays_track=1,2,2+바람,3,4,5
+energy_track=1,2,3+버섯,4,5,6
+plays_track=1,2,2+시간,3,4,5
 growth=reclaim_all,energy:1
 growth=presence:1,presence:1
 growth=gain_power,presence:2
 growth=presence:0,energy:2
-special=bloom|무르익음|턴마다 에너지 3을 내고 카드 1장 더 낼 수 있음
+special=bloom|탈바꿈|턴마다 에너지 3을 내고 카드 1장 더 낼 수 있음
 cards=seed_scatter,seed_dew,seed_thicket,seed_flower
-start=초원,초원
+start=정원,정원
 
 [innate]
 spirit=seed
-name=꽃가루 바람
+name=나비 가루
 speed=fast
 range=1
 target=invaders
-level=바람3|fear:1|공포 1
-level=바람4,생명2|damage:2|추가로 피해 2
-level=바람5,생명3|damage_each:1;fear:1|추가로 모든 침략자에게 각각 피해 1, 공포 1
+level=시간3|fear:1|혼란 1
+level=시간4,버섯2|damage:2|추가로 피해 2
+level=시간5,버섯3|damage_each:1;fear:1|추가로 모든 흔적에 각각 피해 1, 혼란 1
 
 [innate]
 spirit=seed
-name=뻗어가는 덩굴
+name=자라나는 버섯
 speed=slow
 range=1
 target=any
-level=생명2|push:explorer:1|정찰대 1개 밀어내기
-level=생명3,물1|add:wilds:1|덤불 1
-level=생명5|destroy:town:1|추가로 마을 1개 파괴
+level=버섯2|push:explorer:1|발자국 1개 밀어내기
+level=버섯3,눈물1|add:wilds:1|미로 1
+level=버섯5|destroy:town:1|추가로 이정표 1개 파괴

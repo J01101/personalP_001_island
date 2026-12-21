@@ -10,37 +10,37 @@ effect=energy_all:2
 score=2
 
 [reward]
-name=황폐 1개 치우기
+name=얼룩 1개 치우기
 effect=pick:blight:remove_blight:1
 score=3
 
 [reward]
-name=정찰대 1개 쫓기
+name=발자국 1개 쫓기
 effect=pick:invaders:remove:explorer:1
 score=2
 
 [reward]
-name=이번 건설 막기 (한 땅)
+name=이번 정착 막기 (한 땅)
 effect=pick:build:skip_build
 score=3
 
 [reward]
-name=방어 2 (약탈 땅 하나)
+name=방어 2 (침식 땅 하나)
 effect=pick:ravage:defend:2
 score=3
 
 [reward]
-name=원주민 +2 (원주민 땅)
+name=주민 +2 (주민 땅)
 effect=pick:natives:add_native:2
 score=2
 
 [reward]
-name=공포 +2
+name=혼란 +2
 effect=fear:2
 score=2
 
 [reward]
-name=마을 1개를 정찰대로
+name=이정표 1개를 발자국으로
 effect=pick:building:downgrade:1
 score=3
 

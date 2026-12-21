@@ -289,7 +289,7 @@ public class IslandApp extends ApplicationAdapter {
         buttons.defaults().growX().uniformX().height(46).pad(3);
         buttons.add(Ui.button(theme, "추천", new Runnable() { public void run() { showHint(); } }));
         buttons.add(Ui.button(theme, "예보", new Runnable() { public void run() { toggleInfo(InfoOverlay.FORECAST); } }));
-        buttons.add(Ui.button(theme, "정령", new Runnable() { public void run() { toggleInfo(InfoOverlay.SPIRIT); } }));
+        buttons.add(Ui.button(theme, "수호자", new Runnable() { public void run() { toggleInfo(InfoOverlay.SPIRIT); } }));
         undoButton = Ui.button(theme, "되돌리기", new Runnable() { public void run() { undo(); } });
         buttons.add(undoButton);
         buttons.add(Ui.button(theme, "설정", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } }));
@@ -584,9 +584,9 @@ public class IslandApp extends ApplicationAdapter {
         List<Integer> ids = new ArrayList<>();
         for (Snapshot.LandView l : snap.lands) if (kind.equals("build") ? l.buildNext : kind.equals("ravage") && l.ravageNext) ids.add(l.id);
         mapArea.map.flash(ids, 2.2f);
-        String msg = kind.equals("explore") ? "다음 탐험 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드, 남은 " + snap.deckLeft + "장)"
-                : ids.isEmpty() ? (kind.equals("build") ? "이번 라운드 건설될 땅이 없어요" : "이번 라운드 약탈될 땅이 없어요")
-                : (kind.equals("build") ? "이번 라운드 건설: " : "이번 라운드 약탈: ") + ids.size() + "곳 (깜빡이는 땅)";
+        String msg = kind.equals("explore") ? "다음 침투 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드, 남은 " + snap.deckLeft + "장)"
+                : ids.isEmpty() ? (kind.equals("build") ? "이번 라운드 정착될 땅이 없어요" : "이번 라운드 침식될 땅이 없어요")
+                : (kind.equals("build") ? "이번 라운드 정착: " : "이번 라운드 침식: ") + ids.size() + "곳 (깜빡이는 땅)";
         bubble.show(msg, null, bubblePad());
     }
 
@@ -670,20 +670,20 @@ public class IslandApp extends ApplicationAdapter {
         notice.hideSilently();
         Runnable cont = r.pause ? new Runnable() { public void run() { io.answer(r, 0); } } : null;
         if (r.invader != null) {
-            String t = r.title != null ? r.title : "침략자 단계 결과";
-            com.badlogic.gdx.graphics.Color c = t.startsWith("공포 카드") ? Theme.FEAR : t.startsWith("이벤트") ? Theme.EXPLORE : t.startsWith("황폐 카드") ? Theme.BUILD : Theme.RAVAGE;
+            String t = r.title != null ? r.title : "흔적 단계 결과";
+            com.badlogic.gdx.graphics.Color c = t.startsWith("혼란 카드") ? Theme.FEAR : t.startsWith("이벤트") ? Theme.EXPLORE : t.startsWith("얼룩 카드") ? Theme.BUILD : Theme.RAVAGE;
             List<String> lines = NoticePopup.compress(r.invader);
-            String kind = t.startsWith("이벤트: ") ? "이벤트" : t.startsWith("공포 카드: ") ? "공포 카드" : t.startsWith("황폐 카드") ? "황폐 카드" : null;
+            String kind = t.startsWith("이벤트: ") ? "이벤트" : t.startsWith("혼란 카드: ") ? "혼란 카드" : t.startsWith("얼룩 카드") ? "얼룩 카드" : null;
             if (kind != null) { // 방금 뽑은 카드를 그대로 보여 주고 옆에 설명
-                String name = kind.equals("황폐 카드") ? (r.snap != null && r.snap.blightName != null ? r.snap.blightName : "병든 섬") : t.substring(t.indexOf(": ") + 2);
+                String name = kind.equals("얼룩 카드") ? (r.snap != null && r.snap.blightName != null ? r.snap.blightName : "바랜 나라") : t.substring(t.indexOf(": ") + 2);
                 List<String> clean = new ArrayList<>();
                 for (String ln : lines) {
                     String s = ln.trim();
                     if (s.startsWith("== 이벤트")) continue; // 제목과 카드에 이미 있음
-                    if (s.startsWith("공포 카드 [" + name + "] ")) ln = "  " + s.substring(("공포 카드 [" + name + "] ").length());
+                    if (s.startsWith("혼란 카드 [" + name + "] ")) ln = "  " + s.substring(("혼란 카드 [" + name + "] ").length());
                     clean.add(ln);
                 }
-                notice.showCard(kind.equals("황폐 카드") ? "섬이 병들었어요" : kind, c, kind, name, clean, cont);
+                notice.showCard(kind.equals("얼룩 카드") ? "나라가 바랬어요" : kind, c, kind, name, clean, cont);
             } else notice.show(t, c.cpy().lerp(com.badlogic.gdx.graphics.Color.WHITE, 0.35f), lines, cont);
         } else if (r.pause && r.snap != null && r.snap.roundSummary != null) {
             notice.showSummary(r.snap.roundSummary, cont);

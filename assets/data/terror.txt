@@ -3,61 +3,61 @@
 # 형식: levelN=효과|설명
 
 [terror]
-name=겁먹은 정찰대
-level1=pick:invaders:remove:explorer:1|정찰대 1개 제거
-level2=pick:invaders:remove:explorer:2|한 땅에서 정찰대 2개 제거
-level3=pick:invaders:remove:explorer:2;pick:invaders:remove:town:1|정찰대 2개, 마을 1개 제거
+name=겁먹은 발자국
+level1=pick:invaders:remove:explorer:1|발자국 1개 제거
+level2=pick:invaders:remove:explorer:2|한 땅에서 발자국 2개 제거
+level3=pick:invaders:remove:explorer:2;pick:invaders:remove:town:1|발자국 2개, 이정표 1개 제거
 
 [terror]
-name=원주민의 결의
-level1=all:natives:defend:2|원주민이 있는 모든 땅에 방어 2
-level2=pick:natives:native_strike|원주민이 있는 땅 하나에서 원주민이 맞서 싸움
-level3=all:natives:native_strike|원주민이 있는 모든 땅에서 원주민이 맞서 싸움
+name=주민의 결의
+level1=all:natives:defend:2|주민이 있는 모든 땅에 방어 2
+level2=pick:natives:native_strike|주민이 있는 땅 하나에서 주민이 맞서 싸움
+level3=all:natives:native_strike|주민이 있는 모든 땅에서 주민이 맞서 싸움
 
 [terror]
-name=흔들리는 의지
-level1=all:invaders:defend:1|침략자가 있는 모든 땅에 방어 1
-level2=all:invaders:defend:2|침략자가 있는 모든 땅에 방어 2
-level3=all:invaders:defend:3|침략자가 있는 모든 땅에 방어 3
+name=흐려지는 기억
+level1=all:invaders:defend:1|흔적이 있는 모든 땅에 방어 1
+level2=all:invaders:defend:2|흔적이 있는 모든 땅에 방어 2
+level3=all:invaders:defend:3|흔적이 있는 모든 땅에 방어 3
 
 [terror]
-name=공사 중단
-level1=pick:invaders:skip_build|땅 하나의 다음 건설 무효
-level2=pick:invaders:skip_build;pick:invaders:skip_build|땅 두 곳의 다음 건설 무효
-level3=all:natives:skip_build;pick:invaders:skip_build|원주민이 있는 모든 땅과 다른 땅 하나의 다음 건설 무효
+name=굳지 않는 현실
+level1=pick:invaders:skip_build|땅 하나의 다음 정착 무효
+level2=pick:invaders:skip_build;pick:invaders:skip_build|땅 두 곳의 다음 정착 무효
+level3=all:natives:skip_build;pick:invaders:skip_build|주민이 있는 모든 땅과 다른 땅 하나의 다음 정착 무효
 
 [terror]
-name=도망치는 이주민
-level1=pick:coastal:remove:explorer:1|해안 땅 하나에서 정찰대 1개 제거
-level2=all:coastal:remove:explorer:1|모든 해안 땅에서 정찰대 1개씩 제거
-level3=all:coastal:remove:explorer:1;pick:coastal:remove:town:1|모든 해안 땅에서 정찰대 1개씩, 해안 땅 하나에서 마을 1개 제거
+name=되돌아가는 발걸음
+level1=pick:coastal:remove:explorer:1|물가 땅 하나에서 발자국 1개 제거
+level2=all:coastal:remove:explorer:1|모든 물가 땅에서 발자국 1개씩 제거
+level3=all:coastal:remove:explorer:1;pick:coastal:remove:town:1|모든 물가 땅에서 발자국 1개씩, 물가 땅 하나에서 이정표 1개 제거
 
 [terror]
-name=불길한 징조
-level1=pick:invaders:push:explorer:1|정찰대 1개 밀어내기
-level2=pick:invaders:push:invader:2|한 땅에서 정찰대/마을 2개까지 밀어내기
-level3=pick:invaders:push:invader:3;pick:invaders:remove:explorer:1|정찰대/마을 3개까지 밀어내고 정찰대 1개 제거
+name=이상한 징조
+level1=pick:invaders:push:explorer:1|발자국 1개 밀어내기
+level2=pick:invaders:push:invader:2|한 땅에서 발자국/이정표 2개까지 밀어내기
+level3=pick:invaders:push:invader:3;pick:invaders:remove:explorer:1|발자국/이정표 3개까지 밀어내고 발자국 1개 제거
 
 [terror]
-name=정착지 포기
-level1=pick:invaders:remove:explorer:1|정찰대 1개 제거
-level2=pick:building:remove:town:1|마을 1개 제거
-level3=pick:building:downgrade:1|요새 1개를 마을로 낮춤 (요새가 없으면 마을을 정찰대로)
+name=무너지는 시계탑
+level1=pick:invaders:remove:explorer:1|발자국 1개 제거
+level2=pick:building:remove:town:1|이정표 1개 제거
+level3=pick:building:downgrade:1|시계탑 1개를 이정표로 낮춤 (시계탑이 없으면 이정표를 발자국으로)
 
 [terror]
-name=무너지는 사기
-level1=pick:invaders:skip_ravage|땅 하나의 다음 약탈 무효
-level2=pick:invaders:skip_ravage;pick:invaders:remove:explorer:1|약탈 무효 1곳, 정찰대 1개 제거
-level3=all:natives:skip_ravage|원주민이 있는 모든 땅의 다음 약탈 무효
+name=이건 다 꿈일 거야
+level1=pick:invaders:skip_ravage|땅 하나의 다음 침식 무효
+level2=pick:invaders:skip_ravage;pick:invaders:remove:explorer:1|침식 무효 1곳, 발자국 1개 제거
+level3=all:natives:skip_ravage|주민이 있는 모든 땅의 다음 침식 무효
 
 [terror]
-name=숲의 경고
-level1=all:숲:defend:2|모든 숲에 방어 2
-level2=all:숲:remove:explorer:1|모든 숲에서 정찰대 1개씩 제거
-level3=all:숲/늪:remove:explorer:1;all:숲:defend:2|모든 숲과 늪에서 정찰대 1개씩 제거, 숲에 방어 2
+name=버섯숲의 경고
+level1=all:버섯숲:defend:2|모든 버섯숲에 방어 2
+level2=all:버섯숲:remove:explorer:1|모든 버섯숲에서 발자국 1개씩 제거
+level3=all:버섯숲/웅덩이:remove:explorer:1;all:버섯숲:defend:2|모든 버섯숲과 웅덩이에서 발자국 1개씩 제거, 버섯숲에 방어 2
 
 [terror]
-name=흔들리는 보급선
-level1=pick:invaders:remove:explorer:1|정찰대 1개 제거
-level2=pick:invaders:remove:explorer:1;pick:invaders:skip_build|정찰대 1개 제거, 건설 무효 1곳
-level3=pick:building:remove:town:1;pick:invaders:skip_build|마을 1개 제거, 건설 무효 1곳
+name=끊어진 기억의 실
+level1=pick:invaders:remove:explorer:1|발자국 1개 제거
+level2=pick:invaders:remove:explorer:1;pick:invaders:skip_build|발자국 1개 제거, 정착 무효 1곳
+level3=pick:building:remove:town:1;pick:invaders:skip_build|이정표 1개 제거, 정착 무효 1곳

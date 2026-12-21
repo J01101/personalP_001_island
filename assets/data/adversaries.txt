@@ -14,37 +14,37 @@
 
 [adversary]
 id=guild
-name=철갑 상단
+name=거대해진 앨리스
 desc=건물이 쌓인 땅이 거점이 됨
-escalation=top:building:add:town:1|증축 - 섬판마다 침략자가 가장 강한 땅에 마을 1
-level=1|loss:buildings:7|한 땅에 마을·요새가 7개 이상이면 패배
-level=1|setup:all:building:add:explorer:1|시작 때 마을이 있는 땅마다 정찰대 1
-level=2|rule:build_twice_at:4|마을·요새가 4개 이상인 땅은 건설을 2번
-level=3|cfg:fear_base:1|공포 카드 1장에 필요한 공포 +1
-level=4|setup:top:coastal&nobuilding:add:town:1|시작 때 섬판마다 건물 없는 해안 땅 하나에 마을 1
-level=5|rule:build_twice_at:3|마을·요새가 3개 이상인 땅이 건설을 2번
-level=6|loss:buildings:5|한 땅에 마을·요새가 5개 이상이면 패배
+escalation=top:building:add:town:1|증축 - 지도판마다 흔적이 가장 강한 땅에 이정표 1
+level=1|loss:buildings:7|한 땅에 이정표·시계탑이 7개 이상이면 패배
+level=1|setup:all:building:add:explorer:1|시작 때 이정표가 있는 땅마다 발자국 1
+level=2|rule:build_twice_at:4|이정표·시계탑이 4개 이상인 땅은 정착을 2번
+level=3|cfg:fear_base:1|혼란 카드 1장에 필요한 혼란 +1
+level=4|setup:top:coastal&nobuilding:add:town:1|시작 때 지도판마다 건물 없는 물가 땅 하나에 이정표 1
+level=5|rule:build_twice_at:3|이정표·시계탑이 3개 이상인 땅이 정착을 2번
+level=6|loss:buildings:5|한 땅에 이정표·시계탑이 5개 이상이면 패배
 
 [adversary]
 id=sail
-name=검은 돛 원정대
-desc=해안이 정찰대로 넘침
-escalation=top:coastal:add:explorer:2|상륙 - 섬판마다 해안 땅 하나에 정찰대 2
-level=1|setup:top:coastal:add:explorer:1|시작 때 섬판마다 해안 땅 하나에 정찰대 1
-level=2|loss:explorers:14|섬 위 정찰대가 정령 1명당 14개 이상이면 패배
-level=3|rule:deck_short:1|1단계 침략자 카드 1장 제거 (더 빨리 거세짐)
-level=4|cfg:blight_healthy_base:-1|건강한 섬 황폐 -1
-level=5|loss:explorers:12|정찰대가 정령 1명당 12개 이상이면 패배
-level=6|rule:explore_coastal_extra:1|해안 땅을 탐험하면 정찰대 1 추가
+name=강둑의 언니
+desc=물가가 발자국으로 넘침
+escalation=top:coastal:add:explorer:2|상륙 - 지도판마다 물가 땅 하나에 발자국 2
+level=1|setup:top:coastal:add:explorer:1|시작 때 지도판마다 물가 땅 하나에 발자국 1
+level=2|loss:explorers:14|나라 위 발자국이 수호자 1명당 14개 이상이면 패배
+level=3|rule:deck_short:1|1단계 흔적 카드 1장 제거 (더 빨리 거세짐)
+level=4|cfg:blight_healthy_base:-1|선명한 나라 얼룩 -1
+level=5|loss:explorers:12|발자국이 수호자 1명당 12개 이상이면 패배
+level=6|rule:explore_coastal_extra:1|물가 땅을 침투하면 발자국 1 추가
 
 [adversary]
 id=ash
-name=잿빛 교단
-desc=황폐가 황폐를 부름
-escalation=all:blight&invaders:add:explorer:1|순례 - 황폐와 침략자가 함께 있는 땅마다 정찰대 1
-level=1|setup:all:blight:add:explorer:1|시작 때 황폐가 있는 땅마다 정찰대 1
-level=2|cfg:town_hp:1|마을 체력 +1
-level=3|rule:ravage_blighted:1|황폐가 있는 땅은 약탈 피해 +1
-level=4|loss:blighted_lands:50|황폐한 땅이 전체의 절반 이상이면 패배
-level=5|cfg:fear_base:2|공포 카드 1장에 필요한 공포 +2
-level=6|cfg:fort_hp:1|요새 체력 +1
+name=다이나
+desc=얼룩이 얼룩을 부름
+escalation=all:blight&invaders:add:explorer:1|순례 - 얼룩과 흔적이 함께 있는 땅마다 발자국 1
+level=1|setup:all:blight:add:explorer:1|시작 때 얼룩이 있는 땅마다 발자국 1
+level=2|cfg:town_hp:1|이정표 체력 +1
+level=3|rule:ravage_blighted:1|얼룩이 있는 땅은 침식 피해 +1
+level=4|loss:blighted_lands:50|얼룩한 땅이 전체의 절반 이상이면 패배
+level=5|cfg:fear_base:2|혼란 카드 1장에 필요한 혼란 +2
+level=6|cfg:fort_hp:1|시계탑 체력 +1

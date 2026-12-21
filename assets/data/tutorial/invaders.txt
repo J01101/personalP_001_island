@@ -3,4 +3,4 @@
 stage=1
 draw=6
 shuffle=no
-cards=숲,늪,초원,숲,늪,초원
+cards=버섯숲,웅덩이,정원,버섯숲,웅덩이,정원

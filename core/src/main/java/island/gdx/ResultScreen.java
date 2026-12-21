@@ -102,7 +102,7 @@ class ResultScreen extends Table {
         { // 판 기록 숫자
             Table stats = new Table();
             stats.defaults().growX().uniformX().pad(2);
-            String[][] st = {{"라운드", r.m.rounds + ""}, {"쓰러뜨림", r.m.invadersDestroyed + ""}, {"황폐", r.m.blightAdded + ""}, {"공포 카드", r.m.terrorCards + ""}};
+            String[][] st = {{"라운드", r.m.rounds + ""}, {"쓰러뜨림", r.m.invadersDestroyed + ""}, {"얼룩", r.m.blightAdded + ""}, {"혼란 카드", r.m.terrorCards + ""}};
             for (String[] x : st) {
                 Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
                 b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));

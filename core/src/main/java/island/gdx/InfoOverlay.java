@@ -87,8 +87,8 @@ class InfoOverlay extends Table {
         if (!keepScroll) armedSlot = -1;
         float sy = scroll.getScrollY();
         body.clear();
-        if (k.equals(SPIRIT)) { title.setText("정령 상태"); if (snap != null && !snap.spirits.isEmpty()) spirit(snap.spirits.get(view)); else none(); }
-        else if (k.equals(FORECAST)) { title.setText("침략 예보"); if (snap != null) forecast(snap); else none(); }
+        if (k.equals(SPIRIT)) { title.setText("수호자 상태"); if (snap != null && !snap.spirits.isEmpty()) spirit(snap.spirits.get(view)); else none(); }
+        else if (k.equals(FORECAST)) { title.setText("현실 예보"); if (snap != null) forecast(snap); else none(); }
         else if (k.equals(HELP)) { title.setText("도움말"); help(snap, phaseHelp); }
         else if (k.equals(SETTINGS)) { title.setText("설정"); settings(); }
         else { title.setText("게임 기록"); log(log); }
@@ -118,7 +118,7 @@ class InfoOverlay extends Table {
         if (!sv.special.isEmpty()) row(Ui.wrap(theme, sv.special, "small", Theme.TEXT_DIM), 2);
         Table stats = new Table();
         stats.defaults().growX().uniformX().pad(2);
-        String[][] st = {{"에너지", sv.energy + " (+" + sv.income + ")"}, {"카드", sv.plays + "장"}, {"존재", sv.presenceOnIsland + ""}, {"버린 카드", sv.discardCount + "장"}};
+        String[][] st = {{"에너지", sv.energy + " (+" + sv.income + ")"}, {"카드", sv.plays + "장"}, {"꿈조각", sv.presenceOnIsland + ""}, {"버린 카드", sv.discardCount + "장"}};
         for (String[] x : st) {
             Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
             b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
@@ -154,11 +154,11 @@ class InfoOverlay extends Table {
         // 간결하게: 이번 라운드 약탈·건설만. 승리 조건·규칙 설명은 도움말에 있음.
         for (String line : s.forecast.split("\n")) {
             String t = line.trim();
-            if (t.isEmpty() || t.startsWith("--") || t.startsWith("건강한 섬")) continue;
+            if (t.isEmpty() || t.startsWith("--") || t.startsWith("선명한 나라")) continue;
             if (t.startsWith("*") && !t.contains("특수 패배")) continue;
             Color c = null; String tag = null;
-            if (t.startsWith("[약탈]")) { c = Theme.RAVAGE; tag = "약탈"; }
-            else if (t.startsWith("[건설]")) { c = Theme.BUILD; tag = "건설"; }
+            if (t.startsWith("[침식]")) { c = Theme.RAVAGE; tag = "침식"; }
+            else if (t.startsWith("[정착]")) { c = Theme.BUILD; tag = "정착"; }
             Table r = new Table();
             if (tag != null) {
                 r.add(Ui.chip(theme, tag, Ui.dark(c, 0.6f), Color.WHITE)).top().left().padRight(6);

@@ -23,20 +23,20 @@ class Profile {
     /** 업적 정의: id, 이름, 조건 설명 */
     static final String[][] ACHIEVEMENTS = {
         {"first_game", "첫걸음", "한 판을 끝까지 마치기"},
-        {"first_win", "섬의 수호자", "처음으로 승리하기"},
+        {"first_win", "나라의 수호자", "처음으로 승리하기"},
         {"tutorial", "연습 완료", "튜토리얼 판에서 승리하기"},
-        {"win_ember", "불꽃의 길", "잿불 정령과 함께 승리하기"},
-        {"win_mist", "안개의 길", "물안개 정령과 함께 승리하기"},
-        {"win_root", "뿌리의 길", "뿌리돌 정령과 함께 승리하기"},
-        {"team3", "셋이 하나로", "정령 3명으로 승리하기"},
-        {"win_hard", "험난한 섬", "어려움 난이도로 승리하기"},
+        {"win_ember", "불타는 눈의 길", "재버워크와 함께 승리하기"},
+        {"win_mist", "웃음의 길", "체셔 고양이와 함께 승리하기"},
+        {"win_root", "여왕의 길", "하트 여왕과 함께 승리하기"},
+        {"team3", "셋이 하나로", "수호자 3명으로 승리하기"},
+        {"win_hard", "험난한 나라", "어려움 난이도로 승리하기"},
         {"win_adv", "맞서는 자", "적대 세력을 상대로 승리하기"},
-        {"adv_lv3", "꺾이지 않는 섬", "적대 세력 3단계 이상에서 승리하기"},
-        {"fear_win", "공포의 정령", "공포 카드를 모두 모아 승리하기"},
-        {"flawless", "깨끗한 땅", "황폐가 하나도 생기지 않고 승리하기"},
+        {"adv_lv3", "꺾이지 않는 나라", "적대 세력 3단계 이상에서 승리하기"},
+        {"fear_win", "혼란의 수호자", "혼란 카드를 모두 모아 승리하기"},
+        {"flawless", "선명한 땅", "얼룩이 하나도 생기지 않고 승리하기"},
         {"three_stars", "완벽한 수호", "별 3개로 승리하기"},
         {"scenario_win", "이야기의 끝", "시나리오 판에서 승리하기"},
-        {"destroyer", "거센 반격", "한 판에 침략자 30개 이상 쓰러뜨리기"},
+        {"destroyer", "거센 반격", "한 판에 흔적 30개 이상 쓰러뜨리기"},
     };
 
     /** 한 판 결과 (결과 화면용) */
@@ -80,21 +80,21 @@ class Profile {
             if (diff > 0) add(r, "난이도 " + nameOf(cat.difficulties, String.valueOf(diff)), 40 * diff);
             if (hasAdv) add(r, nameOf(cat.adversaries, spec.advId) + " " + spec.advLevel + "단계", 30 * spec.advLevel);
             if (!spec.tutorialScenario && !"none".equals(spec.scenId)) add(r, "시나리오", 20);
-            add(r, "남은 침략자 카드 " + m.deckLeft + "장", 10 * m.deckLeft);
+            add(r, "남은 흔적 카드 " + m.deckLeft + "장", 10 * m.deckLeft);
         } else {
             add(r, "버틴 라운드 " + m.rounds, 5 * m.rounds);
         }
-        add(r, "쓰러뜨린 침략자 " + m.invadersDestroyed, m.invadersDestroyed);
-        add(r, "얻은 공포 " + m.fearGained, m.fearGained);
-        add(r, "생긴 황폐 " + m.blightAdded, -5 * m.blightAdded);
-        add(r, "잃은 존재 " + m.presenceLost, -10 * m.presenceLost);
-        add(r, "희생된 원주민 " + m.nativesLost, -2 * m.nativesLost);
+        add(r, "쓰러뜨린 흔적 " + m.invadersDestroyed, m.invadersDestroyed);
+        add(r, "얻은 혼란 " + m.fearGained, m.fearGained);
+        add(r, "생긴 얼룩 " + m.blightAdded, -5 * m.blightAdded);
+        add(r, "잃은 꿈조각 " + m.presenceLost, -10 * m.presenceLost);
+        add(r, "희생된 주민 " + m.nativesLost, -2 * m.nativesLost);
         r.score = Math.max(m.won ? 10 : 0, r.score);
         // 별
         boolean s2 = m.blightAdded <= m.players * 2, s3 = m.presenceLost == 0;
         r.starRules.add(new String[]{"승리", m.won ? "1" : "0"});
-        r.starRules.add(new String[]{"황폐를 " + (m.players * 2) + "개 이하로 막기 (" + m.blightAdded + "개 생김)", m.won && s2 ? "1" : "0"});
-        r.starRules.add(new String[]{"정령 존재를 하나도 잃지 않기 (" + m.presenceLost + "개 잃음)", m.won && s3 ? "1" : "0"});
+        r.starRules.add(new String[]{"얼룩을 " + (m.players * 2) + "개 이하로 막기 (" + m.blightAdded + "개 생김)", m.won && s2 ? "1" : "0"});
+        r.starRules.add(new String[]{"수호자 꿈조각을 하나도 잃지 않기 (" + m.presenceLost + "개 잃음)", m.won && s3 ? "1" : "0"});
         r.stars = m.won ? 1 + (s2 ? 1 : 0) + (s3 ? 1 : 0) : 0;
 
         // 해금 확인용 이전 상태

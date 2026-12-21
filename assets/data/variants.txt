@@ -4,36 +4,36 @@
 
 [variant]
 id=landing
-name=거친 상륙
-desc=시작 때 해안마다 정찰대 1
-rule=setup:all:coastal:add:explorer:1|시작 때 해안마다 정찰대 1
+name=거친 첫걸음
+desc=시작 때 물가마다 발자국 1
+rule=setup:all:coastal:add:explorer:1|시작 때 물가마다 발자국 1
 
 [variant]
 id=dry
-name=메마른 땅
-desc=황폐 한도 -2
-rule=cfg:blight_healthy_base:-2|건강한 섬 황폐 -2
+name=빛바랜 땅
+desc=얼룩 한도 -2
+rule=cfg:blight_healthy_base:-2|선명한 나라 얼룩 -2
 
 [variant]
 id=stone
-name=돌 성벽
-desc=요새 체력 +1
-rule=cfg:fort_hp:1|요새 체력 +1
+name=단단한 시계탑
+desc=시계탑 체력 +1
+rule=cfg:fort_hp:1|시계탑 체력 +1
 
 [variant]
 id=haste
-name=서두르는 침략
-desc=1단계 침략자 카드 1장 적음
-rule=rule:deck_short:1|1단계 침략자 카드 1장 제거
+name=서두르는 현실
+desc=1단계 흔적 카드 1장 적음
+rule=rule:deck_short:1|1단계 흔적 카드 1장 제거
 
 [variant]
 id=bold
-name=겁 없는 침략자
-desc=공포 카드마다 공포 +1 더 필요
-rule=cfg:fear_base:1|공포 카드 1장에 필요한 공포 +1
+name=겁 없는 흔적
+desc=혼란 카드마다 혼란 +1 더 필요
+rule=cfg:fear_base:1|혼란 카드 1장에 필요한 혼란 +1
 
 [variant]
 id=sturdy
-name=굳센 마을
-desc=마을 체력 +1
-rule=cfg:town_hp:1|마을 체력 +1
+name=굳센 이정표
+desc=이정표 체력 +1
+rule=cfg:town_hp:1|이정표 체력 +1

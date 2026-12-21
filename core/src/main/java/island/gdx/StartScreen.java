@@ -40,7 +40,7 @@ class StartScreen extends Table {
         resumeInfo = resume;
         clear();
         Table box = new Table();
-        box.add(Ui.label(theme, "섬의 수호령", "big", Theme.HIGHLIGHT)).row();
+        box.add(Ui.label(theme, "꿈에서 깨어나는 나라", "big", Theme.HIGHLIGHT)).row();
         box.add(Ui.label(theme, "시각 프로토타입", "small", Theme.TEXT_DIM)).padTop(4).row();
         if (resume != null) {
             box.add(Ui.button(theme, "이어하기", "recommended", new Runnable() { public void run() { listener.resume(); } })).width(320).height(56).padTop(40).row();
@@ -70,7 +70,7 @@ class StartScreen extends Table {
         body.add(Ui.label(theme, "새 게임", "big", null)).left().row();
 
         // 정령 (누른 순서대로 1~3명)
-        body.add(Ui.section(theme, "함께할 정령 (1~3명, 누른 순서가 차례 순서)")).left().padTop(12).row();
+        body.add(Ui.section(theme, "함께할 수호자 (1~3명, 누른 순서가 차례 순서)")).left().padTop(12).row();
         for (final Setup.Catalog.Item it : cat.spirits) {
             int order = spec.spiritIds.indexOf(it.id);
             int idx = cat.spirits.indexOf(it);
@@ -116,13 +116,13 @@ class StartScreen extends Table {
         if (!profile.difficultyUnlocked(2)) body.add(Ui.wrap(theme, "어려움은 한 번 승리하면 열립니다.", "dim", null)).width(w).left().row();
 
         // 섬 크기
-        body.add(Ui.label(theme, "섬 크기", "small", Theme.TEXT_DIM)).left().padTop(8).row();
+        body.add(Ui.label(theme, "나라 크기", "small", Theme.TEXT_DIM)).left().padTop(8).row();
         Table sizes = new Table();
-        final String[][] sz = {{"small", "작은 섬 (6칸)"}, {"normal", "보통 (8칸)"}, {"large", "큰 섬 (11칸)"}};
+        final String[][] sz = {{"small", "작은 나라 (6칸)"}, {"normal", "보통 (8칸)"}, {"large", "큰 나라 (11칸)"}};
         for (final String[] z : sz)
             sizes.add(Ui.button(theme, z[1], spec.mapSize.equals(z[0]) ? "recommended" : "choice", new Runnable() { public void run() { spec.mapSize = z[0]; showSetup(); } })).growX().uniformX().height(40).pad(2);
         body.add(sizes).width(w).row();
-        if (!spec.mapSize.equals("normal")) body.add(Ui.wrap(theme, spec.mapSize.equals("small") ? "정령 1명당 섬판 6칸. 짧은 판, 황폐 한도 작음" : "정령 1명당 섬판 11칸. 빈칸까지 땅, 긴 판", "dim", null)).width(w).left().row();
+        if (!spec.mapSize.equals("normal")) body.add(Ui.wrap(theme, spec.mapSize.equals("small") ? "수호자 1명당 지도판 6칸. 짧은 판, 얼룩 한도 작음" : "수호자 1명당 지도판 11칸. 빈칸까지 땅, 긴 판", "dim", null)).width(w).left().row();
 
         // 판 변주 (난이도 옵션)
         body.add(Ui.label(theme, "판 변주", "small", Theme.TEXT_DIM)).left().padTop(8).row();
@@ -210,7 +210,7 @@ class StartScreen extends Table {
         }
         body.add(tot).width(w).padTop(8).row();
 
-        body.add(Ui.section(theme, "정령별")).left().padTop(14).row();
+        body.add(Ui.section(theme, "수호자별")).left().padTop(14).row();
         for (Setup.Catalog.Item it : cat.spirits) {
             int[] a = profile.spirit.get(it.id);
             int idx = cat.spirits.indexOf(it);

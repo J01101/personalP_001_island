@@ -5,32 +5,32 @@
 
 [scenario]
 id=grove
-name=성스러운 숲 지키기
-desc=성소가 황폐해지면 패배. 성소는 매 라운드 보호
-rule=rule:grove:5|번호 끝자리가 5인 땅(섬판 가운데)이 성소. 성소에 황폐가 생기면 패배
+name=여왕의 장미 정원
+desc=성소가 얼룩지면 패배. 성소는 매 라운드 보호
+rule=rule:grove:5|번호 끝자리가 5인 땅(지도판 가운데)이 성소. 성소에 얼룩이 생기면 패배
 rule=round:all:grove:defend:2|매 라운드 시작 때 모든 성소에 방어 2
-rule=cfg:blight_healthy_base:2|건강한 섬 황폐 +2
+rule=cfg:blight_healthy_base:2|선명한 나라 얼룩 +2
 
 [scenario]
 id=summer
-name=버티는 여름
-desc=덱 끝까지 버티면 승리. 황폐 한도 작고 공포 느림
-rule=rule:win_deck_out:1|침략자 덱이 바닥날 때까지 버티면 승리
-rule=cfg:blight_healthy_base:-1|건강한 섬 황폐 -1
-rule=cfg:fear_base:2|공포 카드 1장에 필요한 공포 +2
+name=끝나지 않는 다과회
+desc=덱 끝까지 버티면 승리. 얼룩 한도 작고 혼란 느림
+rule=rule:win_deck_out:1|흔적 덱이 바닥날 때까지 버티면 승리
+rule=cfg:blight_healthy_base:-1|선명한 나라 얼룩 -1
+rule=cfg:fear_base:2|혼란 카드 1장에 필요한 혼란 +2
 
 [scenario]
 id=uprising
-name=원주민의 봉기
-desc=원주민이 많고 강함. 마을 파괴 공포 없음
-rule=setup:all:natives:add_native:1|시작 때 원주민이 있는 땅마다 원주민 1
-rule=cfg:native_damage:1|원주민 반격 피해 +1
-rule=cfg:fear_town:-1|마을 파괴 공포 0
+name=주민들의 재판
+desc=주민이 많고 강함. 이정표 파괴 혼란 없음
+rule=setup:all:natives:add_native:1|시작 때 주민이 있는 땅마다 주민 1
+rule=cfg:native_damage:1|주민 반격 피해 +1
+rule=cfg:fear_town:-1|이정표 파괴 혼란 0
 
 [scenario]
 id=beasts
-name=짐승의 섬
-desc=짐승이 약탈 전에 덤빔. 침략자가 빨리 거세짐
-rule=setup:all:inland:add:beast:1|시작 때 내륙 땅마다 짐승 1
-rule=rule:beast_defend:1|약탈 직전 짐승 1마리당 피해 1
-rule=rule:deck_short:1|1단계 침략자 카드 1장 제거
+name=병정들의 행진
+desc=병정이 침식 전에 덤빔. 흔적이 빨리 거세짐
+rule=setup:all:inland:add:beast:1|시작 때 내륙 땅마다 병정 1
+rule=rule:beast_defend:1|침식 직전 병정 1마리당 피해 1
+rule=rule:deck_short:1|1단계 흔적 카드 1장 제거

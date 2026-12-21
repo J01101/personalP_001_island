@@ -69,7 +69,7 @@ public class TrackStrip extends Widget {
                     batch.draw(theme.whiteRegion(), sx + 3, y + h / 2 - 3, 6, 6);
                 }
                 batch.setColor(old);
-                BitmapFont sf = slots.get(i).length() >= 4 ? theme.tiny : f; // "4+바람" 처럼 긴 칸은 작은 글자
+                BitmapFont sf = slots.get(i).length() >= 4 ? theme.tiny : f; // "4+시간" 처럼 긴 칸은 작은 글자
                 sf.setColor(open ? Color.valueOf("141b26") : Theme.TEXT_DIM);
                 sf.draw(batch, slots.get(i), sx + (open ? 0 : 6), y + h / 2 + f.getCapHeight() / 2, w - (open ? 0 : 6), Align.center, false);
             }

@@ -70,21 +70,21 @@ public class Main {
                 rounds += game.round;
                 reasons.merge((game.won ? "승리: " : "패배: ") + game.result, 1, Integer::sum);
             }
-            System.out.println("난이도: " + Setup.difficultyNames(dir).get(difficulty < 0 ? 1 : difficulty) + (players > 0 ? ", 정령 " + players + "명" : "")
+            System.out.println("난이도: " + Setup.difficultyNames(dir).get(difficulty < 0 ? 1 : difficulty) + (players > 0 ? ", 수호자 " + players + "명" : "")
                     + (advId != null ? ", 적대 세력 " + advId + " " + Math.max(advLevel, 1) + "단계" : "") + (scenId != null ? ", 시나리오 " + scenId : ""));
             System.out.printf("%d판 중 %d승 (%.1f%%), 평균 %.1f 라운드%n", games, wins, 100.0 * wins / games, (double) rounds / games);
             if (wins > 0) System.out.printf("  이긴 판 평균 %.1f 라운드%n", (double) winRounds / wins);
             reasons.forEach((k, v) -> System.out.println("  " + v + " x " + k));
-            System.out.println("정령별 승률:");
+            System.out.println("수호자별 승률:");
             bySpirit.forEach((k, v) -> System.out.printf("  %s: %d/%d (%.0f%%)%n", k, v[0], v[1], 100.0 * v[0] / v[1]));
-            System.out.println("정령 수별 승률:");
+            System.out.println("수호자 수별 승률:");
             byPlayers.forEach((k, v) -> System.out.printf("  %d명: %d/%d (%.0f%%)%n", k, v[0], v[1], 100.0 * v[0] / v[1]));
             return;
         }
         Random rnd = new Random(seed);
         ConsoleIo io = new ConsoleIo(auto, false, rnd);
         io.openLog("logs", seed);
-        io.println("=== 섬의 수호령 (콘솔 프로토타입) ===  시드: " + seed);
+        io.println("=== 꿈에서 깨어나는 나라 (콘솔 프로토타입) ===  시드: " + seed);
         io.println("언제든 선택할 때 ? = 도움말, h = 추천 수, m = 지도 를 입력할 수 있습니다.");
         Game game;
         if (auto) {

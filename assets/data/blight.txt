@@ -7,36 +7,36 @@
 #  cascade_native = 1 이면 황폐가 번질 때 번진 땅의 원주민 1명도 쓰러짐
 
 [blight]
-name=시드는 뿌리
+name=바래는 장미
 per_spirit=5
 round=lose_presence
-text=매 침략자 단계마다 정령마다 존재 1개가 시듦
+text=매 흔적 단계마다 수호자마다 꿈조각 1개가 시듦
 
 [blight]
-name=무너진 해안
+name=무너진 물가
 per_spirit=4
 flip=all:coastal:add:explorer:1
-text=지금 모든 해안 땅에 정찰대 1
+text=지금 모든 물가 땅에 발자국 1
 
 [blight]
-name=지친 대지
+name=지친 나라
 per_spirit=4
 round=income_minus
 text=이제 수입 -1
 
 [blight]
-name=번지는 그늘
+name=번지는 회색
 per_spirit=4
 cascade_native=1
-text=황폐가 번지면 그 땅 원주민 1명도 쓰러짐
+text=얼룩이 번지면 그 땅 주민 1명도 쓰러짐
 
 [blight]
-name=마지막 숨
+name=마지막 색
 per_spirit=2
-text=효과 없음, 대신 황폐 한도가 아주 작음
+text=효과 없음, 대신 얼룩 한도가 아주 작음
 
 [blight]
-name=굶주린 침략
+name=굶주린 현실
 per_spirit=4
 flip=top:invaders:add:town:1
-text=지금 섬판마다 가장 센 땅에 마을 1
+text=지금 지도판마다 가장 센 땅에 이정표 1

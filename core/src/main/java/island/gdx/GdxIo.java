@@ -106,7 +106,7 @@ public class GdxIo extends Io {
                         || (line.startsWith("----- ") && line.endsWith("의 차례 -----"));
                 if (!logOnly) recent.add(line);
                 String t = line.trim();
-                if (t.startsWith("====== 침략자 단계")) { inInvader = true; invaderLines.clear(); }
+                if (t.startsWith("====== 흔적 단계")) { inInvader = true; invaderLines.clear(); }
                 else if (t.startsWith("======") || t.startsWith("#####")) inInvader = false;
                 else if (inInvader && !inTut && !t.isEmpty() && !t.equals("[튜토리얼]")) invaderLines.add(line);
             }

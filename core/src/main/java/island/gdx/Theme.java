@@ -51,17 +51,17 @@ public final class Theme implements Disposable {
     public static final Color[] SPIRIT = { Color.valueOf("ff8a3d"), Color.valueOf("8fe3ff"), Color.valueOf("b9e07a"), Color.valueOf("ffd24a") };
 
     public static Color terrainColor(String terrain) {
-        if ("언덕".equals(terrain)) return Color.valueOf("9a7650");
-        if ("늪".equals(terrain)) return Color.valueOf("4b8a80");
-        if ("초원".equals(terrain)) return Color.valueOf("93b85f");
-        if ("숲".equals(terrain)) return Color.valueOf("3d7a45");
+        if ("체스판".equals(terrain)) return Color.valueOf("9a7650");
+        if ("웅덩이".equals(terrain)) return Color.valueOf("4b8a80");
+        if ("정원".equals(terrain)) return Color.valueOf("93b85f");
+        if ("버섯숲".equals(terrain)) return Color.valueOf("3d7a45");
         return Color.GRAY;
     }
     public static String terrainKey(String terrain) {
-        if ("언덕".equals(terrain)) return "hill";
-        if ("늪".equals(terrain)) return "wetland";
-        if ("초원".equals(terrain)) return "grass";
-        if ("숲".equals(terrain)) return "forest";
+        if ("체스판".equals(terrain)) return "hill";
+        if ("웅덩이".equals(terrain)) return "wetland";
+        if ("정원".equals(terrain)) return "grass";
+        if ("버섯숲".equals(terrain)) return "forest";
         return "other";
     }
     public static Color spiritColor(int idx) { return SPIRIT[idx % SPIRIT.length]; }

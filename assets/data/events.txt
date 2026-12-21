@@ -6,87 +6,87 @@
 #   energy_all:N(모든 정령 에너지 증감) fear_lose:N blight:N upgrade:N downgrade:N
 
 [event]
-name=상선단 입항
-stage1=top:coastal:add:explorer:1|섬판마다 해안 땅 하나에 정찰대 1
-stage2=top:coastal:add:explorer:2|섬판마다 해안 땅 하나에 정찰대 2
-stage3=top:coastal:add:explorer:1;top:building:add:explorer:1|섬판마다 해안 땅과 건물 있는 땅에 정찰대 1씩
-token=all:beasts&invaders:beast_strike|짐승이 침략자를 덮침: 짐승과 침략자가 함께 있는 땅마다 짐승 습격
+name=강둑의 목소리
+stage1=top:coastal:add:explorer:1|지도판마다 물가 땅 하나에 발자국 1
+stage2=top:coastal:add:explorer:2|지도판마다 물가 땅 하나에 발자국 2
+stage3=top:coastal:add:explorer:1;top:building:add:explorer:1|지도판마다 물가 땅과 건물 있는 땅에 발자국 1씩
+token=all:beasts&invaders:beast_strike|병정이 흔적을 덮침: 병정과 흔적이 함께 있는 땅마다 병정 습격
 
 [event]
-name=개척민의 열기
-stage1=top:building:add:explorer:1|섬판마다 침략자가 가장 강한 땅에 정찰대 1
-stage2=top:invaders:upgrade:1|섬판마다 침략자가 가장 강한 땅에서 한 단계 격상
-stage3=top:build:upgrade:1|섬판마다 이번 건설 지형에서 한 단계 격상
+name=깨어나는 감각
+stage1=top:building:add:explorer:1|지도판마다 흔적이 가장 강한 땅에 발자국 1
+stage2=top:invaders:upgrade:1|지도판마다 흔적이 가장 강한 땅에서 한 단계 격상
+stage3=top:build:upgrade:1|지도판마다 이번 정착 지형에서 한 단계 격상
 
 [event]
-name=조용한 계절
-desc=침략자들이 쉬어 가는 때.
-stage1=energy_all:1|모든 정령 에너지 +1
-token=pick:any:add:beast:1|정령이 고른 땅에 짐승 1
+name=고요한 낮잠
+desc=흔적들이 쉬어 가는 때.
+stage1=energy_all:1|모든 수호자 에너지 +1
+token=pick:any:add:beast:1|수호자가 고른 땅에 병정 1
 
 [event]
-name=원주민의 축제
-choice=pick:natives:add_native:2|원주민이 있는 땅 하나에 원주민 2|2
-choice=energy_all:1|모든 정령 에너지 +1|1
+name=주민들의 축제
+choice=pick:natives:add_native:2|주민이 있는 땅 하나에 주민 2|2
+choice=energy_all:1|모든 수호자 에너지 +1|1
 
 [event]
-name=침략자들의 다툼
-stage1=top:invaders:add:strife:1|섬판마다 침략자가 가장 강한 땅에 분열 1
-token=all:strife:fear:1|분열이 있는 땅마다 공포 1
+name=흔적들의 엉킴
+stage1=top:invaders:add:strife:1|지도판마다 흔적이 가장 강한 땅에 말다툼 1
+token=all:strife:fear:1|말다툼이 있는 땅마다 혼란 1
 
 [event]
-name=폭풍 경보
-stage1=all:coastal:defend:2|모든 해안 땅 방어 2
-stage3=all:coastal:defend:1|모든 해안 땅 방어 1
+name=카드 폭풍 경보
+stage1=all:coastal:defend:2|모든 물가 땅 방어 2
+stage3=all:coastal:defend:1|모든 물가 땅 방어 1
 
 [event]
-name=가뭄
+name=마른 물감
 choice=energy_all:-2|에너지 2씩 내기 (샘을 지킴)|1
-choice=top:invaders:blight:1|침략자 가장 센 땅에 황폐 1|0
+choice=top:invaders:blight:1|흔적 가장 센 땅에 얼룩 1|0
 
 [event]
-name=금맥 소문
-stage1=top:build:add:explorer:1|섬판마다 이번 건설 지형 땅 하나에 정찰대 1
-stage3=all:build&building:add:explorer:1|이번 건설 지형 중 건물이 있는 모든 땅에 정찰대 1
+name=반짝이는 열쇠
+stage1=top:build:add:explorer:1|지도판마다 이번 정착 지형 땅 하나에 발자국 1
+stage3=all:build&building:add:explorer:1|이번 정착 지형 중 건물이 있는 모든 땅에 발자국 1
 
 [event]
-name=성벽 보강
-stage1=top:building:add:explorer:1|섬판마다 건물이 있는 땅 하나에 정찰대 1
-stage2=top:building:upgrade:1|섬판마다 건물이 있는 땅 하나에서 마을이 요새로
-token=all:disease&building:remove:disease:1|열병을 치료함: 건물이 있는 땅의 열병 1 제거
+name=또렷해지는 기억
+stage1=top:building:add:explorer:1|지도판마다 건물이 있는 땅 하나에 발자국 1
+stage2=top:building:upgrade:1|지도판마다 건물이 있는 땅 하나에서 이정표가 시계탑으로
+token=all:disease&building:remove:disease:1|다과회를 치료함: 건물이 있는 땅의 다과회 1 제거
 
 [event]
-name=병든 정착지
-stage1=all:disease&invaders:remove:explorer:1|열병이 있는 땅마다 정찰대 1 제거
-token=pick:building:add:disease:1|정령이 고른 건물 있는 땅에 열병 1
+name=희미해지는 이정표
+stage1=all:disease&invaders:remove:explorer:1|다과회가 있는 땅마다 발자국 1 제거
+token=pick:building:add:disease:1|수호자가 고른 건물 있는 땅에 다과회 1
 
 [event]
-name=정령들의 꿈
-choice=energy_all:2|모든 정령 에너지 +2|2
-choice=pick:blight:remove_blight:1|황폐 1개 제거|1
+name=수호자들의 꿈
+choice=energy_all:2|모든 수호자 에너지 +2|2
+choice=pick:blight:remove_blight:1|얼룩 1개 제거|1
 
 [event]
-name=경계 강화
-stage1=fear_lose:1|침략자들이 마음을 다잡음: 공포 -1
-stage2=fear_lose:2|공포 -2
-stage3=fear_lose:3|공포 -3
+name=창백한 아침
+stage1=fear_lose:1|흔적들이 마음을 다잡음: 혼란 -1
+stage2=fear_lose:2|혼란 -2
+stage3=fear_lose:3|혼란 -3
 
 [event]
-name=숲의 반격
-stage1=all:숲&invaders:add:wilds:1|침략자가 있는 숲마다 덤불 1
-token=all:beasts&숲:beast_strike|숲의 짐승들이 습격
+name=버섯숲의 반격
+stage1=all:버섯숲&invaders:add:wilds:1|흔적이 있는 버섯숲마다 미로 1
+token=all:beasts&버섯숲:beast_strike|버섯숲의 병정들이 습격
 
 [event]
-name=화전
-choice=top:invaders:blight:1|침략자 가장 센 땅에 황폐 1 (불을 둠)|0
-choice=energy_all:-1;fear_lose:2|에너지 1씩, 공포 -2 (불을 끔)|1
+name=타 버린 페이지
+choice=top:invaders:blight:1|흔적 가장 센 땅에 얼룩 1 (불을 둠)|0
+choice=energy_all:-1;fear_lose:2|에너지 1씩, 혼란 -2 (불을 끔)|1
 
 [event]
-name=사냥꾼 무리
-stage1=all:beasts&invaders:remove:beast:1|침략자가 있는 땅의 짐승 1마리 사냥당함
-token=pick:natives:add:beast:1|원주민이 짐승을 데려옴: 원주민 땅 하나에 짐승 1
+name=들쥐 사냥꾼
+stage1=all:beasts&invaders:remove:beast:1|흔적이 있는 땅의 병정 1마리 사냥당함
+token=pick:natives:add:beast:1|주민이 병정을 데려옴: 주민 땅 하나에 병정 1
 
 [event]
-name=습지의 안개
-stage1=all:늪&invaders:skip_build|침략자가 있는 늪은 이번 건설 무효
-stage2=all:늪&invaders:add:strife:1|침략자가 있는 늪마다 분열 1
+name=웅덩이의 안개
+stage1=all:웅덩이&invaders:skip_build|흔적이 있는 웅덩이는 이번 정착 무효
+stage2=all:웅덩이&invaders:add:strife:1|흔적이 있는 웅덩이마다 말다툼 1
