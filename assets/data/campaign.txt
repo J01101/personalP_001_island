@@ -7,6 +7,7 @@
 #   order : 1 = 처음 (고정), 6 = 마지막 (고정), 그 사이 2~5는 순서 자유
 #   scenario / adversary / level : scenarios.txt, adversaries.txt 의 id (none = 없음)
 #   perk : 되찾으면 이후 모든 판에 붙는 혜택. 규칙|설명
+#   unlock : 되찾으면 능력 카드 덱에 들어오는 카드 id (쉼표로 구분). 그 전 판에서는 덱에 없음
 #   story : 되찾았을 때 나오는 짧은 장면
 
 [campaign]
@@ -35,6 +36,7 @@ scenario=none
 adversary=none
 level=0
 perk=cfg:start_energy:1|시작 에너지 +1
+unlock=m_whirl,m_mire
 story=눈물 웅덩이가 다시 맑아졌다. 헤엄치던 동물들이 물가로 올라와 몸을 말린다.
 
 [region]
@@ -46,6 +48,7 @@ scenario=grove
 adversary=none
 level=0
 perk=setup:pick:any:add:wilds:1|시작 때 고른 땅 하나에 미로 1
+unlock=m_thorn,M_thornwood
 story=정원사들이 하얀 장미를 다시 빨갛게 칠한다. 여왕은 아직 눈치채지 못했다.
 
 [region]
@@ -57,6 +60,7 @@ scenario=none
 adversary=sail
 level=1
 perk=setup:pick:coastal:add:wilds:1|시작 때 고른 물가 땅 하나에 미로 1
+unlock=M_wave,M_sunkencoast
 story=언니의 목소리가 멀어진다. 강둑에는 다시 데이지 꽃만 흔들린다.
 
 [region]
@@ -68,6 +72,7 @@ scenario=beasts
 adversary=none
 level=0
 perk=setup:pick:inland:add:beast:1|시작 때 고른 내륙 땅 하나에 병정 1
+unlock=m_ambush,M_stampede
 story=플라밍고 채와 고슴도치 공이 제자리로 돌아왔다. 병정들이 대열을 맞춘다.
 
 [region]
@@ -79,6 +84,7 @@ scenario=uprising
 adversary=none
 level=0
 perk=setup:pick:natives:add_native:2|시작 때 고른 주민 땅 하나에 주민 2
+unlock=m_warcry,M_judgement
 story=배심원 도마뱀이 석판에 무언가를 적는다. "지금까지 들은 것 중 가장 중요한 증거로군."
 
 [region]

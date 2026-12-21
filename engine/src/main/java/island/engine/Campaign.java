@@ -11,6 +11,8 @@ public final class Campaign {
     public static final class Region {
         public String id, name, desc, story, perkText = "";
         public int order, advLevel;
+        /** 되찾으면 능력 카드 덱에 들어오는 카드 id (그 전엔 잠김) */
+        public final List<String> unlocks = new ArrayList<>(), unlockNames = new ArrayList<>();
         public String scenId, advId;
         String perkSpec;
     }
@@ -42,6 +44,7 @@ public final class Campaign {
                     r.id = b.req("id"); r.name = b.req("name"); r.desc = b.get("desc", ""); r.story = b.get("story", "");
                     r.order = b.getInt("order", 2); r.scenId = b.get("scenario", "none"); r.advId = b.get("adversary", "none");
                     r.advLevel = b.getInt("level", 0);
+                    for (String u : b.get("unlock", "").split(",")) if (!u.trim().isEmpty()) r.unlocks.add(u.trim());
                     String perk = b.get("perk", "");
                     if (perk != null && !perk.trim().isEmpty()) {
                         String[] p = perk.split("\\|");
@@ -52,6 +55,12 @@ public final class Campaign {
                 }
                 default: break;
             }
+        }
+        Map<String, String> cardNames = new HashMap<>();
+        for (Data.Block b : Data.parse(ds, "cards.txt")) if (b.type.equals("card")) cardNames.put(b.get("id", ""), b.get("name", ""));
+        for (Region r : c.regions) for (String id : r.unlocks) {
+            if (!cardNames.containsKey(id)) throw new IllegalArgumentException("campaign.txt: 없는 카드 id " + id);
+            r.unlockNames.add(cardNames.get(id));
         }
         c.regions.sort(Comparator.comparingInt(r -> r.order));
         c.seasonsLeft = c.seasonsMax;
@@ -108,6 +117,7 @@ public final class Campaign {
             perk.lv.add(0); perk.spec.add(done.perkSpec); perk.text.add(done.perkText);
             o.extraRules.add(perk); o.extraLevels.add(0);
         }
+        for (Region x : regions) if (!reclaimed.contains(x.id)) o.lockedCards.addAll(x.unlocks);
         int lv = pressureLevel();
         if (pressure != null && lv > 0) { o.extraRules.add(pressure); o.extraLevels.add(lv); }
         return o;

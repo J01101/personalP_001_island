@@ -391,7 +391,8 @@ class StartScreen extends Table {
                 Table t = new Table(); t.left();
                 t.add(Ui.label(theme, r.name + (done ? "  ✓ 되찾음" : can ? "" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
                 t.add(Ui.wrap(theme, r.desc, "small", can || done ? null : Theme.TEXT_DIM)).width(w - (can ? 120 : 20)).left().row();
-                if (!done && !r.perkText.isEmpty()) t.add(Ui.wrap(theme, "되찾으면: " + r.perkText, "small", Theme.TEXT_DIM)).width(w - (can ? 120 : 20)).left().row();
+                String gain = r.perkText + (r.unlockNames.isEmpty() ? "" : (r.perkText.isEmpty() ? "" : " · ") + "카드 " + String.join(", ", r.unlockNames) + " 열림");
+                if (!done && !gain.isEmpty()) t.add(Ui.wrap(theme, "되찾으면: " + gain, "small", Theme.TEXT_DIM)).width(w - (can ? 120 : 20)).left().row();
                 row.add(t).growX().left();
                 if (can) row.add(Ui.button(theme, "도전", "recommended", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, r)); } })).width(96).height(48).padLeft(6);
                 body.add(row).width(w).padTop(4).row();

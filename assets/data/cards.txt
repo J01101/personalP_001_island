@@ -861,7 +861,7 @@ text=피해 4, 이 땅에 꿈조각이 있는 모든 수호자 에너지 +2
 # ---------------- 2026-12-16 추가 소형 능력
 [card]
 id=m_falsetrail
-name=거꾸로 찍힌 침식Ⅰ
+name=거꾸로 찍힌 발자국
 type=minor
 cost=0
 speed=slow

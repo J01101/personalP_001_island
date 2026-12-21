@@ -23,6 +23,8 @@ public final class Setup {
         /** 캠페인에서 덧붙이는 규칙 (지역 혜택, 침식 수위). Campaign 이 채움 */
         final List<RuleDef> extraRules = new ArrayList<>();
         final List<Integer> extraLevels = new ArrayList<>();
+        /** 캠페인에서 아직 잠긴 능력 카드 id (소형·대형 덱에서 뺌) */
+        final Set<String> lockedCards = new HashSet<>();
     }
 
     /** 시작 화면에 보여 줄 선택지 목록. */
@@ -230,7 +232,12 @@ public final class Setup {
         if (variant != null) g.addRules(variant, 0);
         if (!scenario) for (int k = 0; k < o.extraRules.size(); k++) g.addRules(o.extraRules.get(k), o.extraLevels.get(k));
         for (Data.Block b : Data.parse(ds, "blight.txt")) if (b.type.equals("blight")) g.blightCards.add(BlightDef.from(b));
-        g.setup(map, links, chosen, cards, terrors, stages, events);
+        List<CardDef> deckCards = cards;
+        if (!o.lockedCards.isEmpty()) {
+            deckCards = new ArrayList<>();
+            for (CardDef cd : cards) if (!o.lockedCards.contains(cd.id) || !(cd.type.equals("minor") || cd.type.equals("major"))) deckCards.add(cd);
+        }
+        g.setup(map, links, chosen, deckCards, terrors, stages, events);
         for (Data.Block b : Data.parse(ds, "rewards.txt")) if (b.type.equals("reward"))
             g.rewards.add(new String[]{b.req("name"), b.req("effect"), b.get("score", "1")});
         return g;

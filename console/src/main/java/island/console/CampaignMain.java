@@ -38,7 +38,7 @@ final class CampaignMain {
             io.println(status(c));
             List<Campaign.Region> av = c.available();
             List<String> names = new ArrayList<>();
-            for (Campaign.Region r : av) names.add(r.name + " - " + r.desc + (r.perkText.isEmpty() ? "" : " | 되찾으면: " + r.perkText));
+            for (Campaign.Region r : av) names.add(r.name + " - " + r.desc + (r.perkText.isEmpty() ? "" : " | 되찾으면: " + r.perkText) + (r.unlockNames.isEmpty() ? "" : " + 카드 " + String.join(", ", r.unlockNames)));
             Campaign.Region r = av.get(io.choose("되찾을 지역을 고르세요:", names));
             io.println("\n######## " + r.name + " ########");
             Game g = Setup.newGame(data, io, new Random(rnd.nextLong()), c.optionsFor(r));
