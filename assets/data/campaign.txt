@@ -1,14 +1,19 @@
-# 캠페인: 이상한 나라의 지역 6곳을 한 판씩 되찾는다.
+# 캠페인: 앨리스를 재판정에서 토끼굴까지 밀어내며 이상한 나라의 지역 6곳을 한 판씩 되찾는다.
+# 지도: campaign/world.txt (전체 지도 한 장, 지역마다 8칸. 한 판 = 그 지역 8칸)
 # [campaign]
 #   seasons : 계절 수. 판 하나를 할 때마다(이기든 지든) 1 줄어듦. 0이 되면 캠페인 실패. 남은 계절 = 점수
-# [pressure] : 침식 수위. 되찾은 지역 수 + 진 횟수만큼 단계가 오르고, 그 단계까지의 규칙이 모든 판에 붙음
+# [pressure] : 침식 수위. 질 때마다 1단계 오르고, 그 단계까지의 규칙이 모든 판에 붙음
 #   level=단계|규칙|설명   (규칙 형식은 adversaries.txt 와 같음: cfg / setup / rule)
 # [region] : 지역 하나 = 완결된 한 판
 #   order : 1 = 처음 (고정), 6 = 마지막 (고정), 그 사이 2~5는 순서 자유
 #   scenario / adversary / level : scenarios.txt, adversaries.txt 의 id (none = 없음)
-#   perk : 되찾으면 이후 모든 판에 붙는 혜택. 규칙|설명
+#   rule : 이 지역 판에만 붙는 규칙. 규칙|설명 (여러 줄 가능). 뒤로 갈수록 제약이 붙음
+#   alice : 앨리스가 이 지역에서 하고 있는 일 (지역 지도에 한 줄)
 #   unlock : 되찾으면 능력 카드 덱에 들어오는 카드 id (쉼표로 구분). 그 전 판에서는 덱에 없음
 #   story : 되찾았을 때 나오는 짧은 장면
+# [reward] : 지역을 되찾을 때 3개 중 1개를 고르는 수호자 강화 (한 번 고른 것은 다시 안 나옴)
+#   spec : 규칙 (cfg / setup), text : 설명
+#   '이번 판에서 얻은 카드 1장 가져가기'는 따로 (얻은 카드가 있을 때 선택지에 자동으로 들어감)
 
 [campaign]
 id=wonderland
@@ -27,73 +32,111 @@ level=4|rule:deck_short:1|1단계 현실 카드 1장 제거
 level=5|cfg:town_hp:1|침식Ⅱ 체력 +1
 level=6|cfg:fear_base:1|혼란 카드에 필요한 혼란 +1 더
 
-[region]
-id=pool
-order=1
-name=눈물 웅덩이
-desc=앨리스가 처음 떨어진 곳. 특별한 규칙 없음
-scenario=none
-adversary=none
-level=0
-perk=cfg:start_energy:1|시작 에너지 +1
-unlock=m_whirl,m_mire
-story=눈물 웅덩이가 다시 맑아졌다. 헤엄치던 동물들이 물가로 올라와 몸을 말린다.
+[reward]
+id=energy
+name=넉넉한 물감
+spec=cfg:start_energy:1
+text=시작 에너지 +1
 
-[region]
-id=rosegarden
-order=2
-name=여왕의 장미 정원
-desc=성소가 얼룩지면 패배
-scenario=grove
-adversary=none
-level=0
-perk=setup:pick:any:add:wilds:1|시작 때 고른 땅 하나에 미로 1
-unlock=m_thorn,M_thornwood
-story=정원사들이 하얀 장미를 다시 빨갛게 칠한다. 여왕은 아직 눈치채지 못했다.
+[reward]
+id=presence
+name=더 깊은 꿈
+spec=setup:pick:presence:add_presence:1
+text=시작 때 내 꿈조각 땅 하나에 꿈조각 1 더
 
-[region]
-id=riverbank
-order=3
-name=강둑
-desc=물가가 침식Ⅰ로 넘침 (강둑의 언니 1단계)
-scenario=none
-adversary=sail
-level=1
-perk=setup:pick:coastal:add:wilds:1|시작 때 고른 물가 땅 하나에 미로 1
-unlock=M_wave,M_sunkencoast
-story=언니의 목소리가 멀어진다. 강둑에는 다시 데이지 꽃만 흔들린다.
+[reward]
+id=fear
+name=더 큰 혼란
+spec=cfg:fear_base:-1
+text=혼란 카드에 필요한 혼란 -1
 
-[region]
-id=croquet
-order=4
-name=크로켓 경기장
-desc=병정이 공격 전에 덤빔, 현실이 빨리 거세짐
-scenario=beasts
-adversary=none
-level=0
-perk=setup:pick:inland:add:beast:1|시작 때 고른 내륙 땅 하나에 병정 1
-unlock=m_ambush,M_stampede
-story=플라밍고 채와 고슴도치 공이 제자리로 돌아왔다. 병정들이 대열을 맞춘다.
+[reward]
+id=blight
+name=단단한 색
+spec=cfg:blight_healthy_base:1
+text=얼룩 한도 +1
+
+[reward]
+id=natives
+name=용감한 주민
+spec=cfg:native_damage:1
+text=주민 반격 피해 +1
+
+[reward]
+id=beasts
+name=사나운 병정
+spec=cfg:beast_damage:1
+text=병정 피해 +1
+
+[reward]
+id=maze
+name=미리 깐 미로
+spec=setup:pick:any:add:wilds:1
+text=시작 때 고른 땅 하나에 미로 1
+
+[reward]
+id=haste
+name=빠른 출발
+spec=setup:plays_all:1
+text=첫 라운드 카드 사용 +1
 
 [region]
 id=court
-order=5
+order=1
 name=재판정
-desc=주민이 많고 강함
-scenario=uprising
-adversary=none
-level=0
-perk=setup:pick:natives:add_native:2|시작 때 고른 주민 땅 하나에 주민 2
+desc=특별한 규칙 없음
+alice=배심원석을 뒤엎고 "너희는 카드 한 벌일 뿐이야!"라고 외쳤다
 unlock=m_warcry,M_judgement
-story=배심원 도마뱀이 석판에 무언가를 적는다. "지금까지 들은 것 중 가장 중요한 증거로군."
+story=재판정에 다시 색이 돌아왔다. 하트 여왕이 망치를 두드린다. "재판은 아직 안 끝났다!"
+
+[region]
+id=croquet
+order=2
+name=크로켓 경기장
+desc=병정이 약하고, 처음부터 침식Ⅱ가 서 있음
+alice=홍학 망치를 빼앗아 경기장을 헤집고 있다
+rule=cfg:beast_damage:-1|병정 피해 -1
+rule=setup:top:coastal:add:town:1|시작 때 물가 땅 하나에 침식Ⅱ 1
+unlock=m_ambush,M_stampede
+story=홍학과 고슴도치가 제자리로 돌아왔다. 경기가 다시 시작된다.
+
+[region]
+id=tea
+order=3
+name=미친 다과회
+desc=현실 덱이 바닥날 때까지 버티면 승리. 대신 얼룩 한도가 낮고 혼란이 잘 안 쌓임
+alice=멈춰 있던 시계를 돌려 다과회를 끝내려 한다
+scenario=summer
+unlock=m_feverwind,M_feverseason
+story=시계가 다시 여섯 시에 멈췄다. 모자 장수가 외친다. "자리 바꿔!"
+
+[region]
+id=mushroom
+order=4
+name=애벌레의 버섯숲
+desc=침식Ⅱ가 단단함
+alice=버섯을 베어 먹고 커졌다 작아졌다 하며 숲을 짓밟는다
+rule=cfg:town_hp:1|침식Ⅱ 체력 +1
+unlock=M_forestwrath,m_nightmare
+story=애벌레가 물담배 연기를 내뿜으며 묻는다. "너는... 누구지?" 숲은 대답 대신 다시 자란다.
 
 [region]
 id=rabbithouse
-order=6
+order=5
 name=흰 토끼의 집
-desc=거대해진 앨리스가 끼어 있는 곳 (거대해진 앨리스 3단계)
-scenario=none
+desc=거대해진 앨리스가 집에 끼어 있음 (거대해진 앨리스 1단계)
+alice=집 안에서 거대해져 팔다리가 창밖으로 삐져나와 있다
 adversary=guild
-level=3
-perk=
-story=집을 가득 채웠던 팔과 다리가 줄어든다. 앨리스가 작아지고 있다.
+level=1
+unlock=m_guidewind,m_shadowstep
+story=흰 토끼가 장갑과 부채를 찾았다. "늦었어, 늦었어!" 집이 다시 작아졌다.
+
+[region]
+id=hole
+order=6
+name=토끼굴
+desc=마지막 지역. 앨리스와 정면 대결 (거대해진 앨리스 2단계)
+alice=처음 떨어져 들어온 굴 앞에서 버티고 있다. 여기서 밀어내면 강둑에서 깨어난다
+adversary=guild
+level=2
+story=앨리스가 굴 위로 밀려 올라간다. 저 멀리 강둑에서 언니가 부르는 소리가 들린다.

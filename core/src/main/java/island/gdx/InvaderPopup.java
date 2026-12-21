@@ -23,9 +23,9 @@ class InvaderPopup extends Table {
         setTouchable(Touchable.enabled);
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { setVisible(false); } });
         Table win = new Table();
-        win.setBackground(theme.tint(new Color(0.09f, 0.07f, 0.08f, 0.96f)));
+        win.setBackground(theme.tint(new Color(0.08f, 0.05f, 0.12f, 0.97f)));
         win.pad(12);
-        win.add(Ui.label(theme, "침식 단계", "big", Theme.RAVAGE.cpy().lerp(Color.WHITE, 0.35f))).left().row();
+        win.add(Ui.label(theme, "앨리스의 차례", "big", Theme.ENEMY.cpy().lerp(Color.WHITE, 0.45f))).left().row();
         body.top().left();
         ScrollPane sc = new ScrollPane(body, theme.skin);
         sc.setScrollingDisabled(true, false);

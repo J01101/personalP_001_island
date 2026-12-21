@@ -40,6 +40,8 @@ public final class Theme implements Disposable {
     public static final Color TEXT_DIM = Color.valueOf("bcc6d6");
     public static final Color HIGHLIGHT = Color.valueOf("ffd84a");
     public static final Color RAVAGE = Color.valueOf("e0483e");
+    /** 앨리스(침식) 쪽 카드·단계 색: 짙은 보라 */
+    public static final Color ENEMY = Color.valueOf("7b48c4");
     public static final Color BUILD = Color.valueOf("f0a03c");
     public static final Color EXPLORE = Color.valueOf("8fc7ff");
     public static final Color FEAR = Color.valueOf("b07ee8");

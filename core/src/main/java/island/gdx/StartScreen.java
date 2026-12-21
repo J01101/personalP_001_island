@@ -14,7 +14,7 @@ import com.badlogic.gdx.utils.Align;
 import island.engine.Campaign;
 import island.engine.Setup;
 
-/** 시작 화면: 처음 메뉴(이어하기 / 튜토리얼 / 새 게임)와 새 게임 설정(정령·난이도·적대 세력·시나리오). */
+/** 시작 화면: 처음 메뉴(이어하기 / 캠페인 / 단판 대전)와 단판 대전 설정(수호자·난이도·적대 세력·시나리오). */
 class StartScreen extends Table {
     interface Listener {
         void start(GameSpec spec); void resume(); void settings();
@@ -42,16 +42,13 @@ class StartScreen extends Table {
         clear();
         Table box = new Table();
         box.add(Ui.label(theme, "꿈에서 깨어나는 나라", "big", Theme.HIGHLIGHT)).row();
-        box.add(Ui.label(theme, "시각 프로토타입", "small", Theme.TEXT_DIM)).padTop(4).row();
         if (resume != null) {
             box.add(Ui.button(theme, "이어하기", "recommended", new Runnable() { public void run() { listener.resume(); } })).width(320).height(56).padTop(40).row();
             Label ri = Ui.wrap(theme, resume, "dim", null); ri.setAlignment(com.badlogic.gdx.utils.Align.center);
             box.add(ri).width(320).padTop(4).row();
         }
-        box.add(Ui.button(theme, "튜토리얼 (짧은 연습 판)", new Runnable() { public void run() {
-            GameSpec t = new GameSpec(); t.tutorialScenario = true; t.hints = true; listener.start(t); } })).width(320).height(56).padTop(resume != null ? 16 : 40).row();
-        box.add(Ui.button(theme, "새 게임", new Runnable() { public void run() { showSetup(); } })).width(320).height(56).padTop(12).row();
-        box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인 (지역 6곳 되찾기)", new Runnable() { public void run() { showCampaign(""); } })).width(320).height(56).padTop(12).row();
+        box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "recommended" : "default", new Runnable() { public void run() { showCampaign(""); } })).width(320).height(56).padTop(resume != null ? 16 : 40).row();
+        box.add(Ui.button(theme, "단판 대전", new Runnable() { public void run() { showSetup(); } })).width(320).height(56).padTop(12).row();
         boolean anySlot = false;
         for (int i = 0; i < SaveStore.SLOTS; i++) if (listener.slot(i) != null) anySlot = true;
         if (anySlot) box.add(Ui.button(theme, "불러오기", "choice", new Runnable() { public void run() { showLoad(-1); } })).width(320).height(48).padTop(12).row();
@@ -69,7 +66,7 @@ class StartScreen extends Table {
         Table body = new Table();
         body.top().left().pad(12);
         float w = Ui.VW - 24;
-        body.add(Ui.label(theme, "새 게임", "big", null)).left().row();
+        body.add(Ui.label(theme, "단판 대전", "big", null)).left().row();
 
         // 정령 (누른 순서대로 1~3명)
         body.add(Ui.section(theme, "함께할 수호자 (1~3명, 누른 순서가 차례 순서)")).left().padTop(12).row();
@@ -132,7 +129,7 @@ class StartScreen extends Table {
         vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
         vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; showSetup(); } })).growX().uniformX().height(40).pad(2);
         body.add(vars).width(w).row();
-        if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 상륙, 돌 성벽). 조금 더 어려워요.", "dim", null)).width(w).left().row();
+        if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 첫걸음, 굳센 침식Ⅱ). 조금 더 어려워요.", "dim", null)).width(w).left().row();
 
             body.add(Ui.wrap(theme, "단계별 설명: 연습이면 자동으로 켜져요 (게임 중 설정에서 바꿈)", "dim", null)).width(w).left().padTop(10).row();
         } else {
@@ -298,7 +295,19 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 캠페인 (지역 지도)
-    private String campSpirit; private int campDiff = 1; private boolean campGiveUpArmed;
+    private String campSpirit, campSel; private int campDiff = 1; private boolean campGiveUpArmed, campKeepPick;
+
+    /** 고르기 한 줄 (제목 + 설명, 누르면 run) */
+    private Table choiceRow(String title, String text, final Runnable run, float w) {
+        Table r = new Table(); r.setBackground(theme.tint(Theme.PANEL)); r.pad(8); r.left();
+        r.add(Ui.label(theme, title, "default", Theme.HIGHLIGHT)).left().row();
+        r.add(Ui.wrap(theme, text, "small", null)).width(w - 16).left().padTop(2);
+        r.setTouchable(Touchable.enabled);
+        r.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) { run.run(); }
+        });
+        return r;
+    }
 
     /** 캠페인 화면. story: 방금 되찾은 지역의 장면 글 (없으면 빈 문자열) */
     void showCampaign(final String story) {
@@ -348,12 +357,34 @@ class StartScreen extends Table {
             bottom.add(Ui.button(theme, "캠페인 시작", "recommended", new Runnable() { public void run() {
                 c.spiritId = campSpirit; c.difficulty = campDiff; CampaignStore.save(c); showCampaign(""); } })).width(200).height(52).pad(6);
         } else {
-            // ---- 진행 상황
-            if (story != null && !story.isEmpty()) {
-                Table st = new Table(); st.setBackground(theme.tint(Color.valueOf("2f2850"))); st.pad(8);
-                st.add(Ui.wrap(theme, story, "default", null)).width(w - 16).left();
+            // ---- 지역을 되찾은 직후: 장면 + 수호자 강화 고르기
+            if (c.pendingReward != null) {
+                Campaign.Region done = c.region(c.pendingReward);
+                Table st = new Table(); st.setBackground(theme.tint(Color.valueOf("2f2850"))); st.pad(10);
+                st.add(Ui.label(theme, done.name + " 되찾음!", "big", Theme.HIGHLIGHT)).left().row();
+                st.add(Ui.wrap(theme, done.story, "default", null)).width(w - 20).left().padTop(6).row();
+                if (!done.unlockNames.isEmpty()) st.add(Ui.wrap(theme, "새 카드가 능력 덱에 들어와요: " + String.join(", ", done.unlockNames), "small", Color.valueOf("b4f0c8"))).width(w - 20).left().padTop(6).row();
                 body.add(st).width(w).padTop(8).row();
-            }
+                if (!campKeepPick) {
+                    body.add(Ui.section(theme, nameOf(cat.spirits, c.spiritId) + " 강화: 하나 고르세요")).left().padTop(14).row();
+                    for (final String id : c.rewardOptions()) {
+                        boolean keep = Campaign.KEEP_CARD.equals(id);
+                        String title = keep ? "카드 가져가기" : c.reward(id).name;
+                        String text = keep ? "이번 판에서 얻은 카드 1장이 다음 판부터 시작 손에 들어와요" : c.reward(id).text + " (남은 캠페인 내내)";
+                        body.add(choiceRow(title, text, new Runnable() { public void run() {
+                            if (Campaign.KEEP_CARD.equals(id)) { campKeepPick = true; showCampaign(story); }
+                            else { c.chooseReward(id, null); CampaignStore.save(c); showCampaign(""); }
+                        } }, w)).width(w).padTop(6).row();
+                    }
+                } else {
+                    body.add(Ui.section(theme, "가져갈 카드 1장")).left().padTop(14).row();
+                    for (final String card : new java.util.ArrayList<>(c.pendingCards))
+                        body.add(choiceRow(c.cardName(card), "다음 판부터 시작 손에", new Runnable() { public void run() {
+                            campKeepPick = false; c.chooseReward(Campaign.KEEP_CARD, card); CampaignStore.save(c); showCampaign(""); } }, w)).width(w).padTop(6).row();
+                    bottom.add(Ui.button(theme, "다른 강화 보기", "choice", new Runnable() { public void run() { campKeepPick = false; showCampaign(story); } })).width(170).height(52).pad(6);
+                }
+            } else {
+            // ---- 진행 상황
             Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
             String[][] stat = {{"남은 계절", c.seasonsLeft + " / " + c.seasonsMax}, {"되찾은 지역", c.reclaimed.size() + " / " + c.regions.size()}, {"침식 수위", String.valueOf(c.pressureLevel())}};
             for (String[] x : stat) {
@@ -373,35 +404,39 @@ class StartScreen extends Table {
                 bottom.add(Ui.button(theme, "새 캠페인", "recommended", new Runnable() { public void run() { CampaignStore.delete(); showCampaign(""); } })).width(200).height(52).pad(6);
             }
 
-            java.util.List<String> press = c.pressureNotes(), perks = c.perkNotes();
+            // 전체 지도 + 고른 지역
+            java.util.List<Campaign.Region> open = c.available();
+            if (campSel == null || c.region(campSel) == null) campSel = !open.isEmpty() ? open.get(0).id : c.regions.get(c.regions.size() - 1).id;
+            if (!open.isEmpty() && !open.contains(c.region(campSel)) && c.reclaimed.contains(campSel)) { /* 되찾은 지역도 볼 수 있게 둠 */ }
+            body.add(new WorldMap(theme, c, campSel, new WorldMap.Listener() { public void select(Campaign.Region r) { campSel = r.id; campGiveUpArmed = false; showCampaign(story); } })).width(w).padTop(10).row();
+            body.add(Ui.wrap(theme, "회색 = 아직 현실에 잠긴 지역 · 흰 테두리 = 도전 가능. 지역을 누르면 자세히 보여요.", "dim", null)).width(w).left().padTop(2).row();
+
+            final Campaign.Region sel = c.region(campSel);
+            boolean done = c.reclaimed.contains(sel.id), can = open.contains(sel);
+            Table rp = new Table(); rp.setBackground(theme.tint(done ? Color.valueOf("23402f") : Theme.PANEL)); rp.pad(8); rp.left();
+            rp.add(Ui.label(theme, sel.name + (done ? "  ★ 되찾음" : can ? "  도전 가능" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
+            if (!sel.alice.isEmpty() && !done) rp.add(Ui.wrap(theme, "앨리스: " + sel.alice, "small", Theme.ENEMY.cpy().lerp(Color.WHITE, 0.45f))).width(w - 16).left().padTop(4).row();
+            if (sel.ruleTexts.isEmpty()) rp.add(Ui.wrap(theme, "특별한 규칙 없음", "small", null)).width(w - 16).left().padTop(4).row();
+            else for (String t : sel.ruleTexts) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
+            if (!done) rp.add(Ui.wrap(theme, "되찾으면: 수호자 강화 1개" + (sel.unlockNames.isEmpty() ? "" : " · 카드 " + String.join(", ", sel.unlockNames) + " 열림"), "small", Theme.TEXT_DIM)).width(w - 16).left().padTop(4).row();
+            body.add(rp).width(w).padTop(6).row();
+
+            java.util.List<String> press = c.pressureNotes(), gains = c.rewardNotes();
+            if (!gains.isEmpty()) {
+                body.add(Ui.section(theme, nameOf(cat.spirits, c.spiritId) + " 강화 (모든 판에 붙음)")).left().padTop(12).row();
+                for (String t : gains) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("b4f0c8"))).width(w).left().row();
+            }
             if (!press.isEmpty()) {
-                body.add(Ui.section(theme, "침식 수위 " + c.pressureLevel() + " (모든 판에 붙음)")).left().padTop(12).row();
+                body.add(Ui.section(theme, "침식 수위 " + c.pressureLevel() + " (진 만큼 오름, 모든 판에 붙음)")).left().padTop(12).row();
                 for (String t : press) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
             }
-            if (!perks.isEmpty()) {
-                body.add(Ui.section(theme, "되찾은 지역 혜택 (모든 판에 붙음)")).left().padTop(12).row();
-                for (String t : perks) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("b4f0c8"))).width(w).left().row();
-            }
-
-            body.add(Ui.section(theme, "지역")).left().padTop(12).row();
-            java.util.List<Campaign.Region> open = c.available();
-            for (final Campaign.Region r : c.regions) {
-                boolean done = c.reclaimed.contains(r.id), can = open.contains(r);
-                Table row = new Table(); row.setBackground(theme.tint(done ? Color.valueOf("23402f") : Theme.PANEL)); row.pad(8);
-                Table t = new Table(); t.left();
-                t.add(Ui.label(theme, r.name + (done ? "  ✓ 되찾음" : can ? "" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
-                t.add(Ui.wrap(theme, r.desc, "small", can || done ? null : Theme.TEXT_DIM)).width(w - (can ? 120 : 20)).left().row();
-                String gain = r.perkText + (r.unlockNames.isEmpty() ? "" : (r.perkText.isEmpty() ? "" : " · ") + "카드 " + String.join(", ", r.unlockNames) + " 열림");
-                if (!done && !gain.isEmpty()) t.add(Ui.wrap(theme, "되찾으면: " + gain, "small", Theme.TEXT_DIM)).width(w - (can ? 120 : 20)).left().row();
-                row.add(t).growX().left();
-                if (can) row.add(Ui.button(theme, "도전", "recommended", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, r)); } })).width(96).height(48).padLeft(6);
-                body.add(row).width(w).padTop(4).row();
-            }
             if (!c.isOver()) {
-                body.add(Ui.wrap(theme, "첫 지역 다음엔 가운데 4곳을 원하는 순서로, 마지막은 흰 토끼의 집. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(8).row();
+                body.add(Ui.wrap(theme, "재판정 다음엔 가운데 4곳을 원하는 순서로, 마지막은 토끼굴. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(10).row();
                 bottom.add(Ui.button(theme, campGiveUpArmed ? "정말 포기?" : "포기", "skip", new Runnable() { public void run() {
                     if (campGiveUpArmed) { campGiveUpArmed = false; CampaignStore.delete(); showCampaign(""); } else { campGiveUpArmed = true; showCampaign(story); }
-                } })).width(120).height(52).pad(6);
+                } })).width(110).height(52).pad(6);
+                if (can) bottom.add(Ui.button(theme, "도전", "recommended", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, sel)); } })).width(130).height(52).pad(6);
+            }
             }
         }
 
@@ -418,7 +453,8 @@ class StartScreen extends Table {
     private GameSpec campaignSpec(Campaign c, Campaign.Region r) {
         GameSpec g = new GameSpec();
         g.campaignRegion = r.id;
-        g.difficulty = c.difficulty; g.hints = c.difficulty == 0;
+        // 처음 하는 캠페인 첫 판(또는 연습)이면 단계별 설명을 켬 (튜토리얼 대신)
+        g.difficulty = c.difficulty; g.hints = c.difficulty == 0 || (c.log.isEmpty() && profile.games == 0);
         g.advId = r.advId; g.advLevel = Math.max(1, r.advLevel); g.scenId = r.scenId;
         g.spiritIds.add(c.spiritId);
         return g;

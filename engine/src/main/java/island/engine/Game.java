@@ -121,6 +121,8 @@ public class Game {
     // 적대 세력 / 시나리오 규칙
     RuleDef adversary, scenarioDef, variantDef; int adversaryLevel;
     final Map<String, Integer> rules = new HashMap<>();
+    /** 캠페인: 첫 수호자 시작 손에 더 넣을 카드 id */
+    final List<String> extraStartCards = new ArrayList<>();
     final List<String> setupEffects = new ArrayList<>(), roundEffects = new ArrayList<>(), escalations = new ArrayList<>();
     final List<String> ruleNotes = new ArrayList<>();
     int rule(String k) { return rules.getOrDefault(k, 0); }
@@ -402,7 +404,7 @@ public class Game {
         for (int b : avail) if (used.size() < Math.max(1, chosen.size())) used.add(b);
         boards = used.size();
         int rowOff = 0;
-        Map<Integer, LandDef> mixed = c("random_setup") > 0 ? mixTerrains(map, used) : new HashMap<>();
+        Map<Integer, LandDef> mixed = c("random_setup") > 0 && c("fixed_map") == 0 ? mixTerrains(map, used) : new HashMap<>();
         for (int b : used) {
             int h = 0;
             for (LandDef d0 : map) if (d0.board == b) {
@@ -427,6 +429,7 @@ public class Game {
                 if (cd == null) throw new IllegalStateException(s.def.name + " 의 시작 카드 '" + id + "' 가 cards.txt 에 없습니다.");
                 s.hand.add(cd);
             }
+            if (i == 0) for (String id : extraStartCards) { CardDef cd = cards.get(id); if (cd != null) s.hand.add(cd); } // 캠페인: 가져간 카드
             spirits.add(s);
             int myBoard = used.get(Math.min(i, used.size() - 1));
             for (String st : s.def.start) {
@@ -600,6 +603,8 @@ public class Game {
     /** 판이 끝난 뒤 점수·업적 계산용 요약 */
     public static final class Summary {
         public boolean won, fearVictory, scenario;
+        /** 이번 판에 얻은 카드 id (첫 수호자) */
+        public final List<String> gainedCards = new ArrayList<>();
         public int rounds, deckLeft, blightAdded, blightPoolLeft, presenceLost, nativesLost, invadersDestroyed, fearGained, terrorCards, players;
         public String result;
     }
@@ -610,6 +615,10 @@ public class Game {
         m.rounds = round; m.deckLeft = invaderDeck.size(); m.blightAdded = totalBlight; m.blightPoolLeft = blightPool;
         m.presenceLost = totalPresenceLost; m.nativesLost = totalNativesLost; m.invadersDestroyed = invadersDestroyed;
         m.fearGained = totalFearGained; m.terrorCards = terrorEarned; m.players = spirits.size();
+        if (!spirits.isEmpty()) { // 이번 판에 얻은 카드 (첫 수호자, 시작 카드 제외)
+            Spirit s = spirits.get(0); List<CardDef> all = new ArrayList<>(s.hand); all.addAll(s.discard); all.addAll(s.played);
+            for (CardDef cd : all) if (!s.def.startCards.contains(cd.id) && !extraStartCards.contains(cd.id) && !m.gainedCards.contains(cd.id)) m.gainedCards.add(cd.id);
+        }
         return m;
     }
 
@@ -661,7 +670,7 @@ public class Game {
             for (String n : ruleNotes) io.println("  * " + n);
             if (!escalations.isEmpty() && adversary != null) io.println("  * 현실 확대 (2단계 현실 카드가 뒤집힐 때마다): " + adversary.escalationText);
         }
-        for (String e : setupEffects) apply(e, null, null);
+        for (String e : setupEffects) apply(e, spirits.isEmpty() ? null : spirits.get(0), null);
         if (c("start_pick") > 0 && !tutorial) startPick();
         io.println("\n게임 시작! 침식이 나라에 처음 스며들어요.");
         if (!mapSize.equals("normal")) io.println(Setup.mapSizeName(mapSize) + ": 지도판마다 " + (mapSize.equals("small") ? 6 : 11) + "칸");
@@ -675,7 +684,7 @@ public class Game {
             round++;
             phase = "board";
             startRoundStats();
-            phaseFx(true, "라운드 " + round, "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)) + "\n성장, 카드 내기, 빠른 능력, 침식, 느린 능력 순서");
+            phaseFx(true, "라운드 " + round, "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)) + "\n성장, 카드 내기, 빠른 능력, 앨리스의 차례, 느린 능력 순서");
             showBoard();
             tut("board", Tutorial.BOARD);
             if (scenario && round <= Tutorial.SCENARIO_ROUNDS.length) tut("sc" + round, Tutorial.SCENARIO_ROUNDS[round - 1]);
@@ -1826,9 +1835,9 @@ public class Game {
     void invaderPhase() {
         current = null;
         phase = "invader";
-        phaseFx(true, "침식 단계", (round >= 2 && c("events") > 0 ? "이벤트, " : "") + "혼란 카드, 공격, 강화, 등장 순서\n공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
+        phaseFx(true, "앨리스의 차례", (round >= 2 && c("events") > 0 ? "이벤트, " : "") + "혼란 카드, 공격, 강화, 등장 순서\n공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
                 + (!deckStage.isEmpty() && c("late_explore_extra") > 0 && deckStage.get(0) >= c("late_explore_stage") ? "\n후반 몰아치기: 등장마다 침식Ⅰ +" + c("late_explore_extra") : ""));
-        io.println("\n====== 침식 단계 ======");
+        io.println("\n====== 앨리스의 차례 ======");
         tut("invader", Tutorial.INVADER);
         if (!io.visual()) { io.println(forecast()); io.pause(); }
         // 이벤트 (첫 라운드 제외)
@@ -2044,7 +2053,7 @@ public class Game {
             case "play": sb.append("카드 고르기\n").append(Tutorial.PLAY); break;
             case "fast": sb.append("빠른 능력\n").append(Tutorial.FAST); break;
             case "slow": sb.append("느린 능력\n").append(Tutorial.SLOW); break;
-            case "invader": sb.append("침식 단계\n").append(Tutorial.INVADER); break;
+            case "invader": sb.append("앨리스의 차례\n").append(Tutorial.INVADER); break;
             default: sb.append("준비\n").append(io.visual() ? Tutorial.BOARD_VISUAL : Tutorial.BOARD);
         }
         sb.append("\n\n").append(Tutorial.SUMMARY);
@@ -2186,7 +2195,7 @@ public class Game {
         Land[][] grid = new Land[rows][cols];
         for (Land l : lands) if (l.row >= 0) grid[l.row][l.col - minC] = l;
         StringBuilder sb = new StringBuilder();
-        sb.append("  ~~~ 바다 ~~~  Ⅰ·Ⅱ·Ⅲ=침식 1·2·3단계 주=주민 얼=얼룩 방=방어 | 공격!=이번 공격 지형 강화!=이번 강화 지형 | ~~ 테두리=물가\n");
+        sb.append("  ~~~ 물 ~~~  Ⅰ·Ⅱ·Ⅲ=침식 1·2·3단계 주=주민 얼=얼룩 방=방어 | 공격!=이번 공격 지형 강화!=이번 강화 지형 | ~~ 테두리=물가\n");
         sb.append("  토큰: 미=미로(등장 막음) 다=다과회(강화 막음) 말=말다툼(공격 때 침식 1개 빠짐) 병=병정" + (rule("grove") > 0 ? " | 성소=얼룩되면 패배" : "") + (boards > 1 ? " | 지도판: 1~8 / 11~18 / 21~28" : "") + "\n");
         for (int r = 0; r < rows; r++) {
             List<String[]> cells = new ArrayList<>();
@@ -2248,7 +2257,7 @@ public class Game {
     }
 
     String forecast() {
-        StringBuilder sb = new StringBuilder("-- 현실 예보 (이번 라운드 침식 단계) --\n");
+        StringBuilder sb = new StringBuilder("-- 현실 예보 (이번 라운드 앨리스의 차례) --\n");
         if (!pendingTerror.isEmpty()) sb.append("  혼란 카드 ").append(pendingTerror.size()).append("장이 먼저 해결됩니다.\n");
         if (blightFlipped) sb.append("  바랜 나라 [").append(blightCard.name).append("]: ").append(blightCard.text).append("\n");
         else if (blightCard != null) sb.append("  선명한 나라: 얼룩 ").append(blightPool).append("개가 더 생기면 얼룩 카드가 뒤집혀요.\n");
@@ -2282,7 +2291,7 @@ public class Game {
         if (!any) sb.append("  공격/강화 대상 없음\n");
         sb.append("  다음 등장: 아직 모름 (").append(invaderDeck.isEmpty() ? "덱 없음 - 다음 등장 때 패배" : "단계 " + nextStage() + " 카드").append(")");
         sb.append("\n  * 등장 규칙: 뒤집힌 지형 중 물가이거나 침식Ⅱ/침식Ⅲ이 있거나 그 옆인 땅에 침식Ⅰ 1 (미로가 있으면 미로 1을 없애고 막힘)");
-        if (c("events") > 0 && round >= 2) sb.append("\n  * 침식 단계 시작 때 이벤트 카드 1장 (남은 ").append(eventDeck.size()).append("장)");
+        if (c("events") > 0 && round >= 2) sb.append("\n  * 앨리스의 차례 시작 때 이벤트 카드 1장 (남은 ").append(eventDeck.size()).append("장)");
         String loss = lossText(); if (!loss.isEmpty()) sb.append("\n  * 특수 패배 조건: ").append(loss);
         return sb.toString();
     }

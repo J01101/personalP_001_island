@@ -60,8 +60,11 @@ public class GdxIo extends Io {
     /** 기록에서 읽기 멈춤(계속)의 답 표시. 되돌리기는 이것을 건너뛰고 실제 선택을 하나 지운다. */
     /** 처음 화면으로: 저장은 그대로 두고 판을 멈춘다. */
     static final class Quit extends RuntimeException { Quit() { super(null, null, false, false); } }
+    /** 테스트용: 지금 판을 승리로 끝냄 */
+    static final class ForceWin extends RuntimeException { ForceWin() { super(null, null, false, false); } }
     public static final int PAUSE_MARK = -100;
     private boolean undoRequested, quitRequested, logReset;
+    private boolean winRequested;
     /** 재생(이어하기/되돌리기)이 끝난 뒤 진행 메시지 칸에 보여 줄 한 줄 */
     private volatile String replayNote;
     public void setReplayNote(String s) { replayNote = s; }
@@ -106,7 +109,7 @@ public class GdxIo extends Io {
                         || (line.startsWith("----- ") && line.endsWith("의 차례 -----"));
                 if (!logOnly) recent.add(line);
                 String t = line.trim();
-                if (t.startsWith("====== 침식 단계")) { inInvader = true; invaderLines.clear(); }
+                if (t.startsWith("====== 앨리스의 차례")) { inInvader = true; invaderLines.clear(); }
                 else if (t.startsWith("======") || t.startsWith("#####")) inInvader = false;
                 else if (inInvader && !inTut && !t.isEmpty() && !t.equals("[튜토리얼]")) invaderLines.add(line);
             }
@@ -196,6 +199,7 @@ public class GdxIo extends Io {
             while (!answered) {
                 if (shutdown) throw new Shutdown();
                 if (quitRequested) { quitRequested = false; current = null; throw new Quit(); }
+                if (winRequested) { winRequested = false; current = null; throw new ForceWin(); }
                 if (undoRequested) { undoRequested = false; current = null; throw new Undo(undoList()); }
                 try { lock.wait(); } catch (InterruptedException e) { throw new Shutdown(); }
             }
@@ -247,6 +251,10 @@ public class GdxIo extends Io {
     /** 화면에서: 마지막 선택 되돌리기 요청 */
     public void undo() {
         synchronized (lock) { if (current != null && !answered) { undoRequested = true; lock.notifyAll(); } }
+    }
+    /** 화면에서 (테스트용): 지금 판을 승리로 끝냄 */
+    public void forceWin() {
+        synchronized (lock) { if (current != null && !answered && !KIND_END.equals(current.ask.kind)) { winRequested = true; lock.notifyAll(); } }
     }
     /** 화면에서: 판을 멈추고 처음 화면으로 (저장은 남김) */
     public void quit() {

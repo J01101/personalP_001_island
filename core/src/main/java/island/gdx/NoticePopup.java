@@ -247,7 +247,7 @@ class NoticePopup extends Table {
             else if (s.startsWith("== ")) { c = Theme.FEAR; head = s.replace("==", "").trim(); }
             else if (s.startsWith("혼란 카드")) { c = Theme.FEAR; head = s; }
             else if (s.startsWith("####")) { c = Theme.FEAR; head = s.replace("#", "").trim(); }
-            else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("침식") ? Theme.RAVAGE : Color.valueOf("4f6fa8"); head = h; }
+            else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("앨리스") ? Theme.ENEMY : Color.valueOf("4f6fa8"); head = h; }
             else if (s.startsWith("-----")) { c = Color.valueOf("5a7a4a"); head = s.replace("-", " ").trim().replaceAll(" +", " "); }
             if (head != null) {
                 inTut = false; tutBox = null;

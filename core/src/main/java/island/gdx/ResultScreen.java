@@ -20,6 +20,8 @@ import com.badlogic.gdx.utils.Align;
  * 새 업적·해금이 나온다. 승리면 금빛 조각이 흩날리고, 패배면 잿빛 재가 내려앉는다.
  */
 class ResultScreen extends Table {
+    /** 아래 버튼 글 (캠페인이면 "지역 지도로") */
+    String backLabel = "처음 화면으로";
     private final Theme theme;
     private final Table body = new Table();
     private final Particles particles = new Particles();
@@ -127,7 +129,7 @@ class ResultScreen extends Table {
             body.add(box).width(W).padTop(12).row();
         }
 
-        body.add(Ui.button(theme, "처음 화면으로", "recommended", new Runnable() { public void run() { finish(); } })).width(260).height(54).padTop(18).padBottom(30).row();
+        body.add(Ui.button(theme, backLabel, "recommended", new Runnable() { public void run() { finish(); } })).width(260).height(54).padTop(18).padBottom(30).row();
         setVisible(true);
         toFront();
     }

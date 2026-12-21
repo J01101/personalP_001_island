@@ -34,7 +34,8 @@ class MapArea extends Table {
     MapArea(Theme theme, ShapeRenderer sr, final IslandApp app, Ui.Layout lay) {
         compact = lay.compact;
         map = new MapView(theme, sr);
-        title = new Label("꿈에서 깨어나는 나라\n시각 프로토타입", theme.skin, "big");
+        title = new Label("", theme.skin, "big");
+        title.setVisible(false);
         title.setAlignment(Align.center);
         title.setTouchable(Touchable.disabled);
         Stack st = new Stack();
@@ -111,5 +112,15 @@ class MapArea extends Table {
         return layer;
     }
 
-    void setTitleVisible(boolean v) { title.setVisible(v); }
+    void setTitleVisible(boolean v) { if (!v) { title.clearActions(); title.setVisible(false); } }
+    /** 판 시작 때 지역 이름을 잠깐 띄웠다가 사라지게 */
+    void flashTitle(String text) {
+        title.setText(text);
+        title.clearActions(); title.getColor().a = 0; title.setVisible(true);
+        title.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.sequence(
+                com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeIn(0.4f),
+                com.badlogic.gdx.scenes.scene2d.actions.Actions.delay(1.8f),
+                com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeOut(0.6f),
+                com.badlogic.gdx.scenes.scene2d.actions.Actions.visible(false)));
+    }
 }

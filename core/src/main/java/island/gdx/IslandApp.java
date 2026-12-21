@@ -77,6 +77,8 @@ public class IslandApp extends ApplicationAdapter {
     private PreviewBox previewBox;
     private ResultScreen resultScreen;
     /** 캠페인 판이 끝나면 처음 화면 대신 지역 지도로. 되찾은 지역의 장면 글 */
+    /** 판 시작 때 띄울 지역 이름 (첫 화면 상태가 오면 띄우고 비움) */
+    private volatile String pendingTitle;
     private volatile boolean backToCampaign; private volatile String campaignStory = "";
     private final Profile profile = new Profile();
     private volatile Profile.Result pendingResult;
@@ -161,7 +163,8 @@ public class IslandApp extends ApplicationAdapter {
             }
             io.println("================ 새 게임 ================");
             io.setReplayNote("(저장된 판을 이어갑니다)");
-            Game g;
+            pendingTitle = titleFor(spec);
+            Game g; boolean forced = false;
             while (true) {
                 final Game gg = spec.build(new GdxData(), io);
                 io.startRecording(prev, new GdxIo.Recorder() {
@@ -171,6 +174,7 @@ public class IslandApp extends ApplicationAdapter {
                     }
                 });
                 try { gg.run(); g = gg; break; }
+                catch (GdxIo.ForceWin fw) { gg.won = true; gg.result = "테스트: 승리 처리"; g = gg; forced = true; break; }
                 catch (GdxIo.Undo u) {
                     // 되돌리기: 같은 판을 처음부터 다시 만들어 마지막 선택 직전까지 재생
                     prev = u.answers;
@@ -184,23 +188,23 @@ public class IslandApp extends ApplicationAdapter {
             io.stopRecording();
             io.flushLog();
             save.delete();
-            pendingResult = profile.record(spec, g.summary(), catalog);
+            pendingResult = forced ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
             String campaignLine = "";
             if (!spec.campaignRegion.isEmpty()) {
                 // 캠페인: 계절 1 소모, 이기면 지역을 되찾음. 끝나면 지역 지도로 돌아감
                 Campaign c = CampaignStore.load(new GdxData());
                 Campaign.Region cr = c.region(spec.campaignRegion);
                 if (cr != null) {
-                    c.record(cr, g.won);
+                    c.record(cr, g.won, g.summary().gainedCards);
                     CampaignStore.save(c);
-                    campaignStory = g.won ? cr.story : "";
-                    campaignLine = "\n" + (g.won ? cr.name + " 되찾음!" : cr.name + " 실패. 침식 수위 +1") + " · 남은 계절 " + c.seasonsLeft;
+                    campaignStory = "";
+                    campaignLine = "\n" + (g.won ? cr.name + " 되찾음! 지도에서 강화를 골라요" : cr.name + " 실패. 침식 수위 +1") + " · 남은 계절 " + c.seasonsLeft;
                 }
                 backToCampaign = true;
             }
             Io.Ask a = new Io.Ask((g.won ? "승리! " : "패배... ") + g.result + campaignLine + "\n(결과 요약: 설정 > 게임 기록)");
             a.kind = GdxIo.KIND_END;
-            a.labels.add("처음 화면으로");
+            a.labels.add(spec.campaignRegion.isEmpty() ? "처음 화면으로" : "지역 지도로");
             io.ask(a);
         } catch (GdxIo.Shutdown e) {
             throw e;
@@ -245,6 +249,16 @@ public class IslandApp extends ApplicationAdapter {
         com.badlogic.gdx.files.FileHandle dir = Gdx.files.local("logs");
         if (dir.isDirectory()) for (com.badlogic.gdx.files.FileHandle f : dir.list()) if (f.name().startsWith("game_") && f.name().endsWith(tail)) return f;
         return dir.child("game_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(new java.util.Date()) + tail);
+    }
+
+    /** 판 시작 때 지도 위에 잠깐 띄울 이름 */
+    private String titleFor(GameSpec spec) {
+        if (spec.tutorialScenario) return "튜토리얼";
+        if (!spec.campaignRegion.isEmpty()) {
+            Campaign.Region r = CampaignStore.load(new GdxData()).region(spec.campaignRegion);
+            if (r != null) return r.name;
+        }
+        return "단판 대전";
     }
 
     /** 시작 화면에서 판을 고르면 */
@@ -332,6 +346,7 @@ public class IslandApp extends ApplicationAdapter {
             }
             @Override public boolean hints() { GameSpec c = curSpec; return c != null && c.hints; }
             @Override public void setHints(boolean on) { GameSpec c = curSpec; if (c != null) c.hints = on; island.engine.Game g = io.game; if (g != null) g.tutorial = on; }
+            @Override public void forceWin() { cardPopup.close(); pickPanel.setVisible(false); previewBox.hideSilently(); notice.hideSilently(); io.forceWin(); }
             @Override public void quitToMenu() { cardPopup.close(); pickPanel.setVisible(false); previewBox.hideSilently(); notice.hideSilently(); io.quit(); }
         };
         pickPanel = new PickPanel(theme, this); stage.addActor(pickPanel);
@@ -441,13 +456,12 @@ public class IslandApp extends ApplicationAdapter {
         topBar.resetInfo();
         tension.calm();
         handPanel.update(null, null, 0);
-        mapArea.setTitleVisible(true);
+        mapArea.setTitleVisible(false);
     }
 
     private void show(final GdxIo.Request r) {
-        if (r.snap != null) { snap = r.snap; updateBoard(); }
+        if (r.snap != null) { snap = r.snap; updateBoard(); if (pendingTitle != null) { mapArea.flashTitle(pendingTitle); pendingTitle = null; } }
         else if (snap != null) clearBoard();
-        mapArea.setTitleVisible(snap == null);
         mapArea.map.setRecommended(-1);
         cardPopup.close();
         previewBox.hideSilently();
@@ -461,6 +475,7 @@ public class IslandApp extends ApplicationAdapter {
             // 승패 장면 (침략자 결과 창이 떠 있으면 그 창을 닫은 뒤)
             final Profile.Result res = pendingResult; pendingResult = null;
             notice.then(new Runnable() { public void run() {
+                resultScreen.backLabel = curSpec != null && !curSpec.campaignRegion.isEmpty() ? "지역 지도로" : "처음 화면으로";
                 resultScreen.show(res, new Runnable() { public void run() { io.answer(r, 0); } });
                 onGameEnd(res);
             } });
@@ -689,8 +704,8 @@ public class IslandApp extends ApplicationAdapter {
         notice.hideSilently();
         Runnable cont = r.pause ? new Runnable() { public void run() { io.answer(r, 0); } } : null;
         if (r.invader != null) {
-            String t = r.title != null ? r.title : "침식 단계 결과";
-            com.badlogic.gdx.graphics.Color c = t.startsWith("혼란 카드") ? Theme.FEAR : t.startsWith("이벤트") ? Theme.EXPLORE : t.startsWith("얼룩 카드") ? Theme.BUILD : Theme.RAVAGE;
+            String t = r.title != null ? r.title : "앨리스의 차례 결과";
+            com.badlogic.gdx.graphics.Color c = t.startsWith("혼란 카드") ? Theme.FEAR : Theme.ENEMY;
             List<String> lines = NoticePopup.compress(r.invader);
             String kind = t.startsWith("이벤트: ") ? "이벤트" : t.startsWith("혼란 카드: ") ? "혼란 카드" : t.startsWith("얼룩 카드") ? "얼룩 카드" : null;
             if (kind != null) { // 방금 뽑은 카드를 그대로 보여 주고 옆에 설명

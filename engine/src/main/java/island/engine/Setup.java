@@ -25,6 +25,9 @@ public final class Setup {
         final List<Integer> extraLevels = new ArrayList<>();
         /** 캠페인에서 아직 잠긴 능력 카드 id (소형·대형 덱에서 뺌) */
         final Set<String> lockedCards = new HashSet<>();
+        /** 캠페인: 이 지역의 지도판 (null 이면 map.txt), 시작 손에 더 넣을 카드 id */
+        List<LandDef> regionMap;
+        final List<String> extraStartCards = new ArrayList<>();
     }
 
     /** 시작 화면에 보여 줄 선택지 목록. */
@@ -190,7 +193,8 @@ public final class Setup {
             else if (b.type.equals("link")) for (String x : b.all("pair")) { String[] p = x.split("-"); links.add(new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())}); }
         }
         String mapSize = scenario || o.mapSize == null ? "normal" : o.mapSize;
-        resizeMap(map, links, mapSize);
+        if (o.regionMap != null && !scenario) { map = new ArrayList<>(); for (LandDef d : o.regionMap) map.add(d.copy()); links.clear(); mapSize = "normal"; }
+        else resizeMap(map, links, mapSize);
         List<EventDef> events = new ArrayList<>();
         if (!scenario) for (Data.Block b : Data.parse(ds, "events.txt")) if (b.type.equals("event")) events.add(EventDef.from(b));
         List<TerrorDef> terrors = new ArrayList<>();
@@ -225,7 +229,9 @@ public final class Setup {
             cfg.merge("blight_healthy_per_spirit", cfg.getOrDefault("map_" + mapSize + "_blight", 0), Integer::sum);
         }
         if (mapSize.equals("large")) coastFromHexes(map, Math.max(1, chosen.size()));
+        if (o.regionMap != null && !scenario) cfg.put("fixed_map", 1); // 지역 지도: 지형을 섞지 않음 (시작 말만 섞음)
         Game g = new Game(io, rnd, cfg);
+        g.extraStartCards.addAll(o.extraStartCards);
         g.difficultyName = diffName; g.mapSize = mapSize;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);
