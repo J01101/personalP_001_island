@@ -98,7 +98,11 @@ public class FanHand extends WidgetGroup {
         double a = (n - 1) / 2f * step / radius;                     // 라디안
         return (float) (radius * (1 - Math.cos(a)) + (w / 2) * Math.sin(a));
     }
-    @Override public float getPrefHeight() { return CardView.H + 22 + dropFor(MAX_EVEN); }
+    @Override public float getPrefHeight() { return CardView.H + 22 + dropFor(MAX_EVEN) - sink; }
+
+    /** 내려 둔 만큼 (카드를 안 낼 때는 윗부분만 보이게 내려서 지도를 넓힌다) */
+    private float sink;
+    void setSink(float s) { if (s != sink) { sink = s; invalidateHierarchy(); } }
 
     @Override public void layout() {
         int n = cards.size();
@@ -108,7 +112,7 @@ public class FanHand extends WidgetGroup {
         float maxSpan = getWidth() - w - 8;                          // 양 끝 카드 중심 사이 최대 거리
         float step = Math.min(w * (n <= 3 ? 1.04f : 0.78f), n > 1 ? maxSpan / (n - 1) : 0);
         float angleStep = (float) Math.toDegrees(step / radius);
-        float cx = getWidth() / 2, cy = -radius + h * 0.38f + 6 + drop();     // 부채의 중심 (화면 아래)
+        float cx = getWidth() / 2, cy = -radius + h * 0.38f + 6 + drop() - sink;     // 부채의 중심 (화면 아래)
         for (int i = 0; i < n; i++) {
             CardView c = cards.get(i);
             float a = (i - (n - 1) / 2f) * angleStep;                // 도 단위, 가운데 0

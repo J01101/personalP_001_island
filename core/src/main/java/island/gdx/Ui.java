@@ -51,7 +51,22 @@ final class Ui {
         Label l = new Label(text, t.skin, style); if (c != null) l.setColor(c); return l;
     }
     static Label wrap(Theme t, String text, String style, Color c) {
-        Label l = label(t, text, style, c); l.setWrap(true); l.setAlignment(Align.topLeft); return l;
+        Label l = label(t, lines(text), style, c); l.setWrap(true); l.setAlignment(Align.topLeft); return l;
+    }
+    /** 긴 안내 글은 문장마다 줄을 바꾼다 ("~요. 다음" → 두 줄). 숫자 뒤 점(1. 2.)은 그대로 */
+    static String lines(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            b.append(ch);
+            boolean end = (ch == '.' || ch == '!' || ch == '?') && i > 0 && !Character.isDigit(s.charAt(i - 1)) && s.charAt(i - 1) != ' ' && s.charAt(i - 1) != '.';
+            if (end && i + 1 < s.length() && s.charAt(i + 1) == ' ') {
+                int j = i + 1; while (j < s.length() && s.charAt(j) == ' ') j++;
+                if (j < s.length() && s.charAt(j) != '\n') { b.append('\n'); i = j - 1; }
+            }
+        }
+        return b.toString();
     }
     /** 색 바탕의 작은 꼬리표 */
     static Table chip(Theme t, String text, Color bg, Color fg) {

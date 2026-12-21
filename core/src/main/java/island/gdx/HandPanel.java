@@ -121,6 +121,10 @@ class HandPanel extends Table {
         for (Snapshot.CardView c : sv.played) names.append(names.length() > 0 ? ", " : "").append(c.name);
         summary.setText("낼 카드: " + (names.length() > 0 ? names : "아직 없음") + (sv.elements.isEmpty() ? "" : "  ·  원소 " + sv.elements));
         summary.setColor(pc.cpy().lerp(Color.WHITE, 0.6f));
+        // 카드를 내거나 능력을 고를 때만 손패를 다 올리고, 나머지 때는 윗부분만 보이게 내려 지도를 넓힌다
+        boolean handTime = r != null && sv.idx == s.current && (Io.KIND_CARD.equals(r.ask.kind) || Io.KIND_DONE.equals(r.ask.kind)
+                || Io.KIND_ORDER.equals(r.ask.kind) && r.ask.cards != null);
+        fan.setSink(handTime ? 0 : CardView.H * 0.55f);
         List<CardView> list = new ArrayList<>();
         if (r != null && Io.KIND_ORDER.equals(r.ask.kind) && r.ask.cards != null && sv.idx == s.current) {
             // 능력 해결 차례: 손패 대신 아직 해결하지 않은 능력(낸 카드·선천 능력)을 보여 준다

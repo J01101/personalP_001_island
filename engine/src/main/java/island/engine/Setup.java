@@ -52,7 +52,7 @@ public final class Setup {
         }
         for (RuleDef r : ruleDefs(ds, "scenarios.txt")) { Catalog.Item it = new Catalog.Item(); it.id = r.id; it.name = r.name; it.desc = r.desc; c.scenarios.add(it); }
         for (Data.Block b : Data.require(ds, "spirits.txt")) if (b.type.equals("spirit")) {
-            SpiritDef s = SpiritDef.from(b); Catalog.Item it = new Catalog.Item(); it.id = s.id; it.name = s.name; it.desc = s.desc + (s.specialName.isEmpty() ? "" : " 고유 규칙 [" + s.specialName + "] " + s.specialText); c.spirits.add(it);
+            SpiritDef s = SpiritDef.from(b); Catalog.Item it = new Catalog.Item(); it.id = s.id; it.name = s.name; it.desc = s.desc + (s.specialName.isEmpty() ? "" : "\n고유 규칙 [" + s.specialName + "] " + s.specialText); c.spirits.add(it);
         }
         return c;
     }

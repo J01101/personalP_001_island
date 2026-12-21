@@ -49,6 +49,9 @@ class StartScreen extends Table {
         }
         box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "recommended" : "default", new Runnable() { public void run() { showCampaign(""); } })).width(320).height(56).padTop(resume != null ? 16 : 40).row();
         box.add(Ui.button(theme, "단판 대전", new Runnable() { public void run() { showSetup(); } })).width(320).height(56).padTop(12).row();
+        // 튜토리얼은 따로: 짧은 연습 판 + 단계별 설명 (캠페인·단판은 맨 처음 한 판만 설명을 켬)
+        box.add(Ui.button(theme, "게임 배우기", "choice", new Runnable() { public void run() {
+            GameSpec t = new GameSpec(); t.tutorialScenario = true; t.hints = true; listener.start(t); } })).width(320).height(48).padTop(12).row();
         boolean anySlot = false;
         for (int i = 0; i < SaveStore.SLOTS; i++) if (listener.slot(i) != null) anySlot = true;
         if (anySlot) box.add(Ui.button(theme, "불러오기", "choice", new Runnable() { public void run() { showLoad(-1); } })).width(320).height(48).padTop(12).row();
@@ -131,7 +134,7 @@ class StartScreen extends Table {
         body.add(vars).width(w).row();
         if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 첫걸음, 굳센 침식Ⅱ). 조금 더 어려워요.", "dim", null)).width(w).left().row();
 
-            body.add(Ui.wrap(theme, "단계별 설명: 연습이면 자동으로 켜져요 (게임 중 설정에서 바꿈)", "dim", null)).width(w).left().padTop(10).row();
+            body.add(Ui.wrap(theme, "단계별 설명: 맨 처음 한 판만 켜져요 (게임 중 설정에서 바꿈)", "dim", null)).width(w).left().padTop(10).row();
         } else {
         // 적대 세력
         body.add(Ui.section(theme, "적대 세력 (선택)")).left().padTop(12).row();
@@ -183,7 +186,7 @@ class StartScreen extends Table {
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
         bottom.add().expandX();
         bottom.add(Ui.button(theme, "시작", "recommended", new Runnable() { public void run() {
-            GameSpec g = GameSpec.read(spec.write()); g.tutorialScenario = false; g.hints = g.difficulty == 0; listener.start(g); } })).width(200).height(52).pad(6);
+            GameSpec g = GameSpec.read(spec.write()); g.tutorialScenario = false; g.hints = profile.games == 0; listener.start(g); } })).width(200).height(52).pad(6);
         add(bottom).growX();
         setVisible(true);
         toFront();
@@ -423,7 +426,7 @@ class StartScreen extends Table {
             if (!sel.alice.isEmpty() && !done) rp.add(Ui.wrap(theme, "앨리스: " + sel.alice, "small", Theme.ENEMY.cpy().lerp(Color.WHITE, 0.45f))).width(w - 16).left().padTop(4).row();
             if (sel.ruleTexts.isEmpty()) rp.add(Ui.wrap(theme, "특별한 규칙 없음", "small", null)).width(w - 16).left().padTop(4).row();
             else for (String t : sel.ruleTexts) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
-            if (!done) rp.add(Ui.wrap(theme, "되찾으면: 수호자 강화 1개" + (sel.unlockNames.isEmpty() ? "" : " · 카드 " + String.join(", ", sel.unlockNames) + " 열림"), "small", Theme.TEXT_DIM)).width(w - 16).left().padTop(4).row();
+            if (!done) rp.add(Ui.wrap(theme, "되찾으면\n· 수호자 강화 1개" + (sel.unlockNames.isEmpty() ? "" : "\n· 새 카드: " + String.join(", ", sel.unlockNames)), "small", Theme.TEXT_DIM)).width(w - 16).left().padTop(4).row();
             body.add(rp).width(w).padTop(6).row();
 
             java.util.List<String> press = c.pressureNotes(), gains = c.rewardNotes();
@@ -460,8 +463,8 @@ class StartScreen extends Table {
     private GameSpec campaignSpec(Campaign c, Campaign.Region r) {
         GameSpec g = new GameSpec();
         g.campaignRegion = r.id;
-        // 처음 하는 캠페인 첫 판(또는 연습)이면 단계별 설명을 켬 (튜토리얼 대신)
-        g.difficulty = c.difficulty; g.hints = c.difficulty == 0 || (c.log.isEmpty() && profile.games == 0);
+        // 맨 처음 하는 판만 단계별 설명을 켬 (그 뒤로는 설정에서 켜거나 "게임 배우기")
+        g.difficulty = c.difficulty; g.hints = profile.games == 0;
         g.advId = r.advId; g.advLevel = Math.max(1, r.advLevel); g.scenId = r.scenId;
         g.spiritIds.add(c.spiritId);
         return g;
