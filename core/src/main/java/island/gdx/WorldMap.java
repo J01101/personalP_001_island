@@ -57,7 +57,8 @@ class WorldMap extends Widget {
             float x = SQ3 * (w.col + 0.5f * (w.row & 1)), y = 1.5f * w.row;
             x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }
-        for (int[] w : c.walls) {
+        List<int[]> extra = new ArrayList<>(c.walls); extra.addAll(c.lakes);
+        for (int[] w : extra) {
             float x = SQ3 * (w[1] + 0.5f * (w[0] & 1)), y = 1.5f * w[0];
             x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
         }
@@ -95,6 +96,9 @@ class WorldMap extends Widget {
             sr.setColor(fill(m.getKey()));
             hex(m.getValue()[0], m.getValue()[1], R * 0.95f);
         }
+        // 호수 (땅 아님)
+        sr.setColor(Theme.LAKE);
+        for (int[] w : c.lakes) hex(ox + R * SQ3 * (w[1] + 0.5f * (w[0] & 1)), oy - R * 1.5f * w[0], R * 0.95f);
         // 토끼굴을 두른 성벽 (다섯 지역을 되찾으면 무너짐)
         boolean down = c.wallDown();
         for (int[] w : c.walls) {

@@ -44,7 +44,7 @@ public final class Theme implements Disposable {
     public static final Color ENEMY = Color.valueOf("7b48c4");
     /** 캠페인 지도: 토끼굴을 두른 성벽 / 무너진 성벽 / 벽돌 줄 */
     public static final Color WALL = Color.valueOf("4e3d66"), RUBBLE = Color.valueOf("57525e"), WALL_LINE = Color.valueOf("2a2038");
-    /** 캠페인 지도의 호수 (원작의 바다): 호수와 맞닿은 땅이 경계 */
+    /** 캠페인 지도의 호수 (땅 아님, 지도 모양용) */
     public static final Color LAKE = Color.valueOf("3f7fb0");
     /** 이벤트 카드 색: 앨리스 쪽과 구분되는 청록 (좋은 일도 섞여 있음) */
     public static final Color EVENT = Color.valueOf("3fae9a");

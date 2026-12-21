@@ -26,11 +26,13 @@ public final class Campaign {
         public String region, name, terrain; public int row, col;
         /** 마지막 지역(토끼굴) 판에서 현실이 들어오는 땅 */
         public boolean entry;
+        /** 현실 주둔지: 성벽에서 떨어져 있어도 경계 */
+        public boolean base;
         LandDef def;
     }
     /** 토끼굴을 두른 성벽 칸 {행, 열}. 땅이 아님. 다섯 지역을 모두 되찾으면 무너진다 */
     public final List<int[]> walls = new ArrayList<>();
-    /** 호수 칸 {행, 열}. 땅이 아님. 원작의 바다: 호수와 맞닿은 땅이 경계 */
+    /** 호수 칸 {행, 열}. 땅이 아님. 지도 모양·길 끊기용 (경계와 상관없음) */
     public final List<int[]> lakes = new ArrayList<>();
     public boolean isLake(int row, int col) { for (int[] w : lakes) if (w[0] == row && w[1] == col) return true; return false; }
     public boolean isWall(int row, int col) { for (int[] w : walls) if (w[0] == row && w[1] == col) return true; return false; }
@@ -130,6 +132,7 @@ public final class Campaign {
             String[] at = b.req("at").split(",");
             w.row = Integer.parseInt(at[0].trim()); w.col = Integer.parseInt(at[1].trim());
             w.entry = b.get("entry", "no").equals("yes");
+            w.base = b.get("base", "no").equals("yes");
             LandDef d = new LandDef();
             d.name = w.name; d.terrain = w.terrain; d.board = 1;
             d.explorers = b.getInt("explorers", 0); d.towns = b.getInt("towns", 0); d.forts = b.getInt("forts", 0);
@@ -201,11 +204,6 @@ public final class Campaign {
         for (int[] n : neighbors(w.row, w.col)) if (landAt(n[0], n[1]) == null) return true;
         return false;
     }
-    /** 호수와 맞닿았나 */
-    boolean touchesLake(WorldLand w) {
-        for (int[] n : neighbors(w.row, w.col)) if (isLake(n[0], n[1])) return true;
-        return false;
-    }
     /** 성벽과 맞닿았나 */
     boolean touchesWall(WorldLand w) {
         for (int[] n : neighbors(w.row, w.col)) if (isWall(n[0], n[1])) return true;
@@ -251,8 +249,8 @@ public final class Campaign {
         for (WorldLand w : r.lands) {
             LandDef d = w.def.copy();
             d.id = id++; d.row = w.row - minR; d.col = axialQ(w) - minQ;
-            // 경계(현실이 들어오는 곳) = 호수와 맞닿은 땅 (호수가 없으면 성벽, 그것도 없으면 토끼굴과 맞닿은 땅). 토끼굴 판에서는 굴 입구(entry)
-            d.coastal = last ? w.entry : !lakes.isEmpty() ? touchesLake(w) : !walls.isEmpty() ? touchesWall(w) : bordersRegionOrder(w, lastOrder());
+            // 경계(현실이 들어오는 곳) = 성벽과 맞닿은 땅 + 현실 주둔지(base). 토끼굴 판에서는 굴 입구(entry). 호수는 모양용
+            d.coastal = last ? w.entry : w.base || (!walls.isEmpty() ? touchesWall(w) : bordersRegionOrder(w, lastOrder()));
             d.adj = new ArrayList<>();
             made.put(w, d);
         }

@@ -334,15 +334,7 @@ public class MapView extends Actor {
             float x = SQ3 * (hq(l) + hr(l) / 2f), y = -1.5f * hr(l);
             minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
-        // 나머지 지도(흐린 칸)는 범위에 넣지 않음: 내 지역을 최대한 크게. 단 맞닿은 호수는 넣음 (경계가 왜 경계인지 보이게)
-        for (Snapshot.GhostView gv : snap.ghosts) {
-            if (!island.engine.Campaign.LAKE.equals(gv.terrain)) continue;
-            boolean near = false;
-            for (LandView l : snap.lands) for (int[] d : DIRS) if (hq(l) + d[0] == gv.col && hr(l) + d[1] == gv.row) near = true;
-            if (!near) continue;
-            float x = SQ3 * (gv.col + gv.row / 2f), y = -1.5f * gv.row;
-            minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-        }
+        // 나머지 지도(흐린 칸)는 범위에 넣지 않음: 내 지역을 최대한 크게
         float uw = maxX - minX + SQ3 * 1.6f, uh = maxY - minY + 2.6f;
         R = Math.min((aw - 16) / uw, (ah - 16) / uh);
         float cx = aw / 2 - R * (minX + maxX) / 2, cy = bottomInset + ah / 2 - R * (minY + maxY) / 2;
@@ -353,10 +345,11 @@ public class MapView extends Actor {
             rects.put(l.id, new Rectangle(x - w / 2, y - h / 2, w, h));
         }
         for (Snapshot.GhostView gv : snap.ghosts) {
-            // 지금 판이 아닌 칸은 한 색으로 흐리게 (게임에 방해 안 되게). 호수만 물색: 경계를 만드는 칸
-            boolean lake = island.engine.Campaign.LAKE.equals(gv.terrain);
-            Color c = lake ? Theme.LAKE : GHOST;
-            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, 0});
+            // 지금 판이 아닌 지역은 한 색으로 흐리게 (게임에 방해 안 되게). 호수는 물색, 성벽은 보라 (경계가 성벽 쪽이라)
+            String tr = gv.terrain;
+            Color c = island.engine.Campaign.LAKE.equals(tr) ? Theme.LAKE.cpy().lerp(Theme.SEA, 0.3f)
+                    : island.engine.Campaign.WALL.equals(tr) ? Theme.WALL : island.engine.Campaign.WALL_DOWN.equals(tr) ? Theme.RUBBLE : GHOST;
+            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, island.engine.Campaign.WALL.equals(tr) ? 1 : 0});
         }
         for (long k : wildCells) {
             int q = (int) (k >> 32), r = (int) k;
