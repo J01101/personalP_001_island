@@ -1,177 +1,101 @@
-# 이상한 나라 전체 지도 (캠페인). 6행 x 8열, 행이 홀수면 반 칸 오른쪽 (odd-r).
-# region = campaign.txt 의 지역 id. at=행,열 (전체 지도 위치). 지역마다 8칸, 지형 4종 2칸씩.
-# 인접·물가는 게임이 계산: 물가 = 지도 바깥이나 아직 못 되찾은 다른 지역과 맞닿은 땅.
+# 이상한 나라 전체 지도 (캠페인). 가운데 토끼굴(10칸)을 성벽이 두르고, 다섯 지역이 그 바깥을 둘러쌈.
+# 크기: 재판정 6 (연습), 크로켓·다과회 8, 버섯숲·토끼의 집 9, 토끼굴 10.
+# region = campaign.txt 의 지역 id. at=행,열 (odd-r: 홀수 행은 반 칸 오른쪽). 지역마다 지형 4종이 1칸 이상.
+# 경계(현실이 들어오는 곳) = 성벽과 맞닿은 땅. 토끼굴 판에서는 entry=yes 인 땅. 인접·경계는 게임이 계산.
+# [wall] = 성벽 칸 (땅 아님). 다섯 지역을 모두 되찾으면 무너짐.
 # 시작 말은 판마다 게임이 섞음 (개수만 지킴).
 
 [land]
-region=court
-at=0,0
-name=배심원석
-terrain=정원
+region=hole
+at=5,2
+name=굴 입구
+terrain=버섯숲
+entry=yes
 natives=1
 
 [land]
-region=court
-at=0,1
-name=증인석
+region=hole
+at=3,2
+name=끝없는 낙하
 terrain=체스판
 forts=1
 
 [land]
-region=court
-at=0,2
-name=판사석
+region=hole
+at=4,2
+name=열쇠 탁자
 terrain=체스판
 natives=2
 disease=1
 
 [land]
-region=croquet
-at=0,3
-name=장미 울타리
-terrain=정원
-natives=1
-
-[land]
-region=croquet
-at=0,4
-name=홍학 망치 창고
-terrain=웅덩이
-forts=1
-
-[land]
-region=croquet
-at=0,5
-name=고슴도치 굴
-terrain=버섯숲
-natives=2
-disease=1
-
-[land]
-region=croquet
-at=0,6
-name=아치 병사 줄
-terrain=체스판
-natives=1
-blight=1
-
-[land]
-region=croquet
-at=0,7
-name=크로켓 잔디밭
-terrain=정원
-natives=2
-towns=1
-
-[land]
-region=court
-at=1,0
-name=타르트 진열대
+region=hole
+at=4,3
+name=작은 문
 terrain=정원
 natives=1
 blight=1
 
 [land]
-region=court
-at=1,1
-name=서기의 책상
-terrain=버섯숲
+region=hole
+at=5,1
+name=눈물 웅덩이
+terrain=웅덩이
 natives=2
 towns=1
 
 [land]
-region=court
-at=1,2
-name=피고석
+region=hole
+at=5,3
+name=코커스 경주 터
 terrain=웅덩이
 explorers=1
 
 [land]
-region=tea
-at=1,3
-name=3월 토끼의 집
-terrain=버섯숲
-natives=1
-
-[land]
-region=croquet
-at=1,4
-name=여왕의 관람석
-terrain=체스판
-explorers=1
-
-[land]
-region=croquet
-at=1,5
-name=처형장 계단
-terrain=버섯숲
+region=hole
+at=6,1
+name=생쥐의 긴 꼬리 이야기
+terrain=정원
 natives=1
 beasts=1
 towns=1
 
 [land]
-region=croquet
-at=1,6
-name=공작부인의 벤치
+region=hole
+at=6,2
+name=마멀레이드 선반
+terrain=체스판
+
+[land]
+region=hole
+at=6,3
+name=지도와 그림 벽
+terrain=버섯숲
+natives=1
+
+[land]
+region=hole
+at=6,4
+name=나를 마셔요 병
 terrain=웅덩이
-natives=2
 
 [land]
 region=mushroom
-at=1,7
+at=0,0
 name=비둘기 둥지 나무
 terrain=버섯숲
 natives=1
 
 [land]
-region=court
-at=2,0
-name=법정 복도
-terrain=버섯숲
-natives=1
-beasts=1
-towns=1
-
-[land]
-region=court
-at=2,1
-name=왕관 걸린 기둥
-terrain=웅덩이
-natives=2
-
-[land]
-region=tea
-at=2,2
-name=긴 식탁
-terrain=정원
-forts=1
-
-[land]
-region=tea
-at=2,3
-name=빈 의자들
-terrain=체스판
-natives=2
-disease=1
-
-[land]
-region=tea
-at=2,4
-name=모자 장수의 작업대
-terrain=체스판
-natives=1
-blight=1
-
-[land]
 region=mushroom
-at=2,5
+at=1,-1
 name=공작부인의 부엌
 terrain=체스판
 forts=1
 
 [land]
 region=mushroom
-at=2,6
+at=1,0
 name=후추 연기 골목
 terrain=웅덩이
 natives=2
@@ -179,53 +103,15 @@ disease=1
 
 [land]
 region=mushroom
-at=2,7
+at=1,1
 name=큰 버섯 꼭대기
 terrain=버섯숲
 natives=1
 blight=1
 
 [land]
-region=rabbithouse
-at=3,0
-name=놋쇠 문패
-terrain=체스판
-natives=1
-
-[land]
-region=rabbithouse
-at=3,1
-name=작은 창문
-terrain=정원
-forts=1
-
-[land]
-region=tea
-at=3,2
-name=버터 바른 시계
-terrain=웅덩이
-natives=2
-towns=1
-
-[land]
-region=tea
-at=3,3
-name=겨울잠쥐의 찻주전자
-terrain=웅덩이
-explorers=1
-
-[land]
-region=tea
-at=3,4
-name=여섯 시 정원
-terrain=정원
-natives=1
-beasts=1
-towns=1
-
-[land]
 region=mushroom
-at=3,5
+at=1,2
 name=물담배 그늘
 terrain=정원
 natives=2
@@ -233,19 +119,106 @@ towns=1
 
 [land]
 region=mushroom
-at=3,6
-name=체셔의 나뭇가지
-terrain=정원
+at=1,3
+name=작아지는 쪽
+terrain=웅덩이
 explorers=1
 
 [land]
 region=mushroom
-at=3,7
-name=작아지는 쪽
-terrain=웅덩이
+at=2,0
+name=커지는 쪽
+terrain=체스판
 natives=1
 beasts=1
 towns=1
+
+[land]
+region=mushroom
+at=2,1
+name=돼지 아기 숲길
+terrain=정원
+
+[land]
+region=mushroom
+at=3,0
+name=개구리 하인의 문
+terrain=버섯숲
+natives=1
+
+[land]
+region=tea
+at=1,4
+name=3월 토끼의 집
+terrain=버섯숲
+natives=1
+
+[land]
+region=tea
+at=2,4
+name=긴 식탁
+terrain=정원
+forts=1
+
+[land]
+region=tea
+at=2,5
+name=빈 의자들
+terrain=체스판
+natives=2
+disease=1
+
+[land]
+region=tea
+at=3,4
+name=버터 바른 시계
+terrain=웅덩이
+natives=1
+blight=1
+
+[land]
+region=tea
+at=3,5
+name=겨울잠쥐의 찻주전자
+terrain=웅덩이
+natives=2
+towns=1
+
+[land]
+region=tea
+at=4,5
+name=모자 장수의 작업대
+terrain=체스판
+explorers=1
+
+[land]
+region=tea
+at=4,6
+name=당밀 우물
+terrain=버섯숲
+natives=1
+beasts=1
+towns=1
+
+[land]
+region=tea
+at=5,6
+name=깨진 찻잔 더미
+terrain=정원
+
+[land]
+region=rabbithouse
+at=3,-1
+name=놋쇠 문패
+terrain=체스판
+natives=1
+
+[land]
+region=rabbithouse
+at=4,-1
+name=작은 창문
+terrain=정원
+forts=1
 
 [land]
 region=rabbithouse
@@ -257,7 +230,7 @@ disease=1
 
 [land]
 region=rabbithouse
-at=4,1
+at=5,-2
 name=오이 온상
 terrain=정원
 natives=1
@@ -265,106 +238,187 @@ blight=1
 
 [land]
 region=rabbithouse
-at=4,2
+at=5,-1
 name=빌의 굴뚝
 terrain=버섯숲
 natives=2
 towns=1
 
 [land]
-region=tea
-at=4,3
-name=당밀 우물
-terrain=버섯숲
-natives=2
+region=rabbithouse
+at=6,-1
+name=흰 토끼의 다락
+terrain=웅덩이
+explorers=1
 
 [land]
-region=hole
-at=4,4
-name=열쇠 탁자
+region=rabbithouse
+at=7,-1
+name=강아지 엉겅퀴밭
+terrain=버섯숲
+natives=1
+beasts=1
+towns=1
+
+[land]
+region=rabbithouse
+at=8,-1
+name=자갈 비 내린 뜰
+terrain=웅덩이
+
+[land]
+region=rabbithouse
+at=8,0
+name=작은 병 선반
 terrain=체스판
 natives=1
 
 [land]
-region=hole
-at=4,5
-name=작은 문
+region=croquet
+at=5,5
+name=장미 울타리
 terrain=정원
+natives=1
+
+[land]
+region=croquet
+at=6,6
+name=홍학 망치 창고
+terrain=웅덩이
 forts=1
 
 [land]
-region=hole
-at=4,6
-name=굴 입구
+region=croquet
+at=7,5
+name=고슴도치 굴
 terrain=버섯숲
 natives=2
 disease=1
 
 [land]
-region=mushroom
-at=4,7
-name=커지는 쪽
+region=croquet
+at=7,6
+name=아치 병사 줄
 terrain=체스판
-natives=2
+natives=1
+blight=1
 
 [land]
-region=rabbithouse
-at=5,0
-name=계단참
-terrain=웅덩이
+region=croquet
+at=8,4
+name=여왕의 관람석
+terrain=체스판
+natives=2
+towns=1
+
+[land]
+region=croquet
+at=8,5
+name=크로켓 잔디밭
+terrain=정원
 explorers=1
 
 [land]
-region=rabbithouse
-at=5,1
-name=흰 토끼의 다락
+region=croquet
+at=9,3
+name=흰 장미 화단
 terrain=웅덩이
 natives=1
 beasts=1
 towns=1
 
 [land]
-region=rabbithouse
-at=5,2
-name=정원 울타리
+region=croquet
+at=9,4
+name=정원사들의 오두막
 terrain=버섯숲
-natives=2
 
 [land]
-region=hole
-at=5,3
-name=눈물 웅덩이
+region=court
+at=8,1
+name=배심원석
+terrain=정원
+natives=1
+
+[land]
+region=court
+at=8,2
+name=증인석
+terrain=체스판
+forts=1
+
+[land]
+region=court
+at=8,3
+name=판사석
+terrain=체스판
+natives=2
+disease=1
+
+[land]
+region=court
+at=9,0
+name=피고석
 terrain=웅덩이
 natives=1
 blight=1
 
 [land]
-region=hole
-at=5,4
-name=끝없는 낙하
-terrain=체스판
-natives=2
-towns=1
-
-[land]
-region=hole
-at=5,5
-name=코커스 경주 물가
-terrain=웅덩이
-explorers=1
-
-[land]
-region=hole
-at=5,6
-name=생쥐의 긴 꼬리 이야기
-terrain=정원
-natives=1
-beasts=1
-towns=1
-
-[land]
-region=hole
-at=5,7
-name=강둑으로 가는 길
+region=court
+at=9,1
+name=법정 복도
 terrain=버섯숲
 natives=2
+towns=1
+
+[land]
+region=court
+at=9,2
+name=타르트 진열대
+terrain=정원
+explorers=1
+
+[wall]
+at=2,2
+
+[wall]
+at=2,3
+
+[wall]
+at=3,1
+
+[wall]
+at=3,3
+
+[wall]
+at=4,1
+
+[wall]
+at=4,4
+
+[wall]
+at=5,0
+
+[wall]
+at=5,4
+
+[wall]
+at=6,0
+
+[wall]
+at=6,5
+
+[wall]
+at=7,0
+
+[wall]
+at=7,1
+
+[wall]
+at=7,2
+
+[wall]
+at=7,3
+
+[wall]
+at=7,4

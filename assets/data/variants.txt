@@ -5,8 +5,8 @@
 [variant]
 id=landing
 name=거친 첫걸음
-desc=시작 때 물가마다 침식Ⅰ 1
-rule=setup:all:coastal:add:explorer:1|시작 때 물가마다 침식Ⅰ 1
+desc=시작 때 경계마다 침식Ⅰ 1
+rule=setup:all:coastal:add:explorer:1|시작 때 경계마다 침식Ⅰ 1
 
 [variant]
 id=dry

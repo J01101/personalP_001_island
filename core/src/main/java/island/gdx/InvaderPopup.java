@@ -47,7 +47,7 @@ class InvaderPopup extends Table {
             if (t.startsWith("-- 등장")) { c = Theme.EXPLORE; head = t.substring(3); }
             else if (t.startsWith("-- 강화")) { c = Theme.BUILD; head = t.substring(3); }
             else if (t.startsWith("-- 공격")) { c = Theme.RAVAGE; head = t.substring(3); }
-            else if (t.startsWith("== ")) { c = Theme.FEAR; head = t.replace("==", "").trim(); }
+            else if (t.startsWith("== ")) { c = Theme.EVENT; head = t.replace("==", "").trim(); }
             else if (t.startsWith("혼란 카드")) { c = Theme.FEAR; head = t; }
             if (head != null) {
                 body.add(Ui.chip(theme, head, Ui.dark(c, 0.55f), Color.WHITE)).left().padTop(body.getChildren().size > 0 ? 8 : 2).row();

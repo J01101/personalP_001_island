@@ -244,7 +244,7 @@ class NoticePopup extends Table {
             else if (s.startsWith("-- 공격")) { c = Theme.RAVAGE; head = s.substring(3).trim(); }
             else if (s.startsWith("-- ") && s.endsWith("--")) { c = Theme.PANEL_LIGHT; head = s.replace("--", "").trim(); }
             else if (s.startsWith("-- 현실 확대")) { c = Theme.RAVAGE; head = s.substring(3).trim(); }
-            else if (s.startsWith("== ")) { c = Theme.FEAR; head = s.replace("==", "").trim(); }
+            else if (s.startsWith("== ")) { c = Theme.EVENT; head = s.replace("==", "").trim(); }
             else if (s.startsWith("혼란 카드")) { c = Theme.FEAR; head = s; }
             else if (s.startsWith("####")) { c = Theme.FEAR; head = s.replace("#", "").trim(); }
             else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("앨리스") ? Theme.ENEMY : Color.valueOf("4f6fa8"); head = h; }

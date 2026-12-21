@@ -2,7 +2,7 @@
 [land]
 id=1
 pos=0,0
-name=흑백 칸 물가
+name=흑백 칸 끝자락
 terrain=체스판
 coastal=yes
 adj=2,4

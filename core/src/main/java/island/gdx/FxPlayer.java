@@ -145,7 +145,7 @@ class FxPlayer extends Table {
         String[] p = e.text.split("\\|", -1);
         String name = p[0]; int left = p.length > 1 ? parseInt(p[1]) : 5; String face = p.length > 2 && !p[2].isEmpty() ? p[2] : null;
         switch (e.type) {
-            case "draw_event": shuffle.start(Theme.ENEMY, "이벤트", "이벤트 카드 " + left + "장 중 1장", name, face, left, 1, 2.0f); break;
+            case "draw_event": shuffle.start(Theme.EVENT, "이벤트", "이벤트 카드 " + left + "장 중 1장", name, face, left, 1, 2.0f); break;
             case "draw_invader": shuffle.start(Theme.ENEMY, "현실 카드", "현실 덱에서 1장 (남은 " + left + "장)", name, face, left, 1, 1.9f); break;
             case "draw_reward": shuffle.start(Theme.FEAR, "혼란 보상", "보상 더미에서 3장", "3장 중 1장을 고르세요", null, left, 3, 1.6f); break;
             case "draw_power": shuffle.start(Theme.HIGHLIGHT, name, "능력 카드 더미에서 4장", "4장 중 1장을 고르세요", null, left, 4, 1.8f); break;

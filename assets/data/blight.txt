@@ -13,10 +13,10 @@ round=lose_presence
 text=매 앨리스의 차례마다 수호자마다 꿈조각 1개가 시듦
 
 [blight]
-name=무너진 물가
+name=무너진 경계
 per_spirit=4
 flip=all:coastal:add:explorer:1
-text=지금 모든 물가 땅에 침식Ⅰ 1
+text=지금 모든 경계 땅에 침식Ⅰ 1
 
 [blight]
 name=지친 나라

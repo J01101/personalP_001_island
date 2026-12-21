@@ -17,8 +17,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import island.engine.Campaign;
 
 /**
- * 캠페인 화면의 이상한 나라 전체 지도. 지역마다 8칸.
- * 되찾은 지역은 지형 색, 못 되찾은 지역은 회색(현실에 잠김), 도전할 수 있는 지역은 흰 테두리, 고른 지역은 노란 테두리.
+ * 캠페인 화면의 이상한 나라 전체 지도. 가운데 토끼굴, 둘레에 다섯 지역.
+ * 되찾은 지역 = 지형 색, 도전 가능 = 호박색, 잠김 = 회색(현실에 잠김). 지역 경계는 굵은 검은 선, 고른 지역은 흰 선.
  * 칸을 누르면 그 지역을 고른다.
  */
 class WorldMap extends Widget {
@@ -28,14 +28,13 @@ class WorldMap extends Widget {
     private final Theme theme; private final Campaign c; private final Listener listener;
     private final List<Campaign.Region> open;
     private String selected;
-    private float R, ox, oy; private int maxRow, maxCol;
+    private float R, ox, oy;
     private final Map<Campaign.WorldLand, float[]> centers = new HashMap<>();
     private final GlyphLayout gl = new GlyphLayout();
 
     WorldMap(Theme theme, Campaign c, String selected, Listener listener) {
         this.theme = theme; this.c = c; this.selected = selected; this.listener = listener;
         this.open = c.available();
-        for (Campaign.Region r : c.regions) for (Campaign.WorldLand w : r.lands) { maxRow = Math.max(maxRow, w.row); maxCol = Math.max(maxCol, w.col); }
         addListener(new ClickListener() {
             @Override public void clicked(InputEvent e, float x, float y) {
                 Campaign.WorldLand best = null; float bd = Float.MAX_VALUE;
@@ -49,22 +48,39 @@ class WorldMap extends Widget {
     }
 
     @Override public float getPrefWidth() { return Ui.VW - 24; }
-    @Override public float getPrefHeight() { float r = (Ui.VW - 24) / (SQ3 * (maxCol + 1.6f)); return r * (1.5f * maxRow + 2.4f); }
+    @Override public float getPrefHeight() { float[] b = bounds(); return (Ui.VW - 24) / b[2] * b[3]; }
+
+    /** 반지름 1 기준 지도 범위: {minX, maxY, 폭, 높이} (칸 가장자리까지 포함) */
+    private float[] bounds() {
+        float x0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y0 = Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+        for (Campaign.Region r : c.regions) for (Campaign.WorldLand w : r.lands) {
+            float x = SQ3 * (w.col + 0.5f * (w.row & 1)), y = 1.5f * w.row;
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+        for (int[] w : c.walls) {
+            float x = SQ3 * (w[1] + 0.5f * (w[0] & 1)), y = 1.5f * w[0];
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+        return new float[]{x0, y0, (x1 - x0) + SQ3 * 1.05f, (y1 - y0) + 2.1f};
+    }
 
     private void layoutHexes() {
-        R = getWidth() / (SQ3 * (maxCol + 1.6f));
-        ox = R * SQ3 * 0.55f; oy = getHeight() - R * 1.15f;
+        float[] b = bounds();
+        R = Math.min(getWidth() / b[2], getHeight() / b[3]);
+        ox = (getWidth() - b[2] * R) / 2 + R * SQ3 * 0.525f - b[0] * R;
+        oy = getHeight() - (getHeight() - b[3] * R) / 2 - R * 1.05f + b[1] * R;
         centers.clear();
         for (Campaign.Region r : c.regions) for (Campaign.WorldLand w : r.lands)
             centers.put(w, new float[]{ox + R * SQ3 * (w.col + 0.5f * (w.row & 1)), oy - R * 1.5f * w.row});
     }
 
+    /** 되찾음 = 지형 색, 도전 가능 = 호박색, 잠김 = 회색 */
+    static final Color OPEN = Color.valueOf("c9932e"), LOCKED = new Color(0.33f, 0.34f, 0.37f, 1);
     private Color fill(Campaign.WorldLand w) {
         Color t = Theme.terrainColor(w.terrain);
         if (c.reclaimed.contains(w.region)) return t;
-        Color grey = new Color(0.36f, 0.37f, 0.40f, 1);
         boolean can = false; for (Campaign.Region r : open) if (r.id.equals(w.region)) can = true;
-        return grey.lerp(t, can ? 0.25f : 0.08f);
+        return can ? OPEN.cpy().lerp(t, 0.18f) : LOCKED.cpy().lerp(t, 0.06f);
     }
 
     @Override public void draw(Batch batch, float parentAlpha) {
@@ -79,6 +95,13 @@ class WorldMap extends Widget {
             sr.setColor(fill(m.getKey()));
             hex(m.getValue()[0], m.getValue()[1], R * 0.95f);
         }
+        // 토끼굴을 두른 성벽 (다섯 지역을 되찾으면 무너짐)
+        boolean down = c.wallDown();
+        for (int[] w : c.walls) {
+            float x = ox + R * SQ3 * (w[1] + 0.5f * (w[0] & 1)), y = oy - R * 1.5f * w[0];
+            sr.setColor(down ? Theme.RUBBLE : Theme.WALL); hex(x, y, R * 0.95f);
+            if (!down) { sr.setColor(Theme.WALL_LINE); MapView.bricks(sr, x, y, R); }
+        }
         // 지역 경계 (진한 선), 도전 가능 지역 (흰 선), 고른 지역 (노란 선)
         for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
             Campaign.WorldLand w = m.getKey(); float[] p = m.getValue();
@@ -92,8 +115,8 @@ class WorldMap extends Widget {
                 double a1 = Math.toRadians(60 * k - 30), a2 = Math.toRadians(60 * k + 30);
                 float x1 = p[0] + (float) Math.cos(a1) * R, y1 = p[1] + (float) Math.sin(a1) * R;
                 float x2 = p[0] + (float) Math.cos(a2) * R, y2 = p[1] + (float) Math.sin(a2) * R;
-                if (sel) sr.setColor(Theme.HIGHLIGHT); else if (can) sr.setColor(Color.WHITE); else sr.setColor(0.08f, 0.09f, 0.12f, 1);
-                sr.rectLine(x1, y1, x2, y2, sel ? 3.5f : can ? 2.5f : 2f);
+                if (sel) sr.setColor(Color.WHITE); else sr.setColor(0.05f, 0.05f, 0.08f, 1);
+                sr.rectLine(x1, y1, x2, y2, sel ? 4f : 3f);
             }
         }
         sr.end();
@@ -111,7 +134,7 @@ class WorldMap extends Widget {
             batch.setColor(0, 0, 0, 0.65f * parentAlpha);
             batch.draw(theme.whiteRegion(), x - 4, y - gl.height - 4, gl.width + 8, gl.height + 8);
             batch.setColor(Color.WHITE);
-            f.setColor(r.id.equals(selected) ? Theme.HIGHLIGHT : Color.WHITE);
+            f.setColor(Color.WHITE);
             f.draw(batch, t, x, y);
         }
         f.setColor(Color.WHITE);

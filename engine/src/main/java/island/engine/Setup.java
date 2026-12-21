@@ -28,6 +28,8 @@ public final class Setup {
         /** 캠페인: 이 지역의 지도판 (null 이면 map.txt), 시작 손에 더 넣을 카드 id */
         List<LandDef> regionMap;
         final List<String> extraStartCards = new ArrayList<>();
+        /** 캠페인: 판 화면에 흐리게 보여 줄 나머지 지도 */
+        final List<String[]> ghosts = new ArrayList<>();
     }
 
     /** 시작 화면에 보여 줄 선택지 목록. */
@@ -50,7 +52,7 @@ public final class Setup {
         }
         for (RuleDef r : ruleDefs(ds, "scenarios.txt")) { Catalog.Item it = new Catalog.Item(); it.id = r.id; it.name = r.name; it.desc = r.desc; c.scenarios.add(it); }
         for (Data.Block b : Data.require(ds, "spirits.txt")) if (b.type.equals("spirit")) {
-            SpiritDef s = SpiritDef.from(b); Catalog.Item it = new Catalog.Item(); it.id = s.id; it.name = s.name; it.desc = s.desc + (s.specialName.isEmpty() ? "" : " 고유 규칙 [" + s.specialName + "] " + s.specialText); c.spirits.add(it);
+            SpiritDef s = SpiritDef.from(b); Catalog.Item it = new Catalog.Item(); it.id = s.id; it.name = s.name; it.desc = s.desc + (s.specialName.isEmpty() ? "" : "\n고유 규칙 [" + s.specialName + "] " + s.specialText); c.spirits.add(it);
         }
         return c;
     }
@@ -193,7 +195,7 @@ public final class Setup {
             else if (b.type.equals("link")) for (String x : b.all("pair")) { String[] p = x.split("-"); links.add(new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())}); }
         }
         String mapSize = scenario || o.mapSize == null ? "normal" : o.mapSize;
-        if (o.regionMap != null && !scenario) { map = new ArrayList<>(); for (LandDef d : o.regionMap) map.add(d.copy()); links.clear(); mapSize = "normal"; }
+        if (o.regionMap != null && !scenario) { map = new ArrayList<>(); for (LandDef d : o.regionMap) map.add(d.copy()); links.clear(); mapSize = map.size() >= 10 ? "large" : "normal"; } // 큰 지역(토끼굴)은 큰 섬 보정
         else resizeMap(map, links, mapSize);
         List<EventDef> events = new ArrayList<>();
         if (!scenario) for (Data.Block b : Data.parse(ds, "events.txt")) if (b.type.equals("event")) events.add(EventDef.from(b));
@@ -228,10 +230,11 @@ public final class Setup {
             cfg.merge("fear_per_spirit", cfg.getOrDefault("map_" + mapSize + "_fear", 0), Integer::sum);
             cfg.merge("blight_healthy_per_spirit", cfg.getOrDefault("map_" + mapSize + "_blight", 0), Integer::sum);
         }
-        if (mapSize.equals("large")) coastFromHexes(map, Math.max(1, chosen.size()));
+        if (mapSize.equals("large") && o.regionMap == null) coastFromHexes(map, Math.max(1, chosen.size()));
         if (o.regionMap != null && !scenario) cfg.put("fixed_map", 1); // 지역 지도: 지형을 섞지 않음 (시작 말만 섞음)
         Game g = new Game(io, rnd, cfg);
         g.extraStartCards.addAll(o.extraStartCards);
+        if (!scenario) g.ghosts.addAll(o.ghosts);
         g.difficultyName = diffName; g.mapSize = mapSize;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);

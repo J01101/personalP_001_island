@@ -28,9 +28,9 @@ level3=all:natives:skip_build;pick:invaders:skip_build|주민이 있는 모든 �
 
 [terror]
 name=되돌아가는 발걸음
-level1=pick:coastal:remove:explorer:1|물가 땅 하나에서 침식Ⅰ 1개 제거
-level2=all:coastal:remove:explorer:1|모든 물가 땅에서 침식Ⅰ 1개씩 제거
-level3=all:coastal:remove:explorer:1;pick:coastal:remove:town:1|모든 물가 땅에서 침식Ⅰ 1개씩, 물가 땅 하나에서 침식Ⅱ 1개 제거
+level1=pick:coastal:remove:explorer:1|경계 땅 하나에서 침식Ⅰ 1개 제거
+level2=all:coastal:remove:explorer:1|모든 경계 땅에서 침식Ⅰ 1개씩 제거
+level3=all:coastal:remove:explorer:1;pick:coastal:remove:town:1|모든 경계 땅에서 침식Ⅰ 1개씩, 경계 땅 하나에서 침식Ⅱ 1개 제거
 
 [terror]
 name=이상한 징조

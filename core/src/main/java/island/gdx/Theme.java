@@ -42,6 +42,10 @@ public final class Theme implements Disposable {
     public static final Color RAVAGE = Color.valueOf("e0483e");
     /** 앨리스(침식) 쪽 카드·단계 색: 짙은 보라 */
     public static final Color ENEMY = Color.valueOf("7b48c4");
+    /** 캠페인 지도: 토끼굴을 두른 성벽 / 무너진 성벽 / 벽돌 줄 */
+    public static final Color WALL = Color.valueOf("4e3d66"), RUBBLE = Color.valueOf("57525e"), WALL_LINE = Color.valueOf("2a2038");
+    /** 이벤트 카드 색: 앨리스 쪽과 구분되는 청록 (좋은 일도 섞여 있음) */
+    public static final Color EVENT = Color.valueOf("3fae9a");
     public static final Color BUILD = Color.valueOf("f0a03c");
     public static final Color EXPLORE = Color.valueOf("8fc7ff");
     public static final Color FEAR = Color.valueOf("b07ee8");
