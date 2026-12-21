@@ -4,7 +4,7 @@
 
 [difficulty]
 name=연습
-desc=황폐 한도 큼, 공포 카드 빨리
+desc=얼룩 한도 큼, 혼란 카드 빨리
 blight_healthy_per_spirit=4
 fear_per_spirit=3
 fear_base=1
@@ -18,6 +18,6 @@ desc=기본 판. 더 어렵게는 적대 세력
 
 [difficulty]
 name=어려움
-desc=황폐 한도 작음, 공포 카드 늦게
+desc=얼룩 한도 작음, 혼란 카드 늦게
 blight_healthy_per_spirit=1
 fear_per_spirit=5

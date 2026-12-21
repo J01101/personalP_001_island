@@ -40,11 +40,11 @@ class CardDef {
 
     String describe() {
         String t = "[" + speedText() + "] " + name + " (비용 " + cost + ", 원소 " + Data.elemText(elements) + ") "
-                + (target.equals("spirit") ? "대상 정령" : "범위 " + range + (source.equals("sacred") ? "(성지)" : "") + ", 대상 " + Game.targetText(target)) + " - " + text;
-        if (sacred != null) t += " / 성지에 쓰면 추가: " + Game.effectText(sacred);
+                + (target.equals("spirit") ? "대상 수호자" : "범위 " + range + (source.equals("sacred") ? "(깊은 꿈)" : "") + ", 대상 " + Game.targetText(target)) + " - " + text;
+        if (sacred != null) t += " / 깊은 꿈에 쓰면 추가: " + Game.effectText(sacred);
         if (bonusText != null) t += " / " + bonusText;
         else for (String[] bn : bonuses)
-            t += " / " + (bn[0].equals("동료") ? "다른 정령이 대상이면" : "원소 " + bn[0] + " 충족 시") + (bn[2].equals("replace") ? " 대신: " : " 추가: ") + Game.effectText(bn[1]);
+            t += " / " + (bn[0].equals("동료") ? "다른 수호자가 대상이면" : "원소 " + bn[0] + " 충족 시") + (bn[2].equals("replace") ? " 대신: " : " 추가: ") + Game.effectText(bn[1]);
         return t;
     }
 }

@@ -208,12 +208,12 @@ class PromptPanel extends Table {
         for (int k = 0; k < ps.length; k++) {
             String t = ps[k].trim();
             String img = t.contains("회수") ? "act_reclaim" : t.contains("카드") || t.contains("능력") ? "act_card"
-                    : t.startsWith("존재") ? "presence_" + Math.min(2, spirit) : t.startsWith("에너지") ? "act_energy" : null;
+                    : t.startsWith("꿈조각") ? "presence_" + Math.min(2, spirit) : t.startsWith("에너지") ? "act_energy" : null;
             Table pill = new Table();
             pill.setBackground(theme.tint(new Color(0, 0, 0, 0.28f)));
             com.badlogic.gdx.graphics.g2d.TextureRegion r = img != null ? theme.image(img) : null;
             if (r != null) pill.add(new com.badlogic.gdx.scenes.scene2d.ui.Image(r)).size(24).padLeft(4);
-            pill.add(Ui.label(theme, t.replace("존재 놓기", "존재").replace("(범위 ", " 범위 ").replace(")", ""), "default", null)).pad(3, 5, 3, 8);
+            pill.add(Ui.label(theme, t.replace("꿈조각 놓기", "꿈조각").replace("(범위 ", " 범위 ").replace(")", ""), "default", null)).pad(3, 5, 3, 8);
             parts.add(pill).left().padRight(6).padBottom(3);
             if (k % 2 == 1) parts.row();
         }

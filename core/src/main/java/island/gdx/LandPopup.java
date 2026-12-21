@@ -35,26 +35,26 @@ class LandPopup extends Table {
     void show(LandView l, Snapshot s) {
         win.clear();
         win.add(Ui.label(theme, l.id + " " + l.name, "big", null)).left().row();
-        win.add(Ui.label(theme, l.terrain + (l.coastal ? " · 해안" : "") + (l.grove ? " · 성소" : ""), "dim", null)).left().padBottom(6).row();
-        if (l.ravageNext) win.add(Ui.chip(theme, "이번 라운드 약탈 대상", Theme.RAVAGE, Color.WHITE)).left().padTop(2).row();
-        if (l.buildNext) win.add(Ui.chip(theme, "이번 라운드 건설 대상", Theme.BUILD, Color.BLACK)).left().padTop(2).row();
-        if (l.skipBuild) win.add(Ui.label(theme, "이번 건설은 막혀 있음", "small", Theme.EXPLORE)).left().row();
-        if (l.skipRavage) win.add(Ui.label(theme, "이번 약탈은 막혀 있음", "small", Theme.EXPLORE)).left().row();
+        win.add(Ui.label(theme, l.terrain + (l.coastal ? " · 물가" : "") + (l.grove ? " · 성소" : ""), "dim", null)).left().padBottom(6).row();
+        if (l.ravageNext) win.add(Ui.chip(theme, "이번 라운드 침식 대상", Theme.RAVAGE, Color.WHITE)).left().padTop(2).row();
+        if (l.buildNext) win.add(Ui.chip(theme, "이번 라운드 정착 대상", Theme.BUILD, Color.BLACK)).left().padTop(2).row();
+        if (l.skipBuild) win.add(Ui.label(theme, "이번 정착은 막혀 있음", "small", Theme.EXPLORE)).left().row();
+        if (l.skipRavage) win.add(Ui.label(theme, "이번 침식은 막혀 있음", "small", Theme.EXPLORE)).left().row();
         Table grid = new Table();
         int n = 0;
-        n += item(grid, n, "piece_explorer", "정찰대", l.explorers);
-        n += item(grid, n, "piece_town", "마을", l.towns);
-        n += item(grid, n, "piece_fort", "요새", l.forts);
-        n += item(grid, n, "piece_native", "원주민", l.natives);
-        n += item(grid, n, "piece_blight", "황폐", l.blight);
+        n += item(grid, n, "piece_explorer", "발자국", l.explorers);
+        n += item(grid, n, "piece_town", "이정표", l.towns);
+        n += item(grid, n, "piece_fort", "시계탑", l.forts);
+        n += item(grid, n, "piece_native", "주민", l.natives);
+        n += item(grid, n, "piece_blight", "얼룩", l.blight);
         for (int i = 0; i < l.presence.length; i++) {
-            String nm = s.spirits.size() > i ? s.spirits.get(i).name.split(" ")[0] : "정령";
-            n += item(grid, n, "presence_" + i, nm + " 존재" + (l.presence[i] >= s.sacredAt ? " (성지)" : ""), l.presence[i]);
+            String nm = s.spirits.size() > i ? s.spirits.get(i).name.split(" ")[0] : "수호자";
+            n += item(grid, n, "presence_" + i, nm + " 꿈조각" + (l.presence[i] >= s.sacredAt ? " (깊은 꿈)" : ""), l.presence[i]);
         }
-        n += item(grid, n, "token_beast", "짐승", l.beasts);
-        n += item(grid, n, "token_wilds", "덤불", l.wilds);
-        n += item(grid, n, "token_disease", "열병", l.disease);
-        n += item(grid, n, "token_strife", "분열", l.strife);
+        n += item(grid, n, "token_beast", "병정", l.beasts);
+        n += item(grid, n, "token_wilds", "미로", l.wilds);
+        n += item(grid, n, "token_disease", "다과회", l.disease);
+        n += item(grid, n, "token_strife", "말다툼", l.strife);
         n += item(grid, n, "token_defend", "방어", l.defend);
         if (n == 0) win.add(Ui.label(theme, "비어 있음", "small", Theme.TEXT_DIM)).left().padTop(6).row();
         else win.add(grid).left().padTop(6).row();

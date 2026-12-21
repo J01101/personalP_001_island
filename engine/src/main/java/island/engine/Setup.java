@@ -60,7 +60,7 @@ public final class Setup {
     /** main: 본 게임을 고를 때 쓸 옵션 (명령줄에서 미리 정한 값). */
     public static Game interactive(DataSource ds, Io io, Random rnd, Options main) {
         int mode = io.choose("어떻게 시작할까요?", Arrays.asList(
-                "튜토리얼 시나리오 - 정찰대 몇 개를 몰아내는 짧은 연습 판 (처음이면 추천)",
+                "튜토리얼 시나리오 - 발자국 몇 개를 몰아내는 짧은 연습 판 (처음이면 추천)",
                 "본 게임 + 단계별 설명",
                 "본 게임"));
         Game game;
@@ -121,7 +121,7 @@ public final class Setup {
         if (!scenario) {
             List<RuleDef> advs = ruleDefs(ds, "adversaries.txt"), scens = ruleDefs(ds, "scenarios.txt");
             if (advId == null && !autoPick && !advs.isEmpty()) {
-                List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 침략자"));
+                List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 흔적"));
                 for (RuleDef r : advs) names.add(r.name + " - " + r.desc);
                 int k = io.choose("적대 세력을 고르세요 (단계가 높을수록 어려움):", names);
                 if (k > 0) {
@@ -173,7 +173,7 @@ public final class Setup {
         for (InnateDef in : innates) {
             boolean found = false;
             for (SpiritDef s : spirits) if (s.id.equals(in.spirit)) { s.innates.add(in); found = true; }
-            if (!found) throw new IllegalStateException("선천 능력 " + in.name + " 의 정령 '" + in.spirit + "' 이 없습니다.");
+            if (!found) throw new IllegalStateException("선천 능력 " + in.name + " 의 수호자 '" + in.spirit + "' 이 없습니다.");
         }
         List<LandDef> map = new ArrayList<>(); List<int[]> links = new ArrayList<>();
         for (Data.Block b : Data.require(ds, sc + "map.txt")) {
@@ -196,18 +196,18 @@ public final class Setup {
             if (chosen.isEmpty()) chosen.add(spirits.get(0));
         } else if (o.spiritIds != null && !o.spiritIds.isEmpty()) {
             for (String id : o.spiritIds) for (SpiritDef s : spirits) if (s.id.equals(id)) chosen.add(s);
-            if (chosen.isEmpty()) throw new IllegalStateException("정령 id 를 찾을 수 없습니다: " + o.spiritIds);
+            if (chosen.isEmpty()) throw new IllegalStateException("수호자 id 를 찾을 수 없습니다: " + o.spiritIds);
         } else if (autoPick) {
             int n = o.players > 0 ? Math.min(o.players, spirits.size()) : 1 + rnd.nextInt(Math.min(2, spirits.size()));
             List<SpiritDef> pool = new ArrayList<>(spirits); Collections.shuffle(pool, rnd);
             chosen.addAll(pool.subList(0, n));
         } else {
-            int n = io.choose("함께할 정령 수 (핫시트 협력):", Arrays.asList("1명", "2명", "3명")) + 1;
+            int n = io.choose("함께할 수호자 수 (핫시트 협력):", Arrays.asList("1명", "2명", "3명")) + 1;
             List<SpiritDef> pool = new ArrayList<>(spirits);
             for (int i = 0; i < n && !pool.isEmpty(); i++) {
                 List<String> names = new ArrayList<>();
                 for (SpiritDef s : pool) names.add(s.name + " - " + s.desc);
-                chosen.add(pool.remove(io.choose((i + 1) + "번째 정령을 고르세요:", names)));
+                chosen.add(pool.remove(io.choose((i + 1) + "번째 수호자를 고르세요:", names)));
             }
         }
         if (scenario) { cfg.put("random_setup", 0); cfg.put("start_pick", 0); cfg.put("rewards", 0); } // 튜토리얼 판은 정해진 배치
@@ -246,7 +246,7 @@ public final class Setup {
 
     /** 섬 크기 이름 (시작 화면·결과용) */
     public static String mapSizeName(String size) {
-        return "small".equals(size) ? "작은 섬" : "large".equals(size) ? "큰 섬" : "보통 섬";
+        return "small".equals(size) ? "작은 나라" : "large".equals(size) ? "큰 나라" : "보통 나라";
     }
 
     /**

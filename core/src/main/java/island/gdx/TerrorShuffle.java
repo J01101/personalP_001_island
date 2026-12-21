@@ -28,7 +28,7 @@ class TerrorShuffle extends Actor {
 
     /** 공포 카드: left 뽑기 전 남은 장수, earned 뽑은 뒤 얻은 장수 */
     void start(int left, int earned) {
-        start(Theme.FEAR, "공포 카드 획득!", "남은 공포 카드 " + Math.max(1, left) + "장 중 1장", earned + "장째 · 다음 침략자 단계에 뒤집혀 발동", null, left, 1, LENGTH);
+        start(Theme.FEAR, "혼란 카드 획득!", "남은 혼란 카드 " + Math.max(1, left) + "장 중 1장", earned + "장째 · 다음 흔적 단계에 뒤집혀 발동", null, left, 1, LENGTH);
     }
     /**
      * 일반 뽑기. color 카드 색, head 큰 제목, before/after 뽑기 전/후 한 줄, face 앞면 글자(null 이면 "?"),

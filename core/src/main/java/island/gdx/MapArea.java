@@ -34,7 +34,7 @@ class MapArea extends Table {
     MapArea(Theme theme, ShapeRenderer sr, final IslandApp app, Ui.Layout lay) {
         compact = lay.compact;
         map = new MapView(theme, sr);
-        title = new Label("섬의 수호령\n시각 프로토타입", theme.skin, "big");
+        title = new Label("꿈에서 깨어나는 나라\n시각 프로토타입", theme.skin, "big");
         title.setAlignment(Align.center);
         title.setTouchable(Touchable.disabled);
         Stack st = new Stack();
@@ -56,17 +56,17 @@ class MapArea extends Table {
 
     // ---------------------------------------------------------------- 오른쪽 위 아이콘 설명
     private static final String[][] LEGEND = {
-        {"piece_explorer", "정찰대", "체력 1"},
-        {"piece_town", "마을", "체력 2 · 파괴 공포 +1"},
-        {"piece_fort", "요새", "체력 3 · 파괴 공포 +2"},
-        {"piece_native", "원주민", "체력 2 · 침략자와 싸움"},
-        {"piece_blight", "황폐", "망가진 땅"},
-        {"presence_0", "존재", "정령의 존재 (색 = 정령)"},
-        {"token_beast", "짐승", "습격 피해 2 · 정찰대 1 쫓아냄"},
-        {"token_wilds", "덤불", "탐험 1번 막음"},
-        {"token_disease", "열병", "건설 1번 막음"},
-        {"token_strife", "분열", "약탈 때 침략자 1개 빠짐"},
-        {"token_defend", "방어", "약탈 피해 줄임"},
+        {"piece_explorer", "발자국", "체력 1"},
+        {"piece_town", "이정표", "체력 2 · 파괴 혼란 +1"},
+        {"piece_fort", "시계탑", "체력 3 · 파괴 혼란 +2"},
+        {"piece_native", "주민", "체력 2 · 흔적과 싸움"},
+        {"piece_blight", "얼룩", "망가진 땅"},
+        {"presence_0", "꿈조각", "수호자의 꿈조각 (색 = 수호자)"},
+        {"token_beast", "병정", "습격 피해 2 · 발자국 1 쫓아냄"},
+        {"token_wilds", "미로", "침투 1번 막음"},
+        {"token_disease", "다과회", "정착 1번 막음"},
+        {"token_strife", "말다툼", "침식 때 흔적 1개 빠짐"},
+        {"token_defend", "방어", "침식 피해 줄임"},
     };
     private Table legendPanel;
 
@@ -96,8 +96,8 @@ class MapArea extends Table {
         if (compact) legendPanel.row();
         final int span = compact ? 6 : 3;
         Table badges = new Table();
-        badges.add(Ui.chip(theme, "약탈", Theme.RAVAGE, Color.WHITE)).padRight(4);
-        badges.add(Ui.chip(theme, "건설", Theme.BUILD, Color.BLACK)).padRight(8);
+        badges.add(Ui.chip(theme, "침식", Theme.RAVAGE, Color.WHITE)).padRight(4);
+        badges.add(Ui.chip(theme, "정착", Theme.BUILD, Color.BLACK)).padRight(8);
         badges.add(Ui.label(theme, "이번 라운드 대상 땅", "small", Theme.TEXT_DIM));
         legendPanel.add(badges).colspan(span).left().padTop(4).row();
         legendPanel.add(Ui.label(theme, compact ? "땅을 누르고 있거나 크게 확대하면 이름 표시" : "땅에 마우스를 올리거나 누르고 있으면, 또는 크게 확대하면 이름 표시", "small", Theme.TEXT_DIM)).colspan(span).left().padTop(2);

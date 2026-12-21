@@ -55,7 +55,7 @@ class PreviewBox extends Table {
     void show(String head, String text, Runnable ok, Runnable cancel) {
         onOk = ok; onCancel = cancel;
         title.setText(head);
-        boolean place = head.startsWith("존재 놓기"), spread = head.startsWith("황폐 번짐");
+        boolean place = head.startsWith("꿈조각 놓기"), spread = head.startsWith("얼룩 번짐");
         // 제목 "카드 : [6] 붉은 고개" 에서 땅 이름을 꺼내 "'붉은 고개'에 쓰면" (다른 땅을 누르면 이 줄도 바뀜)
         int b = head.lastIndexOf("] ");
         String land = b >= 0 ? "'" + head.substring(b + 2) + "'" : "이 땅";
@@ -64,8 +64,8 @@ class PreviewBox extends Table {
         body.clear();
         for (String part : text.split(" · ")) {
             String t = part.trim();
-            Color c = t.contains("파괴") || t.contains("막음") ? Color.valueOf("2f6b3a") : t.startsWith("공포") ? Ui.dark(Theme.FEAR, 0.6f)
-                    : t.contains("황폐 생김") || t.contains("그대로 일어남") ? Ui.dark(Theme.RAVAGE, 0.6f) : Color.valueOf("33415a");
+            Color c = t.contains("파괴") || t.contains("막음") ? Color.valueOf("2f6b3a") : t.startsWith("혼란") ? Ui.dark(Theme.FEAR, 0.6f)
+                    : t.contains("얼룩 생김") || t.contains("그대로 일어남") ? Ui.dark(Theme.RAVAGE, 0.6f) : Color.valueOf("33415a");
             Table chip = new Table(); chip.setBackground(theme.tint(c));
             chip.add(Ui.wrap(theme, t, "small", Color.WHITE)).width(W - 12).pad(3, 6, 3, 6);
             body.add(chip).width(W).left().padTop(3).row();

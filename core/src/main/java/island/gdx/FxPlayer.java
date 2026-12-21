@@ -146,10 +146,10 @@ class FxPlayer extends Table {
         String name = p[0]; int left = p.length > 1 ? parseInt(p[1]) : 5; String face = p.length > 2 && !p[2].isEmpty() ? p[2] : null;
         switch (e.type) {
             case "draw_event": shuffle.start(Theme.EXPLORE, "이벤트", "이벤트 카드 " + left + "장 중 1장", name, face, left, 1, 2.0f); break;
-            case "draw_invader": shuffle.start(Theme.RAVAGE, "침략자 카드", "침략자 덱에서 1장 (남은 " + left + "장)", name, face, left, 1, 1.9f); break;
-            case "draw_reward": shuffle.start(Theme.FEAR, "공포 보상", "보상 더미에서 3장", "3장 중 1장을 고르세요", null, left, 3, 1.6f); break;
+            case "draw_invader": shuffle.start(Theme.RAVAGE, "흔적 카드", "흔적 덱에서 1장 (남은 " + left + "장)", name, face, left, 1, 1.9f); break;
+            case "draw_reward": shuffle.start(Theme.FEAR, "혼란 보상", "보상 더미에서 3장", "3장 중 1장을 고르세요", null, left, 3, 1.6f); break;
             case "draw_power": shuffle.start(Theme.HIGHLIGHT, name, "능력 카드 더미에서 4장", "4장 중 1장을 고르세요", null, left, 4, 1.8f); break;
-            default: shuffle.start(Theme.BUILD, "황폐 카드가 뒤집혀요", "건강한 섬의 황폐가 다 떨어졌어요", "병든 섬: " + name, face, 1, 1, 2.2f); break;
+            default: shuffle.start(Theme.BUILD, "얼룩 카드가 뒤집혀요", "선명한 나라의 얼룩이 다 떨어졌어요", "바랜 나라: " + name, face, 1, 1, 2.2f); break;
         }
         return shuffle.length();
     }
@@ -160,7 +160,7 @@ class FxPlayer extends Table {
         chip.setVisible(false);
         modal = new Table();
         modal.setBackground(theme.tint(new Color(0.05f, 0.06f, 0.09f, 0.96f)));
-        Color c = title.startsWith("침략자") ? Theme.RAVAGE : Theme.HIGHLIGHT;
+        Color c = title.startsWith("흔적") ? Theme.RAVAGE : Theme.HIGHLIGHT;
         Table stripe = new Table(); stripe.setBackground(theme.tint(c));
         modal.add(stripe).growX().height(6).row();
         Label t = new Label(title, theme.skin, "big"); t.setColor(c); t.setAlignment(Align.center);
