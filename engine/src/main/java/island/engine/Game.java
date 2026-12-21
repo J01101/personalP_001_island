@@ -123,6 +123,8 @@ public class Game {
     final Map<String, Integer> rules = new HashMap<>();
     /** 캠페인: 첫 수호자 시작 손에 더 넣을 카드 id */
     final List<String> extraStartCards = new ArrayList<>();
+    /** 캠페인: 판 밖의 나머지 지도 {이름, 지형, 행, 열, 되찾음} (화면에 흐리게) */
+    final List<String[]> ghosts = new ArrayList<>();
     final List<String> setupEffects = new ArrayList<>(), roundEffects = new ArrayList<>(), escalations = new ArrayList<>();
     final List<String> ruleNotes = new ArrayList<>();
     int rule(String k) { return rules.getOrDefault(k, 0); }
@@ -148,7 +150,7 @@ public class Game {
             switch (a) {
                 case "any": out.add("아무 땅"); break; case "invaders": out.add("침식 땅"); break;
                 case "natives": out.add("주민 땅"); break; case "blight": out.add("얼룩 땅"); break;
-                case "coastal": out.add("물가"); break; case "inland": out.add("내륙"); break;
+                case "coastal": out.add("경계"); break; case "inland": out.add("내륙"); break;
                 case "building": out.add("침식Ⅱ·침식Ⅲ 땅"); break; case "noblight": out.add("얼룩 없는 땅"); break;
                 case "beasts": out.add("병정 땅"); break; case "wilds": out.add("미로 땅"); break;
                 case "disease": out.add("다과회 땅"); break; case "strife": out.add("말다툼 땅"); break;
@@ -166,7 +168,7 @@ public class Game {
             switch (a) {
                 case "any": out.add("아무 땅"); break; case "invaders": out.add("침식이 있는 땅"); break;
                 case "natives": out.add("주민이 있는 땅"); break; case "blight": out.add("얼룩이 있는 땅"); break;
-                case "coastal": out.add("물가 땅"); break; case "inland": out.add("내륙 땅"); break;
+                case "coastal": out.add("경계 땅"); break; case "inland": out.add("내륙 땅"); break;
                 case "building": out.add("침식Ⅱ/침식Ⅲ이 있는 땅"); break; case "noblight": out.add("얼룩이 없는 땅"); break;
                 case "beasts": out.add("병정이 있는 땅"); break; case "wilds": out.add("미로가 있는 땅"); break;
                 case "disease": out.add("다과회가 있는 땅"); break; case "strife": out.add("말다툼이 있는 땅"); break;
@@ -282,7 +284,7 @@ public class Game {
 
     String landLine(Land l) {
         StringBuilder sb = new StringBuilder();
-        sb.append(String.format("[%d] %s (%s%s) 인접:%s", l.id, l.def.name, l.def.terrain, l.def.coastal ? ", 물가" : "", l.adj));
+        sb.append(String.format("[%d] %s (%s%s) 인접:%s", l.id, l.def.name, l.def.terrain, l.def.coastal ? ", 경계" : "", l.adj));
         sb.append("\n      ");
         List<String> parts = new ArrayList<>();
         if (l.explorers > 0) parts.add("침식Ⅰ " + l.explorers);
@@ -1880,7 +1882,7 @@ public class Game {
     boolean matchesCard(Land l, String card) {
         for (String t : card.split("\\+")) {
             t = t.trim();
-            if (t.equals("물가") ? l.def.coastal : l.def.terrain.equals(t)) return true;
+            if (t.equals("경계") ? l.def.coastal : l.def.terrain.equals(t)) return true;
         }
         return false;
     }
@@ -2195,7 +2197,7 @@ public class Game {
         Land[][] grid = new Land[rows][cols];
         for (Land l : lands) if (l.row >= 0) grid[l.row][l.col - minC] = l;
         StringBuilder sb = new StringBuilder();
-        sb.append("  ~~~ 물 ~~~  Ⅰ·Ⅱ·Ⅲ=침식 1·2·3단계 주=주민 얼=얼룩 방=방어 | 공격!=이번 공격 지형 강화!=이번 강화 지형 | ~~ 테두리=물가\n");
+        sb.append("  ~~~ 물 ~~~  Ⅰ·Ⅱ·Ⅲ=침식 1·2·3단계 주=주민 얼=얼룩 방=방어 | 공격!=이번 공격 지형 강화!=이번 강화 지형 | ~~ 테두리=경계\n");
         sb.append("  토큰: 미=미로(등장 막음) 다=다과회(강화 막음) 말=말다툼(공격 때 침식 1개 빠짐) 병=병정" + (rule("grove") > 0 ? " | 성소=얼룩되면 패배" : "") + (boards > 1 ? " | 지도판: 1~8 / 11~18 / 21~28" : "") + "\n");
         for (int r = 0; r < rows; r++) {
             List<String[]> cells = new ArrayList<>();
@@ -2237,7 +2239,7 @@ public class Game {
         String top = (mark.contains(l.id) ? ">>" : "") + l.id + " " + l.def.name;
         o[0] = "+" + rep(l.def.coastal ? "~" : "-", in) + "+";
         o[1] = "|" + pad(top, in) + "|";
-        o[2] = "|" + pad(l.def.terrain + (l.def.coastal ? "(물가)" : "") + " " + tag, in) + "|";
+        o[2] = "|" + pad(l.def.terrain + (l.def.coastal ? "(경계)" : "") + " " + tag, in) + "|";
         List<String> inv = new ArrayList<>();
         if (l.explorers > 0) inv.add("Ⅰ" + l.explorers); if (l.towns > 0) inv.add("Ⅱ" + l.towns); if (l.forts > 0) inv.add("Ⅲ" + l.forts);
         if (l.natives > 0) inv.add("주" + l.natives); if (l.blight > 0) inv.add("얼" + l.blight);
@@ -2290,7 +2292,7 @@ public class Game {
         }
         if (!any) sb.append("  공격/강화 대상 없음\n");
         sb.append("  다음 등장: 아직 모름 (").append(invaderDeck.isEmpty() ? "덱 없음 - 다음 등장 때 패배" : "단계 " + nextStage() + " 카드").append(")");
-        sb.append("\n  * 등장 규칙: 뒤집힌 지형 중 물가이거나 침식Ⅱ/침식Ⅲ이 있거나 그 옆인 땅에 침식Ⅰ 1 (미로가 있으면 미로 1을 없애고 막힘)");
+        sb.append("\n  * 등장 규칙: 뒤집힌 지형 중 경계이거나 침식Ⅱ/침식Ⅲ이 있거나 그 옆인 땅에 침식Ⅰ 1 (미로가 있으면 미로 1을 없애고 막힘)");
         if (c("events") > 0 && round >= 2) sb.append("\n  * 앨리스의 차례 시작 때 이벤트 카드 1장 (남은 ").append(eventDeck.size()).append("장)");
         String loss = lossText(); if (!loss.isEmpty()) sb.append("\n  * 특수 패배 조건: ").append(loss);
         return sb.toString();

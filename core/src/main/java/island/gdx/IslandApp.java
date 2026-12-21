@@ -705,7 +705,7 @@ public class IslandApp extends ApplicationAdapter {
         Runnable cont = r.pause ? new Runnable() { public void run() { io.answer(r, 0); } } : null;
         if (r.invader != null) {
             String t = r.title != null ? r.title : "앨리스의 차례 결과";
-            com.badlogic.gdx.graphics.Color c = t.startsWith("혼란 카드") ? Theme.FEAR : Theme.ENEMY;
+            com.badlogic.gdx.graphics.Color c = t.startsWith("혼란 카드") ? Theme.FEAR : t.startsWith("이벤트") ? Theme.EVENT : Theme.ENEMY;
             List<String> lines = NoticePopup.compress(r.invader);
             String kind = t.startsWith("이벤트: ") ? "이벤트" : t.startsWith("혼란 카드: ") ? "혼란 카드" : t.startsWith("얼룩 카드") ? "얼룩 카드" : null;
             if (kind != null) { // 방금 뽑은 카드를 그대로 보여 주고 옆에 설명

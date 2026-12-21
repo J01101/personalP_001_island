@@ -1,18 +1,18 @@
 # 캠페인: 앨리스를 재판정에서 토끼굴까지 밀어내며 이상한 나라의 지역 6곳을 한 판씩 되찾는다.
-# 지도: campaign/world.txt (전체 지도 한 장, 지역마다 8칸. 한 판 = 그 지역 8칸)
+# 지도: campaign/world.txt (전체 지도 한 장, 가운데 토끼굴을 다섯 지역이 둘러쌈. 한 판 = 그 지역 땅만)
 # [campaign]
 #   seasons : 계절 수. 판 하나를 할 때마다(이기든 지든) 1 줄어듦. 0이 되면 캠페인 실패. 남은 계절 = 점수
 # [pressure] : 침식 수위. 질 때마다 1단계 오르고, 그 단계까지의 규칙이 모든 판에 붙음
 #   level=단계|규칙|설명   (규칙 형식은 adversaries.txt 와 같음: cfg / setup / rule)
 # [region] : 지역 하나 = 완결된 한 판
-#   order : 1 = 처음 (고정), 6 = 마지막 (고정), 그 사이 2~5는 순서 자유
+#   order : 1 = 처음 (고정), 6 = 마지막 (가운데 토끼굴, 나머지를 다 되찾으면 열림). 2~5는 되찾은 지역과 맞닿으면 열림
 #   scenario / adversary / level : scenarios.txt, adversaries.txt 의 id (none = 없음)
 #   rule : 이 지역 판에만 붙는 규칙. 규칙|설명 (여러 줄 가능). 뒤로 갈수록 제약이 붙음
 #   alice : 앨리스가 이 지역에서 하고 있는 일 (지역 지도에 한 줄)
 #   unlock : 되찾으면 능력 카드 덱에 들어오는 카드 id (쉼표로 구분). 그 전 판에서는 덱에 없음
 #   story : 되찾았을 때 나오는 짧은 장면
-# [reward] : 지역을 되찾을 때 3개 중 1개를 고르는 수호자 강화 (한 번 고른 것은 다시 안 나옴)
-#   spec : 규칙 (cfg / setup), text : 설명
+# [reward] : 지역을 되찾을 때 3개 중 1개를 고르는 수호자 강화 (한 번 고른 것은 다시 안 나옴). 효과는 작게
+#   spec : 규칙 (cfg / setup), text : 설명, spirit : 이 수호자만 받음 (없으면 모두)
 #   '이번 판에서 얻은 카드 1장 가져가기'는 따로 (얻은 카드가 있을 때 선택지에 자동으로 들어감)
 
 [campaign]
@@ -26,7 +26,7 @@ fail=계절이 모두 지나갔다. 앨리스가 눈을 떴고, 이상한 나라
 id=pressure
 name=침식 수위
 level=1|cfg:fear_base:1|혼란 카드에 필요한 혼란 +1
-level=2|setup:all:coastal:add:explorer:1|시작 때 물가마다 침식Ⅰ 1
+level=2|setup:all:coastal:add:explorer:1|시작 때 경계마다 침식Ⅰ 1
 level=3|cfg:blight_healthy_base:-1|얼룩 한도 -1
 level=4|rule:deck_short:1|1단계 현실 카드 1장 제거
 level=5|cfg:town_hp:1|침식Ⅱ 체력 +1
@@ -39,34 +39,10 @@ spec=cfg:start_energy:1
 text=시작 에너지 +1
 
 [reward]
-id=presence
-name=더 깊은 꿈
-spec=setup:pick:presence:add_presence:1
-text=시작 때 내 꿈조각 땅 하나에 꿈조각 1 더
-
-[reward]
-id=fear
-name=더 큰 혼란
-spec=cfg:fear_base:-1
-text=혼란 카드에 필요한 혼란 -1
-
-[reward]
 id=blight
 name=단단한 색
 spec=cfg:blight_healthy_base:1
 text=얼룩 한도 +1
-
-[reward]
-id=natives
-name=용감한 주민
-spec=cfg:native_damage:1
-text=주민 반격 피해 +1
-
-[reward]
-id=beasts
-name=사나운 병정
-spec=cfg:beast_damage:1
-text=병정 피해 +1
 
 [reward]
 id=maze
@@ -79,6 +55,34 @@ id=haste
 name=빠른 출발
 spec=setup:plays_all:1
 text=첫 라운드 카드 사용 +1
+
+[reward]
+id=ember_breath
+spirit=ember
+name=재버워크의 첫 숨
+spec=setup:pick:invaders:damage:2
+text=시작 때 침식 땅 하나에 피해 2
+
+[reward]
+id=mist_grin
+spirit=mist
+name=체셔의 첫 웃음
+spec=cfg:fear_base:-1
+text=혼란 카드에 필요한 혼란 -1
+
+[reward]
+id=root_subjects
+spirit=root
+name=여왕의 새 신하
+spec=setup:pick:natives:add_native:1
+text=시작 때 주민 땅 하나에 주민 1
+
+[reward]
+id=seed_cocoon
+spirit=seed
+name=애벌레의 고치
+spec=setup:pick:presence:add_presence:1
+text=시작 때 내 꿈조각 땅 하나에 꿈조각 1 더
 
 [region]
 id=court
@@ -96,7 +100,7 @@ name=크로켓 경기장
 desc=병정이 약하고, 처음부터 침식Ⅱ가 서 있음
 alice=홍학 망치를 빼앗아 경기장을 헤집고 있다
 rule=cfg:beast_damage:-1|병정 피해 -1
-rule=setup:top:coastal:add:town:1|시작 때 물가 땅 하나에 침식Ⅱ 1
+rule=setup:top:coastal:add:town:1|시작 때 경계 땅 하나에 침식Ⅱ 1
 unlock=m_ambush,M_stampede
 story=홍학과 고슴도치가 제자리로 돌아왔다. 경기가 다시 시작된다.
 
@@ -135,8 +139,8 @@ story=흰 토끼가 장갑과 부채를 찾았다. "늦었어, 늦었어!" 집�
 id=hole
 order=6
 name=토끼굴
-desc=마지막 지역. 앨리스와 정면 대결 (거대해진 앨리스 2단계)
+desc=가운데 마지막 지역. 앨리스와 정면 대결 (거대해진 앨리스 3단계). 현실은 굴 입구로만 들어옴
 alice=처음 떨어져 들어온 굴 앞에서 버티고 있다. 여기서 밀어내면 강둑에서 깨어난다
 adversary=guild
-level=2
+level=3
 story=앨리스가 굴 위로 밀려 올라간다. 저 멀리 강둑에서 언니가 부르는 소리가 들린다.

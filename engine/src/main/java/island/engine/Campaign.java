@@ -24,11 +24,15 @@ public final class Campaign {
     /** 전체 지도의 땅 한 칸 */
     public static final class WorldLand {
         public String region, name, terrain; public int row, col;
+        /** 마지막 지역(토끼굴) 판에서 현실이 들어오는 땅 */
+        public boolean entry;
         LandDef def;
     }
     /** 지역을 되찾을 때 고르는 보상 */
     public static final class Reward {
         public String id, name, text; String spec;
+        /** 이 수호자들만 받는 강화 (비면 모두) */
+        public final List<String> spirits = new ArrayList<>();
     }
     /** 보상 선택지 id: 이번 판에서 얻은 카드 1장을 다음 판부터 시작 손에 */
     public static final String KEEP_CARD = "keep_card";
@@ -65,6 +69,7 @@ public final class Campaign {
                 case "reward": {
                     Reward w = new Reward();
                     w.id = b.req("id"); w.name = b.req("name"); w.spec = b.req("spec"); w.text = b.get("text", w.name);
+                    for (String x : b.get("spirit", "").split(",")) if (!x.trim().isEmpty()) w.spirits.add(x.trim());
                     c.rewardPool.add(w);
                     break;
                 }
@@ -111,6 +116,7 @@ public final class Campaign {
             w.region = b.req("region"); w.name = b.req("name"); w.terrain = b.req("terrain");
             String[] at = b.req("at").split(",");
             w.row = Integer.parseInt(at[0].trim()); w.col = Integer.parseInt(at[1].trim());
+            w.entry = b.get("entry", "no").equals("yes");
             LandDef d = new LandDef();
             d.name = w.name; d.terrain = w.terrain; d.board = 1;
             d.explorers = b.getInt("explorers", 0); d.towns = b.getInt("towns", 0); d.forts = b.getInt("forts", 0);
@@ -136,16 +142,24 @@ public final class Campaign {
     public List<Region> available() {
         List<Region> out = new ArrayList<>();
         if (isOver() || pendingReward != null) return out;
-        boolean firstDone = false, middleDone = true;
-        for (Region r : regions) {
-            if (r.order == firstOrder()) firstDone |= reclaimed.contains(r.id);
-            else if (r.order != lastOrder() && !reclaimed.contains(r.id)) middleDone = false;
-        }
+        boolean middleDone = true;
+        for (Region r : regions) if (r.order != lastOrder() && !reclaimed.contains(r.id)) middleDone = false;
         for (Region r : regions) {
             if (reclaimed.contains(r.id)) continue;
-            if (r.order == firstOrder() || (firstDone && r.order != lastOrder()) || (firstDone && middleDone && r.order == lastOrder())) out.add(r);
+            if (r.order == lastOrder()) { if (middleDone) out.add(r); continue; }
+            // 첫 지역, 또는 되찾은 지역과 맞닿은 지역
+            if (r.order == firstOrder() || touchesReclaimed(r)) out.add(r);
         }
         return out;
+    }
+
+    /** 되찾은 지역과 맞닿았나 */
+    public boolean touchesReclaimed(Region r) {
+        for (WorldLand w : r.lands) for (int[] n : neighbors(w.row, w.col)) {
+            WorldLand o = landAt(n[0], n[1]);
+            if (o != null && !o.region.equals(r.id) && reclaimed.contains(o.region)) return true;
+        }
+        return false;
     }
 
     /** 침식 수위 = 진 횟수. (지역이 뒤로 갈수록 어려운 건 지역 규칙이 맡음) */
@@ -174,13 +188,22 @@ public final class Campaign {
         for (int[] n : neighbors(w.row, w.col)) if (landAt(n[0], n[1]) == null) return true;
         return false;
     }
-    /** 다른 지역과 맞닿았나 (unreclaimedOnly 면 아직 못 되찾은 지역만) */
-    boolean bordersOther(WorldLand w, boolean unreclaimedOnly) {
+    /** 순서가 order 인 지역과 맞닿았나 */
+    boolean bordersRegionOrder(WorldLand w, int order) {
         for (int[] n : neighbors(w.row, w.col)) {
             WorldLand o = landAt(n[0], n[1]);
-            if (o != null && !o.region.equals(w.region) && (!unreclaimedOnly || !reclaimed.contains(o.region))) return true;
+            if (o != null && !o.region.equals(w.region)) { Region or = region(o.region); if (or != null && or.order == order) return true; }
         }
         return false;
+    }
+    /** 판 화면에 흐리게 보여 줄 나머지 지도 (지역 판 좌표로 옮김). {이름, 지형, 행, 열, 되찾음 1/0} */
+    List<String[]> ghostsFor(Region r) {
+        List<String[]> out = new ArrayList<>();
+        int minR = Integer.MAX_VALUE, minQ = Integer.MAX_VALUE;
+        for (WorldLand w : r.lands) { minR = Math.min(minR, w.row); minQ = Math.min(minQ, axialQ(w)); }
+        for (Region o : regions) if (o != r) for (WorldLand w : o.lands)
+            out.add(new String[]{w.name, w.terrain, String.valueOf(w.row - minR), String.valueOf(axialQ(w) - minQ), reclaimed.contains(o.id) ? "1" : "0"});
+        return out;
     }
 
     /** 지역 한 판의 지도판 (땅 1~8). 위치는 전체 지도에서 잘라 온 그대로, 인접·물가는 계산 */
@@ -191,17 +214,16 @@ public final class Campaign {
         for (WorldLand w : r.lands) { minR = Math.min(minR, w.row); minQ = Math.min(minQ, axialQ(w)); }
         Map<WorldLand, LandDef> made = new LinkedHashMap<>();
         int id = 1;
+        boolean last = r.order == lastOrder();
         for (WorldLand w : r.lands) {
             LandDef d = w.def.copy();
             d.id = id++; d.row = w.row - minR; d.col = axialQ(w) - minQ;
-            d.coastal = isEdge(w);
+            // 경계(현실이 들어오는 곳) = 토끼굴과 맞닿은 땅. 토끼굴 판에서는 굴 입구(entry)
+            d.coastal = last ? w.entry : bordersRegionOrder(w, lastOrder());
             d.adj = new ArrayList<>();
             made.put(w, d);
         }
-        // 물가(현실이 들어오는 곳) = 나라 가장자리. 가장자리가 2칸보다 적은 가운데 지역은
-        // 아직 못 되찾은 지역과 맞닿은 땅, 그래도 모자라면 다른 지역과 맞닿은 땅
-        for (int pass = 0; pass < 2 && countCoastal(made.values()) < 2; pass++)
-            for (Map.Entry<WorldLand, LandDef> e : made.entrySet()) if (bordersOther(e.getKey(), pass == 0)) e.getValue().coastal = true;
+        if (countCoastal(made.values()) == 0) for (LandDef d : made.values()) d.coastal = true; // 데이터 실수 대비
         for (Map.Entry<WorldLand, LandDef> e : made.entrySet())
             for (int[] n : neighbors(e.getKey().row, e.getKey().col)) {
                 WorldLand o = landAt(n[0], n[1]);
@@ -223,6 +245,7 @@ public final class Campaign {
         o.players = 1;
         o.scenId = r.scenId; o.advId = r.advId; o.advLevel = r.advLevel;
         o.regionMap = regionMap(r);
+        o.ghosts.addAll(ghostsFor(r));
         if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
         for (String id : rewards) {
             Reward w = reward(id);
@@ -262,7 +285,7 @@ public final class Campaign {
         List<String> out = new ArrayList<>();
         if (pendingReward == null) return out;
         List<String> pool = new ArrayList<>();
-        for (Reward w : rewardPool) if (!rewards.contains(w.id)) pool.add(w.id);
+        for (Reward w : rewardPool) if (!rewards.contains(w.id) && (w.spirits.isEmpty() || w.spirits.contains(spiritId))) pool.add(w.id);
         Collections.shuffle(pool, new Random(31L * reclaimed.size() + 7L * losses + (spiritId == null ? 0 : spiritId.hashCode())));
         int n = pendingCards.isEmpty() ? 3 : 2;
         for (int i = 0; i < Math.min(n, pool.size()); i++) out.add(pool.get(i));

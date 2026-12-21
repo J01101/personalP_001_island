@@ -7,9 +7,9 @@
 
 [event]
 name=강둑의 목소리
-stage1=top:coastal:add:explorer:1|지도판마다 물가 땅 하나에 침식Ⅰ 1
-stage2=top:coastal:add:explorer:2|지도판마다 물가 땅 하나에 침식Ⅰ 2
-stage3=top:coastal:add:explorer:1;top:building:add:explorer:1|지도판마다 물가 땅과 침식Ⅱ·Ⅲ 있는 땅에 침식Ⅰ 1씩
+stage1=top:coastal:add:explorer:1|지도판마다 경계 땅 하나에 침식Ⅰ 1
+stage2=top:coastal:add:explorer:2|지도판마다 경계 땅 하나에 침식Ⅰ 2
+stage3=top:coastal:add:explorer:1;top:building:add:explorer:1|지도판마다 경계 땅과 침식Ⅱ·Ⅲ 있는 땅에 침식Ⅰ 1씩
 token=all:beasts&invaders:beast_strike|병정이 침식을 덮침: 병정과 침식이 함께 있는 땅마다 병정 습격
 
 [event]
@@ -36,8 +36,8 @@ token=all:strife:fear:1|말다툼이 있는 땅마다 혼란 1
 
 [event]
 name=카드 폭풍 경보
-stage1=all:coastal:defend:2|모든 물가 땅 방어 2
-stage3=all:coastal:defend:1|모든 물가 땅 방어 1
+stage1=all:coastal:defend:2|모든 경계 땅 방어 2
+stage3=all:coastal:defend:1|모든 경계 땅 방어 1
 
 [event]
 name=마른 물감

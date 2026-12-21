@@ -33,6 +33,9 @@ public final class Snapshot {
         /** 추가 조건 (원소 강화 등) 한 줄씩. 없으면 빈 목록 */
         public List<String> conds = new ArrayList<>();
     }
+    /** 캠페인: 판 밖의 나머지 지도 (흐리게 그림). 좌표는 LandView 와 같은 지도판 1 기준 */
+    public static final class GhostView { public String name, terrain; public int row, col; public boolean reclaimed; }
+    public final List<GhostView> ghosts = new ArrayList<>();
     /** 라운드 결과 ("키=값;...") - 결과 창이 뜰 때만, 아니면 null */
     public String roundSummary;
     /** 한 라운드에 한 땅 공포가 이만큼이면 겁먹음 (0 = 규칙 없음) */
@@ -78,6 +81,10 @@ public final class Snapshot {
 
     static Snapshot of(Game g) {
         Snapshot s = new Snapshot();
+        for (String[] gh : g.ghosts) {
+            GhostView v = new GhostView(); v.name = gh[0]; v.terrain = gh[1]; v.row = Integer.parseInt(gh[2]); v.col = Integer.parseInt(gh[3]); v.reclaimed = "1".equals(gh[4]);
+            s.ghosts.add(v);
+        }
         s.round = g.round; s.phase = g.phase; s.roundSummary = g.summaryData;
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;

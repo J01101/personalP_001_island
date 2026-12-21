@@ -8,7 +8,7 @@ cards=버섯숲,체스판,웅덩이,정원
 [stage]
 stage=2
 draw=4
-cards=버섯숲,체스판,웅덩이,정원,물가
+cards=버섯숲,체스판,웅덩이,정원,경계
 
 [stage]
 stage=3

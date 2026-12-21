@@ -305,6 +305,8 @@ public class MapView extends Actor {
     private final Map<Integer, float[]> centers = new HashMap<>();   // 땅 id -> {x, y} (내용 좌표)
     private final Map<Long, Integer> cellLand = new HashMap<>();     // 칸 -> 땅 id
     private final List<float[]> wild = new ArrayList<>();           // 황무지 칸 중심
+    /** 캠페인: 판 밖 나머지 지도 칸 {x, y, r, g, b} (흐리게) */
+    private final List<float[]> ghostCells = new ArrayList<>();
     private float R; // 육각형 반지름 (중심~꼭짓점)
     private String geomWarning;
 
@@ -317,16 +319,26 @@ public class MapView extends Actor {
         if (laidFor == snap && laidW == getWidth() && laidH == effH() && laidZoom == zoom) return;
         laidFor = snap; laidW = getWidth(); laidH = effH(); laidZoom = zoom;
         float aw = getWidth() * zoom, ah = effH() * zoom; // 확대된 내용 크기 (아래 질문 띠 높이는 빼고)
-        rects.clear(); centers.clear(); cellLand.clear(); wild.clear();
+        rects.clear(); centers.clear(); cellLand.clear(); wild.clear(); ghostCells.clear();
         for (LandView l : snap.lands) cellLand.put(key(hq(l), hr(l)), l.id);
+        Set<Long> ghostKeys = new HashSet<>();
+        for (Snapshot.GhostView gv : snap.ghosts) ghostKeys.add(key(gv.col, gv.row));
         // 황무지 칸 (해안이 아닌 땅의 빈 이웃)
         Set<Long> wildCells = new LinkedHashSet<>();
         for (LandView l : snap.lands) if (!l.coastal)
-            for (int[] d : DIRS) { long k = key(hq(l) + d[0], hr(l) + d[1]); if (!cellLand.containsKey(k)) wildCells.add(k); }
+            for (int[] d : DIRS) { long k = key(hq(l) + d[0], hr(l) + d[1]); if (!cellLand.containsKey(k) && !ghostKeys.contains(k)) wildCells.add(k); }
         // 범위 (단위 반지름 1 기준), 바깥 한 줄 여유
         float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
         for (LandView l : snap.lands) {
             float x = SQ3 * (hq(l) + hr(l) / 2f), y = -1.5f * hr(l);
+            minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+        // 맞닿은 나머지 지도 칸까지 보이게 범위를 넓힘 (그 밖은 화면에 들어오는 만큼만)
+        for (Snapshot.GhostView gv : snap.ghosts) {
+            boolean near = false;
+            for (LandView l : snap.lands) for (int[] d : DIRS) if (hq(l) + d[0] == gv.col && hr(l) + d[1] == gv.row) near = true;
+            if (!near) continue;
+            float x = SQ3 * (gv.col + gv.row / 2f), y = -1.5f * gv.row;
             minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
         float uw = maxX - minX + SQ3 * 1.6f, uh = maxY - minY + 2.6f;
@@ -337,6 +349,11 @@ public class MapView extends Actor {
             centers.put(l.id, new float[]{x, y});
             float w = R * SQ3 * 0.86f, h = R * 1.25f; // 육각형 안에 들어가는 내용 상자
             rects.put(l.id, new Rectangle(x - w / 2, y - h / 2, w, h));
+        }
+        for (Snapshot.GhostView gv : snap.ghosts) {
+            Color t = Theme.terrainColor(gv.terrain);
+            Color c = gv.reclaimed ? t.cpy().lerp(Theme.SEA, 0.55f) : new Color(0.30f, 0.31f, 0.34f, 1).lerp(Theme.SEA, 0.35f);
+            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b});
         }
         for (long k : wildCells) {
             int q = (int) (k >> 32), r = (int) k;
@@ -385,8 +402,10 @@ public class MapView extends Actor {
         sr.setTransformMatrix(batch.getTransformMatrix());
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(Theme.SEA); sr.rect(getX(), getY(), getWidth(), getHeight());
-        // 해안 물결 (해안 땅 둘레를 옅은 파랑으로)
-        sr.setColor(Theme.SHALLOW);
+        // 나머지 지도 (캠페인, 흐리게)
+        for (float[] gc : ghostCells) { sr.setColor(gc[2], gc[3], gc[4], 1); hex(ox + gc[0], oy + gc[1], R * 0.96f); }
+        // 경계 땅 둘레 (보통 지도: 옅은 파랑 물결, 캠페인: 현실이 스며드는 보라)
+        sr.setColor(snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY);
         for (LandView l : snap.lands) if (l.coastal) { float[] c = centers.get(l.id); hex(ox + c[0], oy + c[1], R * 1.18f); }
         // 내륙 황무지
         sr.setColor(Theme.WILD);

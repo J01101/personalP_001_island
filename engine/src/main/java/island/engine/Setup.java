@@ -28,6 +28,8 @@ public final class Setup {
         /** 캠페인: 이 지역의 지도판 (null 이면 map.txt), 시작 손에 더 넣을 카드 id */
         List<LandDef> regionMap;
         final List<String> extraStartCards = new ArrayList<>();
+        /** 캠페인: 판 화면에 흐리게 보여 줄 나머지 지도 */
+        final List<String[]> ghosts = new ArrayList<>();
     }
 
     /** 시작 화면에 보여 줄 선택지 목록. */
@@ -232,6 +234,7 @@ public final class Setup {
         if (o.regionMap != null && !scenario) cfg.put("fixed_map", 1); // 지역 지도: 지형을 섞지 않음 (시작 말만 섞음)
         Game g = new Game(io, rnd, cfg);
         g.extraStartCards.addAll(o.extraStartCards);
+        if (!scenario) g.ghosts.addAll(o.ghosts);
         g.difficultyName = diffName; g.mapSize = mapSize;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);

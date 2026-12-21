@@ -409,12 +409,17 @@ class StartScreen extends Table {
             if (campSel == null || c.region(campSel) == null) campSel = !open.isEmpty() ? open.get(0).id : c.regions.get(c.regions.size() - 1).id;
             if (!open.isEmpty() && !open.contains(c.region(campSel)) && c.reclaimed.contains(campSel)) { /* 되찾은 지역도 볼 수 있게 둠 */ }
             body.add(new WorldMap(theme, c, campSel, new WorldMap.Listener() { public void select(Campaign.Region r) { campSel = r.id; campGiveUpArmed = false; showCampaign(story); } })).width(w).padTop(10).row();
-            body.add(Ui.wrap(theme, "회색 = 아직 현실에 잠긴 지역 · 흰 테두리 = 도전 가능. 지역을 누르면 자세히 보여요.", "dim", null)).width(w).left().padTop(2).row();
+            Table legend = new Table();
+            legend.add(Ui.chip(theme, "도전 가능", WorldMap.OPEN, Color.BLACK)).padRight(4);
+            legend.add(Ui.chip(theme, "되찾음", Theme.terrainColor("정원"), Color.BLACK)).padRight(4);
+            legend.add(Ui.chip(theme, "잠김", WorldMap.LOCKED, Color.WHITE)).padRight(6);
+            legend.add(Ui.label(theme, "지역을 누르면 자세히", "dim", null));
+            body.add(legend).left().padTop(4).row();
 
             final Campaign.Region sel = c.region(campSel);
             boolean done = c.reclaimed.contains(sel.id), can = open.contains(sel);
             Table rp = new Table(); rp.setBackground(theme.tint(done ? Color.valueOf("23402f") : Theme.PANEL)); rp.pad(8); rp.left();
-            rp.add(Ui.label(theme, sel.name + (done ? "  ★ 되찾음" : can ? "  도전 가능" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
+            rp.add(Ui.label(theme, sel.name + " · 땅 " + sel.lands.size() + "칸" + (done ? "  ★ 되찾음" : can ? "  도전 가능" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
             if (!sel.alice.isEmpty() && !done) rp.add(Ui.wrap(theme, "앨리스: " + sel.alice, "small", Theme.ENEMY.cpy().lerp(Color.WHITE, 0.45f))).width(w - 16).left().padTop(4).row();
             if (sel.ruleTexts.isEmpty()) rp.add(Ui.wrap(theme, "특별한 규칙 없음", "small", null)).width(w - 16).left().padTop(4).row();
             else for (String t : sel.ruleTexts) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
@@ -431,10 +436,12 @@ class StartScreen extends Table {
                 for (String t : press) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
             }
             if (!c.isOver()) {
-                body.add(Ui.wrap(theme, "재판정 다음엔 가운데 4곳을 원하는 순서로, 마지막은 토끼굴. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(10).row();
-                bottom.add(Ui.button(theme, campGiveUpArmed ? "정말 포기?" : "포기", "skip", new Runnable() { public void run() {
+                body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 가운데 토끼굴은 나머지 다섯 곳을 모두 되찾으면 열려요. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(10).row();
+                // 캠페인 포기: 무거운 버튼이라 맨 아래 따로, 두 번 눌러야 함
+                body.add(Ui.wrap(theme, campGiveUpArmed ? "정말 포기할까요? 진행이 모두 사라져요. 한 번 더 누르면 포기." : "", "small", Color.valueOf("ffb4a8"))).width(w).left().padTop(24).row();
+                body.add(Ui.button(theme, campGiveUpArmed ? "캠페인 포기 (확인)" : "캠페인 포기", "skip", new Runnable() { public void run() {
                     if (campGiveUpArmed) { campGiveUpArmed = false; CampaignStore.delete(); showCampaign(""); } else { campGiveUpArmed = true; showCampaign(story); }
-                } })).width(110).height(52).pad(6);
+                } })).width(200).height(44).padTop(4).padBottom(16).left().row();
                 if (can) bottom.add(Ui.button(theme, "도전", "recommended", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, sel)); } })).width(130).height(52).pad(6);
             }
             }
