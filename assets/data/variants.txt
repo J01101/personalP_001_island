@@ -5,8 +5,8 @@
 [variant]
 id=landing
 name=거친 첫걸음
-desc=시작 때 물가마다 발자국 1
-rule=setup:all:coastal:add:explorer:1|시작 때 물가마다 발자국 1
+desc=시작 때 물가마다 침식Ⅰ 1
+rule=setup:all:coastal:add:explorer:1|시작 때 물가마다 침식Ⅰ 1
 
 [variant]
 id=dry
@@ -16,24 +16,24 @@ rule=cfg:blight_healthy_base:-2|선명한 나라 얼룩 -2
 
 [variant]
 id=stone
-name=단단한 시계탑
-desc=시계탑 체력 +1
-rule=cfg:fort_hp:1|시계탑 체력 +1
+name=단단한 침식Ⅲ
+desc=침식Ⅲ 체력 +1
+rule=cfg:fort_hp:1|침식Ⅲ 체력 +1
 
 [variant]
 id=haste
 name=서두르는 현실
-desc=1단계 흔적 카드 1장 적음
-rule=rule:deck_short:1|1단계 흔적 카드 1장 제거
+desc=1단계 현실 카드 1장 적음
+rule=rule:deck_short:1|1단계 현실 카드 1장 제거
 
 [variant]
 id=bold
-name=겁 없는 흔적
+name=겁 없는 침식
 desc=혼란 카드마다 혼란 +1 더 필요
 rule=cfg:fear_base:1|혼란 카드 1장에 필요한 혼란 +1
 
 [variant]
 id=sturdy
-name=굳센 이정표
-desc=이정표 체력 +1
-rule=cfg:town_hp:1|이정표 체력 +1
+name=굳센 침식Ⅱ
+desc=침식Ⅱ 체력 +1
+rule=cfg:town_hp:1|침식Ⅱ 체력 +1

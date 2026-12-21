@@ -36,7 +36,7 @@ class Profile {
         {"flawless", "선명한 땅", "얼룩이 하나도 생기지 않고 승리하기"},
         {"three_stars", "완벽한 수호", "별 3개로 승리하기"},
         {"scenario_win", "이야기의 끝", "시나리오 판에서 승리하기"},
-        {"destroyer", "거센 반격", "한 판에 흔적 30개 이상 쓰러뜨리기"},
+        {"destroyer", "거센 반격", "한 판에 침식 30개 이상 쓰러뜨리기"},
     };
 
     /** 한 판 결과 (결과 화면용) */
@@ -80,11 +80,11 @@ class Profile {
             if (diff > 0) add(r, "난이도 " + nameOf(cat.difficulties, String.valueOf(diff)), 40 * diff);
             if (hasAdv) add(r, nameOf(cat.adversaries, spec.advId) + " " + spec.advLevel + "단계", 30 * spec.advLevel);
             if (!spec.tutorialScenario && !"none".equals(spec.scenId)) add(r, "시나리오", 20);
-            add(r, "남은 흔적 카드 " + m.deckLeft + "장", 10 * m.deckLeft);
+            add(r, "남은 현실 카드 " + m.deckLeft + "장", 10 * m.deckLeft);
         } else {
             add(r, "버틴 라운드 " + m.rounds, 5 * m.rounds);
         }
-        add(r, "쓰러뜨린 흔적 " + m.invadersDestroyed, m.invadersDestroyed);
+        add(r, "쓰러뜨린 침식 " + m.invadersDestroyed, m.invadersDestroyed);
         add(r, "얻은 혼란 " + m.fearGained, m.fearGained);
         add(r, "생긴 얼룩 " + m.blightAdded, -5 * m.blightAdded);
         add(r, "잃은 꿈조각 " + m.presenceLost, -10 * m.presenceLost);

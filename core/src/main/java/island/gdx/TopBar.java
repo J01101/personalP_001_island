@@ -39,9 +39,9 @@ class TopBar extends Table {
         goalLabel = new Label("", theme.skin, "default");
         alertLabel = new Label("", theme.skin, "small");
         alertLabel.setColor(Theme.HIGHLIGHT);
-        exploreBox = new TrackBox(theme, "침투", Theme.EXPLORE);
-        buildBox = new TrackBox(theme, "정착", Theme.BUILD);
-        ravageBox = new TrackBox(theme, "침식", Theme.RAVAGE);
+        exploreBox = new TrackBox(theme, "등장", Theme.EXPLORE);
+        buildBox = new TrackBox(theme, "강화", Theme.BUILD);
+        ravageBox = new TrackBox(theme, "공격", Theme.RAVAGE);
         Table fearRow = new Table();
         fearRow.add(chip(theme, roundLabel)).height(30);
         com.badlogic.gdx.scenes.scene2d.ui.Stack fear = new com.badlogic.gdx.scenes.scene2d.ui.Stack();
@@ -85,7 +85,7 @@ class TopBar extends Table {
         roundLabel.setText("라운드 1"); levelLabel.setText("단계 1"); fearLabel.setText("혼란"); fearBar.set(0, 1); fearBar.glow = false; blightLabel.setText("얼룩"); blightLabel.setColor(Theme.TEXT);
         goalLabel.setText("승리:"); alertLabel.setText(""); showAlert(false);
         prevLevel = prevLeft = prevPool = -1; prevFlipped = false; alertRound = -99;
-        exploreBox.setText("침투"); exploreBox.setWarn(false); buildBox.setText("정착"); ravageBox.setText("침식");
+        exploreBox.setText("등장"); exploreBox.setWarn(false); buildBox.setText("강화"); ravageBox.setText("공격");
     }
 
     /** 알림 줄 보이기/숨기기 (숨기면 자리도 차지하지 않음) */
@@ -96,7 +96,7 @@ class TopBar extends Table {
         invalidateHierarchy();
     }
 
-    private static final String[] PHASES = {"setup", "준비", "board", "라운드 시작", "growth", "성장", "play", "카드 고르기", "fast", "빠른 능력", "invader", "흔적 단계", "slow", "느린 능력"};
+    private static final String[] PHASES = {"setup", "준비", "board", "라운드 시작", "growth", "성장", "play", "카드 고르기", "fast", "빠른 능력", "invader", "침식 단계", "slow", "느린 능력"};
     static String phaseName(String p) {
         for (int i = 0; i < PHASES.length; i += 2) if (PHASES[i].equals(p)) return PHASES[i + 1];
         return p;
@@ -122,7 +122,7 @@ class TopBar extends Table {
         blightLabel.setText((s.blightFlipped ? "바랜 나라 " : "얼룩 ") + (s.blightCap - s.blightPool) + "/" + s.blightCap);
         blightLabel.setColor(s.blightFlipped && s.blightPool <= 2 ? Theme.RAVAGE : s.blightFlipped || s.blightPool <= 1 ? Theme.BUILD : Theme.TEXT);
         goalLabel.setText("승리: " + s.winGoal + " " + s.winLeft);
-        String[] goals = {"흔적", "이정표·시계탑", "시계탑"};
+        String[] goals = {"침식", "침식Ⅱ·침식Ⅲ", "침식Ⅲ"};
         for (int i = 0; i < 3; i++) {
             int lv = i + 1; boolean now = lv == s.terrorLevel, past = lv < s.terrorLevel;
             int more = s.stageAt[i] - s.terrorEarned;
@@ -149,9 +149,9 @@ class TopBar extends Table {
         showAlert(!s.over && (turning || preview != null));
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
-        exploreBox.setText(s.deckLeft > 0 ? "침투 " + s.nextStage + "단계 · 덱 " + s.deckLeft : "덱 0: 침투 때 패배");
+        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계 · 덱 " + s.deckLeft : "덱 0: 등장 때 패배");
         exploreBox.setWarn(s.deckLeft <= 2);
-        buildBox.setText("정착 " + s.buildSlot);
-        ravageBox.setText("침식 " + s.ravageSlot);
+        buildBox.setText("강화 " + s.buildSlot);
+        ravageBox.setText("공격 " + s.ravageSlot);
     }
 }

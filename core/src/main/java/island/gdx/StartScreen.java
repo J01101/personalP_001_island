@@ -11,6 +11,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Align;
 
+import island.engine.Campaign;
 import island.engine.Setup;
 
 /** 시작 화면: 처음 메뉴(이어하기 / 튜토리얼 / 새 게임)와 새 게임 설정(정령·난이도·적대 세력·시나리오). */
@@ -50,6 +51,7 @@ class StartScreen extends Table {
         box.add(Ui.button(theme, "튜토리얼 (짧은 연습 판)", new Runnable() { public void run() {
             GameSpec t = new GameSpec(); t.tutorialScenario = true; t.hints = true; listener.start(t); } })).width(320).height(56).padTop(resume != null ? 16 : 40).row();
         box.add(Ui.button(theme, "새 게임", new Runnable() { public void run() { showSetup(); } })).width(320).height(56).padTop(12).row();
+        box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인 (지역 6곳 되찾기)", new Runnable() { public void run() { showCampaign(""); } })).width(320).height(56).padTop(12).row();
         boolean anySlot = false;
         for (int i = 0; i < SaveStore.SLOTS; i++) if (listener.slot(i) != null) anySlot = true;
         if (anySlot) box.add(Ui.button(theme, "불러오기", "choice", new Runnable() { public void run() { showLoad(-1); } })).width(320).height(48).padTop(12).row();
@@ -293,6 +295,138 @@ class StartScreen extends Table {
         add(bottom).growX();
         setVisible(true);
         toFront();
+    }
+
+    // ---------------------------------------------------------------- 캠페인 (지역 지도)
+    private String campSpirit; private int campDiff = 1; private boolean campGiveUpArmed;
+
+    /** 캠페인 화면. story: 방금 되찾은 지역의 장면 글 (없으면 빈 문자열) */
+    void showCampaign(final String story) {
+        clear();
+        final Campaign c = CampaignStore.load(new GdxData());
+        Table body = new Table();
+        body.top().left().pad(12);
+        float w = Ui.VW - 24;
+        body.add(Ui.label(theme, c.name, "big", Theme.HIGHLIGHT)).left().row();
+        Table bottom = new Table();
+        bottom.setBackground(theme.tint(Theme.PANEL));
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { campGiveUpArmed = false; showMenu(resumeInfo); } })).width(140).height(52).pad(6);
+        bottom.add().expandX();
+
+        if (c.spiritId == null) {
+            // ---- 새 캠페인: 수호자 1명 + 난이도
+            body.add(Ui.wrap(theme, "지역 6곳을 한 판씩 되찾아요. 계절 " + c.seasonsMax + "번 안에 모두 되찾으면 승리. 질 때마다 침식 수위가 올라요.", "dim", null)).width(w).left().padTop(4).row();
+            body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(12).row();
+            if (campSpirit == null && !cat.spirits.isEmpty()) campSpirit = cat.spirits.get(0).id;
+            for (final Setup.Catalog.Item it : cat.spirits) {
+                int idx = cat.spirits.indexOf(it);
+                boolean on = it.id.equals(campSpirit);
+                Table card = new Table();
+                card.setBackground(theme.tint(on ? Ui.dark(Theme.spiritColor(idx), 0.45f) : Theme.PANEL));
+                card.pad(6);
+                Table t = new Table();
+                t.add(Ui.label(theme, it.name, "default", Theme.spiritColor(idx))).left().row();
+                t.add(Ui.wrap(theme, it.desc, "small", Theme.TEXT_DIM)).width(w - 24).left();
+                card.add(t).growX().left();
+                card.setTouchable(Touchable.enabled);
+                card.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+                    @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) { campSpirit = it.id; showCampaign(story); }
+                });
+                body.add(card).width(w).padTop(4).row();
+            }
+            body.add(Ui.section(theme, "난이도")).left().padTop(12).row();
+            Table diffs = new Table();
+            if (!profile.difficultyUnlocked(campDiff)) campDiff = 1;
+            for (int i = 0; i < cat.difficulties.size(); i++) {
+                final int d = i;
+                boolean open = profile.difficultyUnlocked(i);
+                TextButton b = Ui.button(theme, cat.difficulties.get(i).name + (open ? "" : " (잠김)"), campDiff == i ? "recommended" : "choice", new Runnable() { public void run() { campDiff = d; showCampaign(story); } });
+                b.setDisabled(!open);
+                diffs.add(b).growX().uniformX().height(40).pad(2);
+            }
+            body.add(diffs).width(w).row();
+            bottom.add(Ui.button(theme, "캠페인 시작", "recommended", new Runnable() { public void run() {
+                c.spiritId = campSpirit; c.difficulty = campDiff; CampaignStore.save(c); showCampaign(""); } })).width(200).height(52).pad(6);
+        } else {
+            // ---- 진행 상황
+            if (story != null && !story.isEmpty()) {
+                Table st = new Table(); st.setBackground(theme.tint(Color.valueOf("2f2850"))); st.pad(8);
+                st.add(Ui.wrap(theme, story, "default", null)).width(w - 16).left();
+                body.add(st).width(w).padTop(8).row();
+            }
+            Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
+            String[][] stat = {{"남은 계절", c.seasonsLeft + " / " + c.seasonsMax}, {"되찾은 지역", c.reclaimed.size() + " / " + c.regions.size()}, {"침식 수위", String.valueOf(c.pressureLevel())}};
+            for (String[] x : stat) {
+                Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
+                b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
+                tot.add(b).minWidth(0);
+            }
+            body.add(tot).width(w).padTop(8).row();
+            body.add(Ui.label(theme, nameOf(cat.spirits, c.spiritId) + " · " + nameOf(cat.difficulties, String.valueOf(c.difficulty)), "small", Theme.TEXT_DIM)).left().padTop(4).row();
+
+            if (c.isOver()) {
+                Table st = new Table(); st.setBackground(theme.tint(c.isWon() ? Color.valueOf("2f2850") : Theme.PANEL)); st.pad(8);
+                st.add(Ui.label(theme, c.isWon() ? "캠페인 승리!" : "캠페인 실패", "big", c.isWon() ? Theme.HIGHLIGHT : Color.valueOf("ffb4a8"))).left().row();
+                st.add(Ui.wrap(theme, c.isWon() ? c.ending : c.failText, "default", null)).width(w - 16).left().padTop(4).row();
+                st.add(Ui.label(theme, "점수 " + c.score() + " (남은 계절 x10 + 되찾은 지역 x5)", "small", Theme.TEXT_DIM)).left().padTop(4);
+                body.add(st).width(w).padTop(8).row();
+                bottom.add(Ui.button(theme, "새 캠페인", "recommended", new Runnable() { public void run() { CampaignStore.delete(); showCampaign(""); } })).width(200).height(52).pad(6);
+            }
+
+            java.util.List<String> press = c.pressureNotes(), perks = c.perkNotes();
+            if (!press.isEmpty()) {
+                body.add(Ui.section(theme, "침식 수위 " + c.pressureLevel() + " (모든 판에 붙음)")).left().padTop(12).row();
+                for (String t : press) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
+            }
+            if (!perks.isEmpty()) {
+                body.add(Ui.section(theme, "되찾은 지역 혜택 (모든 판에 붙음)")).left().padTop(12).row();
+                for (String t : perks) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("b4f0c8"))).width(w).left().row();
+            }
+
+            body.add(Ui.section(theme, "지역")).left().padTop(12).row();
+            java.util.List<Campaign.Region> open = c.available();
+            for (final Campaign.Region r : c.regions) {
+                boolean done = c.reclaimed.contains(r.id), can = open.contains(r);
+                Table row = new Table(); row.setBackground(theme.tint(done ? Color.valueOf("23402f") : Theme.PANEL)); row.pad(8);
+                Table t = new Table(); t.left();
+                t.add(Ui.label(theme, r.name + (done ? "  ✓ 되찾음" : can ? "" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
+                t.add(Ui.wrap(theme, r.desc, "small", can || done ? null : Theme.TEXT_DIM)).width(w - (can ? 120 : 20)).left().row();
+                String gain = r.perkText + (r.unlockNames.isEmpty() ? "" : (r.perkText.isEmpty() ? "" : " · ") + "카드 " + String.join(", ", r.unlockNames) + " 열림");
+                if (!done && !gain.isEmpty()) t.add(Ui.wrap(theme, "되찾으면: " + gain, "small", Theme.TEXT_DIM)).width(w - (can ? 120 : 20)).left().row();
+                row.add(t).growX().left();
+                if (can) row.add(Ui.button(theme, "도전", "recommended", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, r)); } })).width(96).height(48).padLeft(6);
+                body.add(row).width(w).padTop(4).row();
+            }
+            if (!c.isOver()) {
+                body.add(Ui.wrap(theme, "첫 지역 다음엔 가운데 4곳을 원하는 순서로, 마지막은 흰 토끼의 집. 판마다 계절 1이 지나가요.", "dim", null)).width(w).left().padTop(8).row();
+                bottom.add(Ui.button(theme, campGiveUpArmed ? "정말 포기?" : "포기", "skip", new Runnable() { public void run() {
+                    if (campGiveUpArmed) { campGiveUpArmed = false; CampaignStore.delete(); showCampaign(""); } else { campGiveUpArmed = true; showCampaign(story); }
+                } })).width(120).height(52).pad(6);
+            }
+        }
+
+        ScrollPane sc = new ScrollPane(body, theme.skin);
+        sc.setScrollingDisabled(true, false);
+        sc.setFadeScrollBars(false);
+        add(sc).grow().row();
+        add(bottom).growX();
+        setVisible(true);
+        toFront();
+    }
+
+    /** 캠페인 지역 한 판의 설정. 통계용으로 난이도·적대 세력 등도 채워 둔다 */
+    private GameSpec campaignSpec(Campaign c, Campaign.Region r) {
+        GameSpec g = new GameSpec();
+        g.campaignRegion = r.id;
+        g.difficulty = c.difficulty; g.hints = c.difficulty == 0;
+        g.advId = r.advId; g.advLevel = Math.max(1, r.advLevel); g.scenId = r.scenId;
+        g.spiritIds.add(c.spiritId);
+        return g;
+    }
+
+    private static String nameOf(java.util.List<Setup.Catalog.Item> items, String id) {
+        for (Setup.Catalog.Item it : items) if (it.id.equals(id)) return it.name;
+        return id == null ? "" : id;
     }
 
     /** 자동 시연용 기본 설정 */

@@ -15,22 +15,22 @@ rule=cfg:blight_healthy_base:2|선명한 나라 얼룩 +2
 id=summer
 name=끝나지 않는 다과회
 desc=덱 끝까지 버티면 승리. 얼룩 한도 작고 혼란 느림
-rule=rule:win_deck_out:1|흔적 덱이 바닥날 때까지 버티면 승리
+rule=rule:win_deck_out:1|현실 덱이 바닥날 때까지 버티면 승리
 rule=cfg:blight_healthy_base:-1|선명한 나라 얼룩 -1
 rule=cfg:fear_base:2|혼란 카드 1장에 필요한 혼란 +2
 
 [scenario]
 id=uprising
 name=주민들의 재판
-desc=주민이 많고 강함. 이정표 파괴 혼란 없음
+desc=주민이 많고 강함. 침식Ⅱ 파괴 혼란 없음
 rule=setup:all:natives:add_native:1|시작 때 주민이 있는 땅마다 주민 1
 rule=cfg:native_damage:1|주민 반격 피해 +1
-rule=cfg:fear_town:-1|이정표 파괴 혼란 0
+rule=cfg:fear_town:-1|침식Ⅱ 파괴 혼란 0
 
 [scenario]
 id=beasts
 name=병정들의 행진
-desc=병정이 침식 전에 덤빔. 흔적이 빨리 거세짐
+desc=병정이 공격 전에 덤빔. 침식이 빨리 거세짐
 rule=setup:all:inland:add:beast:1|시작 때 내륙 땅마다 병정 1
-rule=rule:beast_defend:1|침식 직전 병정 1마리당 피해 1
-rule=rule:deck_short:1|1단계 흔적 카드 1장 제거
+rule=rule:beast_defend:1|공격 직전 병정 1마리당 피해 1
+rule=rule:deck_short:1|1단계 현실 카드 1장 제거

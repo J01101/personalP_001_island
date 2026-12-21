@@ -36,7 +36,7 @@ final class SmartBot {
         int n = a.labels.size() + (a.skipLabel != null ? 1 : 0);
         if (n < 2 || a.scores == null) return false;
         String p = a.prompt;
-        if (p.contains("줄 흔적") || p.contains("순서")) return false;
+        if (p.contains("줄 침식") || p.contains("순서")) return false;
         return true;
     }
 
