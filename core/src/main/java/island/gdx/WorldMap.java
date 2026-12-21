@@ -1,0 +1,133 @@
+package island.gdx;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.ui.Widget;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+
+import island.engine.Campaign;
+
+/**
+ * 캠페인 화면의 이상한 나라 전체 지도. 지역마다 8칸.
+ * 되찾은 지역은 지형 색, 못 되찾은 지역은 회색(현실에 잠김), 도전할 수 있는 지역은 흰 테두리, 고른 지역은 노란 테두리.
+ * 칸을 누르면 그 지역을 고른다.
+ */
+class WorldMap extends Widget {
+    interface Listener { void select(Campaign.Region r); }
+    private static ShapeRenderer sr;
+    private static final float SQ3 = (float) Math.sqrt(3);
+    private final Theme theme; private final Campaign c; private final Listener listener;
+    private final List<Campaign.Region> open;
+    private String selected;
+    private float R, ox, oy; private int maxRow, maxCol;
+    private final Map<Campaign.WorldLand, float[]> centers = new HashMap<>();
+    private final GlyphLayout gl = new GlyphLayout();
+
+    WorldMap(Theme theme, Campaign c, String selected, Listener listener) {
+        this.theme = theme; this.c = c; this.selected = selected; this.listener = listener;
+        this.open = c.available();
+        for (Campaign.Region r : c.regions) for (Campaign.WorldLand w : r.lands) { maxRow = Math.max(maxRow, w.row); maxCol = Math.max(maxCol, w.col); }
+        addListener(new ClickListener() {
+            @Override public void clicked(InputEvent e, float x, float y) {
+                Campaign.WorldLand best = null; float bd = Float.MAX_VALUE;
+                for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
+                    float dx = m.getValue()[0] - x, dy = m.getValue()[1] - y, d = dx * dx + dy * dy;
+                    if (d < bd) { bd = d; best = m.getKey(); }
+                }
+                if (best != null && bd < R * R * 1.1f) WorldMap.this.listener.select(WorldMap.this.c.region(best.region));
+            }
+        });
+    }
+
+    @Override public float getPrefWidth() { return Ui.VW - 24; }
+    @Override public float getPrefHeight() { float r = (Ui.VW - 24) / (SQ3 * (maxCol + 1.6f)); return r * (1.5f * maxRow + 2.4f); }
+
+    private void layoutHexes() {
+        R = getWidth() / (SQ3 * (maxCol + 1.6f));
+        ox = R * SQ3 * 0.55f; oy = getHeight() - R * 1.15f;
+        centers.clear();
+        for (Campaign.Region r : c.regions) for (Campaign.WorldLand w : r.lands)
+            centers.put(w, new float[]{ox + R * SQ3 * (w.col + 0.5f * (w.row & 1)), oy - R * 1.5f * w.row});
+    }
+
+    private Color fill(Campaign.WorldLand w) {
+        Color t = Theme.terrainColor(w.terrain);
+        if (c.reclaimed.contains(w.region)) return t;
+        Color grey = new Color(0.36f, 0.37f, 0.40f, 1);
+        boolean can = false; for (Campaign.Region r : open) if (r.id.equals(w.region)) can = true;
+        return grey.lerp(t, can ? 0.25f : 0.08f);
+    }
+
+    @Override public void draw(Batch batch, float parentAlpha) {
+        layoutHexes();
+        if (sr == null) sr = new ShapeRenderer();
+        batch.end();
+        sr.setProjectionMatrix(batch.getProjectionMatrix());
+        sr.setTransformMatrix(batch.getTransformMatrix());
+        sr.translate(getX(), getY(), 0);
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
+            sr.setColor(fill(m.getKey()));
+            hex(m.getValue()[0], m.getValue()[1], R * 0.95f);
+        }
+        // 지역 경계 (진한 선), 도전 가능 지역 (흰 선), 고른 지역 (노란 선)
+        for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
+            Campaign.WorldLand w = m.getKey(); float[] p = m.getValue();
+            boolean sel = w.region.equals(selected), can = false;
+            for (Campaign.Region r : open) if (r.id.equals(w.region)) can = true;
+            for (int k = 0; k < 6; k++) {
+                double a = Math.toRadians(60 * k);
+                float nx = p[0] + (float) Math.cos(a) * R * SQ3, ny = p[1] + (float) Math.sin(a) * R * SQ3;
+                Campaign.WorldLand nb = at(nx, ny);
+                if (nb != null && nb.region.equals(w.region)) continue;
+                double a1 = Math.toRadians(60 * k - 30), a2 = Math.toRadians(60 * k + 30);
+                float x1 = p[0] + (float) Math.cos(a1) * R, y1 = p[1] + (float) Math.sin(a1) * R;
+                float x2 = p[0] + (float) Math.cos(a2) * R, y2 = p[1] + (float) Math.sin(a2) * R;
+                if (sel) sr.setColor(Theme.HIGHLIGHT); else if (can) sr.setColor(Color.WHITE); else sr.setColor(0.08f, 0.09f, 0.12f, 1);
+                sr.rectLine(x1, y1, x2, y2, sel ? 3.5f : can ? 2.5f : 2f);
+            }
+        }
+        sr.end();
+        batch.begin();
+        // 지역 이름
+        BitmapFont f = theme.small;
+        for (Campaign.Region r : c.regions) {
+            if (r.lands.isEmpty()) continue;
+            float sx = 0, sy = 0;
+            for (Campaign.WorldLand w : r.lands) { float[] p = centers.get(w); sx += p[0]; sy += p[1]; }
+            sx /= r.lands.size(); sy /= r.lands.size();
+            String t = (c.reclaimed.contains(r.id) ? "★ " : "") + r.name;
+            gl.setText(f, t);
+            float x = getX() + sx - gl.width / 2, y = getY() + sy + gl.height / 2;
+            batch.setColor(0, 0, 0, 0.65f * parentAlpha);
+            batch.draw(theme.whiteRegion(), x - 4, y - gl.height - 4, gl.width + 8, gl.height + 8);
+            batch.setColor(Color.WHITE);
+            f.setColor(r.id.equals(selected) ? Theme.HIGHLIGHT : Color.WHITE);
+            f.draw(batch, t, x, y);
+        }
+        f.setColor(Color.WHITE);
+    }
+
+    private Campaign.WorldLand at(float x, float y) {
+        for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
+            float dx = m.getValue()[0] - x, dy = m.getValue()[1] - y;
+            if (dx * dx + dy * dy < R * R * 0.25f) return m.getKey();
+        }
+        return null;
+    }
+
+    private void hex(float cx, float cy, float r) {
+        List<float[]> v = new ArrayList<>();
+        for (int k = 0; k < 6; k++) { double a = Math.toRadians(60 * k + 30); v.add(new float[]{cx + (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r}); }
+        for (int k = 0; k < 6; k++) { float[] a = v.get(k), b = v.get((k + 1) % 6); sr.triangle(cx, cy, a[0], a[1], b[0], b[1]); }
+    }
+}

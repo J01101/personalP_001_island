@@ -8,7 +8,7 @@ final class Tips {
     static final String DAMAGE = "피해는 침식마다 나눠 줘요. 남은 피해는 라운드 끝까지 쌓여요.";
     static final String BLIGHT_FLIP = "나라가 바랬어요. 이제 얼룩이 옆 땅으로 번져요.\n이 얼룩까지 바닥나면 패배.";
     static final String FEAR = "혼란이 차면 혼란 카드. 혼란 카드를 모으면 승리.\n침식Ⅱ 파괴 +1, 침식Ⅲ 파괴 +2";
-    static final String TERROR_CARD = "혼란 카드는 다음 침식 단계에 발동.\n4장, 7장에서 혼란 단계가 올라 승리가 쉬워져요.";
+    static final String TERROR_CARD = "혼란 카드는 다음 앨리스의 차례에 발동.\n4장, 7장에서 혼란 단계가 올라 승리가 쉬워져요.";
     static final String TERROR_RESOLVE = "지금 혼란 단계의 효과만 적용돼요.";
     static final String BEASTS = "병정: '병정 습격' 때 1마리당 피해 2.\n등장이 오면 침식Ⅰ 1개를 쫓아내고 사라져요.";
     static final String LATE = "이제 등장마다 침식Ⅰ이 1개 더 와요.\n침식의 마지막 몰아치기예요!";
@@ -20,7 +20,7 @@ final class Tips {
         "혼란 막대가 차면 혼란 카드 1장";
 
     static final String TERROR_CARD_LONG =
-        "혼란 카드는 다음 침식 단계에 발동\n" +
+        "혼란 카드는 다음 앨리스의 차례에 발동\n" +
         "혼란 카드 9장을 모두 얻으면 즉시 승리";
 
     static final String TERROR_RESOLVE_LONG = TERROR_RESOLVE;

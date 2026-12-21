@@ -96,7 +96,7 @@ class TopBar extends Table {
         invalidateHierarchy();
     }
 
-    private static final String[] PHASES = {"setup", "준비", "board", "라운드 시작", "growth", "성장", "play", "카드 고르기", "fast", "빠른 능력", "invader", "침식 단계", "slow", "느린 능력"};
+    private static final String[] PHASES = {"setup", "준비", "board", "라운드 시작", "growth", "성장", "play", "카드 고르기", "fast", "빠른 능력", "invader", "앨리스의 차례", "slow", "느린 능력"};
     static String phaseName(String p) {
         for (int i = 0; i < PHASES.length; i += 2) if (PHASES[i].equals(p)) return PHASES[i + 1];
         return p;

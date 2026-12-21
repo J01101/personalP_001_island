@@ -10,7 +10,7 @@
 name=바래는 장미
 per_spirit=5
 round=lose_presence
-text=매 침식 단계마다 수호자마다 꿈조각 1개가 시듦
+text=매 앨리스의 차례마다 수호자마다 꿈조각 1개가 시듦
 
 [blight]
 name=무너진 물가

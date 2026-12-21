@@ -3,24 +3,42 @@ package island.engine;
 import java.util.*;
 
 /**
- * 보드게임식 캠페인: 이상한 나라의 지역 6곳을 한 판씩 되찾는다 (data/campaign.txt).
- * 한 판은 완결된 게임 그대로. 판 사이에는 지역 혜택, 침식 수위, 계절만 이어진다.
+ * 보드게임식 캠페인: 이상한 나라 전체 지도(data/campaign/world.txt)를 지역 6곳으로 나눠 한 판씩 되찾는다 (data/campaign.txt).
+ * 앨리스를 재판정에서 토끼굴까지 밀어내는 구도. 한 판은 완결된 게임 그대로이고, 판 사이에는
+ * 계절, 침식 수위, 고른 보상(수호자 강화·가져간 카드), 해금 카드만 이어진다.
  * 화면과 무관한 상태·규칙만 들고 있고, 저장은 save()/load() 의 짧은 텍스트로 한다.
  */
 public final class Campaign {
     public static final class Region {
-        public String id, name, desc, story, perkText = "";
+        public String id, name, desc, alice = "", story;
         public int order, advLevel;
         /** 되찾으면 능력 카드 덱에 들어오는 카드 id (그 전엔 잠김) */
         public final List<String> unlocks = new ArrayList<>(), unlockNames = new ArrayList<>();
         public String scenId, advId;
-        String perkSpec;
+        /** 이 지역 판에만 붙는 규칙 설명 (적대 세력·시나리오 포함) */
+        public final List<String> ruleTexts = new ArrayList<>();
+        RuleDef rules;
+        /** 전체 지도 위 땅 (행, 열은 odd-r 오프셋) */
+        public final List<WorldLand> lands = new ArrayList<>();
     }
+    /** 전체 지도의 땅 한 칸 */
+    public static final class WorldLand {
+        public String region, name, terrain; public int row, col;
+        LandDef def;
+    }
+    /** 지역을 되찾을 때 고르는 보상 */
+    public static final class Reward {
+        public String id, name, text; String spec;
+    }
+    /** 보상 선택지 id: 이번 판에서 얻은 카드 1장을 다음 판부터 시작 손에 */
+    public static final String KEEP_CARD = "keep_card";
 
     public String name = "캠페인", ending = "", failText = "";
     public final List<Region> regions = new ArrayList<>();
+    public final List<Reward> rewardPool = new ArrayList<>();
     public int seasonsMax = 9;
     RuleDef pressure;
+    final Map<String, String> cardNames = new HashMap<>();
 
     // ---- 진행 상태 (저장 대상)
     public String spiritId;
@@ -29,6 +47,11 @@ public final class Campaign {
     public int losses;
     public final List<String> reclaimed = new ArrayList<>();
     public final List<String> log = new ArrayList<>();
+    /** 고른 보상 id, 가져간 카드 id */
+    public final List<String> rewards = new ArrayList<>(), keptCards = new ArrayList<>();
+    /** 되찾은 직후 아직 보상을 안 고른 지역 (없으면 null), 그 판에서 얻은 카드 */
+    public String pendingReward;
+    public final List<String> pendingCards = new ArrayList<>();
 
     public static Campaign load(DataSource ds) {
         Campaign c = new Campaign();
@@ -39,16 +62,21 @@ public final class Campaign {
                     c.ending = b.get("ending", ""); c.failText = b.get("fail", "");
                     break;
                 case "pressure": { RuleDef r = RuleDef.from(b); r.kind = "campaign"; c.pressure = r; break; }
+                case "reward": {
+                    Reward w = new Reward();
+                    w.id = b.req("id"); w.name = b.req("name"); w.spec = b.req("spec"); w.text = b.get("text", w.name);
+                    c.rewardPool.add(w);
+                    break;
+                }
                 case "region": {
                     Region r = new Region();
-                    r.id = b.req("id"); r.name = b.req("name"); r.desc = b.get("desc", ""); r.story = b.get("story", "");
+                    r.id = b.req("id"); r.name = b.req("name"); r.desc = b.get("desc", ""); r.alice = b.get("alice", ""); r.story = b.get("story", "");
                     r.order = b.getInt("order", 2); r.scenId = b.get("scenario", "none"); r.advId = b.get("adversary", "none");
                     r.advLevel = b.getInt("level", 0);
                     for (String u : b.get("unlock", "").split(",")) if (!u.trim().isEmpty()) r.unlocks.add(u.trim());
-                    String perk = b.get("perk", "");
-                    if (perk != null && !perk.trim().isEmpty()) {
-                        String[] p = perk.split("\\|");
-                        r.perkSpec = p[0].trim(); r.perkText = p.length > 1 ? p[1].trim() : p[0].trim();
+                    if (!b.all("rule").isEmpty()) {
+                        RuleDef rd = RuleDef.from(b); rd.kind = "campaign";
+                        r.rules = rd; r.ruleTexts.addAll(rd.text);
                     }
                     c.regions.add(r);
                     break;
@@ -56,11 +84,42 @@ public final class Campaign {
                 default: break;
             }
         }
-        Map<String, String> cardNames = new HashMap<>();
-        for (Data.Block b : Data.parse(ds, "cards.txt")) if (b.type.equals("card")) cardNames.put(b.get("id", ""), b.get("name", ""));
+        // 지역 판에 붙는 적대 세력·시나리오 규칙 설명
+        Map<String, RuleDef> advs = new HashMap<>(), scens = new HashMap<>();
+        for (Data.Block b : Data.parse(ds, "adversaries.txt")) if (b.type.equals("adversary")) { RuleDef d = RuleDef.from(b); advs.put(d.id, d); }
+        for (Data.Block b : Data.parse(ds, "scenarios.txt")) if (b.type.equals("scenario")) { RuleDef d = RuleDef.from(b); scens.put(d.id, d); }
+        for (Region r : c.regions) {
+            List<String> pre = new ArrayList<>();
+            RuleDef sc = scens.get(r.scenId);
+            if (sc != null) pre.addAll(sc.text);
+            RuleDef ad = advs.get(r.advId);
+            if (ad != null) {
+                for (int i : ad.active(r.advLevel)) pre.add(ad.text.get(i));
+                if (ad.escalation != null) pre.add("현실 확대: " + ad.escalationText);
+            }
+            r.ruleTexts.addAll(0, pre);
+        }
+        for (Data.Block b : Data.parse(ds, "cards.txt")) if (b.type.equals("card")) c.cardNames.put(b.get("id", ""), b.get("name", ""));
         for (Region r : c.regions) for (String id : r.unlocks) {
-            if (!cardNames.containsKey(id)) throw new IllegalArgumentException("campaign.txt: 없는 카드 id " + id);
-            r.unlockNames.add(cardNames.get(id));
+            if (!c.cardNames.containsKey(id)) throw new IllegalArgumentException("campaign.txt: 없는 카드 id " + id);
+            r.unlockNames.add(c.cardNames.get(id));
+        }
+        // 전체 지도
+        for (Data.Block b : Data.parse(ds, "campaign/world.txt")) {
+            if (!b.type.equals("land")) continue;
+            WorldLand w = new WorldLand();
+            w.region = b.req("region"); w.name = b.req("name"); w.terrain = b.req("terrain");
+            String[] at = b.req("at").split(",");
+            w.row = Integer.parseInt(at[0].trim()); w.col = Integer.parseInt(at[1].trim());
+            LandDef d = new LandDef();
+            d.name = w.name; d.terrain = w.terrain; d.board = 1;
+            d.explorers = b.getInt("explorers", 0); d.towns = b.getInt("towns", 0); d.forts = b.getInt("forts", 0);
+            d.natives = b.getInt("natives", 0); d.blight = b.getInt("blight", 0);
+            d.beasts = b.getInt("beasts", 0); d.wilds = b.getInt("wilds", 0); d.disease = b.getInt("disease", 0); d.strife = b.getInt("strife", 0);
+            w.def = d;
+            Region r = c.region(w.region);
+            if (r == null) throw new IllegalArgumentException("campaign/world.txt: 없는 지역 " + w.region);
+            r.lands.add(w);
         }
         c.regions.sort(Comparator.comparingInt(r -> r.order));
         c.seasonsLeft = c.seasonsMax;
@@ -73,10 +132,10 @@ public final class Campaign {
     int firstOrder() { return regions.isEmpty() ? 1 : regions.get(0).order; }
     int lastOrder() { return regions.isEmpty() ? 1 : regions.get(regions.size() - 1).order; }
 
-    /** 지금 도전할 수 있는 지역: 첫 지역 → 가운데 지역들(순서 자유) → 마지막 지역 */
+    /** 지금 도전할 수 있는 지역: 첫 지역 → 가운데 지역들(순서 자유) → 마지막 지역. 보상을 안 골랐으면 없음 */
     public List<Region> available() {
         List<Region> out = new ArrayList<>();
-        if (isOver()) return out;
+        if (isOver() || pendingReward != null) return out;
         boolean firstDone = false, middleDone = true;
         for (Region r : regions) {
             if (r.order == firstOrder()) firstDone |= reclaimed.contains(r.id);
@@ -89,12 +148,8 @@ public final class Campaign {
         return out;
     }
 
-    /** 침식 수위 = 되찾은 지역 수 + 진 횟수 (첫 지역은 세지 않음) */
-    public int pressureLevel() {
-        int n = losses;
-        for (String id : reclaimed) { Region r = region(id); if (r != null && r.order != firstOrder()) n++; }
-        return n;
-    }
+    /** 침식 수위 = 진 횟수. (지역이 뒤로 갈수록 어려운 건 지역 규칙이 맡음) */
+    public int pressureLevel() { return losses; }
 
     public boolean isWon() { return !regions.isEmpty() && reclaimed.size() == regions.size(); }
     public boolean isLost() { return !isWon() && seasonsLeft <= 0; }
@@ -102,33 +157,125 @@ public final class Campaign {
     /** 점수: 남은 계절 x 10 + 되찾은 지역 x 5 */
     public int score() { return seasonsLeft * 10 + reclaimed.size() * 5; }
 
-    /** 이 지역 한 판의 설정. 수호자·난이도·지역 규칙·혜택·침식 수위가 들어 있다. */
+    // ---------------------------------------------------------------- 지도
+
+    /** odd-r 오프셋 이웃 */
+    static int[][] neighbors(int r, int c) {
+        if (r % 2 == 0) return new int[][]{{r - 1, c - 1}, {r - 1, c}, {r, c - 1}, {r, c + 1}, {r + 1, c - 1}, {r + 1, c}};
+        return new int[][]{{r - 1, c}, {r - 1, c + 1}, {r, c - 1}, {r, c + 1}, {r + 1, c}, {r + 1, c + 1}};
+    }
+    /** 칸 (행, 열) 의 땅 (없으면 null) */
+    public WorldLand landAt(int row, int col) {
+        for (Region r : regions) for (WorldLand w : r.lands) if (w.row == row && w.col == col) return w;
+        return null;
+    }
+    /** 땅이 나라 가장자리(지도 바깥과 맞닿음)인가. 현실은 바깥에서 밀려온다 */
+    public boolean isEdge(WorldLand w) {
+        for (int[] n : neighbors(w.row, w.col)) if (landAt(n[0], n[1]) == null) return true;
+        return false;
+    }
+    /** 다른 지역과 맞닿았나 (unreclaimedOnly 면 아직 못 되찾은 지역만) */
+    boolean bordersOther(WorldLand w, boolean unreclaimedOnly) {
+        for (int[] n : neighbors(w.row, w.col)) {
+            WorldLand o = landAt(n[0], n[1]);
+            if (o != null && !o.region.equals(w.region) && (!unreclaimedOnly || !reclaimed.contains(o.region))) return true;
+        }
+        return false;
+    }
+
+    /** 지역 한 판의 지도판 (땅 1~8). 위치는 전체 지도에서 잘라 온 그대로, 인접·물가는 계산 */
+    List<LandDef> regionMap(Region r) {
+        List<LandDef> out = new ArrayList<>();
+        if (r.lands.isEmpty()) return null;
+        int minR = Integer.MAX_VALUE, minQ = Integer.MAX_VALUE;
+        for (WorldLand w : r.lands) { minR = Math.min(minR, w.row); minQ = Math.min(minQ, axialQ(w)); }
+        Map<WorldLand, LandDef> made = new LinkedHashMap<>();
+        int id = 1;
+        for (WorldLand w : r.lands) {
+            LandDef d = w.def.copy();
+            d.id = id++; d.row = w.row - minR; d.col = axialQ(w) - minQ;
+            d.coastal = isEdge(w);
+            d.adj = new ArrayList<>();
+            made.put(w, d);
+        }
+        // 물가(현실이 들어오는 곳) = 나라 가장자리. 가장자리가 2칸보다 적은 가운데 지역은
+        // 아직 못 되찾은 지역과 맞닿은 땅, 그래도 모자라면 다른 지역과 맞닿은 땅
+        for (int pass = 0; pass < 2 && countCoastal(made.values()) < 2; pass++)
+            for (Map.Entry<WorldLand, LandDef> e : made.entrySet()) if (bordersOther(e.getKey(), pass == 0)) e.getValue().coastal = true;
+        for (Map.Entry<WorldLand, LandDef> e : made.entrySet())
+            for (int[] n : neighbors(e.getKey().row, e.getKey().col)) {
+                WorldLand o = landAt(n[0], n[1]);
+                if (o != null && made.containsKey(o)) e.getValue().adj.add(made.get(o).id);
+            }
+        out.addAll(made.values());
+        return out;
+    }
+    private static int countCoastal(Collection<LandDef> ds) { int n = 0; for (LandDef d : ds) if (d.coastal) n++; return n; }
+    static int axialQ(WorldLand w) { return w.col - (w.row - (w.row & 1)) / 2; }
+
+    // ---------------------------------------------------------------- 판 설정
+
+    /** 이 지역 한 판의 설정. 수호자·난이도·지역 규칙·보상·침식 수위·지도가 들어 있다. */
     public Setup.Options optionsFor(Region r) {
         Setup.Options o = new Setup.Options();
         o.autoPick = true; o.difficulty = difficulty;
         o.spiritIds = spiritId == null ? null : Collections.singletonList(spiritId);
         o.players = 1;
         o.scenId = r.scenId; o.advId = r.advId; o.advLevel = r.advLevel;
-        for (String id : reclaimed) {
-            Region done = region(id);
-            if (done == null || done.perkSpec == null) continue;
-            RuleDef perk = new RuleDef();
-            perk.kind = "campaign"; perk.id = done.id; perk.name = done.name + " 혜택";
-            perk.lv.add(0); perk.spec.add(done.perkSpec); perk.text.add(done.perkText);
-            o.extraRules.add(perk); o.extraLevels.add(0);
+        o.regionMap = regionMap(r);
+        if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
+        for (String id : rewards) {
+            Reward w = reward(id);
+            if (w == null) continue;
+            RuleDef rd = new RuleDef();
+            rd.kind = "campaign"; rd.id = w.id; rd.name = w.name;
+            rd.lv.add(0); rd.spec.add(w.spec); rd.text.add(w.text);
+            o.extraRules.add(rd); o.extraLevels.add(0);
         }
         for (Region x : regions) if (!reclaimed.contains(x.id)) o.lockedCards.addAll(x.unlocks);
+        o.lockedCards.addAll(keptCards);
+        o.extraStartCards.addAll(keptCards);
         int lv = pressureLevel();
         if (pressure != null && lv > 0) { o.extraRules.add(pressure); o.extraLevels.add(lv); }
         return o;
     }
 
-    /** 판 하나가 끝났을 때. 계절 1 소모, 이기면 지역을 되찾고, 지면 침식 수위 +1 */
-    public void record(Region r, boolean won) {
+    /** 판 하나가 끝났을 때. 계절 1 소모, 이기면 지역을 되찾고 보상 고르기 대기, 지면 침식 수위 +1. gained = 이번 판에 얻은 카드 id */
+    public void record(Region r, boolean won, List<String> gained) {
         seasonsLeft--;
-        if (won) { if (!reclaimed.contains(r.id)) reclaimed.add(r.id); }
-        else losses++;
+        if (won) {
+            if (!reclaimed.contains(r.id)) reclaimed.add(r.id);
+            if (!isWon()) {
+                pendingReward = r.id;
+                pendingCards.clear();
+                if (gained != null) for (String g : gained) if (!keptCards.contains(g) && !pendingCards.contains(g)) pendingCards.add(g);
+            }
+        } else losses++;
         log.add((won ? "되찾음 " : "실패 ") + r.id);
+    }
+
+    public Reward reward(String id) { for (Reward w : rewardPool) if (w.id.equals(id)) return w; return null; }
+    public String cardName(String id) { String n = cardNames.get(id); return n == null ? id : n; }
+
+    /** 지금 고를 수 있는 보상 3개 (같은 상태면 늘 같은 3개). 얻은 카드가 있으면 하나는 '카드 가져가기' */
+    public List<String> rewardOptions() {
+        List<String> out = new ArrayList<>();
+        if (pendingReward == null) return out;
+        List<String> pool = new ArrayList<>();
+        for (Reward w : rewardPool) if (!rewards.contains(w.id)) pool.add(w.id);
+        Collections.shuffle(pool, new Random(31L * reclaimed.size() + 7L * losses + (spiritId == null ? 0 : spiritId.hashCode())));
+        int n = pendingCards.isEmpty() ? 3 : 2;
+        for (int i = 0; i < Math.min(n, pool.size()); i++) out.add(pool.get(i));
+        if (!pendingCards.isEmpty()) out.add(KEEP_CARD);
+        return out;
+    }
+
+    /** 보상 고르기. id = 보상 id, 또는 KEEP_CARD 와 함께 card = 가져갈 카드 id */
+    public void chooseReward(String id, String card) {
+        if (pendingReward == null) return;
+        if (KEEP_CARD.equals(id)) { if (card != null && pendingCards.contains(card)) keptCards.add(card); }
+        else if (reward(id) != null) rewards.add(id);
+        pendingReward = null; pendingCards.clear();
     }
 
     /** 침식 수위에서 지금 붙는 규칙 설명들 */
@@ -139,10 +286,11 @@ public final class Campaign {
         return o;
     }
 
-    /** 되찾은 지역 혜택 설명들 */
-    public List<String> perkNotes() {
+    /** 고른 보상 설명들 (수호자 강화 + 가져간 카드) */
+    public List<String> rewardNotes() {
         List<String> o = new ArrayList<>();
-        for (String id : reclaimed) { Region r = region(id); if (r != null && !r.perkText.isEmpty()) o.add(r.name + ": " + r.perkText); }
+        for (String id : rewards) { Reward w = reward(id); if (w != null) o.add(w.text); }
+        for (String id : keptCards) o.add("시작 손에 " + cardName(id));
         return o;
     }
 
@@ -156,6 +304,10 @@ public final class Campaign {
         sb.append("losses=").append(losses).append('\n');
         sb.append("reclaimed=").append(String.join(",", reclaimed)).append('\n');
         sb.append("log=").append(String.join(",", log)).append('\n');
+        sb.append("rewards=").append(String.join(",", rewards)).append('\n');
+        sb.append("cards=").append(String.join(",", keptCards)).append('\n');
+        sb.append("pending=").append(pendingReward == null ? "" : pendingReward).append('\n');
+        sb.append("pendingCards=").append(String.join(",", pendingCards)).append('\n');
         return sb.toString();
     }
 
@@ -170,11 +322,19 @@ public final class Campaign {
                 case "difficulty": c.difficulty = Integer.parseInt(v); break;
                 case "seasons": c.seasonsLeft = Integer.parseInt(v); break;
                 case "losses": c.losses = Integer.parseInt(v); break;
-                case "reclaimed": if (!v.isEmpty()) c.reclaimed.addAll(Arrays.asList(v.split(","))); break;
-                case "log": if (!v.isEmpty()) c.log.addAll(Arrays.asList(v.split(","))); break;
+                case "reclaimed": addAll(c.reclaimed, v); break;
+                case "log": addAll(c.log, v); break;
+                case "rewards": addAll(c.rewards, v); break;
+                case "cards": addAll(c.keptCards, v); break;
+                case "pending": c.pendingReward = v.isEmpty() ? null : v; break;
+                case "pendingCards": addAll(c.pendingCards, v); break;
                 default: break;
             }
         }
+        // 예전 저장(지역 id 가 바뀐 경우)에 남은 지역은 버린다
+        c.reclaimed.removeIf(id -> c.region(id) == null);
+        if (c.pendingReward != null && c.region(c.pendingReward) == null) c.pendingReward = null;
         return c;
     }
+    private static void addAll(List<String> to, String v) { if (!v.isEmpty()) to.addAll(Arrays.asList(v.split(","))); }
 }

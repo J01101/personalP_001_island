@@ -97,7 +97,7 @@ class HandPanel extends Table {
             });
         }
         tabs.add(chip).height(26).padRight(8);
-        String[] steps = { "성장", "카드", "빠름", "침식", "느림" };
+        String[] steps = { "성장", "카드", "빠름", "앨리스", "느림" };
         int now = phaseIndex(s.phase);
         for (int i = 0; i < steps.length; i++) {
             boolean cur = i == now;

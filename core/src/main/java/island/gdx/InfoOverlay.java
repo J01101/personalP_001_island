@@ -31,6 +31,8 @@ class InfoOverlay extends Table {
         /** 처음 화면으로 (진행은 저장되어 있음). 게임 중이 아니면 null 을 돌려주지 않고 false */
         boolean inGame();
         void quitToMenu();
+        /** 테스트용: 지금 판 승리 처리 */
+        void forceWin();
         /** 수동 저장 슬롯 정보 (빈 칸이면 null) */
         SaveStore.Saved slot(int i);
         /** 지금 판을 슬롯 i 에 저장 */
@@ -272,6 +274,9 @@ class InfoOverlay extends Table {
             row(Ui.section(theme, "게임"), 14);
             row(Ui.button(theme, "처음 화면으로 (진행은 저장됨)", "skip", new Runnable() { public void run() { setVisible(false); host.quitToMenu(); } }), 4);
             body.getCells().peek().height(48);
+            // 테스트용 (출시 전에 뺌)
+            row(Ui.button(theme, "테스트: 이번 판 승리 처리", "choice", new Runnable() { public void run() { setVisible(false); host.forceWin(); } }), 4);
+            body.getCells().peek().height(44);
         }
     }
     /** '로그 복사' 버튼 + 결과 한 줄 (설정과 기록 창 맨 위) */

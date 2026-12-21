@@ -28,7 +28,7 @@ class TerrorShuffle extends Actor {
 
     /** 공포 카드: left 뽑기 전 남은 장수, earned 뽑은 뒤 얻은 장수 */
     void start(int left, int earned) {
-        start(Theme.FEAR, "혼란 카드 획득!", "남은 혼란 카드 " + Math.max(1, left) + "장 중 1장", earned + "장째 · 다음 침식 단계에 뒤집혀 발동", null, left, 1, LENGTH);
+        start(Theme.FEAR, "혼란 카드 획득!", "남은 혼란 카드 " + Math.max(1, left) + "장 중 1장", earned + "장째 · 다음 앨리스의 차례에 뒤집혀 발동", null, left, 1, LENGTH);
     }
     /**
      * 일반 뽑기. color 카드 색, head 큰 제목, before/after 뽑기 전/후 한 줄, face 앞면 글자(null 이면 "?"),
@@ -99,7 +99,9 @@ class TerrorShuffle extends Actor {
     /** 카드 뒷면: 색 바탕 + 테두리 + 가운데 "?". sx = 가로 배율 (뒤집기용) */
     private void back(Batch batch, TextureRegion w, float x, float y, float cw, float ch, float rot, float scale, float a, boolean lit, float sx) {
         float ox = cw / 2, oy = ch / 2;
-        batch.setColor(lit ? 1 : 0.85f, lit ? 1 : 0.85f, lit ? 1 : 0.9f, a);
+        boolean enemy = color == Theme.ENEMY;
+        if (enemy) batch.setColor(lit ? 0.85f : 0.6f, lit ? 0.7f : 0.45f, lit ? 1 : 0.85f, a); // 앨리스 쪽: 보라 테두리
+        else batch.setColor(lit ? 1 : 0.85f, lit ? 1 : 0.85f, lit ? 1 : 0.9f, a);
         batch.draw(w, x - 3, y - 3, ox + 3, oy + 3, cw + 6, ch + 6, scale * sx, scale, rot);
         batch.setColor(color.r * 0.55f, color.g * 0.45f, color.b * 0.7f, a);
         batch.draw(w, x, y, ox, oy, cw, ch, scale * sx, scale, rot);
@@ -118,11 +120,12 @@ class TerrorShuffle extends Actor {
         float ox = cw / 2, oy = ch / 2;
         batch.setColor(color.r, color.g, color.b, a);
         batch.draw(w, x - 3, y - 3, ox + 3, oy + 3, cw + 6, ch + 6, scale * sx, scale, 0);
-        batch.setColor(0.95f, 0.93f, 0.88f, a);
+        boolean enemy = color == Theme.ENEMY;
+        if (enemy) batch.setColor(0.1f, 0.07f, 0.15f, a); else batch.setColor(0.95f, 0.93f, 0.88f, a); // 앨리스 쪽: 검은 앞면
         batch.draw(w, x, y, ox, oy, cw, ch, scale * sx, scale, 0);
         if (sx > 0.6f && face != null) {
             BitmapFont f = theme.small;
-            f.setColor(0.1f, 0.1f, 0.12f, a);
+            if (enemy) f.setColor(0.92f, 0.86f, 1f, a); else f.setColor(0.1f, 0.1f, 0.12f, a);
             float width = cw * scale - 10, fx = x + ox - ox * scale + 5;
             gl.setText(f, face, f.getColor(), width, Align.center, true);
             f.draw(batch, gl, fx, y + oy + gl.height / 2);

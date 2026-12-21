@@ -35,23 +35,38 @@ final class CampaignMain {
         }
         io.println("=== " + c.name + " (캠페인) ===");
         while (!c.isOver()) {
+            if (c.pendingReward != null) { chooseReward(c, io); Files.write(save, c.save().getBytes(StandardCharsets.UTF_8)); continue; }
             io.println(status(c));
             List<Campaign.Region> av = c.available();
             List<String> names = new ArrayList<>();
-            for (Campaign.Region r : av) names.add(r.name + " - " + r.desc + (r.perkText.isEmpty() ? "" : " | 되찾으면: " + r.perkText) + (r.unlockNames.isEmpty() ? "" : " + 카드 " + String.join(", ", r.unlockNames)));
+            for (Campaign.Region r : av) names.add(r.name + " - " + r.desc + (r.alice.isEmpty() ? "" : " | 앨리스: " + r.alice) + (r.unlockNames.isEmpty() ? "" : " | 되찾으면 카드 " + String.join(", ", r.unlockNames)));
             Campaign.Region r = av.get(io.choose("되찾을 지역을 고르세요:", names));
             io.println("\n######## " + r.name + " ########");
             Game g = Setup.newGame(data, io, new Random(rnd.nextLong()), c.optionsFor(r));
             g.run();
-            c.record(r, g.won);
+            c.record(r, g.won, g.summary().gainedCards);
             io.println(g.won ? "\n** " + eul(r.name) + " 되찾았어요! **\n" + r.story : "\n" + eul(r.name) + " 되찾지 못했어요. 침식 수위가 올라요.");
             Files.write(save, c.save().getBytes(StandardCharsets.UTF_8));
-            if (!c.isOver()) io.pause("Enter를 누르면 섬 지도로 돌아갑니다.");
+            if (!c.isOver()) io.pause("Enter를 누르면 지역 지도로 돌아갑니다.");
         }
         io.println("\n############ " + (c.isWon() ? "캠페인 승리!" : "캠페인 실패") + " ############");
         io.println(c.isWon() ? c.ending : c.failText);
         io.println("점수: " + c.score() + " (남은 계절 " + c.seasonsLeft + ", 되찾은 지역 " + c.reclaimed.size() + "/" + c.regions.size() + ")");
         Files.deleteIfExists(save);
+    }
+
+    /** 지역을 되찾은 뒤 보상 3개 중 1개 */
+    static void chooseReward(Campaign c, ConsoleIo io) {
+        List<String> opts = c.rewardOptions();
+        List<String> names = new ArrayList<>();
+        for (String id : opts) names.add(Campaign.KEEP_CARD.equals(id) ? "이번 판에서 얻은 카드 1장을 다음 판부터 시작 손에" : c.reward(id).name + " - " + c.reward(id).text);
+        String id = opts.get(io.choose("수호자 강화를 고르세요:", names));
+        String card = null;
+        if (Campaign.KEEP_CARD.equals(id)) {
+            List<String> cn = new ArrayList<>(); for (String x : c.pendingCards) cn.add(c.cardName(x));
+            card = c.pendingCards.get(io.choose("가져갈 카드:", cn));
+        }
+        c.chooseReward(id, card);
     }
 
     /** 받침에 맞춰 을/를 */
@@ -69,7 +84,7 @@ final class CampaignMain {
         }
         sb.append("남은 계절 ").append(c.seasonsLeft).append("/").append(c.seasonsMax).append(" · 침식 수위 ").append(c.pressureLevel());
         for (String n : c.pressureNotes()) sb.append("\n  수위: ").append(n);
-        for (String n : c.perkNotes()) sb.append("\n  혜택: ").append(n);
+        for (String n : c.rewardNotes()) sb.append("\n  강화: ").append(n);
         return sb.toString();
     }
 
@@ -90,6 +105,12 @@ final class CampaignMain {
                 Campaign c = Campaign.load(data);
                 c.spiritId = spirit; c.difficulty = difficulty < 0 ? 1 : difficulty;
                 while (!c.isOver()) {
+                    if (c.pendingReward != null) { // 봇: 카드 가져가기가 있으면 그것, 아니면 첫 번째
+                        List<String> opts = c.rewardOptions();
+                        String id = opts.contains(Campaign.KEEP_CARD) ? Campaign.KEEP_CARD : opts.get(0);
+                        c.chooseReward(id, c.pendingCards.isEmpty() ? null : c.pendingCards.get(rnd.nextInt(c.pendingCards.size())));
+                        continue;
+                    }
                     List<Campaign.Region> av = c.available();
                     Campaign.Region r = av.get(rnd.nextInt(av.size()));
                     long gs = rnd.nextLong();
@@ -99,7 +120,7 @@ final class CampaignMain {
                     else { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; g = Setup.newGame(data, io, new Random(gs ^ 0x5DEECE66DL), o); g.run(); }
                     String key = r.order + " " + r.name + " (수위 " + c.pressureLevel() + ")";
                     synchronized (byRegion) { int[] w = byRegion.computeIfAbsent(key, x -> new int[2]); w[1]++; if (g.won) w[0]++; }
-                    c.record(r, g.won);
+                    c.record(r, g.won, g.summary().gainedCards);
                 }
                 return c;
             }));
