@@ -33,7 +33,7 @@ class ResultScreen extends Table {
         this.theme = theme;
         setFillParent(true);
         setTouchable(Touchable.enabled);
-        setBackground(theme.tint(new Color(0.07f, 0.027f, 0.035f, 1f)));
+        setBackground(theme.tint(Theme.BG));
         Stack st = new Stack();
         particles.setTouchable(Touchable.disabled);
         body.top();
@@ -48,7 +48,8 @@ class ResultScreen extends Table {
 
     static final float W = Ui.VW - 48;
 
-    void show(Profile.Result r, Runnable done) {
+    /** again: 졌을 때 "다시 하기" (null 이면 버튼 없음), againNote: 그 버튼 위 한 줄 (null 가능) */
+    void show(Profile.Result r, Runnable done, final Runnable again, String againNote) {
         onDone = done; time = 0;
         body.clear();
         Color main = r.won ? Theme.HIGHLIGHT : Color.valueOf("ff6b5e");
@@ -63,15 +64,17 @@ class ResultScreen extends Table {
         tc.getColor().a = 0;
         tc.addAction(Actions.parallel(Actions.fadeIn(0.35f), Actions.scaleTo(1, 1, 0.6f, Interpolation.swingOut)));
         body.add(tc).width(W).height(100).padTop(80).row();
-        body.add(Ui.wrap(theme, r.reason, "default", Theme.TEXT)).width(W).padTop(6).row();
+        body.add(Ui.wrap(theme, r.reason.replaceAll("\\[\\d+\\] ?", ""), "default", Theme.TEXT)).width(W).padTop(6).row();
         ((Label) body.getCells().peek().getActor()).setAlignment(Align.center);
+
+        if (!r.won) body.add(cause(r.m)).width(W).padTop(18).row();
 
         // 별
         if (!r.tutorial) {
             Table stars = new Table();
             for (int i = 0; i < 3; i++) {
                 boolean on = i < r.stars;
-                Label s = Ui.label(theme, "★", "title", on ? Theme.HIGHLIGHT : Color.valueOf("3a2226"));
+                Label s = Ui.label(theme, "★", "title", on ? Theme.HIGHLIGHT : Theme.OFF);
                 s.setFontScale(0.75f);
                 Container<Label> c = new Container<>(s); c.setTransform(true); c.setOrigin(28, 28);
                 if (on) { c.setScale(0); c.addAction(Actions.sequence(Actions.delay(0.7f + i * 0.35f), Actions.scaleTo(1.3f, 1.3f, 0.18f), Actions.scaleTo(1, 1, 0.15f))); }
@@ -84,7 +87,7 @@ class ResultScreen extends Table {
                 rules.add(Ui.label(theme, ok ? "★" : "☆", "small", ok ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).top().padRight(6);
                 rules.add(Ui.wrap(theme, sr[0], "small", ok ? Theme.TEXT : Theme.TEXT_DIM)).width(W - 40).left().row();
             }
-            body.add(rules).width(W).padTop(6).row();
+            if (r.won) body.add(rules).width(W).padTop(6).row();
         }
 
         // 점수 (올라가는 숫자)
@@ -113,7 +116,7 @@ class ResultScreen extends Table {
 
         // 새 업적 / 해금
         if (!r.newAchievements.isEmpty() || !r.unlocks.isEmpty()) {
-            Table box = new Table(); box.setBackground(theme.box(Color.valueOf("34203f"), Theme.LINE, 10)); box.pad(8);
+            Table box = new Table(); box.setBackground(theme.box(Color.valueOf("2d2147"), Theme.LINE, 10)); box.pad(8);
             if (!r.newAchievements.isEmpty()) {
                 box.add(Ui.label(theme, "새 업적", "default", Theme.FEAR.cpy().lerp(Color.WHITE, 0.3f))).left().row();
                 for (String a : r.newAchievements) box.add(Ui.chip(theme, a, Ui.dark(Theme.FEAR, 0.55f), Color.WHITE)).left().padTop(3).row();
@@ -127,9 +130,42 @@ class ResultScreen extends Table {
             body.add(box).width(W).padTop(12).row();
         }
 
-        body.add(Ui.button(theme, backLabel, "primary", new Runnable() { public void run() { finish(); } })).width(W).height(68).padTop(22).padBottom(30).row();
+        // 진 판: "다시 하기"가 주 버튼, 돌아가기는 그 아래
+        if (again != null) {
+            if (againNote != null) body.add(Ui.label(theme, againNote, "small", Theme.TEXT_DIM)).padTop(20).row();
+            body.add(Ui.button(theme, "다시 하기", "primary", new Runnable() { public void run() { onDone = again; finish(); } })).width(W).height(76).padTop(againNote != null ? 8 : 22).row();
+        }
+        body.add(Ui.button(theme, backLabel, again != null ? "menu" : "primary", new Runnable() { public void run() { finish(); } })).width(W).height(again != null ? 64 : 76).padTop(again != null ? 12 : 22).padBottom(30).row();
         setVisible(true);
         toFront();
+    }
+
+    /** 패배 원인 상자: 마지막 라운드에 어느 땅에서 무엇을 잃었는지. 잃은 것 없이 졌으면 남은 침식 */
+    private Table cause(island.engine.Game.Summary m) {
+        Table t = new Table(); t.setBackground(theme.box(Color.valueOf("321015"), Color.valueOf("a8323f"), 12, 2)); t.pad(16, 18, 14, 18);
+        boolean presence = m.result != null && m.result.contains("꿈조각");
+        String kind = presence ? "presence" : "blight", what = presence ? "잃은 꿈조각" : "얼룩";
+        java.util.LinkedHashMap<String, int[]> per = new java.util.LinkedHashMap<>(); // 땅 이름 -> {개수, 번진 것}
+        int total = 0; boolean attack = true;
+        if (presence || m.result != null && m.result.contains("얼룩")) for (String[] l : m.lastRound) {
+            if (!l[0].equals(kind)) continue;
+            int[] c = per.get(l[1]); if (c == null) per.put(l[1], c = new int[2]);
+            c[0]++; if (!l[3].isEmpty()) c[1]++;
+            total++; if (!"invader".equals(l[2])) attack = false;
+        }
+        String head = total > 0 ? m.rounds + "라운드 " + (attack ? "앨리스의 차례에 " : "") + what + " " + total + "개" : "땅에 남은 침식 " + (m.left[0] + m.left[1] + m.left[2]) + "개";
+        t.add(Ui.wrap(theme, head, "head", Color.WHITE)).width(W - 36).left().padBottom(4).row();
+        Color pink = Color.valueOf("f3b9be");
+        if (total > 0) for (java.util.Map.Entry<String, int[]> e : per.entrySet())
+            causeLine(t, e.getKey(), what + " " + e.getValue()[0] + (e.getValue()[1] > 0 ? " · 옆 땅에서 번짐" : ""), pink);
+        else for (int i = 0; i < 3; i++) causeLine(t, "침식" + "ⅠⅡⅢ".charAt(i), m.left[i] + "개", pink);
+        return t;
+    }
+    private void causeLine(Table t, String a, String b, Color c) {
+        Table row = new Table();
+        Label l = Ui.label(theme, a, "default", null); l.setEllipsis(true);
+        row.add(l).growX().minWidth(0).left(); row.add(Ui.label(theme, b, "default", c)).right().padLeft(10);
+        t.add(row).width(W - 36).padTop(5).row();
     }
 
     private void finish() {
@@ -169,7 +205,7 @@ class ResultScreen extends Table {
             rot[i] = rnd.nextFloat() * 6.28f;
             size[i] = win ? 5 + rnd.nextFloat() * 6 : 2 + rnd.nextFloat() * 4;
             col[i] = win ? (rnd.nextBoolean() ? Theme.HIGHLIGHT : rnd.nextBoolean() ? Theme.BUILD : Color.WHITE)
-                    : new Color(0.55f, 0.55f, 0.58f, 1);
+                    : new Color(0.56f, 0.52f, 0.66f, 1);
         }
         @Override public void act(float dt) {
             super.act(dt);

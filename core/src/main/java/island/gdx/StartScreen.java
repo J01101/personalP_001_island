@@ -307,7 +307,7 @@ class StartScreen extends Table {
         body.add(Ui.section(theme, "업적 " + profile.achieved.size() + " / " + Profile.ACHIEVEMENTS.length)).left().padTop(14).row();
         for (String[] a : Profile.ACHIEVEMENTS) {
             boolean got = profile.achieved.contains(a[0]);
-            Table r = new Table(); r.setBackground(theme.box(got ? Color.valueOf("34203f") : Theme.PANEL, Theme.LINE, 10)); r.pad(6);
+            Table r = new Table(); r.setBackground(theme.box(got ? Color.valueOf("2d2147") : Theme.PANEL, Theme.LINE, 10)); r.pad(6);
             r.add(Ui.label(theme, got ? "★" : "☆", "default", got ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).padRight(8).top();
             Table t = new Table();
             t.add(Ui.label(theme, a[1], "default", got ? Theme.TEXT : Theme.TEXT_DIM)).left().row();
@@ -433,7 +433,7 @@ class StartScreen extends Table {
             // ---- 지역을 되찾은 직후: 장면 + 수호자 강화 고르기
             if (c.pendingReward != null) {
                 Campaign.Region done = c.region(c.pendingReward);
-                Table st = new Table(); st.setBackground(theme.box(Color.valueOf("34203f"), Theme.LINE, 10)); st.pad(10);
+                Table st = new Table(); st.setBackground(theme.box(Color.valueOf("2d2147"), Theme.LINE, 10)); st.pad(10);
                 st.add(Ui.label(theme, done.name + " 되찾음!", "big", Theme.HIGHLIGHT)).left().row();
                 st.add(Ui.wrap(theme, done.story.replace("|", "\n"), "default", null)).width(w - 20).left().padTop(6).row();
                 if (!done.unlockNames.isEmpty()) st.add(Ui.wrap(theme, "새 카드가 능력 덱에 들어와요: " + String.join(", ", done.unlockNames), "small", Color.valueOf("b4f0c8"))).width(w - 20).left().padTop(6).row();
@@ -469,7 +469,7 @@ class StartScreen extends Table {
             body.add(Ui.label(theme, nameOf(cat.spirits, c.spiritId) + " · " + nameOf(cat.difficulties, String.valueOf(c.difficulty)), "small", Theme.TEXT_DIM)).left().padTop(4).row();
 
             if (c.isOver()) {
-                Table st = new Table(); st.setBackground(theme.box(c.isWon() ? Color.valueOf("34203f") : Theme.PANEL, Theme.LINE, 10)); st.pad(8);
+                Table st = new Table(); st.setBackground(theme.box(c.isWon() ? Color.valueOf("2d2147") : Theme.PANEL, Theme.LINE, 10)); st.pad(8);
                 st.add(Ui.label(theme, c.isWon() ? "캠페인 승리!" : "캠페인 실패", "big", c.isWon() ? Theme.HIGHLIGHT : Color.valueOf("ffb4a8"))).left().row();
                 st.add(Ui.wrap(theme, (c.isWon() ? c.ending : c.failText).replace("|", "\n"), "default", null)).width(w - 16).left().padTop(4).row();
                 st.add(Ui.label(theme, "점수 " + c.score() + " (남은 계절 x10 + 되찾은 지역 x5)", "small", Theme.TEXT_DIM)).left().padTop(4);

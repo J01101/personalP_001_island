@@ -26,7 +26,7 @@ class LandPopup extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.45f)));
         setTouchable(Touchable.enabled);
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { setVisible(false); } });
-        win.setBackground(theme.box(new Color(0.106f, 0.051f, 0.063f, 0.98f), Theme.GOLD, 14));
+        win.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14));
         win.pad(16).left();
         add(win).width(W + 24);
         setVisible(false);

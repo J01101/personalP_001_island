@@ -24,50 +24,52 @@ import com.badlogic.gdx.utils.Disposable;
  * 이미지 교체: assets/images/ 에 아래 이름의 PNG 를 넣으면 도형 대신 그 이미지를 그린다.
  *   terrain_hill.png, terrain_wetland.png, terrain_grass.png, terrain_forest.png  (땅 배경)
  *   piece_explorer.png, piece_town.png, piece_fort.png, piece_native.png, piece_blight.png, presence_0.png ~ presence_2.png, title_bg.png (처음 화면)
- *   card_fast.png, card_slow.png (카드 배경, 9-patch 아님 - 늘려서 그림)
+ *   card_art_queen/jabber/cheshire/caterpillar/power.png, card_art_bg.png (카드 그림칸), el_*.png (원소)
  */
 public final class Theme implements Disposable {
     // ---- 색 (도형으로 그릴 때)
-    public static final Color BG = Color.valueOf("120709");
-    public static final Color PANEL = Color.valueOf("1b0d10");
-    public static final Color PANEL_LIGHT = Color.valueOf("2a1518");
-    public static final Color SEA = Color.valueOf("16090c");
+    public static final Color BG = Color.valueOf("0e0a18");
+    public static final Color PANEL = Color.valueOf("171025");
+    public static final Color PANEL_LIGHT = Color.valueOf("251b3a");
+    /** 뜨는 창 바탕 / 고른 칸 바탕 / 비어 있는 막대 칸·꺼진 별 */
+    public static final Color POPUP = Color.valueOf("171025fa"), SELECTED = Color.valueOf("40297a"), OFF = Color.valueOf("362a50");
+    public static final Color SEA = Color.valueOf("0e0a18");
     public static final Color COAST = Color.valueOf("9cc4e8");
-    public static final Color SHALLOW = Color.valueOf("3d2c58");
-    public static final Color WILD = Color.valueOf("2c1c1e");
+    public static final Color SHALLOW = Color.valueOf("6b57a0");
+    public static final Color WILD = Color.valueOf("1b1528");
     public static final Color TEXT = Color.valueOf("efe7d8");
     /** 보조 글자: 너무 흐리면 안 읽히므로 바탕과 대비 4.5:1 이상 */
-    public static final Color TEXT_DIM = Color.valueOf("c9b59b");
+    public static final Color TEXT_DIM = Color.valueOf("cfc4e4");
     public static final Color HIGHLIGHT = Color.valueOf("ffe08a");
-    public static final Color RAVAGE = Color.valueOf("d8323f");
-    /** 앨리스(침식) 쪽 카드·단계 색: 짙은 보라 */
-    public static final Color ENEMY = Color.valueOf("7446b8");
+    public static final Color RAVAGE = Color.valueOf("d8303f");
+    /** 앨리스(침식) 쪽 카드·단계 색: 보라 말 (밝은 테두리로 주 버튼과 구분) */
+    public static final Color ENEMY = Color.valueOf("5b3796"), ENEMY_EDGE = Color.valueOf("8257cc");
     /** 캠페인 지도: 토끼굴을 두른 성벽 / 무너진 성벽 / 벽돌 줄 */
-    public static final Color WALL = Color.valueOf("2b1d38"), RUBBLE = Color.valueOf("3a3038"), WALL_LINE = Color.valueOf("170d20");
+    public static final Color WALL = Color.valueOf("3a2160"), RUBBLE = Color.valueOf("332b45"), WALL_LINE = Color.valueOf("1d1033");
     /** 캠페인 지도의 호수 (땅 아님, 지도 모양용) */
-    public static final Color LAKE = Color.valueOf("1b3242");
+    public static final Color LAKE = Color.valueOf("17304a");
     /** 이벤트 카드 색: 앨리스 쪽과 구분되는 청록 (좋은 일도 섞여 있음) */
     public static final Color EVENT = Color.valueOf("3fae9a");
     public static final Color BUILD = Color.valueOf("f2a33c");
     public static final Color EXPLORE = Color.valueOf("9cc4e8");
-    public static final Color FEAR = Color.valueOf("b98cf0");
+    public static final Color FEAR = Color.valueOf("b794f6");
     public static final Color BLIGHT = Color.valueOf("4a3b2f");
     public static final Color INVADER = Color.valueOf("d8d2c4");
     public static final Color NATIVE = Color.valueOf("f2c94c");
-    public static final Color CARD_FAST = Color.valueOf("c3263a");
+    public static final Color CARD_FAST = Color.valueOf("58359e");
     public static final Color CARD_SLOW = Color.valueOf("2b4c7e");
-    /** 포인트 색: 금(지금 단계·숫자), 붉은 주 버튼, 카드 종이와 그 위 글자 */
-    public static final Color GOLD = Color.valueOf("d0ae76"), PRIMARY = Color.valueOf("c3263a"), PAPER = Color.valueOf("efe7d8"),
-            INK = Color.valueOf("23100f"), INK_DIM = Color.valueOf("6a5348"), GOOD = Color.valueOf("8fd6a0"), LINE = Color.valueOf("4a2a2e");
+    /** 포인트 색: 금(지금 단계·숫자), 보라 주 버튼, 카드 종이와 그 위 글자 */
+    public static final Color GOLD = Color.valueOf("d0ae76"), PRIMARY = Color.valueOf("6d49c2"), PAPER = Color.valueOf("efe7d8"),
+            INK = Color.valueOf("1e1630"), INK_DIM = Color.valueOf("544a68"), GOOD = Color.valueOf("8fd6a0"), LINE = Color.valueOf("3d3058");
     /** 트랙 색: 에너지 / 카드 수 */
     public static final Color ENERGY = GOLD, PLAYS = Color.valueOf("8cc4f2");
-    public static final Color[] SPIRIT = { Color.valueOf("ff7a88"), Color.valueOf("8fe3ff"), Color.valueOf("ffc95c"), Color.valueOf("b9e07a") };
+    public static final Color[] SPIRIT = { Color.valueOf("f0809c"), Color.valueOf("8fe3ff"), Color.valueOf("ffc95c"), Color.valueOf("b9e07a") };
 
     public static Color terrainColor(String terrain) {
-        if ("체스판".equals(terrain)) return Color.valueOf("8a5a3f");
-        if ("웅덩이".equals(terrain)) return Color.valueOf("2a6172");
-        if ("정원".equals(terrain)) return Color.valueOf("66703a");
-        if ("버섯숲".equals(terrain)) return Color.valueOf("2b4a33");
+        if ("체스판".equals(terrain)) return Color.valueOf("7a5a66");
+        if ("웅덩이".equals(terrain)) return Color.valueOf("285b75");
+        if ("정원".equals(terrain)) return Color.valueOf("5c6a42");
+        if ("버섯숲".equals(terrain)) return Color.valueOf("2a4a40");
         return Color.GRAY;
     }
     public static String terrainKey(String terrain) {
@@ -120,24 +122,24 @@ public final class Theme implements Disposable {
         skin.add("head", new Label.LabelStyle(head, TEXT));
         skin.add("headBig", new Label.LabelStyle(headBig, TEXT));
         skin.add("title", new Label.LabelStyle(title, TEXT));
-        skin.add("default", button(small, "2e1a1d", "3a2226", "4a2b30", LINE));
-        skin.add("choice", button(small, "2e1a1d", "3a2226", "4a2b30", LINE));
-        skin.add("recommended", button(small, "5a1a24", "6a2029", "7c2833", HIGHLIGHT));
-        skin.add("skip", button(small, "241317", "33201f", "46292d", LINE));
-        skin.add("menu", button(head, "2a1519", "3a2226", "4a2b30", GOLD));
+        skin.add("default", button(small, "251b3a", "362a50", "40297a", LINE));
+        skin.add("choice", button(small, "251b3a", "362a50", "40297a", LINE));
+        skin.add("recommended", button(small, "40297a", "4b338c", "573c9e", HIGHLIGHT));
+        skin.add("skip", button(small, "1d1530", "2b2142", "3a2d56", LINE));
+        skin.add("menu", button(head, "251b3a", "362a50", "40297a", GOLD));
         // 화면에 하나뿐인 큰 버튼
-        skin.add("primary", button(headBig, "c3263a", "d1344a", "9c1c2d", null));
+        skin.add("primary", button(headBig, "6d49c2", "7c58d2", "553699", null));
         // 스크롤 막대: 1px 이 아니라 눈에 보이는 두께 + 바탕 홈
         ScrollPane.ScrollPaneStyle sp = new ScrollPane.ScrollPaneStyle();
-        sp.vScrollKnob = sized(tint("8a6a5c"), 7); sp.vScroll = sized(tint("0c0506"), 7);
-        sp.hScrollKnob = sized(tint("8a6a5c"), 7);
+        sp.vScrollKnob = sized(tint("75639c"), 7); sp.vScroll = sized(tint("080510"), 7);
+        sp.hScrollKnob = sized(tint("75639c"), 7);
         skin.add("default", sp);
         // 선택지 목록용: 더 굵고 밝은 막대
         ScrollPane.ScrollPaneStyle bar = new ScrollPane.ScrollPaneStyle();
-        bar.vScrollKnob = sized(tint(HIGHLIGHT), 10); bar.vScroll = sized(tint("0c0506"), 10);
+        bar.vScrollKnob = sized(tint(HIGHLIGHT), 10); bar.vScroll = sized(tint("080510"), 10);
         skin.add("bar", bar);
         com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle sl = new com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle();
-        sl.background = sized(tint("0c0506"), 8); sl.background.setMinHeight(8);
+        sl.background = sized(tint("080510"), 8); sl.background.setMinHeight(8);
         sl.knobBefore = sized(tint(HIGHLIGHT), 8); sl.knobBefore.setMinHeight(8);
         sl.knob = sized(tint("efe7d8"), 22); sl.knob.setMinHeight(28);
         skin.add("default-horizontal", sl);
@@ -154,7 +156,7 @@ public final class Theme implements Disposable {
         fp.hinting = FreeTypeFontGenerator.Hinting.Slight;
         BitmapFont f = gen.generateFont(fp);
         f.getData().setScale(1f / scale);
-        f.getData().setLineHeight(f.getData().lineHeight / f.getData().scaleY * 1.12f); // 줄 사이를 조금 띄워 여러 줄 글을 읽기 쉽게
+        f.getData().setLineHeight(f.getData().lineHeight / f.getData().scaleY * (gen == serif ? 0.94f : 1.12f)); // 본문은 줄 사이를 조금 띄워 읽기 쉽게, 명조는 원래 넓어서 좁힌다
         f.setUseIntegerPositions(scale == 1f);
         return f;
     }
@@ -163,7 +165,7 @@ public final class Theme implements Disposable {
         TextButton.TextButtonStyle s = new TextButton.TextButtonStyle();
         s.font = f; s.fontColor = TEXT;
         s.up = box(Color.valueOf(up), line, 9); s.over = box(Color.valueOf(over), line, 9); s.down = box(Color.valueOf(down), line, 9);
-        s.disabled = box(Color.valueOf("1f1114"), LINE, 9); s.disabledFontColor = Color.valueOf("80695f");
+        s.disabled = box(Color.valueOf("1a132a"), LINE, 9); s.disabledFontColor = Color.valueOf("8478a0");
         return s;
     }
 

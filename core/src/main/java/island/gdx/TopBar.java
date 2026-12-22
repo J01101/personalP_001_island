@@ -8,23 +8,26 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import island.engine.Snapshot;
 
 /**
- * 맨 위 상태 바. 첫 줄: 승리까지 남은 것 · 라운드 · 메뉴 / 둘째 줄: 혼란과 얼룩 (칸 막대).
+ * 맨 위 상태 바. 첫 줄: 승리까지 남은 것 · 라운드 · 메뉴 / 둘째 줄: 혼란과 얼룩 (칸 막대)
+ * / 셋째 줄: 승리가 쉬워지기까지 남은 혼란 카드. 누르면 "이기는 방법" 창(GoalPopup).
  * 앨리스의 다음 행동 띠(threat)와 전환점 알림(alert)도 여기서 채우고, 놓는 곳은 지도 위쪽(MapArea).
  */
 class TopBar extends Table {
-    static final float H = 120;
+    static final float H = 152;
     /** 앨리스의 행동 칸을 눌렀을 때 ("explore" / "build" / "ravage") */
     java.util.function.Consumer<String> onTrack;
     final Table threat = new Table(), alert = new Table();
-    private final Label goalLabel, roundLabel, fearLabel, blightLabel, alertLabel;
+    private final Label goalLabel, roundLabel, fearLabel, blightLabel, alertLabel, nextLabel;
+    private final Table pips = new Table(); private final Theme theme;
     private final Bar fearBar, blightBar;
     private final TrackBox exploreBox, buildBox, ravageBox;
     // 전환점 알림: 직전 상태와 비교해 크게 바뀐 순간에만 한 줄 (그 라운드와 다음 라운드 동안 보임)
     private int prevLevel = -1, prevLeft = -1, prevPool = -1, alertRound = -99; private boolean prevFlipped, alertBlight;
 
     TopBar(Theme theme, Runnable menu) {
+        this.theme = theme;
         setBackground(theme.tint(Theme.BG));
-        pad(6, 18, 10, 18).top();
+        pad(4, 18, 6, 18).top();
         goalLabel = Ui.label(theme, "", "headBig", null); goalLabel.setEllipsis(true);
         roundLabel = Ui.label(theme, "", "default", Theme.TEXT_DIM);
         TextButton m = Ui.button(theme, "", menu);
@@ -43,7 +46,11 @@ class TopBar extends Table {
         Table g = new Table();
         g.add(fearLabel).left().growX().padRight(22); g.add(blightLabel).left().width(150).row();
         g.add(fearBar).growX().height(10).padTop(5).padRight(22); g.add(blightBar).width(150).height(10).padTop(5);
-        add(g).growX();
+        add(g).growX().row();
+        nextLabel = Ui.label(theme, "", "small", Theme.TEXT_DIM); nextLabel.setEllipsis(true);
+        Table more = new Table();
+        more.add(pips).padRight(8); more.add(nextLabel).growX().minWidth(0).left(); more.add(Ui.label(theme, "›", "default", Theme.GOLD)).padLeft(6);
+        add(more).growX().expandY();
 
         exploreBox = new TrackBox(theme, "등장", Color.valueOf("26333f"), Color.valueOf("cfe4f7"));
         buildBox = new TrackBox(theme, "강화", Theme.BUILD, Theme.INK);
@@ -69,7 +76,7 @@ class TopBar extends Table {
     }
 
     void resetInfo() {
-        goalLabel.setText(""); roundLabel.setText(""); fearLabel.setText("혼란"); fearBar.set(0, 1); fearBar.glow = false;
+        goalLabel.setText(""); roundLabel.setText(""); fearLabel.setText("혼란"); nextLabel.setText(""); pips.clearChildren(); fearBar.set(0, 1); fearBar.glow = false;
         blightLabel.setText("얼룩"); blightLabel.setColor(Color.WHITE); blightBar.set(0, 1); showAlert(false);
         prevLevel = prevLeft = prevPool = -1; prevFlipped = false; alertRound = -99;
         exploreBox.setText("등장"); exploreBox.setWarn(false); buildBox.setText("강화"); ravageBox.setText("공격");
@@ -96,17 +103,23 @@ class TopBar extends Table {
     }
 
     private static String slot(String t) { return "-".equals(t) ? "없음" : t; }
-    private static final String[] GOALS = {"침식", "Ⅱ·Ⅲ만", "Ⅲ만"};
     void update(Snapshot s) {
         threat.setVisible(true);
         goalLabel.setText(s.winGoal.replace("·침식", "·") + " " + s.winLeft + "개 없애면 승리");
         roundLabel.setText(s.round + "라운드");
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 혼란 카드 직전
-        // 다음 단계가 되면 승리 조건이 쉬워진다: 몇 장 남았는지, 그때 남는 목표
-        String next = "";
-        if (s.terrorLevel < 3) next = " · 카드 " + (s.stageAt[s.terrorLevel] - s.terrorEarned) + "장 더 › " + GOALS[s.terrorLevel] + " " + s.stageGoal[s.terrorLevel];
-        fearLabel.setText("혼란 " + s.fear + "/" + s.fearCap + next);
+        // 다음 단계가 되면 승리 조건이 쉬워진다: 몇 장 남았는지 (자세한 것은 눌러서)
+        fearLabel.setText("혼란 " + s.fear + "/" + s.fearCap);
+        pips.clearChildren();
+        if (s.terrorLevel < 3) {
+            int from = s.terrorLevel == 1 ? 0 : s.stageAt[s.terrorLevel - 1], need = s.stageAt[s.terrorLevel] - from, got = s.terrorEarned - from;
+            for (int i = 0; i < need; i++) { // 혼란 카드 그림: 모은 만큼 채움
+                Table p = new Table(); p.setBackground(theme.box(i < got ? Theme.FEAR : Theme.BG, Theme.FEAR, 3, 2));
+                pips.add(p).size(13, 19).padRight(4);
+            }
+            nextLabel.setText("혼란 카드 " + (need - got) + "장 더 모으면 승리가 쉬워져요");
+        } else nextLabel.setText("혼란 카드 " + s.terrorLeft + "장 더 모으면 바로 승리");
         int used = s.blightCap - s.blightPool; boolean near = s.blightFlipped ? s.blightPool <= 2 : s.blightPool <= 1;
         blightLabel.setText((s.blightFlipped ? "바랜 얼룩 " : "얼룩 ") + used + "/" + s.blightCap);
         blightLabel.setColor(near ? s.blightFlipped ? Color.valueOf("ff9a94") : Theme.BUILD : Color.WHITE);

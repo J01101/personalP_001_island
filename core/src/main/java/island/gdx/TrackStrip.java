@@ -15,7 +15,7 @@ import com.badlogic.gdx.utils.Align;
  * 아직 존재로 덮인 칸은 어둡게 + 정령 색 점으로 그린다.
  */
 public class TrackStrip extends Widget {
-    public static final float H = 26, TITLE_W = 74;
+    public static final float H = 34, TITLE_W = 80;
     private final Theme theme; private final String title; private final Color color;
     private List<String> slots = new ArrayList<>();
     private int revealed; private Color presence = Color.WHITE;
@@ -45,13 +45,13 @@ public class TrackStrip extends Widget {
     @Override public void draw(Batch batch, float parentAlpha) {
         if (slots.isEmpty()) return; // 게임 시작 전엔 그리지 않음
         Color old = batch.getColor().cpy();
-        BitmapFont f = theme.small;
+        BitmapFont f = theme.normal;
         float x = getX(), y = getY(), h = getHeight();
         f.setColor(Theme.TEXT_DIM);
         f.draw(batch, title, x, y + h / 2 + f.getCapHeight() / 2, TITLE_W - 4, Align.left, false);
         int n = slots.size();
         if (n > 0) {
-            float gap = 3, w = Math.min(76, (getWidth() - TITLE_W - gap * (n - 1)) / n);
+            float gap = 3, w = Math.min(80, (getWidth() - TITLE_W - gap * (n - 1)) / n);
             for (int i = 0; i < n; i++) {
                 float sx = x + TITLE_W + i * (w + gap);
                 boolean open = i <= revealed, now = i == revealed;
@@ -70,12 +70,12 @@ public class TrackStrip extends Widget {
                     batch.draw(theme.whiteRegion(), sx + 3, y + h / 2 - 3, 6, 6);
                 }
                 batch.setColor(old);
-                BitmapFont sf = slots.get(i).length() >= 4 ? theme.tiny : f; // "4+시간" 처럼 긴 칸은 작은 글자
+                BitmapFont sf = slots.get(i).length() >= 4 ? theme.small : f; // "4+시간" 처럼 긴 칸은 작은 글자
                 sf.setColor(open ? Theme.INK : Theme.TEXT_DIM);
-                sf.draw(batch, slots.get(i), sx + (open ? 0 : 6), y + h / 2 + f.getCapHeight() / 2, w - (open ? 0 : 6), Align.center, false);
+                sf.draw(batch, slots.get(i), sx + (open ? 0 : 6), y + h / 2 + sf.getCapHeight() / 2, w - (open ? 0 : 6), Align.center, false);
             }
         }
         batch.setColor(old);
-        f.setColor(Color.WHITE); theme.tiny.setColor(Color.WHITE);
+        f.setColor(Color.WHITE); theme.small.setColor(Color.WHITE);
     }
 }

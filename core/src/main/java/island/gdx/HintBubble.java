@@ -19,7 +19,7 @@ class HintBubble extends Table {
         setFillParent(true);
         bottom().padBottom(110);
         setTouchable(Touchable.childrenOnly);
-        box.setBackground(theme.box(new Color(0.165f, 0.082f, 0.094f, 0.97f), Theme.HIGHLIGHT, 10));
+        box.setBackground(theme.box(Theme.POPUP, Theme.HIGHLIGHT, 10));
         box.setTouchable(Touchable.enabled);
         title = Ui.label(theme, "", "small", Theme.HIGHLIGHT);
         text = Ui.wrap(theme, "", "small", Theme.TEXT);

@@ -135,7 +135,7 @@ class InfoOverlay extends Table {
         for (Snapshot.InnateView iv : sv.innateViews) {
             Table box = new Table(); box.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); box.pad(5);
             Table head = new Table();
-            head.add(Ui.chip(theme, iv.fast ? "빠름" : "느림", iv.fast ? Color.valueOf("8e1f2e") : Color.valueOf("2b4c7e"), Color.WHITE)).left();
+            head.add(Ui.chip(theme, iv.fast ? "빠름" : "느림", iv.fast ? Theme.CARD_FAST : Theme.CARD_SLOW, Color.WHITE)).left();
             head.add(Ui.label(theme, iv.name, "default", null)).left().padLeft(6);
             head.add().expandX();
             head.add(Ui.label(theme, iv.levels == 0 ? "발동 안 함" : iv.levels + "단계", "small", iv.levels > 0 ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).right();
@@ -143,7 +143,7 @@ class InfoOverlay extends Table {
             for (int i = 0; i < iv.req.size(); i++) {
                 boolean on = i < iv.levels;
                 Table r = new Table();
-                r.add(Ui.chip(theme, iv.req.get(i), on ? Color.valueOf("3f7a4f") : Color.valueOf("3a2226"), on ? Color.WHITE : Theme.TEXT_DIM)).top().left().pad(2);
+                r.add(Ui.chip(theme, iv.req.get(i), on ? Color.valueOf("3f7a4f") : Theme.OFF, on ? Color.WHITE : Theme.TEXT_DIM)).top().left().pad(2);
                 r.add(Ui.wrap(theme, iv.effect.get(i), "small", on ? Theme.TEXT : Theme.TEXT_DIM)).width(Ui.OW - 120).left().pad(2);
                 box.add(r).width(Ui.OW - 10).left().row();
             }

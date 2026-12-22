@@ -61,7 +61,7 @@ class MapArea extends Table {
         Table layer = new Table();
         layer.center();
         legendPanel = new Table();
-        legendPanel.setBackground(theme.box(new Color(0.106f, 0.051f, 0.063f, 0.98f), Theme.GOLD, 12));
+        legendPanel.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 12));
         legendPanel.pad(12, 14, 12, 14);
         int col = 0;
         for (String[] e : LEGEND) {

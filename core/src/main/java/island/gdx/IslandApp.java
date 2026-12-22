@@ -63,6 +63,7 @@ public class IslandApp extends ApplicationAdapter {
     private MenuPopup menu;
     private CardPopup cardPopup;
     private PickPanel pickPanel;
+    private GoalPopup goalPopup;
     private NoticePopup notice;
     /** 처음 보는 규칙 안내 창 (게임 진행과 따로, 눌러서 닫음) */
     private NoticePopup tipPopup;
@@ -75,6 +76,8 @@ public class IslandApp extends ApplicationAdapter {
     /** 판 시작 때 띄울 지역 이름 (첫 화면 상태가 오면 띄우고 비움) */
     private volatile String pendingTitle;
     private volatile boolean backToCampaign; private volatile String campaignStory = "";
+    /** 결과 화면에서 "다시 하기"를 눌렀을 때 바로 시작할 판 */
+    private GameSpec retry;
     private final Profile profile = new Profile();
     private volatile Profile.Result pendingResult;
     private Sfx sfx;
@@ -134,7 +137,9 @@ public class IslandApp extends ApplicationAdapter {
                         final List<Integer> prev = resumeAnswers; resumeAnswers = null;
                         runOne(spec, prev);
                         Gdx.app.postRunnable(new Runnable() { public void run() {
-                            if (backToCampaign) { backToCampaign = false; clearBoard(); start.showCampaign(campaignStory); campaignStory = ""; }
+                            GameSpec again = retry; retry = null;
+                            if (again != null) { backToCampaign = false; clearBoard(); begin(again); }
+                            else if (backToCampaign) { backToCampaign = false; clearBoard(); start.showCampaign(campaignStory); campaignStory = ""; }
                             else showStartMenu();
                         } });
                     }
@@ -300,11 +305,11 @@ public class IslandApp extends ApplicationAdapter {
         stage.addActor(root);
 
         topBar = new TopBar(theme, new Runnable() { public void run() { if (snap != null) menu.open(); } });
-        // 위쪽 막대를 누르면 예보 창: 혼란 단계별 승리 조건도 여기서 본다
+        // 위쪽 막대를 누르면 "이기는 방법" 창 (혼란 단계별 승리 조건)
         topBar.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
         topBar.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
             @Override public void clicked(InputEvent e, float x, float y) {
-                if (snap != null && e.getTarget().firstAscendant(TextButton.class) == null) toggleInfo(InfoOverlay.FORECAST); // 메뉴 버튼은 따로
+                if (snap != null && e.getTarget().firstAscendant(TextButton.class) == null) goalPopup.show(snap); // 메뉴 버튼은 따로
             }
         });
         topBar.onTrack = new java.util.function.Consumer<String>() { public void accept(String k) { flashTrack(k); } };
@@ -350,6 +355,7 @@ public class IslandApp extends ApplicationAdapter {
         notice = new NoticePopup(theme); stage.addActor(notice);
         tipPopup = new NoticePopup(theme); stage.addActor(tipPopup);
         landPopup = new LandPopup(theme); stage.addActor(landPopup);
+        goalPopup = new GoalPopup(theme); stage.addActor(goalPopup);
         fx = new FxPlayer(theme, mapArea.map, new FxPlayer.Host() {
             @Override public void showState(Snapshot s) { mapArea.map.setSnapshot(s); topBar.update(s); tension.update(s); }
             @Override public void onEvent(GdxIo.Event e) { eventFeedback(e); panel.event(e); }
@@ -378,6 +384,7 @@ public class IslandApp extends ApplicationAdapter {
                 if (back && menu.isVisible()) { menu.setVisible(false); return true; }
                 if (back && cardPopup.isVisible()) { cardPopup.close(); return true; }
                 if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && landPopup.isVisible()) { landPopup.setVisible(false); return true; }
+                if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && goalPopup.isVisible()) { goalPopup.setVisible(false); return true; }
                 if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && notice.isVisible()) { notice.dismiss(); return true; }
                 if (resultScreen.isVisible()) return back; // 결과 화면은 버튼으로만 닫음
                 if (back && info.isVisible()) { info.setVisible(false); return true; }
@@ -471,7 +478,21 @@ public class IslandApp extends ApplicationAdapter {
             final Profile.Result res = pendingResult; pendingResult = null;
             notice.then(new Runnable() { public void run() {
                 resultScreen.backLabel = curSpec != null && !curSpec.campaignRegion.isEmpty() ? "지역 지도로" : "처음 화면으로";
-                resultScreen.show(res, new Runnable() { public void run() { io.answer(r, 0); } });
+                Runnable again = null; String note = null;
+                final GameSpec old = curSpec;
+                if (!res.won && old != null) {
+                    boolean ok = true;
+                    if (!old.campaignRegion.isEmpty()) { // 캠페인: 남은 계절이 있고 그 지역에 아직 들어갈 수 있을 때만
+                        Campaign c = CampaignStore.load(new GdxData()); Campaign.Region cr = c.region(old.campaignRegion);
+                        ok = cr != null && !c.isOver() && c.available().contains(cr);
+                        note = "다시 하면 계절 1개를 써요 · 남은 계절 " + c.seasonsLeft;
+                    }
+                    if (ok) again = new Runnable() { public void run() {
+                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.hints = old.tutorialScenario && old.hints;
+                        retry = g; io.answer(r, 0);
+                    } };
+                }
+                resultScreen.show(res, new Runnable() { public void run() { io.answer(r, 0); } }, again, note);
                 onGameEnd(res);
             } });
         }

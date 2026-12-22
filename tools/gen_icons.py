@@ -128,7 +128,7 @@ def terrain(name, base, line, pattern):
     shade = Image.new("L", (W // 8, H // 8), 90)
     ImageDraw.Draw(shade).ellipse([W // 8 * .02, H // 8 * .02, W // 8 * .98, H // 8 * .98], fill=0)
     shade = shade.filter(ImageFilter.GaussianBlur(18)).resize((W, H))
-    img.paste((12, 5, 7), (0, 0), shade)
+    img.paste((10, 7, 20), (0, 0), shade)
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).polygon([(W / 2, 0), (W, H * .25), (W, H * .75), (W / 2, H), (0, H * .75), (0, H * .25)], fill=255)
     img.putalpha(mask)
@@ -166,6 +166,99 @@ def p_mushroom(d, W, H, c):  # 버섯숲: 버섯
         m(W * x, H * y, r)
 
 
+# ---------------------------------------------------------------- 카드 그림 (시나리오 그림이 나오기 전 임시)
+def card_bg():
+    """카드 그림칸 바탕: 가운데서 퍼지는 빛살"""
+    n = 1024
+    img = Image.new("RGB", (n, n), (29, 18, 54))
+    d = ImageDraw.Draw(img)
+    for i in range(0, 32, 2):
+        a, b = i * math.pi / 16, (i + 1) * math.pi / 16
+        d.polygon([(n / 2, n / 2), (n / 2 + n * math.cos(a), n / 2 + n * math.sin(a)), (n / 2 + n * math.cos(b), n / 2 + n * math.sin(b))], fill=(53, 33, 94))
+    img.resize((256, 256), Image.LANCZOS).save(os.path.join(DST, "card_art_bg.png"))
+
+
+def m_heart(d, f):
+    d.ellipse([S * .17, S * .30, S * .53, S * .66], fill=f)
+    d.ellipse([S * .47, S * .30, S * .83, S * .66], fill=f)
+    d.polygon([(S * .195, S * .56), (S * .805, S * .56), (S * .5, S * .93)], fill=f)
+
+
+def m_spade(d, f):
+    d.polygon([(S * .5, S * .08), (S * .80, S * .46), (S * .20, S * .46)], fill=f)
+    d.ellipse([S * .15, S * .38, S * .52, S * .75], fill=f)
+    d.ellipse([S * .48, S * .38, S * .85, S * .75], fill=f)
+    d.polygon([(S * .5, S * .55), (S * .64, S * .93), (S * .36, S * .93)], fill=f)
+
+
+def m_club(d, f):
+    for x, y in ((.5, .28), (.30, .57), (.70, .57)):
+        d.ellipse([S * (x - .19), S * (y - .19), S * (x + .19), S * (y + .19)], fill=f)
+    d.polygon([(S * .5, S * .42), (S * .64, S * .93), (S * .36, S * .93)], fill=f)
+
+
+def m_diamond(d, f):
+    poly([(.5, .06), (.82, .5), (.5, .94), (.18, .5)])(d, f)
+
+
+def over_crown(d):       # 하트 여왕: 왕관
+    d.polygon([(S * x, S * y) for x, y in ((.30, .34), (.24, .08), (.39, .20), (.5, .04), (.61, .20), (.76, .08), (.70, .34))], fill=(208, 174, 118, 255), outline=(60, 36, 14, 255), width=4)
+
+
+def over_eye(d):         # 재버워크: 세로 눈동자
+    d.ellipse([S * .30, S * .44, S * .70, S * .68], fill=(255, 201, 92, 255))
+    d.ellipse([S * .46, S * .44, S * .54, S * .68], fill=(30, 12, 24, 255))
+
+
+def over_grin(d):        # 체셔 고양이: 웃는 입
+    d.chord([S * .24, S * .38, S * .76, S * .74], 10, 170, fill=(245, 240, 230, 255))
+    for x in (.36, .45, .55, .64):
+        d.line([S * x, S * .56, S * x, S * .74], fill=(34, 60, 76, 255), width=5)
+
+
+def over_smoke(d):       # 애벌레: 물담배 연기 고리
+    for r in (.20, .12, .05):
+        d.arc([S * (.5 - r), S * (.5 - r), S * (.5 + r), S * (.5 + r)], 30, 340, fill=(245, 240, 230, 255), width=9)
+
+
+def el_fire(d, f):
+    d.ellipse([S * .22, S * .40, S * .78, S * .94], fill=f)
+    d.polygon([(S * .56, S * .04), (S * .77, S * .60), (S * .24, S * .60), (S * .30, S * .32), (S * .42, S * .42)], fill=f)
+
+
+def el_time(d, f):       # 모래시계
+    d.polygon([(S * .18, S * .08), (S * .82, S * .08), (S * .5, S * .52)], fill=f)
+    d.polygon([(S * .18, S * .92), (S * .82, S * .92), (S * .5, S * .48)], fill=f)
+
+
+def el_star(d, f):
+    poly([(.5 + (.46 if i % 2 == 0 else .19) * math.sin(math.pi * i / 5), .52 - (.46 if i % 2 == 0 else .19) * math.cos(math.pi * i / 5)) for i in range(10)])(d, f)
+
+
+def el_shadow(d, f):     # 초승달
+    d.ellipse([S * .10, S * .10, S * .90, S * .90], fill=f)
+    d.ellipse([S * .36, S * .02, S * 1.02, S * .72], fill=0)
+
+
+def el_chess(d, f):
+    for x, y in ((.08, .08), (.50, .50)):
+        d.rectangle([S * x, S * y, S * (x + .42), S * (y + .42)], fill=f)
+
+
+def el_mushroom(d, f):
+    d.pieslice([S * .06, S * .10, S * .94, S * 1.0], 180, 360, fill=f)
+    d.rounded_rectangle([S * .37, S * .54, S * .63, S * .94], radius=S * .06, fill=f)
+
+
+def flat(name, fill, shape):
+    """카드 종이 위에 놓는 작은 그림 (테두리 없음)"""
+    mask = Image.new("L", (S, S), 0)
+    shape(ImageDraw.Draw(mask), 255)
+    img = Image.new("RGBA", (S, S), fill[:3] + (0,))
+    img.putalpha(mask)
+    img.resize((64, 64), Image.LANCZOS).save(os.path.join(DST, name + ".png"))
+
+
 if __name__ == "__main__":
     os.makedirs(DST, exist_ok=True)
     # 침식은 보라 말 + 로마 숫자, 얼룩은 검은 톤 + 밝은 테두리
@@ -176,18 +269,32 @@ if __name__ == "__main__":
     save("piece_fort", FOE, fort, FOE_EDGE, lambda d: numeral(d, 3, 0.62))
     save("piece_native", (240, 200, 70, 255), native)
     save("piece_blight", INK, blight, EDGE)
-    for i, c in enumerate([(240, 72, 92, 255), (143, 227, 255, 255), (255, 201, 92, 255)]):
+    for i, c in enumerate([(224, 104, 138, 255), (143, 227, 255, 255), (255, 201, 92, 255)]):
         save("presence_%d" % i, c, presence)
     save("token_beast", (190, 150, 110, 255), beast)
     save("token_wilds", (90, 190, 90, 255), wilds)
-    save("token_disease", (170, 110, 220, 255), disease)
+    save("token_disease", (240, 183, 207, 255), disease)
     save("token_strife", (255, 120, 60, 255), strife)
     save("token_defend", (90, 150, 220, 255), defend)
     save("act_reclaim", (120, 200, 255, 255), act_reclaim)
     save("act_card", (245, 225, 170, 255), act_card)
     save("act_energy", (255, 210, 70, 255), act_energy)
-    terrain("grass", (102, 112, 58), (128, 138, 78), p_garden)
-    terrain("hill", (138, 90, 63), (112, 70, 50), p_board)
-    terrain("wetland", (42, 97, 114), (76, 134, 150), p_pool)
-    terrain("forest", (43, 74, 51), (62, 98, 66), p_mushroom)
+    GOLD = (208, 174, 118, 255)
+    card_bg()
+    save("card_art_queen", (207, 70, 104, 255), m_heart, GOLD, over_crown)
+    save("card_art_jabber", (92, 74, 150, 255), m_spade, GOLD, over_eye)
+    save("card_art_cheshire", (52, 120, 150, 255), m_club, GOLD, over_grin)
+    save("card_art_caterpillar", (92, 134, 62, 255), m_diamond, GOLD, over_smoke)
+    save("card_art_power", (109, 73, 194, 255), m_diamond, GOLD, lambda d: d.polygon([(S * .5, S * .30), (S * .64, S * .5), (S * .5, S * .70), (S * .36, S * .5)], fill=GOLD))
+    flat("el_fire", (190, 74, 40), el_fire)
+    flat("el_tear", (47, 110, 147), disease)
+    flat("el_chess", (122, 74, 46), el_chess)
+    flat("el_time", (104, 84, 120), el_time)
+    flat("el_star", (168, 122, 20), el_star)
+    flat("el_shadow", (62, 48, 92), el_shadow)
+    flat("el_mushroom", (79, 122, 62), el_mushroom)
+    terrain("grass", (92, 106, 66), (120, 136, 88), p_garden)
+    terrain("hill", (122, 90, 102), (96, 70, 84), p_board)
+    terrain("wetland", (40, 91, 117), (76, 128, 154), p_pool)
+    terrain("forest", (42, 74, 64), (62, 100, 86), p_mushroom)
     print("ok")

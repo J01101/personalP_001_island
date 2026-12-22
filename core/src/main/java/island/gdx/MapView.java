@@ -314,7 +314,7 @@ public class MapView extends Actor {
     private final List<float[]> wild = new ArrayList<>();           // 황무지 칸 중심
     /** 캠페인: 판 밖 나머지 지도 칸 {x, y, r, g, b} (흐리게) */
     private final List<float[]> ghostCells = new ArrayList<>();
-    private static final Color GHOST = Color.valueOf("23151a");
+    private static final Color GHOST = Color.valueOf("1b1528");
     private float R; // 육각형 반지름 (중심~꼭짓점)
     private String geomWarning;
 
@@ -415,8 +415,8 @@ public class MapView extends Actor {
         for (float[] gc : ghostCells) { sr.setColor(gc[2], gc[3], gc[4], 1); hex(ox + gc[0], oy + gc[1], R * 0.96f); }
         sr.setColor(Theme.WALL_LINE); // 성벽: 벽돌 줄
         for (float[] gc : ghostCells) if (gc[5] > 0) bricks(sr, ox + gc[0], oy + gc[1], R);
-        // 경계 땅 둘레 (보통 지도: 옅은 파랑 물결, 캠페인: 현실이 스며드는 보라)
-        sr.setColor(snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY);
+        // 경계 땅 둘레 (현실이 스며드는 보라. 캠페인은 더 밝게)
+        sr.setColor(snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY_EDGE);
         for (LandView l : snap.lands) if (l.coastal) { float[] c = centers.get(l.id); hex(ox + c[0], oy + c[1], R * 1.1f); }
         // 내륙 황무지
         sr.setColor(Theme.WILD);
@@ -440,9 +440,9 @@ public class MapView extends Actor {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         sr.begin(ShapeRenderer.ShapeType.Filled);
         // 경계선 (모든 땅 테두리 = 이웃 땅과의 경계)
-        sr.setColor(0.07f, 0.027f, 0.035f, 1);
+        sr.setColor(0.07f, 0.05f, 0.114f, 1);
         for (LandView l : snap.lands) { float[] c = centers.get(l.id); hexOutline(ox + c[0], oy + c[1], R, Math.max(2.5f, R * 0.055f)); }
-        sr.setColor(0.07f, 0.027f, 0.035f, 0.5f);
+        sr.setColor(0.07f, 0.05f, 0.114f, 0.5f);
         for (float[] c : wild) hexOutline(ox + c[0], oy + c[1], R, 1);
         // 선택 가능 / 마우스 / 약탈·건설
         float pulse = 0.55f + 0.45f * (float) Math.sin(time * 5);
@@ -515,8 +515,8 @@ public class MapView extends Actor {
         /** 풀어 쓴 글: "(정찰대) 2" */
         String full() { return "(" + name + ") " + n; }
     }
-    private static final Color C_EXPLORER = Color.valueOf("6d44ad"), C_TOWN = Color.valueOf("6d44ad"), C_FORT = Color.valueOf("6d44ad"),
-            C_NATIVE = Color.valueOf("e0b83c"), C_BLIGHT = Color.valueOf("2b2119"), C_TOKEN = Color.valueOf("33404f");
+    private static final Color C_EXPLORER = Theme.ENEMY, C_TOWN = Theme.ENEMY, C_FORT = Theme.ENEMY,
+            C_NATIVE = Color.valueOf("e0b83c"), C_BLIGHT = Color.valueOf("221d2e"), C_TOKEN = Color.valueOf("33404f");
 
     static final Color SACRED = Color.valueOf("ffd54a");
     private static String named(String name, int n) { return n > 1 ? name + " " + n : name; }

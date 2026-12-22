@@ -501,7 +501,7 @@ public class Game {
             if (x == null) x = cand.get(0);
             x.presence[s.idx]--; rPresenceLost++; totalPresenceLost++;
             io.println("  [" + x.id + "] " + s.def.name + "의 꿈조각 1개가 시듦");
-            ev("presence_lost", x, s.def.name.split(" ")[0] + " 꿈조각 시듦");
+            loss("presence", x, false); ev("presence_lost", x, s.def.name.split(" ")[0] + " 꿈조각 시듦");
             int total = 0; for (Land y : lands) total += y.presence[s.idx];
             if (total == 0) { end(false, s.def.name + "의 꿈조각이 나라에서 모두 사라졌어요."); return; }
         }
@@ -623,10 +623,22 @@ public class Game {
         public final List<String> gainedCards = new ArrayList<>();
         public int rounds, deckLeft, blightAdded, blightPoolLeft, presenceLost, nativesLost, invadersDestroyed, fearGained, terrorCards, players;
         public String result;
+        /** 마지막 라운드에 잃은 것 (패배 원인 보여 주기): {종류 blight/presence, 땅 이름, 단계, 번짐 "1"/""} */
+        public final List<String[]> lastRound = new ArrayList<>();
+        /** 끝났을 때 땅에 남은 침식 Ⅰ, Ⅱ, Ⅲ 수 */
+        public int[] left = new int[3];
+    }
+    /** 이번 라운드에 생긴 얼룩과 잃은 꿈조각 (lossRound 가 바뀌면 비움). 규칙에는 쓰지 않는다 */
+    private final List<String[]> losses = new ArrayList<>(); private int lossRound = -1;
+    private void loss(String kind, Land l, boolean spread) {
+        if (lossRound != round) { losses.clear(); lossRound = round; }
+        losses.add(new String[]{kind, l.def.name, phase, spread ? "1" : ""});
     }
     public Summary summary() {
         Summary m = new Summary();
         m.won = won; m.result = result; m.scenario = scenario;
+        if (lossRound == round) m.lastRound.addAll(losses);
+        for (Land l : lands) { m.left[0] += l.explorers; m.left[1] += l.towns; m.left[2] += l.forts; }
         m.fearVictory = won && terrorDeck.isEmpty();
         m.rounds = round; m.deckLeft = invaderDeck.size(); m.blightAdded = totalBlight; m.blightPoolLeft = blightPool;
         m.presenceLost = totalPresenceLost; m.nativesLost = totalNativesLost; m.invadersDestroyed = invadersDestroyed;
@@ -2163,9 +2175,9 @@ public class Game {
     void addBlight(Land l, boolean cascade) {
         if (blightPool <= 0 && !blightFlipped && blightCard != null) flipBlight();
         if (over) return;
-        if (blightPool <= 0) { end(false, "얼룩이 바닥났어요. 나라가 버티지 못했어요."); return; }
+        if (blightPool <= 0) { loss("blight", l, cascadeFrom); ev("blight", l, "더 놓을 얼룩이 없음"); end(false, "얼룩이 바닥났어요. 나라가 버티지 못했어요."); return; }
         boolean had = l.blight > 0;
-        l.blight++; blightPool--; rBlight++; totalBlight++;
+        l.blight++; blightPool--; rBlight++; totalBlight++; loss("blight", l, cascadeFrom);
         io.println("    [" + l.id + "] 얼룩 추가 (남은 더미 " + blightPool + ")");
         if (cascadeFrom && blightFlipped && blightCard.cascadeNative && l.natives > 0) {
             l.natives--; rNativesLost++; totalNativesLost++;
@@ -2186,7 +2198,7 @@ public class Game {
                     continue;
                 }
             }
-            rPresenceLost++; totalPresenceLost++;
+            rPresenceLost++; totalPresenceLost++; loss("presence", l, false);
             io.println("    " + s.def.name + " 꿈조각 1개 파괴");
             ev("presence_lost", l, s.def.name.split(" ")[0] + " 꿈조각 파괴");
             int total = 0; for (Land x : lands) total += x.presence[s.idx];

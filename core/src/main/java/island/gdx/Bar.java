@@ -23,7 +23,7 @@ class Bar extends Widget {
         for (int i = 0; i < n; i++) {
             boolean on = i < value;
             if (on) batch.setColor(fill.r + (1 - fill.r) * k * 0.6f, fill.g + (1 - fill.g) * k * 0.6f, fill.b + (1 - fill.b) * k * 0.6f, parentAlpha);
-            else batch.setColor(0.25f + 0.25f * k, 0.145f + 0.15f * k, 0.165f + 0.3f * k, parentAlpha);
+            else batch.setColor(0.212f + 0.25f * k, 0.165f + 0.2f * k, 0.314f + 0.3f * k, parentAlpha);
             batch.draw(white, getX() + i * (w + gap), getY(), w, getHeight());
         }
         batch.setColor(Color.WHITE);

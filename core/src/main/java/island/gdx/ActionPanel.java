@@ -22,7 +22,7 @@ import island.engine.Snapshot;
 /**
  * 화면 아래 고정 칸. 모든 선택은 여기서 하고 지도를 덮지 않는다. 높이가 늘 같아서 지도 크기도 바뀌지 않는다.
  *
- *  ┌ 단계 줄    성장 · 카드 · 빠름 · 앨리스 · 느림
+ *  ┌ 단계 줄    성장 → 카드 → 빠름 → 앨리스 → 느림 (StepLine)
  *  ├ 자원 줄    에너지, 낼 카드, 선천 능력까지 부족한 원소 (성장 때는 트랙 두 줄)
  *  ├ 본문      성장 타일 / 손패 / 고른 카드 + 땅 결과 / 앨리스의 차례 결과 / 선택지 목록
  *  └ 버튼 줄    추천, 되돌리기, 건너뛰기, 주 버튼(하나)
@@ -54,13 +54,14 @@ class ActionPanel extends Table {
         top();
         Table edge = new Table(); edge.setBackground(theme.tint(Theme.GOLD));
         add(edge).growX().height(2).row();
-        add(stepper).growX().height(42).row();
-        bodyH = lay.panelH - 2 - 42 - 86;
+        add(stepper).growX().height(StepLine.H).row();
+        bodyH = lay.panelH - 2 - StepLine.H - 86;
         Table mid = new Table(); mid.top();
         mid.add(res).width(W).row();
         mid.add(body).width(W).growY().top();
         add(mid).growX().height(bodyH).row();
-        add(bar).width(W).height(68).padTop(6).padBottom(12);
+        bar.setBackground(theme.tint(Theme.PANEL)); bar.pad(6, 8, 12, 8); // 부채꼴 카드 아랫부분을 덮는다
+        add(bar).width(Ui.VW).height(86);
         energyStrip = new TrackStrip(theme, "에너지", Theme.ENERGY);
         playsStrip = new TrackStrip(theme, "카드 수", Theme.PLAYS);
         Runnable info = new Runnable() { public void run() { app.showTracksHelp(); } };
@@ -81,6 +82,8 @@ class ActionPanel extends Table {
     /** 새 질문 */
     void show(Snapshot s, GdxIo.Request r, int view) {
         snap = s; req = r; this.view = view; locked = false; sel = -1; rec = -2; feed.clear();
+        // 방금 낸 카드에서는 고르기를 푼다 (주 버튼을 연달아 눌러 "내기 취소"가 되지 않게)
+        if (r != null && Io.KIND_CARD.equals(r.ask.kind) && selCard != null && r.ask.ids != null && !r.ask.ids.contains(selCard)) selCard = null;
         rebuild();
     }
     void setView(int v) { view = v; rebuild(); }
@@ -153,7 +156,6 @@ class ActionPanel extends Table {
     private Runnable answer(final int i) { return new Runnable() { public void run() { app.answer(req, i); } }; }
 
     private void steps() {
-        String[] names = { "성장", "카드", "빠름", "앨리스", "느림" };
         int now = snap == null ? -1 : phaseIndex(snap.phase);
         if (snap != null && snap.spirits.size() > 1) { // 수호자가 여럿: 눌러서 다음 수호자 손패 보기
             final Snapshot.SpiritView sv = spirit(); final int n = snap.spirits.size();
@@ -163,12 +165,7 @@ class ActionPanel extends Table {
             chip.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.selectSpirit((sv.idx + 1) % n); } });
             stepper.add(chip).height(32).pad(0, 8, 0, 4);
         }
-        for (int i = 0; i < names.length; i++) {
-            Table st = new Table();
-            if (i == now) st.setBackground(theme.tint(Theme.GOLD));
-            st.add(Ui.label(theme, names[i], "default", i == now ? Theme.INK : i < now ? Color.valueOf("7d665c") : Theme.TEXT_DIM));
-            stepper.add(st).grow().uniformX();
-        }
+        stepper.add(new StepLine(theme, now)).grow();
     }
     /** 라운드 흐름에서 지금 단계 번호 (성장 0, 카드 1, 빠른 능력 2, 앨리스 3, 느린 능력 4) */
     static int phaseIndex(String phase) {
@@ -272,8 +269,8 @@ class ActionPanel extends Table {
         boolean t = a != null && Io.KIND_TRACK.equals(a.kind) && a.ids != null && mine();
         energyStrip.setPick(t && a.ids.contains("energy") ? choose(a.ids.indexOf("energy")) : null);
         playsStrip.setPick(t && a.ids.contains("plays") ? choose(a.ids.indexOf("plays")) : null);
-        res.add(energyStrip).width(W - 12).height(28).padTop(10).row();
-        res.add(playsStrip).width(W - 12).height(28).padTop(6).padBottom(8);
+        res.add(energyStrip).width(W - 12).height(34).padTop(6).row();
+        res.add(playsStrip).width(W - 12).height(34).padTop(6).padBottom(6);
     }
     private Runnable choose(final int i) { return new Runnable() { public void run() { sel = i; rebuild(); } }; }
 
@@ -281,10 +278,10 @@ class ActionPanel extends Table {
         tracks(a);
         boolean track = Io.KIND_TRACK.equals(a.kind);
         int n = a.labels.size(), rows = (n + 1) / 2;
-        float room = bodyH - 80 - 30, h = Math.min(track ? 76 : 96, (room - 8 * (rows - 1)) / rows);
+        float room = bodyH - 86 - 30, h = Math.min(track ? 76 : 108, (room - 8 * (rows - 1)) / rows);
         Table grid = new Table();
         for (int i = 0; i < n; i++) {
-            grid.add(tile(a, i)).width((W - 8) / 2).height(h).padRight(i % 2 == 0 ? 8 : 0).padBottom(8);
+            grid.add(tile(a, i)).width((W - 8) / 2).height(h).padRight(i % 2 == 0 ? 8 : 0).padBottom(i / 2 < rows - 1 ? 8 : 4);
             if (i % 2 == 1) grid.row();
         }
         body.add(grid).width(W).left().row();
@@ -300,7 +297,7 @@ class ActionPanel extends Table {
     private Table tile(Io.Ask a, final int i) {
         boolean on = sel == i;
         Table t = new Table(); t.left();
-        t.setBackground(theme.box(on ? Color.valueOf("4a1720") : Color.valueOf("2a1719"), on ? Theme.HIGHLIGHT : Theme.LINE, 10, on ? 3 : 1.5f));
+        t.setBackground(theme.box(on ? Theme.SELECTED : Theme.PANEL_LIGHT, on ? Theme.HIGHLIGHT : Theme.LINE, 10, on ? 3 : 1.5f));
         for (String part : a.labels.get(i).split(", ")) {
             String s = part.trim();
             String img = s.contains("회수") ? "act_reclaim" : s.startsWith("카드") || s.contains("새 카드") || s.contains("능력") ? "act_card"
@@ -364,7 +361,7 @@ class ActionPanel extends Table {
         } else {
             String skip = a.skipLabel == null ? null : "그만";
             if (undo >= 0) buttons(skip, answer(-1), "내기 취소", answer(undo));
-            else buttons(skip, answer(-1), i >= 0 ? "이 카드 내기" : "에너지가 모자라요", i >= 0 ? answer(i) : null);
+            else buttons(skip, answer(-1), i >= 0 ? "이 카드 내기" : selCard == null ? "더 낼 카드가 없어요" : "에너지가 모자라요", i >= 0 ? answer(i) : null);
         }
     }
 

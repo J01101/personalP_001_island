@@ -156,7 +156,7 @@ class FxPlayer extends Table {
         waiting = true; modalTime = 0;
         chip.setVisible(false);
         modal = new Table();
-        modal.setBackground(theme.box(new Color(0.07f, 0.027f, 0.035f, 0.97f), Theme.GOLD, 14));
+        modal.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14));
         Color c = title.startsWith("앨리스") ? Theme.ENEMY : Theme.HIGHLIGHT;
         Label t = new Label(title, theme.skin, "big"); t.setColor(c == Theme.ENEMY ? NoticePopup.SCENE : c); t.setAlignment(Align.center);
         modal.add(t).growX().pad(16, 16, 8, 16).row();

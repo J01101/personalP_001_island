@@ -27,7 +27,7 @@ class CardPopup extends Table {
             @Override public void clicked(InputEvent e, float x, float y) { if (e.getTarget() == CardPopup.this) close(); }
         });
         note = Ui.wrap(theme, "", "small", Theme.HIGHLIGHT);
-        noteBox.setBackground(theme.box(new Color(0.165f, 0.082f, 0.094f, 0.98f), Theme.HIGHLIGHT, 10));
+        noteBox.setBackground(theme.box(Theme.POPUP, Theme.HIGHLIGHT, 10));
         noteBox.add(note).width(484).pad(8);
         add(noteBox).width(500).padBottom(8).row();
         add(slot).width(380).minHeight(460).row();
