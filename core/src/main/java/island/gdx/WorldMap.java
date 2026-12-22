@@ -76,7 +76,7 @@ class WorldMap extends Widget {
     }
 
     /** 되찾음 = 지형 색, 도전 가능 = 호박색, 잠김 = 회색 */
-    static final Color OPEN = Color.valueOf("c9932e"), LOCKED = new Color(0.33f, 0.34f, 0.37f, 1);
+    static final Color OPEN = Color.valueOf("c9932e"), LOCKED = Color.valueOf("3b2a2d");
     private Color fill(Campaign.WorldLand w) {
         Color t = Theme.terrainColor(w.terrain);
         if (c.reclaimed.contains(w.region)) return t;

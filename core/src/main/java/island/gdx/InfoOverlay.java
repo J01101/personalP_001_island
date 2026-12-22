@@ -65,7 +65,7 @@ class InfoOverlay extends Table {
                 if (!inside || kind.equals(FORECAST) || kind.equals(SPIRIT)) setVisible(false);
             }
         });
-        win.setBackground(theme.tint(Theme.PANEL_LIGHT));
+        win.setBackground(theme.box(Theme.PANEL_LIGHT, Theme.GOLD, 14));
         win.setTouchable(Touchable.enabled);
         win.pad(12);
         title = new Label("", theme.skin, "big");
@@ -94,7 +94,7 @@ class InfoOverlay extends Table {
         else if (k.equals(HELP)) { title.setText("도움말"); help(snap, phaseHelp); }
         else if (k.equals(SETTINGS)) { title.setText("설정"); settings(); }
         else { title.setText("게임 기록"); log(log); }
-        closeHint.setText(k.equals(FORECAST) || k.equals(SPIRIT) ? "아무 곳이나 누르면 닫힙니다" : "창 바깥을 누르면 닫힙니다");
+        closeHint.setText(k.equals(FORECAST) || k.equals(SPIRIT) ? "화면을 누르면 닫혀요" : "창 바깥을 누르면 닫혀요");
         float vm = Math.max(40, getStage() != null ? getStage().getHeight() * 0.06f : 60);
         // 내용만큼만 크게, 최대는 화면 높이에서 위아래 여백을 뺀 만큼
         scrollCell.maxHeight((getStage() != null ? getStage().getHeight() : Ui.VH) - vm * 2 - 100);
@@ -122,20 +122,20 @@ class InfoOverlay extends Table {
         stats.defaults().growX().uniformX().pad(2);
         String[][] st = {{"에너지", sv.energy + " (+" + sv.income + ")"}, {"카드", sv.plays + "장"}, {"꿈조각", sv.presenceOnIsland + ""}, {"버린 카드", sv.discardCount + "장"}};
         for (String[] x : st) {
-            Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
+            Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); b.pad(6, 4, 8, 4);
             b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
             stats.add(b).minWidth(0);
         }
         row(stats, 6);
-        TrackStrip es = new TrackStrip(theme, "에너지", HandPanel.ENERGY); es.set(sv.energySlots, sv.energyRevealed, sc);
-        TrackStrip ps = new TrackStrip(theme, "카드 수", HandPanel.PLAYS); ps.set(sv.playsSlots, sv.playsRevealed, sc);
+        TrackStrip es = new TrackStrip(theme, "에너지", Theme.ENERGY); es.set(sv.energySlots, sv.energyRevealed, sc);
+        TrackStrip ps = new TrackStrip(theme, "카드 수", Theme.PLAYS); ps.set(sv.playsSlots, sv.playsRevealed, sc);
         body.add(es).width(Ui.OW).height(TrackStrip.H).padTop(8).row();
         body.add(ps).width(Ui.OW).height(TrackStrip.H).padTop(4).row();
         if (!sv.elements.isEmpty() && !sv.elements.equals("-")) row(Ui.wrap(theme, "이번 턴 원소: " + sv.elements, "small", Theme.HIGHLIGHT), 6);
         for (Snapshot.InnateView iv : sv.innateViews) {
-            Table box = new Table(); box.setBackground(theme.tint(Theme.PANEL)); box.pad(5);
+            Table box = new Table(); box.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); box.pad(5);
             Table head = new Table();
-            head.add(Ui.chip(theme, iv.fast ? "빠름" : "느림", iv.fast ? Color.valueOf("6b3a22") : Color.valueOf("22416b"), Color.WHITE)).left();
+            head.add(Ui.chip(theme, iv.fast ? "빠름" : "느림", iv.fast ? Color.valueOf("8e1f2e") : Color.valueOf("2b4c7e"), Color.WHITE)).left();
             head.add(Ui.label(theme, iv.name, "default", null)).left().padLeft(6);
             head.add().expandX();
             head.add(Ui.label(theme, iv.levels == 0 ? "발동 안 함" : iv.levels + "단계", "small", iv.levels > 0 ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).right();
@@ -143,7 +143,7 @@ class InfoOverlay extends Table {
             for (int i = 0; i < iv.req.size(); i++) {
                 boolean on = i < iv.levels;
                 Table r = new Table();
-                r.add(Ui.chip(theme, iv.req.get(i), on ? Color.valueOf("3f7a4f") : Color.valueOf("2e3646"), on ? Color.WHITE : Theme.TEXT_DIM)).top().left().pad(2);
+                r.add(Ui.chip(theme, iv.req.get(i), on ? Color.valueOf("3f7a4f") : Color.valueOf("3a2226"), on ? Color.WHITE : Theme.TEXT_DIM)).top().left().pad(2);
                 r.add(Ui.wrap(theme, iv.effect.get(i), "small", on ? Theme.TEXT : Theme.TEXT_DIM)).width(Ui.OW - 120).left().pad(2);
                 box.add(r).width(Ui.OW - 10).left().row();
             }
@@ -155,7 +155,7 @@ class InfoOverlay extends Table {
     private void forecast(Snapshot s) {
         // 간결하게: 이번 라운드 약탈·건설만. 승리 조건·규칙 설명은 도움말에 있음.
         for (String line : s.forecast.split("\n")) {
-            String t = line.trim();
+            String t = IslandApp.named(line.trim(), s);
             if (t.isEmpty() || t.startsWith("--") || t.startsWith("선명한 나라")) continue;
             if (t.startsWith("*") && !t.contains("특수 패배")) continue;
             Color c = null; String tag = null;
@@ -191,7 +191,7 @@ class InfoOverlay extends Table {
             text = phaseHelp != null ? phaseHelp.trim() : "게임이 시작되면 지금 단계에 맞는 설명이 나옵니다.";
             text = text.replace("[도움말] ", "");
         } else text = topics.get(helpTopic);
-        Table box = new Table(); box.setBackground(theme.tint(Theme.PANEL)); box.pad(8);
+        Table box = new Table(); box.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); box.pad(8);
         box.add(Ui.wrap(theme, text, "small", null)).width(Ui.OW - 16);
         row(box, 8);
         row(Ui.wrap(theme, "되돌리기: 라운드마다 5번 · PC: 숫자키 선택, Enter 계속, Esc 닫기", "dim", null), 8);

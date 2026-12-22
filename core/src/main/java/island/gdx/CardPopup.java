@@ -27,23 +27,23 @@ class CardPopup extends Table {
             @Override public void clicked(InputEvent e, float x, float y) { if (e.getTarget() == CardPopup.this) close(); }
         });
         note = Ui.wrap(theme, "", "small", Theme.HIGHLIGHT);
-        noteBox.setBackground(theme.tint(new Color(0.08f, 0.1f, 0.15f, 0.95f)));
+        noteBox.setBackground(theme.box(new Color(0.165f, 0.082f, 0.094f, 0.98f), Theme.HIGHLIGHT, 10));
         noteBox.add(note).width(484).pad(8);
         add(noteBox).width(500).padBottom(8).row();
-        add(slot).width(320).height(440).row();
+        add(slot).width(380).minHeight(460).row();
         Table pb = new Table();
-        action = Ui.button(theme, "", new Runnable() { public void run() { Runnable a = onAction; close(); if (a != null) a.run(); } });
-        pb.add(action).width(180).height(48).padRight(8);
-        pb.add(Ui.button(theme, "닫기", new Runnable() { public void run() { close(); } })).width(120).height(48);
+        action = Ui.button(theme, "", "primary", new Runnable() { public void run() { Runnable a = onAction; close(); if (a != null) a.run(); } });
+        pb.add(action).width(230).height(60).padRight(8);
+        pb.add(Ui.button(theme, "닫기", new Runnable() { public void run() { close(); } })).width(130).height(60);
         add(pb).padTop(14);
-        bottom().padBottom(CardView.H + 90);
+        center();
         setVisible(false);
     }
 
     /** actionLabel 이 null 이면 보기만 (버튼 없음). note 는 추천 이유 등 (null 가능). onClose 는 닫힐 때. */
     void open(Snapshot.CardView card, boolean highlight, String actionLabel, Runnable act, String noteText, Runnable closed) {
         slot.clear();
-        slot.add(new CardView(theme, card, highlight, false, true)).grow();
+        slot.add(new CardView(theme, card, 380, 460, highlight, true, null, null)).grow();
         noteBox.setVisible(noteText != null);
         note.setText(noteText != null ? noteText : "");
         action.setVisible(actionLabel != null);

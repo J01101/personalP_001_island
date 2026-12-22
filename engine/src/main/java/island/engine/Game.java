@@ -711,7 +711,7 @@ public class Game {
             round++;
             phase = "board";
             startRoundStats();
-            phaseFx(true, "라운드 " + round, "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)) + "\n성장, 카드 내기, 빠른 능력, 앨리스의 차례, 느린 능력 순서");
+            phaseFx(true, "라운드 " + round, "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)));
             showBoard();
             tut("board", Tutorial.BOARD);
             if (scenario && round <= Tutorial.SCENARIO_ROUNDS.length) tut("sc" + round, Tutorial.SCENARIO_ROUNDS[round - 1]);
@@ -766,6 +766,14 @@ public class Game {
         for (int i = 0; i < opts.size(); i++) { gs[i] = growthScore(s, s.def.growth.get(i)); gr[i] = growthReason(s, s.def.growth.get(i)); }
         Io.Ask ga = new Io.Ask("성장 방식을 고르세요:");
         ga.labels.addAll(opts); ga.scores = gs; ga.reasons = gr; ga.kind = Io.KIND_GROWTH;
+        if (io.visual()) {
+            ga.lands = new ArrayList<>();
+            for (String line : s.def.growth) { // 꿈조각을 놓는 성장이면 놓을 수 있는 땅 (여러 번이면 가장 넓은 범위)
+                int range = -1;
+                for (String act : line.split(",")) if (act.trim().startsWith("presence:")) range = Math.max(range, Integer.parseInt(act.trim().split(":")[1]));
+                ga.lands.add(range < 0 ? new ArrayList<Integer>() : ids(inRange(s, range, "presence")));
+            }
+        }
         int g = io.ask(ga);
         String[] acts = s.def.growth.get(g).split(",");
         presTotal = 0; presStep = 0; for (String a : acts) if (a.trim().startsWith("presence")) presTotal++;
@@ -816,6 +824,7 @@ public class Game {
                 if (c < 0) break;
                 plays += cancelPlayed(s, c); continue;
             }
+            if (io.visual()) { a.lands = new ArrayList<>(); for (CardDef cd : afford) a.lands.add(targets(s, cd.range, cd.source, cd.target)); }
             addCancels(s, a, sc, rs);
             a.scores = sc.stream().mapToDouble(Double::doubleValue).toArray(); a.reasons = rs.toArray(new String[0]);
             a.skipLabel = "그만 고르기"; a.skipReason = "남은 에너지는 다음 턴으로";
@@ -1118,6 +1127,13 @@ public class Game {
         return false;
     }
 
+    private static List<Integer> ids(Collection<Land> ls) { List<Integer> o = new ArrayList<>(); for (Land l : ls) o.add(l.id); return o; }
+    /** 화면 표시용: 지금 이 범위·대상으로 고를 수 있는 땅 번호 (수호자 대상이면 빈 목록) */
+    List<Integer> targets(Spirit s, int range, String source, String target) {
+        List<Land> out = new ArrayList<>();
+        if (!"spirit".equals(target)) for (Land l : inRange(s, range, source)) if (matchesTarget(l, target)) out.add(l);
+        return ids(out);
+    }
     Land chooseLand(Spirit s, int range, String source, String target, String prompt) {
         List<Land> cand = new ArrayList<>();
         for (Land l : inRange(s, range, source)) if (matchesTarget(l, target)) cand.add(l);
@@ -1334,6 +1350,11 @@ public class Game {
                         v.desc = "";
                     }
                     oa.ids.add(v.id); oa.cards.add(v);
+                }
+                if (io.visual()) {
+                    oa.lands = new ArrayList<>();
+                    for (Object x : pending) oa.lands.add(x instanceof CardDef ? targets(s, ((CardDef) x).range, ((CardDef) x).source, ((CardDef) x).target)
+                            : targets(s, ((InnateDef) x).range, ((InnateDef) x).source, ((InnateDef) x).target));
                 }
                 Object o = pending.remove(io.ask(oa));
                 s.resolved.add(o);

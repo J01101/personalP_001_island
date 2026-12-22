@@ -95,7 +95,7 @@ public class Main {
         Random rnd = new Random(seed);
         ConsoleIo io = new ConsoleIo(auto, false, rnd);
         io.openLog("logs", seed);
-        io.println("=== 꿈에서 깨어나는 나라 (콘솔 프로토타입) ===  시드: " + seed);
+        io.println("=== Wonder Land (콘솔 프로토타입) ===  시드: " + seed);
         io.println("언제든 선택할 때 ? = 도움말, h = 추천 수, m = 지도 를 입력할 수 있습니다.");
         Game game;
         if (auto) {

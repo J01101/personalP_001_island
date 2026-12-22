@@ -44,6 +44,8 @@ public abstract class Io {
         public List<String> previews;
         /** 선택지마다 짧은 꼬리표 (예: 카드 고르기에서 "약탈 막기"). 없으면 null */
         public List<String> notes;
+        /** 선택지마다 이걸 고르면 쓸 수 있는 땅 번호 (성장의 꿈조각, 카드·능력의 대상). 화면 표시용, 콘솔·봇은 null */
+        public List<List<Integer>> lands;
         /** 미리보기의 능력 이름 */
         public String previewTitle;
         public Ask(String prompt) { this.prompt = prompt; }

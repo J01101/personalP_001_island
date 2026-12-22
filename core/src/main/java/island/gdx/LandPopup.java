@@ -26,15 +26,15 @@ class LandPopup extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.45f)));
         setTouchable(Touchable.enabled);
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { setVisible(false); } });
-        win.setBackground(theme.tint(new Color(0.11f, 0.13f, 0.18f, 0.98f)));
-        win.pad(12);
+        win.setBackground(theme.box(new Color(0.106f, 0.051f, 0.063f, 0.98f), Theme.GOLD, 14));
+        win.pad(16).left();
         add(win).width(W + 24);
         setVisible(false);
     }
 
     void show(LandView l, Snapshot s) {
         win.clear();
-        win.add(Ui.label(theme, l.id + " " + l.name, "big", null)).left().row();
+        win.add(Ui.label(theme, l.name, "big", null)).left().row();
         win.add(Ui.label(theme, l.terrain + (l.coastal ? " · 경계" : "") + (l.grove ? " · 성소" : ""), "dim", null)).left().padBottom(6).row();
         if (l.ravageNext) win.add(Ui.chip(theme, "이번 라운드 공격 대상", Theme.RAVAGE, Color.WHITE)).left().padTop(2).row();
         if (l.buildNext) win.add(Ui.chip(theme, "이번 라운드 강화 대상", Theme.BUILD, Color.BLACK)).left().padTop(2).row();
@@ -58,7 +58,7 @@ class LandPopup extends Table {
         n += item(grid, n, "token_defend", "방어", l.defend);
         if (n == 0) win.add(Ui.label(theme, "비어 있음", "small", Theme.TEXT_DIM)).left().padTop(6).row();
         else win.add(grid).left().padTop(6).row();
-        win.add(Ui.label(theme, "아무 곳이나 누르면 닫힙니다", "dim", null)).right().padTop(8);
+        win.add(Ui.label(theme, "화면을 누르면 닫혀요", "dim", null)).right().expandX().padTop(8);
         setVisible(true);
         toFront();
     }

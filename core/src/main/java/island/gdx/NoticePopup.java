@@ -31,7 +31,7 @@ class NoticePopup extends Table {
         setTouchable(Touchable.enabled);
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { dismiss(); } });
         Table win = new Table();
-        win.setBackground(theme.tint(new Color(0.11f, 0.13f, 0.18f, 0.98f)));
+        win.setBackground(theme.box(new Color(0.106f, 0.051f, 0.063f, 0.98f), Theme.GOLD, 14));
         win.pad(14);
         title = new Label("", theme.skin, "big");
         win.add(title).left().row();
@@ -113,7 +113,7 @@ class NoticePopup extends Table {
             Label l = new Label("잃음: " + lost, theme.skin, "default"); l.setColor(bad);
             body.add(l).left().padTop(6).row();
         }
-        Table goal = new Table(); goal.setBackground(theme.tint(new Color(1f, 0.85f, 0.29f, 0.14f)));
+        Table goal = new Table(); goal.setBackground(theme.box(new Color(0.29f, 0.09f, 0.125f, 1), Theme.HIGHLIGHT, 10));
         Label g1 = new Label("승리까지: " + d.get("goal") + " " + d.get("remain") + "개", theme.skin, "default"); g1.setColor(Theme.HIGHLIGHT);
         Label g2 = new Label("혼란 단계 " + d.get("level") + " · 남은 라운드 약 " + d.get("rounds"), theme.skin, "small"); g2.setColor(Theme.TEXT_DIM);
         goal.add(g1).left().pad(6, 10, 0, 10).row();
@@ -129,7 +129,7 @@ class NoticePopup extends Table {
     private Table tile(String head, String big, String sub, Color c) { return tile(head, big, sub, c, -1, null); }
     /** 결과 칸 하나: 작은 제목, 큰 숫자, 한 줄 설명 (+ bar 0~1 이면 아래 막대) */
     private Table tile(String head, String big, String sub, Color c, float bar, Color barColor) {
-        Table t = new Table(); t.setBackground(theme.tint(new Color(0.16f, 0.19f, 0.26f, 1))); t.pad(4, 8, 4, 8).top().left();
+        Table t = new Table(); t.setBackground(theme.box(new Color(0.18f, 0.10f, 0.114f, 1), Theme.LINE, 10)); t.pad(4, 8, 4, 8).top().left();
         t.add(Ui.label(theme, head, "small", Theme.TEXT_DIM)).left().row();
         Label b = new Label(big, theme.skin, "big"); b.setColor(c);
         t.add(b).left().row();
@@ -221,7 +221,7 @@ class NoticePopup extends Table {
     private static Table chip(Theme theme, String text, Color bg, float width) {
         com.badlogic.gdx.graphics.g2d.GlyphLayout gl = new com.badlogic.gdx.graphics.g2d.GlyphLayout(theme.small, text);
         if (gl.width + 12 <= width) return Ui.chip(theme, text, bg, Color.WHITE);
-        Table c = new Table(); c.setBackground(theme.tint(bg));
+        Table c = new Table(); c.setBackground(theme.box(bg, null, 6));
         c.add(Ui.wrap(theme, text, "small", Color.WHITE)).width(width - 12).pad(1, 6, 1, 6);
         return c;
     }
@@ -249,8 +249,8 @@ class NoticePopup extends Table {
             else if (s.startsWith("== ")) { c = Theme.EVENT; head = s.replace("==", "").trim(); }
             else if (s.startsWith("혼란 카드")) { c = Theme.FEAR; head = s; }
             else if (s.startsWith("####")) { c = Theme.FEAR; head = s.replace("#", "").trim(); }
-            else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("앨리스") ? Theme.ENEMY : Color.valueOf("4f6fa8"); head = h; }
-            else if (s.startsWith("-----")) { c = Color.valueOf("5a7a4a"); head = s.replace("-", " ").trim().replaceAll(" +", " "); }
+            else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("앨리스") ? Theme.ENEMY : Color.valueOf("8a6a4a"); head = h; }
+            else if (s.startsWith("-----")) { c = Color.valueOf("8a6a4a"); head = s.replace("-", " ").trim().replaceAll(" +", " "); }
             if (head != null) {
                 inTut = false; tutBox = null;
                 if (head.equals(skipHead)) { skipHead = null; continue; }
@@ -259,7 +259,7 @@ class NoticePopup extends Table {
             }
             if (s.equals("[튜토리얼]")) {
                 inTut = true;
-                tutBox = new Table(); tutBox.setBackground(theme.tint(Color.valueOf("26334a"))); tutBox.pad(6, 8, 8, 8);
+                tutBox = new Table(); tutBox.setBackground(theme.tint(Color.valueOf("34203f"))); tutBox.pad(6, 8, 8, 8);
                 tutBox.add(Ui.label(theme, "튜토리얼", "small", Theme.HIGHLIGHT)).left().row();
                 t.add(tutBox).width(width).left().padTop(t.getChildren().size > 0 ? 10 : 2).row();
                 continue;
@@ -271,7 +271,7 @@ class NoticePopup extends Table {
                 continue;
             }
             if (s.startsWith(GdxIo.CHOICE_MARK.trim())) {
-                t.add(Ui.wrap(theme, s, "small", Color.valueOf("9fd7ff"))).width(width).left().padTop(4).row();
+                t.add(Ui.wrap(theme, s, "small", Color.valueOf("d0ae76"))).width(width).left().padTop(4).row();
                 continue;
             }
             if (s.startsWith("> ")) { // 캠페인 장면: 규칙 앞의 짧은 묘사

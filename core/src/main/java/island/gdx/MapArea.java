@@ -16,22 +16,7 @@ class MapArea extends Table {
     final MapView map;
     private final Label title;
     private final boolean compact;
-    private final Label banner;
-    private final Table bannerBox;
-    /** 지금 단계 띠 (왼쪽 위). "" 이면 숨김 */
-    void setBanner(String text) {
-        boolean show = text != null && !text.isEmpty();
-        if (show && !text.contentEquals(banner.getText())) {
-            bannerBox.clearActions(); bannerBox.getColor().a = 0;
-            bannerBox.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.sequence(
-                    com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeIn(0.2f),
-                    com.badlogic.gdx.scenes.scene2d.actions.Actions.scaleTo(1, 1)));
-        }
-        banner.setText(show ? text : "");
-        bannerBox.setVisible(show);
-    }
-
-    MapArea(Theme theme, ShapeRenderer sr, final IslandApp app, Ui.Layout lay) {
+    MapArea(Theme theme, ShapeRenderer sr, final IslandApp app, Ui.Layout lay, TopBar bar) {
         compact = lay.compact;
         map = new MapView(theme, sr);
         title = new Label("", theme.skin, "big");
@@ -40,12 +25,11 @@ class MapArea extends Table {
         title.setTouchable(Touchable.disabled);
         Stack st = new Stack();
         st.add(map); st.add(title);
-        Table bl = new Table(); bl.top().left(); bl.setTouchable(Touchable.disabled);
-        banner = new Label("", theme.skin, "default"); banner.setColor(Color.BLACK);
-        bannerBox = new Table(); bannerBox.setBackground(theme.tint(new Color(1f, 0.85f, 0.29f, 0.92f)));
-        bannerBox.add(banner).pad(3, 10, 3, 10);
-        bannerBox.setVisible(false);
-        bl.add(bannerBox).pad(6, 6, 0, 0).left();
+        // 지도 위쪽: 앨리스의 다음 행동 띠, 그 아래 전환점 알림
+        Table bl = new Table(); bl.top(); bl.setTouchable(Touchable.childrenOnly);
+        bl.add(bar.threat).growX().height(44).pad(9, 10, 0, 10).row();
+        bl.add(bar.alert).pad(6, 10, 0, 10).row();
+        map.setInsets(6, 58);
         st.add(bl);
         st.add(legendLayer(theme));
         add(st).grow().minHeight(0).minWidth(0).row();
@@ -55,7 +39,7 @@ class MapArea extends Table {
         });
     }
 
-    // ---------------------------------------------------------------- 오른쪽 위 아이콘 설명
+    // ---------------------------------------------------------------- 아이콘 설명 (메뉴에서 엶)
     private static final String[][] LEGEND = {
         {"piece_explorer", "침식Ⅰ", "체력 1"},
         {"piece_town", "침식Ⅱ", "체력 2 · 파괴 혼란 +1"},
@@ -70,17 +54,15 @@ class MapArea extends Table {
         {"token_defend", "방어", "공격 피해 줄임"},
     };
     private Table legendPanel;
+    /** 메뉴 > 아이콘 설명 */
+    void toggleLegend() { legendPanel.setVisible(!legendPanel.isVisible()); }
 
     private Table legendLayer(final Theme theme) {
         Table layer = new Table();
-        layer.top().right();
-        final com.badlogic.gdx.scenes.scene2d.ui.TextButton btn = Ui.button(theme, "아이콘 설명", "choice", new Runnable() { public void run() {
-            legendPanel.setVisible(!legendPanel.isVisible()); } });
-        btn.getColor().a = 0.92f;
-        layer.add(btn).height(30).width(110).pad(6, 0, 0, 6).right().row();
+        layer.center();
         legendPanel = new Table();
-        legendPanel.setBackground(theme.tint(new Color(0.07f, 0.09f, 0.12f, 0.93f)));
-        legendPanel.pad(6, 8, 6, 8);
+        legendPanel.setBackground(theme.box(new Color(0.106f, 0.051f, 0.063f, 0.98f), Theme.GOLD, 12));
+        legendPanel.pad(12, 14, 12, 14);
         int col = 0;
         for (String[] e : LEGEND) {
             com.badlogic.gdx.graphics.g2d.TextureRegion r = theme.image(e[0]);
@@ -107,7 +89,7 @@ class MapArea extends Table {
             @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent ev, float x, float y) { legendPanel.setVisible(false); }
         });
         legendPanel.setVisible(false);
-        layer.add(legendPanel).right().pad(4, 0, 0, 6);
+        layer.add(legendPanel);
         layer.setTouchable(Touchable.childrenOnly);
         return layer;
     }

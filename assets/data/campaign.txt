@@ -18,7 +18,7 @@
 
 [campaign]
 id=wonderland
-name=꿈에서 깨어나는 나라
+name=Wonder Land
 seasons=9
 prologue=앨리스가 꿈속 나라에 현실을 끌고 들어왔다.|현실이 닿은 땅은 색을 잃는다.
 ending=하트 여왕이 외쳤다. "저 아이의 목을 쳐라!" 트럼프 카드가 한꺼번에 날아오르고, 앨리스는 이상한 나라에서 사라졌다. 나라는 색을 지켰다.

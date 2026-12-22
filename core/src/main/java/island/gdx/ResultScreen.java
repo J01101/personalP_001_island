@@ -33,7 +33,7 @@ class ResultScreen extends Table {
         this.theme = theme;
         setFillParent(true);
         setTouchable(Touchable.enabled);
-        setBackground(theme.tint(new Color(0.04f, 0.05f, 0.08f, 1f)));
+        setBackground(theme.tint(new Color(0.07f, 0.027f, 0.035f, 1f)));
         Stack st = new Stack();
         particles.setTouchable(Touchable.disabled);
         body.top();
@@ -55,15 +55,14 @@ class ResultScreen extends Table {
         particles.start(r.won);
 
         // 제목: 작게 시작해 튀어나온다
-        Label title = Ui.label(theme, r.won ? "승리!" : "패배", "big", main);
-        title.setFontScale(2.2f);
+        Label title = Ui.label(theme, r.won ? "승리!" : "패배", "title", main);
         Container<Label> tc = new Container<>(title);
         tc.setTransform(true);
         tc.setOrigin(W / 2, 40);
         tc.setScale(0.2f);
         tc.getColor().a = 0;
         tc.addAction(Actions.parallel(Actions.fadeIn(0.35f), Actions.scaleTo(1, 1, 0.6f, Interpolation.swingOut)));
-        body.add(tc).width(W).height(90).padTop(50).row();
+        body.add(tc).width(W).height(100).padTop(80).row();
         body.add(Ui.wrap(theme, r.reason, "default", Theme.TEXT)).width(W).padTop(6).row();
         ((Label) body.getCells().peek().getActor()).setAlignment(Align.center);
 
@@ -72,8 +71,8 @@ class ResultScreen extends Table {
             Table stars = new Table();
             for (int i = 0; i < 3; i++) {
                 boolean on = i < r.stars;
-                Label s = Ui.label(theme, "★", "big", on ? Theme.HIGHLIGHT : Color.valueOf("3a4256"));
-                s.setFontScale(2f);
+                Label s = Ui.label(theme, "★", "title", on ? Theme.HIGHLIGHT : Color.valueOf("3a2226"));
+                s.setFontScale(0.75f);
                 Container<Label> c = new Container<>(s); c.setTransform(true); c.setOrigin(28, 28);
                 if (on) { c.setScale(0); c.addAction(Actions.sequence(Actions.delay(0.7f + i * 0.35f), Actions.scaleTo(1.3f, 1.3f, 0.18f), Actions.scaleTo(1, 1, 0.15f))); }
                 stars.add(c).size(56).pad(4);
@@ -89,10 +88,9 @@ class ResultScreen extends Table {
         }
 
         // 점수 (올라가는 숫자)
-        Table sb = new Table(); sb.setBackground(theme.tint(Theme.PANEL)); sb.pad(10);
+        Table sb = new Table(); sb.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); sb.pad(10);
         sb.add(Ui.label(theme, "점수", "small", Theme.TEXT_DIM)).left();
-        scoreLabel = Ui.label(theme, "0", "big", main);
-        scoreLabel.setFontScale(1.4f);
+        scoreLabel = Ui.label(theme, "0", "headBig", main);
         sb.add(scoreLabel).expandX().right().row();
         String bestLine = r.newBest ? "최고 점수 갱신!" : "최고 점수 " + r.bestScore;
         sb.add(Ui.label(theme, bestLine, "small", r.newBest ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).colspan(2).right().row();
@@ -106,7 +104,7 @@ class ResultScreen extends Table {
             stats.defaults().growX().uniformX().pad(2);
             String[][] st = {{"라운드", r.m.rounds + ""}, {"쓰러뜨림", r.m.invadersDestroyed + ""}, {"얼룩", r.m.blightAdded + ""}, {"혼란 카드", r.m.terrorCards + ""}};
             for (String[] x : st) {
-                Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
+                Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); b.pad(6, 4, 8, 4);
                 b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
                 stats.add(b).minWidth(0);
             }
@@ -115,7 +113,7 @@ class ResultScreen extends Table {
 
         // 새 업적 / 해금
         if (!r.newAchievements.isEmpty() || !r.unlocks.isEmpty()) {
-            Table box = new Table(); box.setBackground(theme.tint(Color.valueOf("2a2442"))); box.pad(8);
+            Table box = new Table(); box.setBackground(theme.box(Color.valueOf("34203f"), Theme.LINE, 10)); box.pad(8);
             if (!r.newAchievements.isEmpty()) {
                 box.add(Ui.label(theme, "새 업적", "default", Theme.FEAR.cpy().lerp(Color.WHITE, 0.3f))).left().row();
                 for (String a : r.newAchievements) box.add(Ui.chip(theme, a, Ui.dark(Theme.FEAR, 0.55f), Color.WHITE)).left().padTop(3).row();
@@ -129,7 +127,7 @@ class ResultScreen extends Table {
             body.add(box).width(W).padTop(12).row();
         }
 
-        body.add(Ui.button(theme, backLabel, "recommended", new Runnable() { public void run() { finish(); } })).width(260).height(54).padTop(18).padBottom(30).row();
+        body.add(Ui.button(theme, backLabel, "primary", new Runnable() { public void run() { finish(); } })).width(W).height(68).padTop(22).padBottom(30).row();
         setVisible(true);
         toFront();
     }

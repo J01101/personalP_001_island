@@ -19,35 +19,39 @@ class PickPanel extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.6f)));
         setTouchable(Touchable.enabled);
         Table win = new Table();
-        win.setBackground(theme.tint(Theme.PANEL_LIGHT));
+        win.setBackground(theme.box(Theme.PANEL_LIGHT, Theme.GOLD, 14));
         win.pad(10);
         prompt = Ui.wrap(theme, "", "default", Theme.HIGHLIGHT);
         win.add(prompt).width(Ui.VW - 44).left().row();
         win.add(Ui.label(theme, "카드를 누르면 크게 보고 골라요.", "dim", null)).left().padTop(2).row();
-        win.add(cards).padTop(10).row();
-        win.add(Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } })).width(160).height(42).right().padTop(6).row();
-        add(win).width(Ui.VW - 20);
+        com.badlogic.gdx.scenes.scene2d.ui.ScrollPane sp = new com.badlogic.gdx.scenes.scene2d.ui.ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
+        win.add(sp).maxHeight(Ui.VH * 0.72f).padTop(10).row();
+        win.add(Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } })).width(150).height(48).right().padTop(6).row();
+        add(win).width(Ui.VW - 16);
         setVisible(false);
     }
 
-    private final java.util.List<CardView> views = new java.util.ArrayList<>();
+    private final java.util.List<Table> frames = new java.util.ArrayList<>();
     /** 추천 카드에 노란 테두리 */
     void recommend(int idx) {
-        if (idx < 0 || idx >= views.size()) return;
-        CardView v = views.get(idx); v.setBackground(theme.tint(Theme.HIGHLIGHT)); v.pad(3);
+        if (idx < 0 || idx >= frames.size()) return;
+        frames.get(idx).setBackground(theme.box(Theme.HIGHLIGHT, null, 15));
     }
 
     void show(final GdxIo.Request r) {
-        prompt.setText(r.ask.prompt);
-        cards.clear(); views.clear();
-        int n = r.ask.cards.size(), perRow = Math.min(4, n);
-        float w = Math.min(CardView.W, (Ui.VW - 50 - 6 * perRow) / perRow), h = w * CardView.H / CardView.W;
+        prompt.setText(r.ask.prompt.replaceAll(":\\s*$", ""));
+        cards.clear(); frames.clear();
+        // 2열로 크게. 여섯 장이 넘으면 3열
+        int n = r.ask.cards.size(), perRow = n > 6 ? 3 : Math.min(2, n);
+        float w = (Ui.VW - 44) / perRow - 10, h = n > 6 ? 200 : getHeight() > 1080 ? 290 : 244;
+        if (perRow == 1) w = 260;
         for (int i = 0; i < n; i++) {
             final int idx = i;
-            CardView cv = new CardView(theme, r.ask.cards.get(i), true, false, false);
+            CardView cv = new CardView(theme, r.ask.cards.get(i), w, h, false, false, null, null);
             cv.setTouchable(Touchable.enabled);
             cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx, null); } });
-            cards.add(cv).size(w, h).pad(3); views.add(cv);
+            Table f = new Table(); f.add(cv).size(w, h).pad(5);
+            cards.add(f); frames.add(f);
             if ((i + 1) % perRow == 0) cards.row();
         }
         setVisible(true);
