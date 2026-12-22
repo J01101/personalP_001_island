@@ -310,6 +310,27 @@ public final class Campaign {
         return o;
     }
 
+    /** 단판 대전: 지역 하나의 지도·특수 룰(r = null 이면 기본 섬) + 제약(침식 수위 lv 단계 패널티). 카드는 모두 열려 있고 강화는 없음 */
+    public Setup.Options singleOptions(Region r, int lv) {
+        Setup.Options o = new Setup.Options();
+        o.advId = "none"; o.scenId = "none";
+        if (r != null) {
+            o.scenId = r.scenId; o.advId = r.advId; o.advLevel = r.advLevel;
+            o.regionMap = regionMap(r);
+            if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
+        }
+        if (pressure != null && lv > 0) { o.extraRules.add(pressure); o.extraLevels.add(lv); }
+        return o;
+    }
+    /** 제약(침식 수위) lv 단계에서 붙는 규칙 설명 */
+    public List<String> pressureNotes(int lv) {
+        List<String> o = new ArrayList<>();
+        if (pressure == null || lv <= 0) return o;
+        for (int i : pressure.active(lv)) o.add(pressure.text.get(i));
+        return o;
+    }
+    public int pressureMax() { return pressure == null || pressure.lv.isEmpty() ? 0 : Collections.max(pressure.lv); }
+
     /** 판 하나가 끝났을 때. 계절 1 소모, 이기면 지역을 되찾고 보상 고르기 대기, 지면 그 지역과 맞닿은 못 되찾은 지역의 침식 수위 +1 (첫 지역은 제외). gained = 이번 판에 얻은 카드 id */
     public void record(Region r, boolean won, List<String> gained) {
         seasonsLeft--;

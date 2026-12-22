@@ -14,7 +14,7 @@ import com.badlogic.gdx.utils.Align;
 import island.engine.Campaign;
 import island.engine.Setup;
 
-/** 시작 화면: 처음 메뉴(이어하기 / 캠페인 / 단판 대전)와 단판 대전 설정(수호자·난이도·적대 세력·시나리오). */
+/** 시작 화면: 처음 메뉴(이어하기 / 캠페인 / 단판 대전)와 단판 대전 설정(수호자·난이도·지역 특수 룰·제약). */
 class StartScreen extends Table {
     interface Listener {
         void start(GameSpec spec); void resume(); void settings();
@@ -95,11 +95,12 @@ class StartScreen extends Table {
             body.add(card).width(w).padTop(4).row();
         }
 
-        // 탭: 기본 / 추가 (적대 세력·시나리오)
+        // 탭: 기본 / 추가 (지역 특수 룰·제약)
         Table tabs = new Table();
-        int extras = (spec.advId.equals("none") ? 0 : 1) + (spec.scenId.equals("none") ? 0 : 1);
+        spec.advId = "none"; spec.scenId = "none"; // 단판 대전은 적대 세력·시나리오 대신 지역 특수 룰·제약
+        int extras = (spec.region.equals("none") ? 0 : 1) + (spec.pressure > 0 ? 1 : 0);
         tabs.add(Ui.button(theme, "기본", !extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = false; showSetup(); } })).growX().uniformX().height(42).pad(2);
-        tabs.add(Ui.button(theme, "추가: 적대 세력 · 시나리오" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(42).pad(2);
+        tabs.add(Ui.button(theme, "추가: 지역 특수 룰 · 제약" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(42).pad(2);
         body.add(tabs).width(w).padTop(12).row();
         if (!extraTab) {
         // 난이도
@@ -136,44 +137,34 @@ class StartScreen extends Table {
 
             body.add(Ui.wrap(theme, "단계별 설명: 맨 처음 한 판만 켜져요 (게임 중 설정에서 바꿈)", "dim", null)).width(w).left().padTop(10).row();
         } else {
-        // 적대 세력
-        body.add(Ui.section(theme, "적대 세력 (선택)")).left().padTop(12).row();
-        Table advs = new Table();
-        advs.add(Ui.button(theme, "없음", spec.advId.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.advId = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        for (final Setup.Catalog.Item it : cat.adversaries)
-            advs.add(Ui.button(theme, it.name, spec.advId.equals(it.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.advId = it.id; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        body.add(advs).width(w).row();
-        for (Setup.Catalog.Item it : cat.adversaries) if (it.id.equals(spec.advId)) {
-            body.add(Ui.wrap(theme, it.desc, "dim", null)).width(w).left().row();
-            Table lv = new Table();
-            lv.add(Ui.label(theme, "단계", "small", null)).padRight(6);
-            int maxLv = profile.maxAdvLevel(it.id);
-            if (spec.advLevel > maxLv) spec.advLevel = maxLv;
-            for (int l = 1; l <= 6; l++) {
-                final int L = l;
-                TextButton b = Ui.button(theme, String.valueOf(l), spec.advLevel == l ? "recommended" : "choice", new Runnable() { public void run() { spec.advLevel = L; showSetup(); } });
-                b.setDisabled(l > maxLv);
-                lv.add(b).size(40, 36).pad(2);
-            }
-            body.add(lv).left().padTop(4).row();
-            if (maxLv < 6) body.add(Ui.wrap(theme, maxLv + "단계에서 이기면 " + (maxLv + 1) + "단계가 열립니다. (이긴 최고 단계: " + bestWon(it.id) + ")", "dim", null)).width(w).left().row();
-            StringBuilder rules = new StringBuilder();
-            for (int l = 1; l <= spec.advLevel; l++) if (!it.levels.get(l - 1).isEmpty()) rules.append(l).append("단계: ").append(it.levels.get(l - 1)).append('\n');
-            body.add(Ui.wrap(theme, rules.toString().trim(), "small", Color.valueOf("ffb4a8"))).width(w).left().padTop(4).row();
-        }
-
-        // 시나리오
-        body.add(Ui.section(theme, "시나리오 (선택)")).left().padTop(12).row();
-        Table scens = new Table();
+        // 지역 특수 룰: 캠페인 지역 하나의 지도와 규칙으로 한 판
+        final Campaign wc = Campaign.load(new GdxData());
+        body.add(Ui.section(theme, "지역 특수 룰 (선택)")).left().padTop(12).row();
+        Table regs = new Table();
         int n = 0;
-        scens.add(Ui.button(theme, "없음", spec.scenId.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.scenId = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
+        regs.add(Ui.button(theme, "없음", spec.region.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.region = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
         n++;
-        for (final Setup.Catalog.Item it : cat.scenarios) {
-            scens.add(Ui.button(theme, it.name, spec.scenId.equals(it.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.scenId = it.id; showSetup(); } })).growX().uniformX().height(40).pad(2);
-            if (++n % 3 == 0) scens.row();
+        for (final Campaign.Region r : wc.regions) {
+            regs.add(Ui.button(theme, r.name, spec.region.equals(r.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.region = r.id; showSetup(); } })).growX().uniformX().height(40).pad(2);
+            if (++n % 3 == 0) regs.row();
         }
-        body.add(scens).width(w).row();
-        for (Setup.Catalog.Item it : cat.scenarios) if (it.id.equals(spec.scenId)) body.add(Ui.wrap(theme, it.desc, "dim", null)).width(w).left().row();
+        body.add(regs).width(w).row();
+        final Campaign.Region selR = wc.region(spec.region);
+        if (selR != null) {
+            body.add(Ui.wrap(theme, selR.name + " 지도 (땅 " + selR.lands.size() + "칸) · " + selR.desc, "dim", null)).width(w).left().row();
+            for (String t : selR.ruleTexts) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
+            body.add(Ui.wrap(theme, "나라 크기는 이 지역 지도를 따라요.", "dim", null)).width(w).left().row();
+        } else body.add(Ui.wrap(theme, "캠페인 지역의 지도와 규칙으로 한 판 해요.", "dim", null)).width(w).left().row();
+
+        // 제약: 캠페인에서 질 때 받는 침식 수위 패널티를 안고 시작
+        body.add(Ui.section(theme, "제약 (침식 수위 패널티를 안고 시작)")).left().padTop(12).row();
+        Table lv = new Table();
+        for (int l = 0; l <= wc.pressureMax(); l++) {
+            final int L = l;
+            lv.add(Ui.button(theme, l == 0 ? "없음" : String.valueOf(l), spec.pressure == l ? "recommended" : "choice", new Runnable() { public void run() { spec.pressure = L; showSetup(); } })).size(l == 0 ? 64 : 40, 36).pad(2);
+        }
+        body.add(lv).left().row();
+        for (String t : wc.pressureNotes(spec.pressure)) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
 
         }
 
