@@ -229,6 +229,8 @@ class NoticePopup extends Table {
     // ---------------------------------------------------------------- 줄 꾸미기 (기록 창과 함께 씀)
     /** 콘솔식 진행 글을 머리표/색 꼬리표가 있는 줄들로 바꿔 table 에 넣는다. */
     static void styled(Theme theme, Table t, List<String> lines, float width) { styled(theme, t, lines, width, null); }
+    /** 캠페인 장면 글 색 (앨리스 보라를 밝게) */
+    static final Color SCENE = Theme.ENEMY.cpy().lerp(Color.WHITE, 0.55f);
     /** skipHead: 창 제목과 같은 머리줄은 다시 그리지 않는다 */
     static void styled(Theme theme, Table t, List<String> lines, float width, String skipHead) {
         boolean inTut = false;
@@ -270,6 +272,16 @@ class NoticePopup extends Table {
             }
             if (s.startsWith(GdxIo.CHOICE_MARK.trim())) {
                 t.add(Ui.wrap(theme, s, "small", Color.valueOf("9fd7ff"))).width(width).left().padTop(4).row();
+                continue;
+            }
+            if (s.startsWith("> ")) { // 캠페인 장면: 규칙 앞의 짧은 묘사
+                t.add(Ui.wrap(theme, s.substring(2).trim(), "default", SCENE)).width(width).left().padTop(t.getChildren().size > 0 ? 4 : 2).row();
+                continue;
+            }
+            if (s.startsWith("## ")) { // 지역 특수 룰 머리줄: 큰 글씨 + 구분선
+                t.add(Ui.wrap(theme, s.substring(3).trim(), "big", Theme.HIGHLIGHT)).width(width).left().padTop(t.getChildren().size > 0 ? 16 : 2).row();
+                Table line = new Table(); line.setBackground(theme.tint(Theme.HIGHLIGHT.cpy().lerp(Color.BLACK, 0.45f)));
+                t.add(line).width(width).height(2).left().padTop(4).padBottom(4).row();
                 continue;
             }
             if (s.startsWith("게임 시작!")) {
