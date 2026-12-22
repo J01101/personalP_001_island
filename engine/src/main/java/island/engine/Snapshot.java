@@ -49,7 +49,7 @@ public final class Snapshot {
         /** 트랙 칸 글자("3", "3+불")와 공개된 마지막 칸 번호. 그래픽 트랙 표시용. */
         public List<String> energySlots = new ArrayList<>(), playsSlots = new ArrayList<>();
         public int energyRevealed, playsRevealed;
-        public List<CardView> hand = new ArrayList<>(), played = new ArrayList<>();
+        public List<CardView> hand = new ArrayList<>(), played = new ArrayList<>(), discard = new ArrayList<>();
         public List<String> innates = new ArrayList<>();
         public List<InnateView> innateViews = new ArrayList<>();
         public List<String> discardNames = new ArrayList<>();
@@ -144,7 +144,7 @@ public final class Snapshot {
                 }
                 v.innateViews.add(iv);
             }
-            for (CardDef c : sp.discard) v.discardNames.add(c.name);
+            for (CardDef c : sp.discard) { v.discardNames.add(c.name); v.discard.add(card(c)); }
             s.spirits.add(v);
         }
         return s;

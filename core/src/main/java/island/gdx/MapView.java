@@ -76,7 +76,9 @@ public class MapView extends Actor {
         });
         addListener(new ActorGestureListener(14, 0.4f, 1.1f, Integer.MAX_VALUE) {
             @Override public void tap(InputEvent e, float x, float y, int count, int button) {
-                if (count >= 2) { // 두 번 탭: 전체 보기 <-> 확대
+                int at = hit(x, y);
+                if (count >= 2 && !(at >= 0 && at == chosen)) { // 고른 땅을 빠르게 다시 누르면 확대가 아니라 결정
+                    // 두 번 탭: 전체 보기 <-> 확대
                     if (zoom > 1.05f) zoomAt(1f, x, y); else zoomAt(defaultZoom, x, y);
                     return;
                 }
@@ -152,9 +154,12 @@ public class MapView extends Actor {
     public void setHinted(Collection<Integer> ids) { hinted.clear(); if (ids != null) hinted.addAll(ids); }
     /** 땅 이름 (없으면 "") */
     String landName(int id) { LandView l = byId.get(id); return l == null ? "" : l.name; }
-    public void setSelectable(Collection<Integer> ids) { selectable.clear(); if (ids != null) selectable.addAll(ids); recommended = -1; }
+    public void setSelectable(Collection<Integer> ids) { selectable.clear(); if (ids != null) selectable.addAll(ids); recommended = -1; chosen = -1; }
     /** 추천 버튼: 추천 땅을 흰 테두리로 강조 (-1 이면 없음). */
     private int recommended = -1;
+    /** 눌러서 고른 땅: 한 번 더 누르면 정해진다. 손가락 밑에서 땅이 움직이지 않게 지도는 옮기지 않는다 */
+    private int chosen = -1;
+    public void setChosen(int id) { chosen = recommended = id; }
     /** 계속 빨갛게 깜빡일 땅 (카드 고를 때 이번 라운드 약탈 땅) */
     private final java.util.Set<Integer> alert = new java.util.HashSet<>();
     public void setAlert(Collection<Integer> ids) { alert.clear(); if (ids != null) alert.addAll(ids); }
@@ -164,7 +169,7 @@ public class MapView extends Actor {
         flash.clear(); flash.addAll(ids); flashTime = seconds;
         if (!ids.isEmpty()) focus(new ArrayList<>(ids));
     }
-    public void setRecommended(int id) { recommended = id; if (id >= 0) focus(java.util.Collections.singletonList(id)); }
+    public void setRecommended(int id) { recommended = chosen = id; if (id >= 0) focus(java.util.Collections.singletonList(id)); }
 
     private void setHover(int id) {
         if (id == hover) return;
@@ -278,7 +283,19 @@ public class MapView extends Actor {
         }
     }
 
-    private void fxText(Batch batch, float ox, float oy) {
+/** 고른 땅 위에: 한 번 더 누르면 정해진다는 표시 */
+    private void again(Batch batch, float x, float y) {
+        BitmapFont f = theme.mapTag;
+        gl.setText(f, "한 번 더!");
+        float w = gl.width + 18, h = gl.height + 14, cx = Math.max(getX() + w / 2 + 4, Math.min(getX() + getWidth() - w / 2 - 4, x)), cy = y - R * 0.3f;
+        batch.setColor(Theme.HIGHLIGHT); batch.draw(theme.whiteRegion(), cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4);
+        batch.setColor(Theme.PRIMARY); batch.draw(theme.whiteRegion(), cx - w / 2, cy - h / 2, w, h);
+        batch.setColor(Color.WHITE);
+        f.setColor(Color.WHITE);
+        f.draw(batch, "한 번 더!", cx - gl.width / 2, cy + gl.height / 2);
+    }
+
+        private void fxText(Batch batch, float ox, float oy) {
         BitmapFont f = theme.mapFx;
         int stackTop = 0;
         for (Fx e : fx) {
@@ -485,6 +502,7 @@ public class MapView extends Actor {
             float[] c = centers.get(l.id);
             if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) badges(l, ox + c[0], oy + c[1], false, batch);
         }
+        if (chosen >= 0 && centers.containsKey(chosen)) again(batch, ox + centers.get(chosen)[0], oy + centers.get(chosen)[1]);
         fxText(batch, ox, oy);
         f.setColor(Color.WHITE);
         // (확대 안내는 지도 아래 설명 칸으로 옮김: 땅 이름과 겹치지 않게)

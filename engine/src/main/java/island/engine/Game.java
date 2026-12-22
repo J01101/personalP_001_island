@@ -96,6 +96,8 @@ public class Game {
     int blightCap;
     boolean over; public boolean won; public String result = "";
     public volatile boolean tutorial; public boolean scenario; String phase = "setup";
+    /** 지금 단계의 이름표 (라운드 + 단계, 성장·카드는 수호자마다 따로). 화면이 "같은 단계 안에서만 되돌리기"를 판단하는 데 쓴다 */
+    public String stepKey() { return round + "/" + phase + ("growth".equals(phase) || "play".equals(phase) ? "/" + (current == null ? -1 : current.idx) : ""); }
     /** 지금 행동 중인 정령 (화면 표시용). */
     Spirit current;
     final Set<String> tutorialShown = new HashSet<>();

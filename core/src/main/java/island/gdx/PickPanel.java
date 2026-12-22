@@ -7,11 +7,15 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
+import island.engine.Snapshot;
+
 /** 카드 고르기 창 (새 능력 획득 / 회수 / 잊기): 카드 그림을 나란히 보여 준다. */
 class PickPanel extends Table {
     private final Theme theme; private final IslandApp app;
     private final Label prompt;
-    private final Table cards = new Table();
+    private final Table cards = new Table(), mine = new Table();
+    private final com.badlogic.gdx.scenes.scene2d.ui.TextButton hint;
+    private final HandRow hand;
 
     PickPanel(Theme theme, final IslandApp app) {
         this.theme = theme; this.app = app;
@@ -20,14 +24,21 @@ class PickPanel extends Table {
         setTouchable(Touchable.enabled);
         Table win = new Table();
         win.setBackground(theme.box(Theme.PANEL_LIGHT, Theme.GOLD, 14));
-        win.pad(10);
+        win.pad(10, 10, 4, 10);
         prompt = Ui.wrap(theme, "", "default", Theme.HIGHLIGHT);
         win.add(prompt).width(Ui.VW - 44).left().row();
         win.add(Ui.label(theme, "카드를 누르면 크게 보고 골라요.", "dim", null)).left().padTop(2).row();
         com.badlogic.gdx.scenes.scene2d.ui.ScrollPane sp = new com.badlogic.gdx.scenes.scene2d.ui.ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
         win.add(sp).maxHeight(Ui.VH * 0.72f).padTop(10).row();
-        win.add(Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } })).width(150).height(48).right().padTop(6).row();
-        add(win).width(Ui.VW - 16);
+        hint = Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } });
+        win.add(hint).width(200).height(48).right().padTop(6).row();
+        win.add(mine).growX().row();
+        add(win).width(Ui.VW - 16).expand().bottom(); // 엄지가 닿는 아래쪽에
+        hand = new HandRow(theme, new HandRow.Listener() {
+            @Override public void select(HandRow.Item it) { }
+            @Override public void zoom(HandRow.Item it) { app.zoomCard(it.card); }
+            @Override public void act(HandRow.Item it) { }
+        });
         setVisible(false);
     }
 
@@ -38,7 +49,25 @@ class PickPanel extends Table {
         frames.get(idx).setBackground(theme.box(Theme.HIGHLIGHT, null, 15));
     }
 
+    void setHints(int left) { hint.setText("추천 보기 (" + left + "번)"); hint.setDisabled(left <= 0); }
+
     void show(final GdxIo.Request r) {
+        // 새 카드를 고를 때는 지금 가진 카드도 같이 (잊기·회수는 후보가 곧 내 카드라 필요 없음)
+        mine.clear();
+        Snapshot.SpiritView sv = r.snap == null || r.snap.current < 0 || r.snap.current >= r.snap.spirits.size() ? null : r.snap.spirits.get(r.snap.current);
+        boolean own = false;
+        if (sv != null) for (Snapshot.CardView c : r.ask.cards) {
+            for (Snapshot.CardView x : sv.hand) own |= x.id.equals(c.id);
+            for (Snapshot.CardView x : sv.discard) own |= x.id.equals(c.id);
+        }
+        boolean tall = getHeight() > 1080;
+        java.util.List<HandRow.Item> have = own ? new java.util.ArrayList<HandRow.Item>() : ActionPanel.peekItems(sv);
+        if (!have.isEmpty()) {
+            float ph = tall ? 150 : 96;
+            hand.peek(have, Ui.VW - 44, ph);
+            Table clip = new Table(); clip.setClip(true); clip.add(hand).size(Ui.VW - 44, ph); // 내민 부분만 보이게
+            mine.add(clip).size(Ui.VW - 44, ph).padTop(8);
+        }
         prompt.setText(r.ask.prompt.replaceAll(":\\s*$", ""));
         cards.clear(); frames.clear();
         // 2열로 크게. 여섯 장이 넘으면 3열

@@ -38,7 +38,9 @@ class CardView extends Table {
     }
 
     /** w, h: 놓일 크기 (글이 넘치지 않게 맞추는 데 씀). mark: 그림칸 위 꼬리표 (null 가능) */
-    CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor) {
+    CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor) { this(theme, card, w, h, highlight, detail, mark, markColor, detail ? 170 : h * 0.42f); }
+    /** maxArt: 그림칸 높이 한도 (윗부분만 내미는 카드는 낮게 해서 이름이 보이게) */
+    CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor, float maxArt) {
         this.card = card; this.theme = theme; this.w = w; this.h = h; edge = speedColor(card);
         setHighlight(highlight);
         pad = detail ? 22 : 15;
@@ -63,7 +65,7 @@ class CardView extends Table {
         String body = fit.text, style = fit.style; BitmapFont f = fit.font;
         float textH = height(f, body, tw);
         if (detail && card.conds != null) for (String c : card.conds) textH += height(f, "★ " + c, tw) + 6;
-        artH = Math.min(detail ? 170 : h * 0.42f, room - textH - 6);
+        artH = Math.min(maxArt, room - textH - 6);
         if (artH < 44) artH = 0;
 
         int cs = detail ? 50 : 40;
@@ -143,6 +145,11 @@ class CardView extends Table {
 
     private static final String[] ELS = {"불꽃", "el_fire", "눈물", "el_tear", "체스", "el_chess", "시간", "el_time", "별", "el_star", "그림자", "el_shadow", "버섯", "el_mushroom"};
     /** 원소: 그림 + 이름 (2개부터 숫자). 자리가 모자라면 이름을 뺀다 */
+    /** 원소 그림 (없으면 null) */
+    static TextureRegion elementImage(Theme theme, String name) {
+        for (int i = 0; i < ELS.length; i += 2) if (ELS[i].equals(name)) return theme.image(ELS[i + 1]);
+        return null;
+    }
     private Table elements(float tw) {
         String[] parts = card.elements.split(" ");
         Table t = new Table(); t.left();
@@ -151,7 +158,7 @@ class CardView extends Table {
             for (String e : parts) {
                 String name = e.replaceAll("\\d+$", ""), n = e.substring(name.length());
                 if (n.equals("1")) n = "";
-                TextureRegion r = null; for (int i = 0; i < ELS.length; i += 2) if (ELS[i].equals(name)) r = theme.image(ELS[i + 1]);
+                TextureRegion r = elementImage(theme, name);
                 if (r != null) t.add(new Image(r)).size(18).padRight(3);
                 t.add(Ui.label(theme, r != null && pass == 1 ? n : name + n, "small", Theme.INK)).padRight(8);
             }

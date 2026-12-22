@@ -68,6 +68,7 @@ final class Tutorial {
     /** 그래픽 화면에서 보여 줄 튜토리얼 문장. 콘솔 전용 안내(키 입력, 글자 지도)를 바꾼다. */
     static String forScreen(String key, String text) {
         if (key.equals("board")) return BOARD_VISUAL;
+        if (key.equals("play")) text += "\n한 번 누르면 올라오고, 다시 누르면 내기\n길게 누르면 크게 보기";
         return text
             .replace("막히면 ? (도움말), h (추천), m (지도)", "막히면 아래 '추천' 버튼")
             .replace("막히면 h (추천)", "막히면 아래 '추천' 버튼")
