@@ -62,6 +62,8 @@ public final class Campaign {
     public int difficulty = 1;
     public int seasonsLeft;
     public int losses;
+    /** 지역별 침식 수위. 지면 그 지역과, 맞닿은 아직 못 되찾은 지역이 +1 (2026-12-21: 모든 판 +1 이던 것을 바꿈) */
+    public final Map<String, Integer> regionPressure = new LinkedHashMap<>();
     public final List<String> reclaimed = new ArrayList<>();
     public final List<String> log = new ArrayList<>();
     /** 고른 보상 id, 가져간 카드 id */
@@ -178,8 +180,22 @@ public final class Campaign {
         return false;
     }
 
-    /** 침식 수위 = 진 횟수. (지역이 뒤로 갈수록 어려운 건 지역 규칙이 맡음) */
-    public int pressureLevel() { return losses; }
+    /** 이 지역의 침식 수위. (지역이 뒤로 갈수록 어려운 건 지역 규칙이 맡음) */
+    public int pressureLevel(Region r) { return r == null ? 0 : regionPressure.getOrDefault(r.id, 0); }
+    /** 아직 못 되찾은 지역 중 가장 높은 침식 수위 */
+    public int pressureLevel() {
+        int m = 0;
+        for (Region r : regions) if (!reclaimed.contains(r.id)) m = Math.max(m, pressureLevel(r));
+        return m;
+    }
+    /** 두 지역이 맞닿았나 */
+    public boolean touches(Region a, Region b) {
+        for (WorldLand w : a.lands) for (int[] n : neighbors(w.row, w.col)) {
+            WorldLand o = landAt(n[0], n[1]);
+            if (o != null && o.region.equals(b.id)) return true;
+        }
+        return false;
+    }
 
     public boolean isWon() { return !regions.isEmpty() && reclaimed.size() == regions.size(); }
     public boolean isLost() { return !isWon() && seasonsLeft <= 0; }
@@ -290,12 +306,34 @@ public final class Campaign {
         for (Region x : regions) if (!reclaimed.contains(x.id)) o.lockedCards.addAll(x.unlocks);
         o.lockedCards.addAll(keptCards);
         o.extraStartCards.addAll(keptCards);
-        int lv = pressureLevel();
+        int lv = pressureLevel(r);
         if (pressure != null && lv > 0) { o.extraRules.add(pressure); o.extraLevels.add(lv); }
         return o;
     }
 
-    /** 판 하나가 끝났을 때. 계절 1 소모, 이기면 지역을 되찾고 보상 고르기 대기, 지면 침식 수위 +1. gained = 이번 판에 얻은 카드 id */
+    /** 단판 대전: 지역 하나의 지도·특수 룰(r = null 이면 기본 섬) + 제약(침식 수위 lv 단계 패널티). 카드는 모두 열려 있고 강화는 없음 */
+    public Setup.Options singleOptions(Region r, int lv) {
+        Setup.Options o = new Setup.Options();
+        o.advId = "none"; o.scenId = "none";
+        if (r != null) {
+            o.scenId = r.scenId; o.advId = r.advId; o.advLevel = r.advLevel;
+            o.regionMap = regionMap(r);
+            o.regionName = r.name; o.regionScene = r.alice;
+            if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
+        }
+        if (pressure != null && lv > 0) { o.extraRules.add(pressure); o.extraLevels.add(lv); }
+        return o;
+    }
+    /** 제약(침식 수위) lv 단계에서 붙는 규칙 설명 */
+    public List<String> pressureNotes(int lv) {
+        List<String> o = new ArrayList<>();
+        if (pressure == null || lv <= 0) return o;
+        for (int i : pressure.active(lv)) o.add(pressure.text.get(i));
+        return o;
+    }
+    public int pressureMax() { return pressure == null || pressure.lv.isEmpty() ? 0 : Collections.max(pressure.lv); }
+
+    /** 판 하나가 끝났을 때. 계절 1 소모, 이기면 지역을 되찾고 보상 고르기 대기, 지면 그 지역과 맞닿은 못 되찾은 지역의 침식 수위 +1 (첫 지역은 제외). gained = 이번 판에 얻은 카드 id */
     public void record(Region r, boolean won, List<String> gained) {
         seasonsLeft--;
         if (won) {
@@ -305,7 +343,12 @@ public final class Campaign {
                 pendingCards.clear();
                 if (gained != null) for (String g : gained) if (!keptCards.contains(g) && !pendingCards.contains(g)) pendingCards.add(g);
             }
-        } else losses++;
+        } else {
+            losses++;
+            if (r.order != firstOrder()) // 첫 지역(재판정)은 연습 판이라 져도 수위가 오르지 않음
+            for (Region x : regions)
+                if (!reclaimed.contains(x.id) && (x == r || touches(r, x))) regionPressure.merge(x.id, 1, Integer::sum);
+        }
         log.add((won ? "되찾음 " : "실패 ") + r.id);
     }
 
@@ -333,11 +376,12 @@ public final class Campaign {
         pendingReward = null; pendingCards.clear();
     }
 
-    /** 침식 수위에서 지금 붙는 규칙 설명들 */
-    public List<String> pressureNotes() {
+    /** 이 지역의 침식 수위에서 붙는 규칙 설명들 */
+    public List<String> pressureNotes(Region r) {
         List<String> o = new ArrayList<>();
-        if (pressure == null) return o;
-        for (int i : pressure.active(pressureLevel())) o.add(pressure.text.get(i));
+        int lv = pressureLevel(r);
+        if (pressure == null || lv <= 0) return o;
+        for (int i : pressure.active(lv)) o.add(pressure.text.get(i));
         return o;
     }
 
@@ -357,6 +401,9 @@ public final class Campaign {
         sb.append("difficulty=").append(difficulty).append('\n');
         sb.append("seasons=").append(seasonsLeft).append('\n');
         sb.append("losses=").append(losses).append('\n');
+        List<String> pr = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : regionPressure.entrySet()) pr.add(e.getKey() + ":" + e.getValue());
+        sb.append("pressure=").append(String.join(",", pr)).append('\n');
         sb.append("reclaimed=").append(String.join(",", reclaimed)).append('\n');
         sb.append("log=").append(String.join(",", log)).append('\n');
         sb.append("rewards=").append(String.join(",", rewards)).append('\n');
@@ -369,6 +416,7 @@ public final class Campaign {
     public static Campaign load(DataSource ds, String saved) {
         Campaign c = load(ds);
         if (saved == null) return c;
+        boolean hasPressure = false;
         for (String line : saved.split("\n")) {
             int e = line.indexOf('='); if (e < 0) continue;
             String k = line.substring(0, e).trim(), v = line.substring(e + 1).trim();
@@ -377,6 +425,7 @@ public final class Campaign {
                 case "difficulty": c.difficulty = Integer.parseInt(v); break;
                 case "seasons": c.seasonsLeft = Integer.parseInt(v); break;
                 case "losses": c.losses = Integer.parseInt(v); break;
+                case "pressure": hasPressure = true; for (String x : v.split(",")) { int k2 = x.indexOf(':'); if (k2 > 0) c.regionPressure.put(x.substring(0, k2), Integer.parseInt(x.substring(k2 + 1))); } break;
                 case "reclaimed": addAll(c.reclaimed, v); break;
                 case "log": addAll(c.log, v); break;
                 case "rewards": addAll(c.rewards, v); break;
@@ -388,6 +437,8 @@ public final class Campaign {
         }
         // 예전 저장(지역 id 가 바뀐 경우)에 남은 지역은 버린다
         c.reclaimed.removeIf(id -> c.region(id) == null);
+        // 지역별 수위가 없던 예전 저장: 진 횟수를 못 되찾은 지역 모두에 붙임 (예전 규칙과 같은 상태)
+        if (!hasPressure && c.losses > 0) for (Region r : c.regions) if (!c.reclaimed.contains(r.id)) c.regionPressure.put(r.id, c.losses);
         if (c.pendingReward != null && c.region(c.pendingReward) == null) c.pendingReward = null;
         return c;
     }

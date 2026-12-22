@@ -198,7 +198,7 @@ public class IslandApp extends ApplicationAdapter {
                     c.record(cr, g.won, g.summary().gainedCards);
                     CampaignStore.save(c);
                     campaignStory = "";
-                    campaignLine = "\n" + (g.won ? cr.name + " 되찾음! 지도에서 강화를 골라요" : cr.name + " 실패. 앨리스가 한 걸음 더 깨어났다. 침식 수위 +1") + " · 남은 계절 " + c.seasonsLeft;
+                    campaignLine = "\n" + (g.won ? cr.name + " 되찾음! 지도에서 강화를 골라요" : cr.name + " 실패. 앨리스가 한 걸음 더 깨어났다. 이 지역과 이웃 지역 침식 수위 +1") + " · 남은 계절 " + c.seasonsLeft;
                 }
                 backToCampaign = true;
             }

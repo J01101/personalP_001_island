@@ -18,6 +18,8 @@ class GameSpec {
     int difficulty = 1;
     String advId = "none"; int advLevel = 1;
     String scenId = "none";
+    /** 단판 대전: 캠페인 지역 하나의 지도·특수 룰 ("none" = 기본 섬), 제약 = 침식 수위 단계 (0 = 없음) */
+    String region = "none"; int pressure = 0;
     /** 판 변주: "none" 또는 "random" (무작위 1개, 씨앗으로 정해져 이어하기도 같음) */
     String variant = "none";
     /** 섬 크기 small / normal / large */
@@ -36,7 +38,17 @@ class GameSpec {
             g.tutorial = hints;
             return g;
         }
-        Setup.Options o = new Setup.Options();
+        Setup.Options o;
+        if (!region.equals("none") || pressure > 0) {
+            Campaign c = Campaign.load(ds);
+            o = c.singleOptions(c.region(region), pressure);
+            o.difficulty = difficulty; o.variantId = variant; o.mapSize = mapSize;
+            o.spiritIds = spiritIds; o.players = spiritIds.size();
+            Game g = Setup.newGame(ds, io, rnd, o);
+            g.tutorial = hints;
+            return g;
+        }
+        o = new Setup.Options();
         o.difficulty = difficulty; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variant; o.mapSize = mapSize;
         o.spiritIds = spiritIds; o.players = spiritIds.size();
         Game g = Setup.newGame(ds, io, rnd, o);
@@ -46,7 +58,7 @@ class GameSpec {
 
     String write() {
         return "tutorial=" + tutorialScenario + "\nhints=" + hints + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
-                + "\nscen=" + scenId + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\n";
+                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\n";
     }
 
     static GameSpec read(String text) {
@@ -61,6 +73,8 @@ class GameSpec {
                 case "adv": g.advId = v; break;
                 case "advLevel": g.advLevel = Integer.parseInt(v); break;
                 case "scen": g.scenId = v; break;
+                case "region": g.region = v; break;
+                case "pressure": g.pressure = Integer.parseInt(v); break;
                 case "variant": g.variant = v; break;
                 case "map": g.mapSize = v; break;
                 case "spirits": g.spiritIds = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
