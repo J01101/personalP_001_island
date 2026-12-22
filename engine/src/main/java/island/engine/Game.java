@@ -308,6 +308,18 @@ public class Game {
         return sb.toString();
     }
 
+    /** 판 요약용 라운드 기록 (규칙에는 영향 없음): 라운드마다 수호자별 "수입/사용 횟수/낸 카드/남은 에너지/가진 카드", 얼룩 여유, 판 위 침식 수 */
+    public final List<String> roundLog = new ArrayList<>();
+    /** 처음 대형 능력을 얻은 라운드 (0 = 없음) */
+    public int firstMajorRound;
+    void recordRound() {
+        if (roundLog.size() >= round) return;
+        List<String> sp = new ArrayList<>();
+        for (Spirit s : spirits) sp.add(s.income() + "/" + s.plays() + "/" + s.played.size() + "/" + s.energy + "/" + (s.hand.size() + s.discard.size() + s.played.size()));
+        int inv = 0; for (Land l : lands) inv += l.invaders();
+        roundLog.add(round + ":" + String.join(",", sp) + ":" + blightPool + ":" + inv);
+    }
+
     void startRoundStats() {
         for (Land l : lands) l.fearHere = 0;
         Arrays.fill(rDestroyed, 0); rFear = rBlight = rNativesLost = rPresenceLost = rPrevented = rTerror = 0;
@@ -712,9 +724,11 @@ public class Game {
             if (checkEnd()) break;
             resolvePowers(false);
             if (checkEnd()) break;
+            recordRound();
             cleanup();
             roundSummary();
         }
+        recordRound();
         io.println("");
         io.println("############ " + (won ? "승리!" : "패배...") + " ############");
         if (scenario) { String t = won ? Tutorial.SCENARIO_WIN : Tutorial.SCENARIO_LOSE; io.println(io.visual() ? Tutorial.forScreen("end", t) : t); }
@@ -962,6 +976,7 @@ public class Game {
         for (int i = 0; i < drawn.size(); i++) { String[] w = new String[1]; sc[i] = pickScore(s, drawn.get(i), w); why[i] = w[0]; }
         CardDef pick = drawn.remove(chooseCard("가져갈 카드를 고르세요:", drawn, l, sc, why));
         s.hand.add(pick);
+        if (major && firstMajorRound == 0) firstMajorRound = round;
         deck.addAll(drawn); // 나머지는 덱 맨 아래로
         io.println(pick.name + " 획득!");
         if (major && c("major_forget") > 0) {

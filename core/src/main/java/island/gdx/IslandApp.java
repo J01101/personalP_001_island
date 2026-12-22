@@ -18,6 +18,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 
 import island.engine.Campaign;
 import island.engine.Game;
+import island.engine.PlayRecord;
 import island.engine.Io;
 import island.engine.Setup;
 import island.engine.Snapshot;
@@ -165,10 +166,13 @@ public class IslandApp extends ApplicationAdapter {
             io.setReplayNote("(저장된 판을 이어갑니다)");
             pendingTitle = titleFor(spec);
             Game g; boolean forced = false;
+            final List<Integer> answersSoFar = new ArrayList<>();
+            if (prev != null) answersSoFar.addAll(prev);
             while (true) {
                 final Game gg = spec.build(new GdxData(), io);
                 io.startRecording(prev, new GdxIo.Recorder() {
                     @Override public void answered(List<Integer> all) {
+                        answersSoFar.clear(); answersSoFar.addAll(all);
                         save.save(spec, all, "라운드 " + gg.round + " · " + String.join(", ", gg.spiritNames()));
                         io.flushLog();
                     }
@@ -189,6 +193,10 @@ public class IslandApp extends ApplicationAdapter {
             io.flushLog();
             save.delete();
             pendingResult = forced ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
+            if (!forced) { // 판 요약 기록 (기기 안에만). 캠페인 상태는 아직 이 판 결과를 반영하기 전 = 판을 만든 상태
+                try { PlayLog.add(PlayRecord.of(PlayLog.now(), spec.write(), spec.campaignSave(), answersSoFar, g)); }
+                catch (Throwable t2) { io.println("(판 요약 저장 실패: " + t2 + ")"); }
+            }
             String campaignLine = "";
             if (!spec.campaignRegion.isEmpty()) {
                 // 캠페인: 계절 1 소모, 이기면 지역을 되찾음. 끝나면 지역 지도로 돌아감
@@ -229,16 +237,20 @@ public class IslandApp extends ApplicationAdapter {
     public interface Copier { boolean copy(String text); }
     public static Copier copier;
 
+    /** 클립보드로 복사 (웹은 브라우저용 copier). 성공하면 true */
+    static boolean copyText(String t) {
+        try {
+            if (copier != null) return copier.copy(t);
+            Gdx.app.getClipboard().setContents(t); return true;
+        } catch (Throwable e) { return false; }
+    }
+
     /** 최근 한 판 기록 전체를 클립보드로 (이번 실행의 판, 없으면 웹 저장소의 지난 판) */
     String copyLastLog() {
         String t = io.logSnapshot();
         if (t == null || t.trim().isEmpty()) t = LocalStore.read(GdxIo.LAST_LOG);
         if (t == null || t.trim().isEmpty()) return "복사할 기록이 아직 없어요";
-        boolean ok;
-        try {
-            if (copier != null) ok = copier.copy(t);
-            else { Gdx.app.getClipboard().setContents(t); ok = true; }
-        } catch (Throwable e) { ok = false; }
+        boolean ok = copyText(t);
         int lines = t.split("\n", -1).length;
         return ok ? "복사했어요 (" + lines + "줄). 대화창에 붙여 넣으세요" : "복사가 막혔어요. 다시 눌러 보세요";
     }

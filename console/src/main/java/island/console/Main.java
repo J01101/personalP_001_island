@@ -9,6 +9,7 @@ import java.util.*;
  * 실행: java -cp out island.console.Main [--data 폴더] [--seed 숫자] [--auto] [--games N]
  *   --auto      : 모든 선택을 무작위로 자동 진행 (테스트용)
  *   --games N   : 자동으로 N판을 돌려 승률만 출력 (밸런스 확인용)
+ *   --replay 파일 : 휴대폰 '판 요약'에서 복사한 기록을 다시 두어 확인 (--bot smart 와 함께 쓰면 같은 섬으로 봇 결과도)
  *   --campaign  : 캠페인 (지역 6곳). --games N 과 함께 쓰면 봇 캠페인 N번 (--new = 저장 무시하고 새로)
  */
 public class Main {
@@ -16,7 +17,7 @@ public class Main {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         String dataDir = Files.isDirectory(Paths.get("assets/data")) ? "assets/data" : "data"; long seed = System.nanoTime(); boolean auto = false, smartBot = false; List<String> spiritPick = null; int games = 0;
         int difficulty = -1, players = 0; boolean scenarioTest = false, campaign = false, fresh = false;
-        String advId = null, scenId = null, variantId = null, mapSize = null; int advLevel = -1;
+        String advId = null, scenId = null, variantId = null, mapSize = null, replayFile = null; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--data": dataDir = args[++i]; break;
@@ -34,11 +35,13 @@ public class Main {
                 case "--bot": smartBot = args[++i].equals("smart"); break;
                 case "--campaign": campaign = true; break;
                 case "--new": fresh = true; break;
+                case "--replay": replayFile = args[++i]; break;
                 case "--spirit": spiritPick = Arrays.asList(args[++i].split("\\+")); break;
                 default: System.out.println("알 수 없는 옵션: " + args[i]);
             }
         }
         DataSource dir = new FolderData(Paths.get(dataDir));
+        if (replayFile != null) { ReplayMain.run(new CachedData(dir), replayFile, smartBot); return; }
         if (campaign) {
             if (games > 0) CampaignMain.simulate(dir, seed, games, smartBot, difficulty, spiritPick);
             else CampaignMain.interactive(dir, seed, auto, fresh, difficulty, spiritPick);

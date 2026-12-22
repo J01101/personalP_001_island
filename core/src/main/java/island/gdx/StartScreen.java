@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.utils.Align;
 
 import island.engine.Campaign;
+import island.engine.PlayRecord;
 import island.engine.Setup;
 
 /** 시작 화면: 처음 메뉴(이어하기 / 캠페인 / 단판 대전)와 단판 대전 설정(수호자·난이도·지역 특수 룰·제약). */
@@ -188,6 +189,34 @@ class StartScreen extends Table {
     private int bestWon(String advId) { int[] a = profile.adv.get(advId); return a != null ? a[2] : 0; }
 
     // ---------------------------------------------------------------- 기록 · 업적
+    /** 판 요약: 최근 판들의 설정·시드·선택 기록. 복사해서 대화창에 붙여 넣으면 같은 판을 봇과 비교할 수 있음 (기기 안에만 저장) */
+    private String playLogNote;
+    private void playLogSection(Table body, float w) {
+        final List<PlayRecord> logs = PlayLog.all();
+        java.util.Map<String, String> names = new java.util.HashMap<>();
+        for (Setup.Catalog.Item it : cat.spirits) names.put(it.id, it.name);
+        try { for (Campaign.Region r : Campaign.load(new GdxData()).regions) names.put(r.id, r.name); } catch (Throwable ignored) { }
+        body.add(Ui.section(theme, "판 요약 " + logs.size() + "판")).left().padTop(14).row();
+        body.add(Ui.wrap(theme, playLogNote != null ? playLogNote : "최근 " + PlayLog.MAX + "판의 설정·시드·선택을 이 기기에만 남겨요. 복사해서 붙여 넣으면 같은 판을 다시 볼 수 있어요", "small", playLogNote != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(w).left().padTop(2).row();
+        for (int i = logs.size() - 1; i >= Math.max(0, logs.size() - 5); i--) {
+            PlayRecord r = logs.get(i);
+            Table row = new Table(); row.setBackground(theme.tint(Theme.PANEL)); row.pad(6);
+            row.add(Ui.label(theme, r.line(names), "small", r.won() ? Theme.HIGHLIGHT : null)).left().expandX();
+            body.add(row).width(w).padTop(3).row();
+        }
+        if (logs.isEmpty()) return;
+        Table b = new Table();
+        b.add(Ui.button(theme, "최근 1판 복사", "choice", new Runnable() { public void run() { copyPlayLog(1); } })).growX().uniformX().height(44).pad(2);
+        b.add(Ui.button(theme, "전부 복사", "choice", new Runnable() { public void run() { copyPlayLog(0); } })).growX().uniformX().height(44).pad(2);
+        body.add(b).width(w).padTop(4).row();
+    }
+    private void copyPlayLog(int n) {
+        String t = PlayLog.text(n);
+        int count = PlayRecord.readAll(t).size();
+        playLogNote = IslandApp.copyText(t) ? count + "판 복사했어요. 대화창에 붙여 넣으세요" : "복사가 막혔어요. 다시 눌러 보세요";
+        showRecords();
+    }
+
     private void showRecords() {
         clear();
         Table body = new Table();
@@ -202,6 +231,7 @@ class StartScreen extends Table {
             tot.add(b).minWidth(0);
         }
         body.add(tot).width(w).padTop(8).row();
+        playLogSection(body, w);
 
         body.add(Ui.section(theme, "수호자별")).left().padTop(14).row();
         for (Setup.Catalog.Item it : cat.spirits) {

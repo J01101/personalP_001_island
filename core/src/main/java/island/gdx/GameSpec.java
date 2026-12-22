@@ -3,13 +3,11 @@ package island.gdx;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Random;
 
-import island.engine.Campaign;
 import island.engine.DataSource;
 import island.engine.Game;
 import island.engine.Io;
-import island.engine.Setup;
+import island.engine.PlayRecord;
 
 /** 시작 화면에서 고른 판 설정. 저장 파일에 글로 적어 두었다가 이어하기 때 같은 판을 다시 만든다. */
 class GameSpec {
@@ -29,32 +27,11 @@ class GameSpec {
     /** 캠페인 지역 id (빈 문자열 = 캠페인 아님). 판 설정은 저장된 캠페인 상태에서 다시 만든다 */
     String campaignRegion = "";
 
-    Game build(DataSource ds, Io io) {
-        Random rnd = new Random(seed);
-        if (tutorialScenario) return Setup.tutorialGame(ds, io, rnd);
-        if (!campaignRegion.isEmpty()) {
-            Campaign c = CampaignStore.load(ds);
-            Game g = Setup.newGame(ds, io, rnd, c.optionsFor(c.region(campaignRegion)));
-            g.tutorial = hints;
-            return g;
-        }
-        Setup.Options o;
-        if (!region.equals("none") || pressure > 0) {
-            Campaign c = Campaign.load(ds);
-            o = c.singleOptions(c.region(region), pressure);
-            o.difficulty = difficulty; o.variantId = variant; o.mapSize = mapSize;
-            o.spiritIds = spiritIds; o.players = spiritIds.size();
-            Game g = Setup.newGame(ds, io, rnd, o);
-            g.tutorial = hints;
-            return g;
-        }
-        o = new Setup.Options();
-        o.difficulty = difficulty; o.advId = advId; o.advLevel = advLevel; o.scenId = scenId; o.variantId = variant; o.mapSize = mapSize;
-        o.spiritIds = spiritIds; o.players = spiritIds.size();
-        Game g = Setup.newGame(ds, io, rnd, o);
-        g.tutorial = hints;
-        return g;
-    }
+    /** 판 만들기 (콘솔 재생과 같은 코드: PlayRecord.build). 캠페인 판은 저장된 캠페인 상태로 */
+    Game build(DataSource ds, Io io) { return PlayRecord.build(ds, io, write(), campaignSave()); }
+
+    /** 캠페인 판이면 지금 저장된 캠페인 글 (판 설정이 여기서 나옴), 아니면 null */
+    String campaignSave() { return campaignRegion.isEmpty() ? null : CampaignStore.text(); }
 
     String write() {
         return "tutorial=" + tutorialScenario + "\nhints=" + hints + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
