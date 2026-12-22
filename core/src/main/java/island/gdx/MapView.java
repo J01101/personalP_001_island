@@ -548,13 +548,14 @@ public class MapView extends Actor {
         return t;
     }
 
-    /** 말 한 변. 땅마다 칸에 들어가는 가장 큰 크기를 고른다 */
+    /** 말 한 변. 지도 전체가 같은 크기를 쓰고, 말이 많아 넘치는 땅만 한 단계씩 줄인다. 확대해도 ICON_MAX 까지만 커진다 */
     private float icon = 22;
-    private BitmapFont tagFont() { return icon < 24 ? theme.mapTagSmall : theme.mapTag; }
+    private static final float ICON_MAX = 28;
+    private BitmapFont tagFont() { return icon < 22 ? theme.mapTagSmall : theme.mapTag; }
     private float tagH() { return iconH(); }
-    /** 아이콘 한 변 (아이콘이 없으면 글자 이름표 높이로 쓰임) */
+    /** 아이콘 한 변 */
     private float iconH() { return icon; }
-    private float padX() { return icon < 24 ? 4 : 7; }
+    private float padX() { return 4; }
     private float badgeH() { return compact ? theme.mapTagSmall.getCapHeight() + 5 : theme.mapBadge.getCapHeight() + 8; }
 
     private float tagWidth(Tag t) {
@@ -573,7 +574,7 @@ public class MapView extends Actor {
         expanded = zoomLabels || l.id == hover;
         boolean hovered = l.id == hover && !zoomLabels;
         float bottom = !hovered && (l.ravageNext || l.buildNext) ? y + r.height / 2 - R * 0.80f + 2 + badgeH() + 2 : y;
-        for (float k : ICON_SIZES) { icon = Math.max(14, R * k); if (layoutBottom(l, x, y, r) >= bottom) break; }
+        for (float k : ICON_SIZES) { icon = Math.max(14, Math.min(ICON_MAX, R * 0.33f) * k); if (layoutBottom(l, x, y, r) >= bottom) break; }
         if (shapes && l.id == hover && !zoomLabels) { // 풀어 쓴 땅: 글이 지형 색에 묻히지 않게 어두운 바탕
             float top = y + r.height - lineH(font()) - 4, low = layoutBottom(l, x, y, r);
             if (low < top) { sr.setColor(0, 0, 0, 0.6f); sr.rect(x, low - 3, r.width, top - low + 3); }
@@ -592,7 +593,7 @@ public class MapView extends Actor {
         return low[0];
     }
     private float[] lowOut;
-    private static final float[] ICON_SIZES = { 0.44f, 0.38f, 0.33f, 0.28f, 0.24f, 0.2f };
+    private static final float[] ICON_SIZES = { 1f, 0.85f, 0.7f };
     private void placeTags(LandView l, float x, float y, Rectangle r, boolean shapes, Batch batch) {
         float titleH = lineH(font()) + 4;
         float h = tagH(), gap = compact ? 2 : 4;
@@ -632,8 +633,9 @@ public class MapView extends Actor {
             return;
         }
         if (shapes) {
-            sr.setColor(0, 0, 0, 0.6f); pill(x - 1.5f, y - 1.5f, w + 3, h + 3); // 그림자 테두리
-            sr.setColor(t.bg); pill(x, y, w, h);
+            sr.setColor(0, 0, 0, 0.6f); float ph = Math.min(h, f.getCapHeight() + 8), py = y + (h - ph) / 2; // 글자 이름표는 글자 높이만큼만
+            pill(x - 1.5f, py - 1.5f, w + 3, ph + 3); // 그림자 테두리
+            sr.setColor(t.bg); pill(x, py, w, ph);
         } else {
             f.setColor(t.fg);
             f.draw(batch, t.text, x + padX(), y + h / 2 + f.getCapHeight() / 2);

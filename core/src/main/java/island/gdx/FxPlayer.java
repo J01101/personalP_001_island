@@ -53,7 +53,7 @@ class FxPlayer extends Table {
         hint.setAlignment(Align.center);
         Table chip = new Table(); chip.setBackground(theme.tint(new Color(0, 0, 0, 0.55f)));
         chip.add(hint).pad(2, 10, 2, 10);
-        add(chip).expand().top().padTop(196);
+        add(chip).expand().top().padTop(212);
         this.chip = chip;
         shuffle = new TerrorShuffle(theme);
         addActor(shuffle); // 칸 배치 밖에서 화면 전체에 그림

@@ -115,7 +115,7 @@ class CardView extends Table {
         return f;
     }
 
-    void setHighlight(boolean on) { setBackground(theme.box(Theme.PAPER, on ? Theme.HIGHLIGHT : edge, 13, on ? 5 : 3)); }
+    void setHighlight(boolean on) { setBackground(theme.box(Theme.PAPER.cpy().lerp(edge, 0.12f), on ? Theme.HIGHLIGHT : edge, 13, on ? 5 : 4)); }
 
     /** 비용 동그라미를 오른쪽 위로 (부채꼴에서 왼쪽이 가려지는 카드). 꼬리표와 빠름·느림은 반대쪽 */
     void costRight(boolean r) {
@@ -172,11 +172,11 @@ class CardView extends Table {
 
     /** 그림칸: 빛살 바탕 + 문양 */
     private static final class Art extends Actor {
-        private final Theme theme; private final TextureRegion bg, main;
+        private final Theme theme; private final TextureRegion bg, main; private final Color tint; private final boolean emblem;
         Art(Theme theme, Snapshot.CardView c) {
             this.theme = theme; setTouchable(Touchable.disabled);
             TextureRegion b = theme.image("card_art_bg"); bg = b == null ? null : new TextureRegion(b);
-            main = theme.image(picture(c));
+            String pic = picture(c); main = theme.image(pic); emblem = pic.startsWith("card_art"); tint = speedColor(c);
         }
         @Override public void draw(Batch batch, float a) {
             float x = getX(), y = getY(), w = getWidth(), h = getHeight();
@@ -185,9 +185,11 @@ class CardView extends Table {
             if (bg != null) { // 비율을 지키며 가운데를 잘라 쓴다
                 int tw = bg.getTexture().getWidth(), th = Math.max(1, Math.round(tw * (h - 4) / (w - 4)));
                 bg.setRegion(0, (bg.getTexture().getHeight() - th) / 2, tw, th);
+                batch.setColor(tint.r, tint.g, tint.b, a); // 바탕은 회색 그림에 속도 색을 입힌다
                 batch.draw(bg, x + 2, y + 2, w - 4, h - 4);
+                batch.setColor(1, 1, 1, a);
             }
-            if (main != null) { float s = Math.min(h * 0.86f, w * 0.7f); batch.draw(main, x + (w - s) / 2, y + (h - s) / 2, s, s); }
+            if (main != null) { float s = Math.min(h * (emblem ? 0.8f : 0.6f), w * 0.5f); batch.draw(main, x + (w - s) / 2, y + (h - s) / 2, s, s); }
             batch.setColor(Color.WHITE);
         }
     }

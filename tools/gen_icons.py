@@ -168,13 +168,13 @@ def p_mushroom(d, W, H, c):  # 버섯숲: 버섯
 
 # ---------------------------------------------------------------- 카드 그림 (시나리오 그림이 나오기 전 임시)
 def card_bg():
-    """카드 그림칸 바탕: 가운데서 퍼지는 빛살"""
+    """카드 그림칸 바탕: 가운데서 퍼지는 빛살 (회색. 게임이 빠름·느림 색을 입힌다)"""
     n = 1024
-    img = Image.new("RGB", (n, n), (29, 18, 54))
+    img = Image.new("RGB", (n, n), (112, 112, 112))
     d = ImageDraw.Draw(img)
     for i in range(0, 32, 2):
         a, b = i * math.pi / 16, (i + 1) * math.pi / 16
-        d.polygon([(n / 2, n / 2), (n / 2 + n * math.cos(a), n / 2 + n * math.sin(a)), (n / 2 + n * math.cos(b), n / 2 + n * math.sin(b))], fill=(53, 33, 94))
+        d.polygon([(n / 2, n / 2), (n / 2 + n * math.cos(a), n / 2 + n * math.sin(a)), (n / 2 + n * math.cos(b), n / 2 + n * math.sin(b))], fill=(168, 168, 168))
     img.resize((256, 256), Image.LANCZOS).save(os.path.join(DST, "card_art_bg.png"))
 
 
