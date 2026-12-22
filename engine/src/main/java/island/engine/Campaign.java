@@ -295,20 +295,26 @@ public final class Campaign {
         o.ghosts.addAll(ghostsFor(r));
         o.regionName = r.name; o.regionScene = r.alice;
         if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
-        for (String id : rewards) {
-            Reward w = reward(id);
-            if (w == null) continue;
-            RuleDef rd = new RuleDef();
-            rd.kind = "campaign"; rd.id = w.id; rd.name = w.name;
-            rd.lv.add(0); rd.spec.add(w.spec); rd.text.add(w.text);
-            o.extraRules.add(rd); o.extraLevels.add(0);
-        }
+        addRewards(o, rewards, null);
         for (Region x : regions) if (!reclaimed.contains(x.id)) o.lockedCards.addAll(x.unlocks);
         o.lockedCards.addAll(keptCards);
         o.extraStartCards.addAll(keptCards);
         int lv = pressureLevel(r);
         if (pressure != null && lv > 0) { o.extraRules.add(pressure); o.extraLevels.add(lv); }
         return o;
+    }
+
+    /** 강화(보상)를 판 규칙으로 붙인다. spiritIds 가 있으면 그 수호자용이 아닌 강화는 건너뜀 (null = 거르지 않음) */
+    public void addRewards(Setup.Options o, List<String> ids, List<String> spiritIds) {
+        for (String id : ids) {
+            Reward w = reward(id);
+            if (w == null) continue;
+            if (spiritIds != null && !w.spirits.isEmpty() && Collections.disjoint(w.spirits, spiritIds)) continue;
+            RuleDef rd = new RuleDef();
+            rd.kind = "campaign"; rd.id = w.id; rd.name = w.name;
+            rd.lv.add(0); rd.spec.add(w.spec); rd.text.add(w.text);
+            o.extraRules.add(rd); o.extraLevels.add(0);
+        }
     }
 
     /** 단판 대전: 지역 하나의 지도·특수 룰(r = null 이면 기본 섬) + 제약(침식 수위 lv 단계 패널티). 카드는 모두 열려 있고 강화는 없음 */
