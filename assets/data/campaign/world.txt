@@ -66,12 +66,14 @@ region=hole
 at=6,4
 name=마멀레이드 선반
 terrain=체스판
+entry=yes
 
 [land]
 region=hole
 at=7,2
 name=지도와 그림 벽
 terrain=버섯숲
+entry=yes
 natives=1
 
 [land]
