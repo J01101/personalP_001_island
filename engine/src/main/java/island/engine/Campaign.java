@@ -310,7 +310,7 @@ public final class Campaign {
         return o;
     }
 
-    /** 판 하나가 끝났을 때. 계절 1 소모, 이기면 지역을 되찾고 보상 고르기 대기, 지면 그 지역과 맞닿은 못 되찾은 지역의 침식 수위 +1. gained = 이번 판에 얻은 카드 id */
+    /** 판 하나가 끝났을 때. 계절 1 소모, 이기면 지역을 되찾고 보상 고르기 대기, 지면 그 지역과 맞닿은 못 되찾은 지역의 침식 수위 +1 (첫 지역은 제외). gained = 이번 판에 얻은 카드 id */
     public void record(Region r, boolean won, List<String> gained) {
         seasonsLeft--;
         if (won) {
@@ -322,6 +322,7 @@ public final class Campaign {
             }
         } else {
             losses++;
+            if (r.order != firstOrder()) // 첫 지역(재판정)은 연습 판이라 져도 수위가 오르지 않음
             for (Region x : regions)
                 if (!reclaimed.contains(x.id) && (x == r || touches(r, x))) regionPressure.merge(x.id, 1, Integer::sum);
         }
