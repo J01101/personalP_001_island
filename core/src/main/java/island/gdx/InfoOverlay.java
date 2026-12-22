@@ -194,7 +194,7 @@ class InfoOverlay extends Table {
         Table box = new Table(); box.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); box.pad(8);
         box.add(Ui.wrap(theme, text, "small", null)).width(Ui.OW - 16);
         row(box, 8);
-        row(Ui.wrap(theme, "되돌리기: 라운드마다 5번 · PC: 숫자키 선택, Enter 계속, Esc 닫기", "dim", null), 8);
+        row(Ui.wrap(theme, "추천: 한 판에 5번 · 되돌리기: 라운드마다 3번, 지금 단계 안에서만 · PC: 숫자키 선택, Enter 계속, Esc 닫기", "dim", null), 8);
     }
 
     // ---------------------------------------------------------------- 설정

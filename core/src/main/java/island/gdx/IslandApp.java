@@ -90,9 +90,14 @@ public class IslandApp extends ApplicationAdapter {
     private GdxIo.Request shown;
     private Snapshot snap;
     private int viewSpirit = 0, lastCurrent = -2;
-    /** 되돌리기는 라운드마다 UNDO_PER_ROUND 번까지 (되돌려서 앞 라운드로 가도 횟수는 다시 차지 않음) */
-    static final int UNDO_PER_ROUND = 5;
-    private int undoRound = -1, undoLeft = UNDO_PER_ROUND;
+    /** 이번 판의 추천·되돌리기 남은 횟수 */
+    private UseLimit uses;
+    private UseLimit uses() {
+        GameSpec sp = curSpec; long s = sp == null ? 0 : sp.seed;
+        if (uses == null || !uses.of(s)) uses = new UseLimit(s);
+        return uses;
+    }
+    private int undosLeft() { return snap == null ? 0 : uses().undosLeft(snap.round); }
     private final ArrayList<String> log = new ArrayList<>();
 
     @Override public void create() {
@@ -443,10 +448,10 @@ public class IslandApp extends ApplicationAdapter {
                 io.answer(shown, c);
             }
         }
-        if (snap != null && snap.round > undoRound) { undoRound = snap.round; undoLeft = UNDO_PER_ROUND; }
         // 규칙 안내는 안내 창·연출이 끝난 뒤에 하나씩
         if (!tipQueue.isEmpty() && !tipPopup.isVisible() && !notice.isVisible() && !fx.playing() && !resultScreen.isVisible()) nextTip();
-        panel.setUndo(undoLeft, undoLeft > 0 && !fx.playing() && !notice.isVisible() && io.canUndo());
+        int undos = undosLeft();
+        panel.setUndo(undos, undos > 0 && !fx.playing() && !notice.isVisible() && io.canUndo());
         ScreenUtils.clear(Theme.BG);
         stage.act(Math.min(dt, 1 / 30f));
         stage.draw();
@@ -454,7 +459,6 @@ public class IslandApp extends ApplicationAdapter {
 
     private void clearBoard() {
         snap = null; lastCurrent = -2; viewSpirit = 0;
-        undoRound = -1; undoLeft = UNDO_PER_ROUND;
         mapArea.map.setSnapshot(null);
         topBar.resetInfo();
         tension.calm();
@@ -496,6 +500,7 @@ public class IslandApp extends ApplicationAdapter {
                 onGameEnd(res);
             } });
         }
+        updateHints();
         pickPanel.setVisible(false);
         if (Io.KIND_PICK.equals(r.ask.kind) && r.ask.cards != null) pickPanel.show(r);
         panel.show(snap, r, viewSpirit);
@@ -558,7 +563,7 @@ public class IslandApp extends ApplicationAdapter {
         int i = r.ask.keys.indexOf(id);
         if (i < 0) return;
         if (r.ask.previews == null || panel.selectLand(i)) { io.answer(r, i); return; }
-        mapArea.map.setRecommended(id);
+        mapArea.map.setChosen(id);
     }
 
     void selectSpirit(int idx) {
@@ -600,12 +605,21 @@ public class IslandApp extends ApplicationAdapter {
         bubble.show(msg, null, 0);
     }
 
+    /** 마지막으로 추천을 본 질문 */
+    private GdxIo.Request hinted;
+    private void updateHints() { int n = uses().hintsLeft(); panel.setHints(n); pickPanel.setHints(n); }
+
     /** 추천: 선택지를 강조하고, 땅이면 지도에서, 카드면 손패/카드 창에서 크게 보여 준다. */
     void showHint() {
         GdxIo.Request r = shown;
         if (r == null) return;
         int b = Io.recommended(r.ask);
         if (b == -2) { bubble.show("이 선택에는 정해진 추천이 없어요.", null, 0); return; }
+        if (hinted != r) { // 같은 질문에서 다시 보는 건 세지 않는다
+            if (uses().hintsLeft() <= 0) return;
+            hinted = r; uses().useHint();
+            updateHints();
+        }
         String reason = b == -1 ? r.ask.skipReason : (r.ask.reasons != null ? r.ask.reasons[b] : null);
         String what = b == -1 ? r.ask.skipLabel : Io.KIND_LAND.equals(r.ask.kind) && r.ask.names != null ? r.ask.names.get(b) : Ui.noAdj(r.ask.labels.get(b));
         // 추천은 고른 상태로 보여 주기만 한다. 확정은 플레이어가 주 버튼으로. 이유는 말풍선으로.
@@ -625,10 +639,10 @@ public class IslandApp extends ApplicationAdapter {
         info.fill(kind, snap, viewSpirit, shown != null ? shown.help : null, log, false);
     }
 
-    /** 마지막 선택 되돌리기 (같은 판을 다시 재생하므로 결과가 똑같이 이어진다) */
+    /** 마지막 선택 되돌리기. 지금 단계에서 한 선택만 되고, 넘긴 단계로는 못 돌아간다 (같은 판을 다시 재생하므로 결과가 똑같이 이어진다) */
     void undo() {
-        if (!io.canUndo() || undoLeft <= 0) return;
-        undoLeft--;
+        if (!io.canUndo() || undosLeft() <= 0) return;
+        uses().useUndo(snap.round);
         cardPopup.close(); pickPanel.setVisible(false); info.setVisible(false);
         io.undo();
     }

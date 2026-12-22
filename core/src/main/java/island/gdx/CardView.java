@@ -143,6 +143,11 @@ class CardView extends Table {
 
     private static final String[] ELS = {"불꽃", "el_fire", "눈물", "el_tear", "체스", "el_chess", "시간", "el_time", "별", "el_star", "그림자", "el_shadow", "버섯", "el_mushroom"};
     /** 원소: 그림 + 이름 (2개부터 숫자). 자리가 모자라면 이름을 뺀다 */
+    /** 원소 그림 (없으면 null) */
+    static TextureRegion elementImage(Theme theme, String name) {
+        for (int i = 0; i < ELS.length; i += 2) if (ELS[i].equals(name)) return theme.image(ELS[i + 1]);
+        return null;
+    }
     private Table elements(float tw) {
         String[] parts = card.elements.split(" ");
         Table t = new Table(); t.left();
@@ -151,7 +156,7 @@ class CardView extends Table {
             for (String e : parts) {
                 String name = e.replaceAll("\\d+$", ""), n = e.substring(name.length());
                 if (n.equals("1")) n = "";
-                TextureRegion r = null; for (int i = 0; i < ELS.length; i += 2) if (ELS[i].equals(name)) r = theme.image(ELS[i + 1]);
+                TextureRegion r = elementImage(theme, name);
                 if (r != null) t.add(new Image(r)).size(18).padRight(3);
                 t.add(Ui.label(theme, r != null && pass == 1 ? n : name + n, "small", Theme.INK)).padRight(8);
             }

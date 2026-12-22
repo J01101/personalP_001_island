@@ -152,11 +152,14 @@ public class GdxIo extends Io {
     /** 답 하나가 정해질 때마다 불린다 (게임 스레드). 저장 파일 갱신용. */
     public interface Recorder { void answered(List<Integer> all); }
     private final List<Integer> replay = new ArrayList<>(), record = new ArrayList<>();
+    /** record 의 답마다 그때의 단계 (Game.stepKey) / 지금 질문의 단계 */
+    private final List<String> steps = new ArrayList<>();
+    private String step = "";
     private Recorder recorder;
     /** 새 판 시작 전에: 이전 판의 답 목록(이어하기면 그 목록, 아니면 빈 목록) */
     public void startRecording(List<Integer> previous, Recorder r) {
         synchronized (lock) {
-            replay.clear(); record.clear(); recorder = r;
+            replay.clear(); record.clear(); steps.clear(); recorder = r;
             if (previous != null) replay.addAll(previous);
         }
     }
@@ -165,13 +168,14 @@ public class GdxIo extends Io {
     public boolean replaying() { synchronized (lock) { return !replay.isEmpty(); } }
 
     private int request(Ask a, boolean pause) {
+        String now = game != null ? game.stepKey() : "";
         // 이어하기: 저장된 답을 바로 돌려준다
         synchronized (lock) {
             if (!replay.isEmpty() && !KIND_END.equals(a.kind)) {
                 int raw = replay.remove(0);
                 int v = raw == PAUSE_MARK ? 0 : raw;
                 if (pause) stepTitle = null;
-                record.add(pause ? PAUSE_MARK : v);
+                record.add(pause ? PAUSE_MARK : v); steps.add(now);
                 logChoice(a, v, pause);
                 if (replay.isEmpty()) {
                     invaderLines.clear(); inInvader = false; events.clear();
@@ -190,6 +194,7 @@ public class GdxIo extends Io {
             while (end > start && recent.get(end - 1).trim().isEmpty()) end--;
             for (int i = start; i < end; i++) { if (sb.length() > 0) sb.append('\n'); sb.append(recent.get(i)); }
             recent.clear();
+            step = now;
             current = new Request(a, snap, sb.toString(), helpText, pause);
             if (pause) { current.title = stepTitle; stepTitle = null; }
             if (!invaderLines.isEmpty() && (pause || !inInvader)) { current.invader = new ArrayList<>(invaderLines); invaderLines.clear(); }
@@ -205,7 +210,7 @@ public class GdxIo extends Io {
             }
             current = null;
             logChoice(a, answer, pause);
-            if (recorder != null && !KIND_END.equals(a.kind)) { record.add(pause ? PAUSE_MARK : answer); recorder.answered(new ArrayList<>(record)); }
+            if (recorder != null && !KIND_END.equals(a.kind)) { record.add(pause ? PAUSE_MARK : answer); steps.add(now); recorder.answered(new ArrayList<>(record)); }
             return answer;
         }
     }
@@ -233,11 +238,11 @@ public class GdxIo extends Io {
     public Request pending() { synchronized (lock) { return current; } }
 
     // ------------------------------------------------ 되돌리기
-    /** 되돌릴 실제 선택이 있는지 (계속 누르기만 있으면 false) */
+    /** 지금 단계에서 한 실제 선택이 있는지 (계속 누르기만 있거나 앞 단계의 선택이면 false) */
     public boolean canUndo() {
         synchronized (lock) {
             if (current == null || recorder == null || KIND_END.equals(current.ask.kind)) return false;
-            for (int v : record) if (v != PAUSE_MARK) return true;
+            for (int i = record.size() - 1; i >= 0; i--) if (record.get(i) != PAUSE_MARK) return steps.get(i).equals(step);
             return false;
         }
     }
