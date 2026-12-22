@@ -23,6 +23,7 @@ import island.engine.Snapshot;
  * 부채꼴 손패. 고른 카드는 맨 앞에 똑바로 올라오고 나머지는 양옆에 겹친다.
  * 누르기 = 올리기, 올라온 카드를 다시 누르기 = 카드 아래 띠에 적힌 동작 (내기·쓰기·취소), 길게 누르기 = 크게 보기,
  * 옆으로 훑기 = 손가락이 닿은 카드가 올라옴, 위로 끌어 올렸다 놓기 = 바로 내기.
+ * 엿보기(peek): 성장처럼 카드를 보기만 할 때. 같은 카드를 윗부분만 내밀고, 누르면 크게 보기, 훑으면 닿은 카드가 앞으로.
  */
 class HandRow extends WidgetGroup {
     /** 줄에 놓을 카드 한 장 */
@@ -46,6 +47,9 @@ class HandRow extends WidgetGroup {
     private List<Item> items = new ArrayList<>();
     private final List<CardView> cards = new ArrayList<>();
     private int sel = -1;
+    /** 카드 높이, 카드 바닥 위치 (엿보기는 바닥이 화면 아래로 내려간다) */
+    private float cardH, base; private boolean peek;
+    private static final float PEEK_H = 300;
     private final Table foot = new Table(); private final Label footText;
     private final Touch touch = new Touch();
     /** 카드 id -> 직전 자리 {x, y, 기울기}: 다시 그려도 그 자리에서 미끄러지게 */
@@ -60,15 +64,19 @@ class HandRow extends WidgetGroup {
     }
 
     /** selId: 올릴 카드 id (null 이면 모두 부채꼴 안에) */
-    void set(List<Item> items, String selId, float width, float height) {
+    void set(List<Item> items, String selId, float width, float height) { peek = false; cardH = height - FOOT; base = 0; fill(items, selId, width, height); }
+    /** 보기만: 높이 height 만큼만 내민다 */
+    void peek(List<Item> items, float width, float height) { peek = true; cardH = PEEK_H; base = height - PEEK_H; fill(items, null, width, height); }
+
+    private void fill(List<Item> items, String selId, float width, float height) {
         last.clear();
         for (int i = 0; i < cards.size(); i++) { CardView c = cards.get(i); last.put(c.card.id, new float[]{c.getX(), c.getY(), c.getRotation()}); }
         clearChildren(); cards.clear();
         this.items = items; setSize(width, height); sel = -1;
         for (int i = 0; i < items.size(); i++) {
             Item it = items.get(i);
-            CardView c = new CardView(theme, it.card, CARD_W, height - FOOT, false, false, it.mark, it.markColor);
-            c.setTransform(true); c.setSize(CARD_W, height - FOOT); c.setOrigin(Align.center);
+            CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, it.mark, it.markColor, !peek ? cardH * 0.42f : height < 120 ? 0 : 52);
+            c.setTransform(true); c.setSize(CARD_W, cardH); c.setOrigin(Align.center);
             c.setTouchable(Touchable.enabled); for (Actor ch : c.getChildren()) ch.setTouchable(Touchable.disabled);
             if (!it.usable) c.shade(it.played ? 0.25f : 0.5f);
             cards.add(c); addActor(c);
@@ -89,7 +97,7 @@ class HandRow extends WidgetGroup {
             CardView c = cards.get(i); boolean on = i == sel; float d = i - m;
             boolean covered = sel >= 0 && i > sel; // 고른 카드 오른쪽: 왼쪽이 가려지므로 비용을 오른쪽에
             c.setHighlight(on); c.costRight(covered);
-            float x = x0 + step * i, y = on ? FOOT : -d * d * sink, rot = on ? 0 : -d * turn;
+            float x = x0 + step * i, y = peek ? base - (on ? 0 : 6 + d * d * sink) : on ? FOOT : -d * d * sink, rot = on ? 0 : -d * turn;
             c.clearActions();
             if (last.containsKey(c.card.id)) c.addAction(Actions.parallel(Actions.moveTo(x, y, 0.12f, Interpolation.fade), Actions.rotateTo(rot, 0.12f, Interpolation.fade)));
             else { c.setPosition(x, y); c.setRotation(rot); last.put(c.card.id, new float[3]); }
@@ -127,7 +135,7 @@ class HandRow extends WidgetGroup {
         @Override public void touchDragged(InputEvent e, float x, float y, int p) {
             float dx = x - sx; dy = y - sy;
             if (mode == 0) {
-                if (dy > SLOP && dy > Math.abs(dx)) { mode = 2; cards.get(start).toFront(); cards.get(start).clearActions(); cards.get(start).setRotation(0); }
+                if (!peek && dy > SLOP && dy > Math.abs(dx)) { mode = 2; cards.get(start).toFront(); cards.get(start).clearActions(); cards.get(start).setRotation(0); }
                 else if (Math.abs(dx) > SLOP) mode = 1;
             }
             if (mode == 1) {
@@ -141,6 +149,7 @@ class HandRow extends WidgetGroup {
         @Override public void touchUp(InputEvent e, float x, float y, int p, int b) {
             held = -1;
             if (mode == 3 || e.isTouchFocusCancel() || start >= items.size()) return;
+            if (peek) { if (mode == 1) { sel = -1; arrange(); } else listener.zoom(items.get(start)); return; }
             if (mode == 1) { if (sel >= 0) listener.select(items.get(sel)); return; }
             if (mode == 2) {
                 cards.get(start).setScale(1);
