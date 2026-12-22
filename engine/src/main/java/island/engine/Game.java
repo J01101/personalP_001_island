@@ -176,6 +176,7 @@ public class Game {
                 case "disease": out.add("다과회가 있는 땅"); break; case "strife": out.add("말다툼이 있는 땅"); break;
                 case "ravage": out.add("이번 공격 지형"); break; case "build": out.add("이번 강화 지형"); break;
                 case "grove": out.add("성소"); break; case "nobuilding": out.add("침식Ⅱ/침식Ⅲ이 없는 땅"); break; case "presence": out.add("수호자의 꿈조각이 있는 땅"); break;
+                case "natives&invaders": out.add("주민+침식 있는 땅"); break;
                 default: out.add(a.replace("&", "이면서 "));
             }
         }

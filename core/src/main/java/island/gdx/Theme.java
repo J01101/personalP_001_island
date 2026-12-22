@@ -56,8 +56,9 @@ public final class Theme implements Disposable {
     public static final Color BLIGHT = Color.valueOf("4a3b2f");
     public static final Color INVADER = Color.valueOf("d8d2c4");
     public static final Color NATIVE = Color.valueOf("f2c94c");
-    public static final Color CARD_FAST = Color.valueOf("58359e");
-    public static final Color CARD_SLOW = Color.valueOf("2b4c7e");
+    /** 카드 속도: 빠름 = 주황, 느림 = 파랑 (테두리·비용·그림칸·종이 색에 모두 씀. 보라는 버튼·침식과 겹쳐서 쓰지 않음) */
+    public static final Color CARD_FAST = Color.valueOf("c2561a");
+    public static final Color CARD_SLOW = Color.valueOf("1f62b0");
     /** 포인트 색: 금(지금 단계·숫자), 보라 주 버튼, 카드 종이와 그 위 글자 */
     public static final Color GOLD = Color.valueOf("d0ae76"), PRIMARY = Color.valueOf("6d49c2"), PAPER = Color.valueOf("efe7d8"),
             INK = Color.valueOf("1e1630"), INK_DIM = Color.valueOf("544a68"), GOOD = Color.valueOf("8fd6a0"), LINE = Color.valueOf("3d3058");
@@ -106,8 +107,8 @@ public final class Theme implements Disposable {
         serif = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Hahmlet-Bold.ttf"));
         head = font(serif, 23, 0); headBig = font(serif, 29, 0); title = font(serif, 72, 0);
         tiny = font(generator, 16, 0); small = font(generator, 18, 0); normal = font(generator, 21, 0); big = font(serif, 27, 0);
-        mapTitle = font(bold, 17, 1.6f); mapTag = font(bold, 19, 1.8f); mapTagSmall = font(bold, 14, 1.2f);
-        mapBadge = font(bold, 17, 0); mapFx = font(bold, 24, 2.2f);
+        mapTitle = font(bold, 16, 1.5f); mapTag = font(bold, 16, 1.5f); mapTagSmall = font(bold, 14, 1.2f);
+        mapBadge = font(bold, 15, 0); mapFx = font(bold, 24, 2.2f);
 
         Pixmap p = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         p.setColor(Color.WHITE); p.fill();
