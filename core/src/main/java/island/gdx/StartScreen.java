@@ -66,6 +66,7 @@ class StartScreen extends Table {
 
     // ---------------------------------------------------------------- 새 게임 설정
     private void showSetup() {
+        if (keepSetupScroll && setupScroll != null) setupScrollY = setupScroll.getScrollY();
         clear();
         Table body = new Table();
         body.top().left().pad(12);
@@ -99,9 +100,9 @@ class StartScreen extends Table {
         // 탭: 기본 / 추가 (지역 특수 룰·제약)
         Table tabs = new Table();
         spec.advId = "none"; spec.scenId = "none"; // 단판 대전은 적대 세력·시나리오 대신 지역 특수 룰·제약
-        int extras = (spec.region.equals("none") ? 0 : 1) + (spec.pressure > 0 ? 1 : 0);
+        int extras = (spec.region.equals("none") ? 0 : 1) + (spec.pressure > 0 ? 1 : 0) + validPerks().size();
         tabs.add(Ui.button(theme, "기본", !extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = false; showSetup(); } })).growX().uniformX().height(42).pad(2);
-        tabs.add(Ui.button(theme, "추가: 지역 특수 룰 · 제약" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(42).pad(2);
+        tabs.add(Ui.button(theme, "추가: 지역 룰 · 제약 · 강화" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(42).pad(2);
         body.add(tabs).width(w).padTop(12).row();
         if (!extraTab) {
         // 난이도
@@ -167,24 +168,59 @@ class StartScreen extends Table {
         body.add(lv).left().row();
         for (String t : wc.pressureNotes(spec.pressure)) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
 
+        // 강화: 캠페인에서 지역을 되찾을 때 고르는 보상. 여러 개 고를 수 있음
+        body.add(Ui.section(theme, "강화 (캠페인 보상, 여러 개 선택 가능)")).left().padTop(12).row();
+        for (final Campaign.Reward rw : wc.rewardPool) {
+            if (!perkFits(rw)) continue;
+            final boolean on = spec.perks.contains(rw.id);
+            Table r = new Table();
+            r.add(Ui.button(theme, on ? "켜짐" : "꺼짐", on ? "recommended" : "choice", new Runnable() { public void run() {
+                if (on) spec.perks.remove(rw.id); else spec.perks.add(rw.id); keepSetupScroll = true; showSetup(); } })).width(76).height(38);
+            Table t = new Table();
+            t.add(Ui.label(theme, rw.name, "small", null)).left().row();
+            t.add(Ui.wrap(theme, rw.text, "dim", null)).width(w - 96).left();
+            r.add(t).growX().left().padLeft(8);
+            body.add(r).width(w).left().padTop(3).row();
+        }
+
         }
 
         ScrollPane sc = new ScrollPane(body, theme.skin);
         sc.setScrollingDisabled(true, false);
         sc.setFadeScrollBars(false);
         add(sc).grow().row();
+        if (keepSetupScroll) { keepSetupScroll = false; validate(); sc.layout(); sc.setScrollY(setupScrollY); sc.updateVisualScroll(); }
+        setupScroll = sc;
         Table bottom = new Table();
         bottom.setBackground(theme.tint(Theme.PANEL));
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
         bottom.add().expandX();
         bottom.add(Ui.button(theme, "시작", "recommended", new Runnable() { public void run() {
-            GameSpec g = GameSpec.read(spec.write()); g.tutorialScenario = false; g.hints = profile.games == 0; listener.start(g); } })).width(200).height(52).pad(6);
+            GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks(); g.tutorialScenario = false; g.hints = profile.games == 0; listener.start(g); } })).width(200).height(52).pad(6);
         add(bottom).growX();
         setVisible(true);
         toFront();
     }
 
     private boolean extraTab;
+    /** 강화 켜고 끌 때 스크롤 위치 유지 */
+    private boolean keepSetupScroll; private float setupScrollY; private ScrollPane setupScroll;
+
+    /** 고른 수호자에게 맞는 강화인지 (수호자 전용 강화는 그 수호자를 골랐을 때만) */
+    private boolean perkFits(Campaign.Reward rw) {
+        if (rw.spirits.isEmpty()) return true;
+        for (String id : spec.spiritIds) if (rw.spirits.contains(id)) return true;
+        return false;
+    }
+    /** 지금 수호자에게 실제로 붙는 강화 id (시작할 때 이것만 넘김) */
+    private List<String> validPerks() {
+        List<String> out = new ArrayList<>();
+        try {
+            Campaign wc = Campaign.load(new GdxData());
+            for (String id : spec.perks) { Campaign.Reward rw = wc.reward(id); if (rw != null && perkFits(rw)) out.add(id); }
+        } catch (Throwable ignored) { }
+        return out;
+    }
 
     private int bestWon(String advId) { int[] a = profile.adv.get(advId); return a != null ? a[2] : 0; }
 

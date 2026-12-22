@@ -158,6 +158,11 @@ public final class PlayRecord {
             o = new Setup.Options();
             o.advId = m.getOrDefault("adv", "none"); o.advLevel = Integer.parseInt(m.getOrDefault("advLevel", "1")); o.scenId = m.getOrDefault("scen", "none");
         }
+        String perks = m.getOrDefault("perks", "");
+        if (!perks.isEmpty()) { // 단판 대전에서 고른 캠페인 강화
+            List<String> ids = new ArrayList<>(); for (String x : perks.split(",")) if (!x.isEmpty()) ids.add(x);
+            Campaign.load(ds).addRewards(o, ids, spiritIds);
+        }
         o.difficulty = Integer.parseInt(m.getOrDefault("difficulty", "1"));
         o.variantId = m.getOrDefault("variant", "none"); o.mapSize = m.getOrDefault("map", "normal");
         o.spiritIds = spiritIds; o.players = spiritIds.size();
