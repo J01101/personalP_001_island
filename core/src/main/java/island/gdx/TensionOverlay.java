@@ -60,7 +60,7 @@ class TensionOverlay extends Actor {
         if (!message.isEmpty()) {
             BitmapFont f = theme.small;
             gl.setText(f, message);
-            float w = gl.width + 20, h = gl.height + 12, x = (W - w) / 2, y = H - 112 - h;
+            float w = gl.width + 20, h = gl.height + 12, x = (W - w) / 2, y = H - 186 - h;
             batch.setColor(0.35f, 0.05f, 0.05f, 0.85f);
             batch.draw(theme.whiteRegion(), x, y, w, h);
             batch.setColor(Theme.RAVAGE.r, Theme.RAVAGE.g, Theme.RAVAGE.b, 0.6f + 0.4f * pulse);

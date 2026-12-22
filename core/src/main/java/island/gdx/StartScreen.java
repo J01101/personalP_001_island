@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
@@ -41,25 +42,36 @@ class StartScreen extends Table {
     void showMenu(String resume) {
         resumeInfo = resume;
         clear();
-        Table box = new Table();
-        box.add(Ui.label(theme, "꿈에서 깨어나는 나라", "big", Theme.HIGHLIGHT)).row();
-        if (resume != null) {
-            box.add(Ui.button(theme, "이어하기", "recommended", new Runnable() { public void run() { listener.resume(); } })).width(320).height(56).padTop(40).row();
-            Label ri = Ui.wrap(theme, resume, "dim", null); ri.setAlignment(com.badlogic.gdx.utils.Align.center);
-            box.add(ri).width(320).padTop(4).row();
+        // 배경 그림 위에 이름은 위쪽, 버튼은 아래쪽 (배경: tools/art/title_bg.svg)
+        TextureRegion bg = theme.image("title_bg");
+        if (bg != null) {
+            com.badlogic.gdx.scenes.scene2d.ui.Image im = new com.badlogic.gdx.scenes.scene2d.ui.Image(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(bg), com.badlogic.gdx.utils.Scaling.fill);
+            im.setFillParent(true); im.setTouchable(Touchable.disabled); addActor(im);
         }
-        box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "recommended" : "default", new Runnable() { public void run() { showCampaign(""); } })).width(320).height(56).padTop(resume != null ? 16 : 40).row();
-        box.add(Ui.button(theme, "단판 대전", new Runnable() { public void run() { showSetup(); } })).width(320).height(56).padTop(12).row();
+        add(Ui.label(theme, "Wonder", "title", null)).height(84).padTop((float) com.badlogic.gdx.Gdx.graphics.getHeight() / com.badlogic.gdx.Gdx.graphics.getWidth() < 2f ? 40 : 134).row();
+        add(Ui.label(theme, "Land", "title", null)).height(84).row();
+        add().expandY().row();
+        final float W = 420;
+        Table box = new Table();
+        if (resume != null) {
+            Label ri = Ui.wrap(theme, resume, "small", null); ri.setAlignment(Align.center);
+            box.add(ri).width(W).padBottom(5).row();
+            box.add(Ui.button(theme, "이어하기", "primary", new Runnable() { public void run() { listener.resume(); } })).width(W).height(84).row();
+        }
+        box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "primary" : "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();
+        box.add(Ui.button(theme, "단판 대전", "menu", new Runnable() { public void run() { showSetup(); } })).width(W).height(66).padTop(11).row();
         // 튜토리얼은 따로: 짧은 연습 판 + 단계별 설명 (캠페인·단판은 맨 처음 한 판만 설명을 켬)
-        box.add(Ui.button(theme, "게임 배우기", "choice", new Runnable() { public void run() {
-            GameSpec t = new GameSpec(); t.tutorialScenario = true; t.hints = true; listener.start(t); } })).width(320).height(48).padTop(12).row();
+        Table small = new Table(); small.defaults().growX().uniformX().height(60);
+        small.add(Ui.button(theme, "배우기", new Runnable() { public void run() {
+            GameSpec t = new GameSpec(); t.tutorialScenario = true; t.hints = true; listener.start(t); } })).padRight(8);
         boolean anySlot = false;
         for (int i = 0; i < SaveStore.SLOTS; i++) if (listener.slot(i) != null) anySlot = true;
-        if (anySlot) box.add(Ui.button(theme, "불러오기", "choice", new Runnable() { public void run() { showLoad(-1); } })).width(320).height(48).padTop(12).row();
-        box.add(Ui.button(theme, "기록 · 업적", "choice", new Runnable() { public void run() { showRecords(); } })).width(320).height(48).padTop(12).row();
-        box.add(Ui.button(theme, "설정", "choice", new Runnable() { public void run() { listener.settings(); } })).width(320).height(48).padTop(12).row();
-        if (profile.games > 0) box.add(Ui.label(theme, profile.games + "판 " + profile.wins + "승 · 최고 점수 " + profile.bestScore + " · 업적 " + profile.achieved.size() + "/" + Profile.ACHIEVEMENTS.length, "dim", null)).padTop(6).row();
-        add(box).expand().center();
+        if (anySlot) small.add(Ui.button(theme, "불러오기", new Runnable() { public void run() { showLoad(-1); } })).padRight(8);
+        small.add(Ui.button(theme, "기록", new Runnable() { public void run() { showRecords(); } })).padRight(8);
+        small.add(Ui.button(theme, "설정", new Runnable() { public void run() { listener.settings(); } }));
+        box.add(small).width(W).padTop(11).row();
+        box.add(Ui.label(theme, profile.games == 0 ? "" : profile.games + "판 " + profile.wins + "승 · 최고 점수 " + profile.bestScore + " · 업적 " + profile.achieved.size() + "/" + Profile.ACHIEVEMENTS.length, "small", Theme.TEXT_DIM)).height(26).padTop(10).row();
+        add(box).padBottom(26);
         setVisible(true);
         toFront();
     }
@@ -79,7 +91,7 @@ class StartScreen extends Table {
             int order = spec.spiritIds.indexOf(it.id);
             int idx = cat.spirits.indexOf(it);
             Table card = new Table();
-            card.setBackground(theme.tint(order >= 0 ? Ui.dark(Theme.spiritColor(idx), 0.45f) : Theme.PANEL));
+            card.setBackground(theme.box(order >= 0 ? Ui.dark(Theme.spiritColor(idx), 0.28f) : Theme.PANEL, Theme.LINE, 10));
             card.pad(6);
             card.add(Ui.label(theme, order >= 0 ? String.valueOf(order + 1) : "", "big", Color.WHITE)).width(28).top();
             Table t = new Table();
@@ -195,7 +207,7 @@ class StartScreen extends Table {
         bottom.setBackground(theme.tint(Theme.PANEL));
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
         bottom.add().expandX();
-        bottom.add(Ui.button(theme, "시작", "recommended", new Runnable() { public void run() {
+        bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() {
             GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks(); g.tutorialScenario = false; g.hints = profile.games == 0; listener.start(g); } })).width(200).height(52).pad(6);
         add(bottom).growX();
         setVisible(true);
@@ -236,7 +248,7 @@ class StartScreen extends Table {
         body.add(Ui.wrap(theme, playLogNote != null ? playLogNote : "최근 " + PlayLog.MAX + "판의 설정·시드·선택을 이 기기에만 남겨요. 복사해서 붙여 넣으면 같은 판을 다시 볼 수 있어요", "small", playLogNote != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(w).left().padTop(2).row();
         for (int i = logs.size() - 1; i >= Math.max(0, logs.size() - 5); i--) {
             PlayRecord r = logs.get(i);
-            Table row = new Table(); row.setBackground(theme.tint(Theme.PANEL)); row.pad(6);
+            Table row = new Table(); row.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); row.pad(6);
             row.add(Ui.label(theme, r.line(names), "small", r.won() ? Theme.HIGHLIGHT : null)).left().expandX();
             body.add(row).width(w).padTop(3).row();
         }
@@ -262,7 +274,7 @@ class StartScreen extends Table {
         Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
         String[][] st = {{"판", profile.games + ""}, {"승리", profile.wins + ""}, {"승률", profile.games == 0 ? "-" : (profile.wins * 100 / profile.games) + "%"}, {"최고 점수", profile.bestScore + ""}};
         for (String[] x : st) {
-            Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
+            Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10));
             b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
             tot.add(b).minWidth(0);
         }
@@ -273,7 +285,7 @@ class StartScreen extends Table {
         for (Setup.Catalog.Item it : cat.spirits) {
             int[] a = profile.spirit.get(it.id);
             int idx = cat.spirits.indexOf(it);
-            Table r = new Table(); r.setBackground(theme.tint(Theme.PANEL)); r.pad(6);
+            Table r = new Table(); r.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); r.pad(6);
             r.add(Ui.label(theme, it.name, "default", Theme.spiritColor(idx))).left().expandX();
             r.add(Ui.label(theme, a == null ? "아직 없음" : a[0] + "판 " + a[1] + "승", "small", null)).right();
             body.add(r).width(w).padTop(3).row();
@@ -285,7 +297,7 @@ class StartScreen extends Table {
         for (Setup.Catalog.Item it : cat.adversaries) rows.add(new String[]{it.id, it.name});
         for (String[] row : rows) {
             int[] a = profile.adv.get(row[0]);
-            Table r = new Table(); r.setBackground(theme.tint(Theme.PANEL)); r.pad(6);
+            Table r = new Table(); r.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); r.pad(6);
             r.add(Ui.label(theme, row[1], "default", null)).left().expandX();
             String txt = a == null ? "아직 없음" : a[0] + "판 " + a[1] + "승" + (!row[0].equals("none") ? " · 이긴 최고 단계 " + a[2] : "") + " · 최고 " + a[3] + "점";
             r.add(Ui.label(theme, txt, "small", null)).right();
@@ -295,7 +307,7 @@ class StartScreen extends Table {
         body.add(Ui.section(theme, "업적 " + profile.achieved.size() + " / " + Profile.ACHIEVEMENTS.length)).left().padTop(14).row();
         for (String[] a : Profile.ACHIEVEMENTS) {
             boolean got = profile.achieved.contains(a[0]);
-            Table r = new Table(); r.setBackground(theme.tint(got ? Color.valueOf("2f2850") : Theme.PANEL)); r.pad(6);
+            Table r = new Table(); r.setBackground(theme.box(got ? Color.valueOf("2d2147") : Theme.PANEL, Theme.LINE, 10)); r.pad(6);
             r.add(Ui.label(theme, got ? "★" : "☆", "default", got ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).padRight(8).top();
             Table t = new Table();
             t.add(Ui.label(theme, a[1], "default", got ? Theme.TEXT : Theme.TEXT_DIM)).left().row();
@@ -329,7 +341,7 @@ class StartScreen extends Table {
         for (int i = 0; i < SaveStore.SLOTS; i++) {
             final int idx = i;
             SaveStore.Saved sv = listener.slot(i);
-            Table r = new Table(); r.setBackground(theme.tint(Theme.PANEL)); r.pad(8);
+            Table r = new Table(); r.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); r.pad(8);
             Table t = new Table(); t.left();
             t.add(Ui.label(theme, "저장 " + (i + 1), "default", Theme.HIGHLIGHT)).left().row();
             t.add(Ui.wrap(theme, sv == null ? "빈 칸" : sv.info + (sv.time.isEmpty() ? "" : "\n" + sv.time + " 저장"), "small", sv == null ? Theme.TEXT_DIM : null)).width(w - 190).left();
@@ -359,7 +371,7 @@ class StartScreen extends Table {
 
     /** 고르기 한 줄 (제목 + 설명, 누르면 run) */
     private Table choiceRow(String title, String text, final Runnable run, float w) {
-        Table r = new Table(); r.setBackground(theme.tint(Theme.PANEL)); r.pad(8); r.left();
+        Table r = new Table(); r.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); r.pad(8); r.left();
         r.add(Ui.label(theme, title, "default", Theme.HIGHLIGHT)).left().row();
         r.add(Ui.wrap(theme, text, "small", null)).width(w - 16).left().padTop(2);
         r.setTouchable(Touchable.enabled);
@@ -392,7 +404,7 @@ class StartScreen extends Table {
                 int idx = cat.spirits.indexOf(it);
                 boolean on = it.id.equals(campSpirit);
                 Table card = new Table();
-                card.setBackground(theme.tint(on ? Ui.dark(Theme.spiritColor(idx), 0.45f) : Theme.PANEL));
+                card.setBackground(theme.box(on ? Ui.dark(Theme.spiritColor(idx), 0.28f) : Theme.PANEL, Theme.LINE, 10));
                 card.pad(6);
                 Table t = new Table();
                 t.add(Ui.label(theme, it.name, "default", Theme.spiritColor(idx))).left().row();
@@ -415,13 +427,13 @@ class StartScreen extends Table {
                 diffs.add(b).growX().uniformX().height(40).pad(2);
             }
             body.add(diffs).width(w).row();
-            bottom.add(Ui.button(theme, "캠페인 시작", "recommended", new Runnable() { public void run() {
+            bottom.add(Ui.button(theme, "캠페인 시작", "primary", new Runnable() { public void run() {
                 c.spiritId = campSpirit; c.difficulty = campDiff; CampaignStore.save(c); showCampaign(""); } })).width(200).height(52).pad(6);
         } else {
             // ---- 지역을 되찾은 직후: 장면 + 수호자 강화 고르기
             if (c.pendingReward != null) {
                 Campaign.Region done = c.region(c.pendingReward);
-                Table st = new Table(); st.setBackground(theme.tint(Color.valueOf("2f2850"))); st.pad(10);
+                Table st = new Table(); st.setBackground(theme.box(Color.valueOf("2d2147"), Theme.LINE, 10)); st.pad(10);
                 st.add(Ui.label(theme, done.name + " 되찾음!", "big", Theme.HIGHLIGHT)).left().row();
                 st.add(Ui.wrap(theme, done.story.replace("|", "\n"), "default", null)).width(w - 20).left().padTop(6).row();
                 if (!done.unlockNames.isEmpty()) st.add(Ui.wrap(theme, "새 카드가 능력 덱에 들어와요: " + String.join(", ", done.unlockNames), "small", Color.valueOf("b4f0c8"))).width(w - 20).left().padTop(6).row();
@@ -449,7 +461,7 @@ class StartScreen extends Table {
             Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
             String[][] stat = {{"남은 계절", c.seasonsLeft + " / " + c.seasonsMax}, {"되찾은 지역", c.reclaimed.size() + " / " + c.regions.size()}, {"최고 침식 수위", String.valueOf(c.pressureLevel())}};
             for (String[] x : stat) {
-                Table b = new Table(); b.setBackground(theme.tint(Theme.PANEL));
+                Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10));
                 b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
                 tot.add(b).minWidth(0);
             }
@@ -457,12 +469,12 @@ class StartScreen extends Table {
             body.add(Ui.label(theme, nameOf(cat.spirits, c.spiritId) + " · " + nameOf(cat.difficulties, String.valueOf(c.difficulty)), "small", Theme.TEXT_DIM)).left().padTop(4).row();
 
             if (c.isOver()) {
-                Table st = new Table(); st.setBackground(theme.tint(c.isWon() ? Color.valueOf("2f2850") : Theme.PANEL)); st.pad(8);
+                Table st = new Table(); st.setBackground(theme.box(c.isWon() ? Color.valueOf("2d2147") : Theme.PANEL, Theme.LINE, 10)); st.pad(8);
                 st.add(Ui.label(theme, c.isWon() ? "캠페인 승리!" : "캠페인 실패", "big", c.isWon() ? Theme.HIGHLIGHT : Color.valueOf("ffb4a8"))).left().row();
                 st.add(Ui.wrap(theme, (c.isWon() ? c.ending : c.failText).replace("|", "\n"), "default", null)).width(w - 16).left().padTop(4).row();
                 st.add(Ui.label(theme, "점수 " + c.score() + " (남은 계절 x10 + 되찾은 지역 x5)", "small", Theme.TEXT_DIM)).left().padTop(4);
                 body.add(st).width(w).padTop(8).row();
-                bottom.add(Ui.button(theme, "새 캠페인", "recommended", new Runnable() { public void run() { CampaignStore.delete(); showCampaign(""); } })).width(200).height(52).pad(6);
+                bottom.add(Ui.button(theme, "새 캠페인", "primary", new Runnable() { public void run() { CampaignStore.delete(); showCampaign(""); } })).width(200).height(52).pad(6);
             }
 
             // 전체 지도 + 고른 지역
@@ -480,7 +492,7 @@ class StartScreen extends Table {
 
             final Campaign.Region sel = c.region(campSel);
             boolean done = c.reclaimed.contains(sel.id), can = open.contains(sel);
-            Table rp = new Table(); rp.setBackground(theme.tint(done ? Color.valueOf("23402f") : Theme.PANEL)); rp.pad(8); rp.left();
+            Table rp = new Table(); rp.setBackground(theme.box(done ? Color.valueOf("1f3a2a") : Theme.PANEL, Theme.LINE, 10)); rp.pad(8); rp.left();
             rp.add(Ui.label(theme, sel.name + " · 땅 " + sel.lands.size() + "칸" + (done ? "  ★ 되찾음" : can ? "  도전 가능" : "  (잠김)"), "default", done ? Color.valueOf("b4f0c8") : can ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).left().row();
             if (!sel.alice.isEmpty() && !done) rp.add(Ui.wrap(theme, sel.alice.replace("|", "\n"), "small", NoticePopup.SCENE)).width(w - 16).left().padTop(4).row();
             if (sel.ruleTexts.isEmpty()) rp.add(Ui.wrap(theme, "특별한 규칙 없음", "small", null)).width(w - 16).left().padTop(4).row();
@@ -505,7 +517,7 @@ class StartScreen extends Table {
                 body.add(Ui.button(theme, campGiveUpArmed ? "캠페인 포기 (확인)" : "캠페인 포기", "skip", new Runnable() { public void run() {
                     if (campGiveUpArmed) { campGiveUpArmed = false; CampaignStore.delete(); showCampaign(""); } else { campGiveUpArmed = true; showCampaign(story); }
                 } })).width(200).height(44).padTop(4).padBottom(16).left().row();
-                if (can) bottom.add(Ui.button(theme, "도전", "recommended", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, sel)); } })).width(130).height(52).pad(6);
+                if (can) bottom.add(Ui.button(theme, "도전", "primary", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, sel)); } })).width(130).height(52).pad(6);
             }
             }
         }

@@ -81,7 +81,7 @@ class TerrorShuffle extends Actor {
             } else back(batch, w, x, y, cw, ch, rot, scale, fade, picked && pick > 0, 1);
         }
         // 글 (뒤에 어두운 띠)
-        batch.setColor(0.07f, 0.08f, 0.12f, 0.95f * fade);
+        batch.setColor(Theme.POPUP.r, Theme.POPUP.g, Theme.POPUP.b, 0.97f * fade);
         batch.draw(w, 0, cy - ch / 2 - 78, sw, 74);
         batch.setColor(color.r, color.g, color.b, fade);
         batch.draw(w, 0, cy - ch / 2 - 6, sw, 2);

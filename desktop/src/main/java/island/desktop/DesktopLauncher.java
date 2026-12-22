@@ -9,7 +9,7 @@ import island.gdx.IslandApp;
 public class DesktopLauncher {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("꿈에서 깨어나는 나라 (시각 프로토타입)");
+        config.setTitle("Wonder Land (시각 프로토타입)");
         // 기준 기기: 갤럭시 S21 (1080x2400, 9:20). 처음 창은 S21 의 화면 크기(논리 해상도 360x800 dp)와 같게.
         // 1920x1200 모니터에서 폰을 옆에 둔 것과 비슷한 크기. 창 모서리를 끌어 키울 수 있고, --size=WxH 로 바꿀 수 있다.
         config.setWindowedMode(360, 800);

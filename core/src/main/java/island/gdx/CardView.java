@@ -1,141 +1,205 @@
 package island.gdx;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 
 import island.engine.Snapshot;
 
 /**
- * 카드 한 장.
- *  - 간단히(손패 부채꼴): 비용, 속도, 이름, 원소, 핵심 효과 요약(한 줄에 하나)
- *  - 자세히(눌렀을 때 크게): 효과 전문, 범위·대상, 원소 강화까지
+ * 카드 한 장: 종이 바탕, 속도 색 테두리, 위쪽 그림칸(비용·빠름/느림), 이름, 효과, 원소, 범위·대상.
+ *  - 간단히(손패, 카드 고르기 창): 핵심 효과만
+ *  - 자세히(크게 보기): 효과 전문, 원소 조건까지
+ * 그림은 card_art_*.png (수호자 고유 카드는 그 수호자 문양, 나머지는 효과 그림).
  */
-public class CardView extends Table {
-    /** 이번 턴에 낸 카드로 손패에 보이는 중 (눌러서 취소할 수 있음) */
-    public boolean played;
-    /** 손패에서의 크기 */
-    public static final float W = 134, H = 196;
-    public final Snapshot.CardView card;
+class CardView extends Table {
+    final Snapshot.CardView card;
+    private final Theme theme; private final Color edge;
+    private final Table cost, speed; private Table chip;
+    private final float w, h, pad;
+    /** 그림칸 높이 (자리가 없으면 0: 비용과 속도만 한 줄로) */
+    private float artH;
 
-    private final Theme theme;
-    /** 왼쪽 아래 빨간 꼬리표 (예: "약탈 막기"). 부채꼴에서 왼쪽은 가려지지 않는다. */
-    private String mark;
-    private Color markColor = Theme.RAVAGE;
-    public void mark(String m) { mark = m; }
-    public void mark(String m, Color c) { mark = m; markColor = c; }
-    @Override protected void drawChildren(com.badlogic.gdx.graphics.g2d.Batch batch, float parentAlpha) {
-        super.drawChildren(batch, parentAlpha);
-        if (mark == null) return;
-        float ox = isTransform() ? 0 : getX(), oy = isTransform() ? 0 : getY(); // 회전된 카드면 이미 카드 좌표계
-        com.badlogic.gdx.graphics.g2d.BitmapFont f = theme.tiny;
-        com.badlogic.gdx.graphics.g2d.GlyphLayout gl = new com.badlogic.gdx.graphics.g2d.GlyphLayout(f, mark);
-        float w = gl.width + 10, h = f.getCapHeight() + 8, x = ox + 2, y = oy + getHeight() - 3; // 카드 윗변 위로 살짝 튀어나오게 (카드 글은 가리지 않음)
-        Color old = batch.getColor().cpy();
-        batch.setColor(0, 0, 0, 0.6f * parentAlpha); batch.draw(theme.whiteRegion(), x - 1, y - 1, w + 2, h + 2);
-        batch.setColor(markColor.r, markColor.g, markColor.b, parentAlpha); batch.draw(theme.whiteRegion(), x, y, w, h);
-        batch.setColor(old);
-        f.setColor(1, 1, 1, parentAlpha); f.draw(batch, mark, x + 5, y + h / 2 + f.getCapHeight() / 2); f.setColor(Color.WHITE);
+    static Color speedColor(Snapshot.CardView c) { return c.fast ? Theme.CARD_FAST : Theme.CARD_SLOW; }
+    static String costText(Snapshot.CardView c) { return c.cost < 0 ? "선" : String.valueOf(c.cost); }
+    /** 비용 동그라미 */
+    static Table cost(Theme theme, Snapshot.CardView c, int size) {
+        Table t = new Table(); t.setBackground(theme.box(speedColor(c), Theme.GOLD, size / 2, 2));
+        Label l = Ui.label(theme, costText(c), size >= 40 ? "head" : "default", Color.WHITE); l.setAlignment(Align.center);
+        t.add(l).size(size); return t;
     }
 
-    public CardView(Theme theme, Snapshot.CardView card, boolean selectable, boolean dimmed, boolean detail) {
-        this.card = card; this.theme = theme;
-        TextureRegion img = theme.image(card.fast ? "card_fast" : "card_slow");
-        Drawable bg = img != null ? new TextureRegionDrawable(img) : theme.tint(card.fast ? Theme.CARD_FAST : Theme.CARD_SLOW);
-        Table inner = new Table();
-        inner.setBackground(bg);
-        inner.pad(detail ? 12 : 6).top().left();
+    /** w, h: 놓일 크기 (글이 넘치지 않게 맞추는 데 씀). mark: 그림칸 위 꼬리표 (null 가능) */
+    CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor) {
+        this.card = card; this.theme = theme; this.w = w; this.h = h; edge = speedColor(card);
+        setHighlight(highlight);
+        pad = detail ? 22 : 15;
+        float tw = w - pad * 2;
+        pad(pad).top().left();
 
-        // 머리: 비용 원 + 속도
-        Table head = new Table();
-        Label cost = new Label(card.cost < 0 ? "선" : String.valueOf(card.cost), theme.skin, detail ? "big" : "default");
-        cost.setAlignment(Align.center);
-        Table costBg = new Table(); costBg.setBackground(theme.tint(Color.valueOf("12161f"))); costBg.add(cost).size(detail ? 40 : 28);
-        head.add(costBg).left();
-        Label speed = new Label(card.fast ? "빠름" : "느림", theme.skin, "small");
-        speed.setColor(card.fast ? Color.valueOf("ffc9a8") : Color.valueOf("b8d6ff"));
-        // 부채꼴에서는 오른쪽이 다음 카드에 가려지므로 속도를 비용 바로 옆(왼쪽)에 둔다
-        head.add(speed).left().padLeft(6);
-        head.add().expandX();
-        inner.add(head).growX().row();
-
-        Label name = new Label(card.name, theme.skin, detail ? "big" : "default");
-        name.setAlignment(detail ? Align.center : Align.left);
-        if (detail) name.setWrap(true);
-        else { // 손패: 이름은 한 줄, 다음 카드에 안 가리는 왼쪽에. 넘치면 작은 글꼴, 그래도 넘치면 두 줄
-            float vw = W * 0.78f - 14;
-            if (new com.badlogic.gdx.graphics.g2d.GlyphLayout(theme.normal, card.name).width > vw) {
-                name.setStyle(theme.skin.get("small", Label.LabelStyle.class));
-                if (new com.badlogic.gdx.graphics.g2d.GlyphLayout(theme.small, card.name).width > vw) name.setWrap(true);
-            }
+        // 글: 먼저 필요한 높이를 재고, 남는 만큼 그림칸을 키운다
+        String nameStyle = detail ? "headBig" : "head"; BitmapFont nf = detail ? theme.headBig : theme.head;
+        float nameH = height(nf, card.name, tw), foot = 0;
+        boolean els = !card.elements.isEmpty() && !card.elements.equals("-");
+        String range = card.range == null || card.range.isEmpty() ? "" : detail ? card.range + " · 대상: " + card.targetLong
+                : card.range.equals("수호자 대상") ? card.range : card.range + " · " + card.target;
+        if (els || card.cost < 0) foot += 24;
+        if (!range.isEmpty()) foot += height(theme.small, range, tw);
+        float room = h - pad * 2 - nameH - foot - 14; // 그림칸을 뺀 글 자리
+        Fit fit;
+        if (detail) fit = new Fit(card.text, "default", theme.normal);
+        else {
+            fit = h < 215 ? null : fit(card, tw, room - 54); // 그림칸(최소 48)을 두고 맞춰 보고
+            if (fit == null || fit.cut) fit = fit(card, tw, room - 38); // 안 되면 그림 없이 비용 줄만
         }
-        if (detail) inner.add(name).growX().padTop(10).row();
-        else { Table nr = new Table(); nr.add(name).width(W * 0.78f - 14).left(); nr.add().growX(); inner.add(nr).growX().padTop(4).row(); }
+        String body = fit.text, style = fit.style; BitmapFont f = fit.font;
+        float textH = height(f, body, tw);
+        if (detail && card.conds != null) for (String c : card.conds) textH += height(f, "★ " + c, tw) + 6;
+        artH = Math.min(detail ? 170 : h * 0.42f, room - textH - 6);
+        if (artH < 44) artH = 0;
 
-        String elText = card.cost < 0 && card.elements.isEmpty() ? "선천 능력" : card.elements.replace(" ", "  ");
-        Label el = new Label(elText, theme.skin, detail ? "small" : "tiny");
-        el.setColor(Theme.HIGHLIGHT); el.setWrap(true); el.setAlignment(detail ? Align.center : Align.left);
-        if (detail) inner.add(el).growX().padTop(4).row();
-        else { Table er = new Table(); er.add(el).width(W * 0.78f - 14).left(); er.add().growX(); inner.add(er).growX().padTop(1).row(); }
+        int cs = detail ? 50 : 40;
+        cost = cost(theme, card, cs); cost.setSize(cs, cs); cost.setTouchable(Touchable.disabled);
+        speed = Ui.chip(theme, card.fast ? "빠름" : "느림", edge, Color.WHITE);
+        if (artH > 0) {
+            Art art = new Art(theme, card);
+            add(art).size(tw, artH).padBottom(6).row();
+            addActor(speed); speed.pack();
+        } else { add().height(cs - 6).padBottom(4).row(); addActor(speed); speed.pack(); }
 
-        // 범위 · 대상: 눈에 띄는 띠 (고를 수 있는 땅을 정하는 중요한 정보)
-        if (card.range != null && !card.range.isEmpty()) {
-            Label rg = new Label(detail ? card.range + "  ·  대상: " + card.targetLong : card.range.replace("범위 ", "범위") + " · " + card.target, theme.skin, detail ? "default" : "tiny");
-            rg.setColor(Color.valueOf("cfe6ff")); rg.setWrap(true);
-            Table rb = new Table(); rb.setBackground(theme.tint(new Color(0.12f, 0.3f, 0.55f, 0.85f)));
-            if (detail) { rb.add(rg).growX().pad(4, 8, 4, 8); inner.add(rb).growX().padTop(10).row(); }
-            else { rb.add(rg).width(W * 0.78f - 22).left().pad(1, 4, 2, 4); Table rr = new Table(); rr.add(rb).left(); rr.add().growX(); inner.add(rr).growX().padTop(3).row(); }
-        }
+        Label name = Ui.label(theme, card.name, nameStyle, Theme.INK);
+        name.setWrap(true); name.setAlignment(Align.left);
+        add(name).width(tw).left().row();
+        Table line = new Table(); line.setBackground(theme.tint(Theme.GOLD));
+        add(line).width(tw).height(1.5f).padTop(3).padBottom(3).row();
+        add(ink(body, style, Theme.INK)).width(tw).left().row();
+        if (detail && card.conds != null) for (String c : card.conds) add(ink("★ " + c, "default", Color.valueOf("7a4f10"))).width(tw).left().padTop(6).row();
+        add().expandY().row();
+        if (els) add(elements(tw)).height(24).left().row();
+        else if (card.cost < 0) add(ink("선천 능력", "small", Color.valueOf("7a4f10"))).height(24).left().row();
+        if (!range.isEmpty()) add(ink(range, "small", Theme.INK_DIM)).width(tw).left().row();
 
-        if (detail) {
-            Label text = new Label(card.text, theme.skin, "default");
-            text.setWrap(true); text.setAlignment(Align.topLeft);
-            inner.add(text).growX().padTop(14).row();
-            // 추가 조건 (원소 강화 등): 노란 상자로 따로
-            if (card.conds != null && !card.conds.isEmpty()) {
-                Table cb = new Table(); cb.setBackground(theme.tint(new Color(1f, 0.85f, 0.29f, 0.18f)));
-                cb.add(Ui.label(theme, "조건이 맞으면", "small", Theme.HIGHLIGHT)).left().pad(4, 8, 0, 8).row();
-                for (String c : card.conds) { Label cl = new Label("★ " + c, theme.skin, "small"); cl.setWrap(true); cl.setColor(Theme.HIGHLIGHT); cb.add(cl).growX().pad(2, 8, 4, 8).row(); }
-                inner.add(cb).growX().padTop(12).row();
-            }
-            inner.add().expandY();
-        } else {
-            // 핵심 효과 요약: 부채꼴에서 가려지지 않는 왼쪽에, 한 줄에 하나
-            if (card.brief != null && !card.brief.isEmpty()) {
-                // 넘침 방지: 보이는 칸(너비·높이)에 맞춰 보통 → 작은 글꼴, 그래도 넘치면 줄을 줄이고 "…" (전문은 꾹 누르거나 탭)
-                float bw = W * 0.78f - 14, bh = H - 124; // 부채꼴에서 다음 카드에 안 가리는 너비
-                String full = card.brief;
-                if (card.conds != null) for (String c : card.conds) full += "\n★" + c;
-                String txt = full; String style = "small";
-                if (!fits(theme.small, txt, bw, bh)) {
-                    style = "tiny";
-                    String[] ls = full.split("\n");
-                    for (int keep = ls.length - 1; keep >= 1 && !fits(theme.tiny, txt, bw, bh); keep--) {
-                        StringBuilder sb = new StringBuilder();
-                        for (int i = 0; i < keep; i++) sb.append(ls[i]).append('\n');
-                        txt = sb.append("…").toString();
-                    }
-                }
-                Label brief = new Label(txt, theme.skin, style);
-                brief.setWrap(true);
-                brief.setAlignment(Align.topLeft);
-                Table box = new Table(); box.setBackground(theme.tint(new Color(0, 0, 0, 0.35f)));
-                box.add(brief).left().width(bw).pad(2, 5, 3, 4); box.add().growX();
-                inner.add(box).growX().padTop(6).row();
-            }
-            inner.add().expandY();
-        }
-        setBackground(theme.tint(selectable ? Theme.HIGHLIGHT : Color.valueOf("0d1118")));
-        add(inner).grow().pad(selectable ? 4 : 2);
-        if (dimmed) getColor().a = 0.55f;
+        if (mark != null) { chip = Ui.chip(theme, mark, markColor, Color.WHITE); addActor(chip); chip.pack(); chip.setTouchable(Touchable.disabled); }
+        addActor(cost);
+        costRight(false);
     }
 
-    private static boolean fits(com.badlogic.gdx.graphics.g2d.BitmapFont f, String t, float w, float h) {
-        com.badlogic.gdx.graphics.g2d.GlyphLayout g = new com.badlogic.gdx.graphics.g2d.GlyphLayout(f, t, Color.WHITE, w, Align.left, true);
-        return g.height - f.getCapHeight() + f.getLineHeight() <= h; // 라벨 실제 높이 ≈ 줄 수 × 줄 높이
+    /** 카드에 넣을 효과 글과 글꼴. cut = 뒤가 잘렸음 */
+    private static final class Fit {
+        String text, style; BitmapFont font; boolean cut;
+        Fit(String t, String s, BitmapFont f) { text = t; style = s; font = f; }
+    }
+    /** 짧은 효과를 높이 left 에 맞춘다: 작은 글꼴 → 조건은 "★ 추가 효과"로 → 한 줄로 잇기 → 아주 작은 글꼴 → 뒤 줄 "…" (전문은 한 번 더 누르면) */
+    private Fit fit(Snapshot.CardView card, float tw, float left) {
+        String main = card.brief == null || card.brief.isEmpty() ? card.text : card.brief, all = main, brief = main;
+        if (card.conds != null && !card.conds.isEmpty()) { for (String c : card.conds) all += "\n★" + c; brief = main + "\n★ 추가 효과"; }
+        // 줄을 잇되 조건과 거점은 새 줄에
+        String joined = brief.replace("\n★", "\u0001").replace("\n거점", "\u0002").replace("\n또는", " 또는").replace("\n", ", ").replace("\u0001", "\n★").replace("\u0002", "\n거점");
+        Object[][] tries = {{all, "default", theme.normal}, {all, "small", theme.small}, {brief, "default", theme.normal}, {brief, "small", theme.small}, {joined, "small", theme.small}, {joined, "tiny", theme.tiny}};
+        for (Object[] t : tries) if (height((BitmapFont) t[2], (String) t[0], tw) <= left) return new Fit((String) t[0], (String) t[1], (BitmapFont) t[2]);
+        String[] ls = joined.split("\n"); String body = joined;
+        for (int keep = ls.length - 1; keep >= 1 && height(theme.tiny, body, tw) > left; keep--) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < keep; i++) sb.append(ls[i]).append('\n');
+            body = sb.append("…").toString();
+        }
+        Fit f = new Fit(body, "tiny", theme.tiny); f.cut = true;
+        return f;
+    }
+
+    void setHighlight(boolean on) { setBackground(theme.box(Theme.PAPER, on ? Theme.HIGHLIGHT : edge, 13, on ? 5 : 3)); }
+
+    /** 비용 동그라미를 오른쪽 위로 (부채꼴에서 왼쪽이 가려지는 카드). 꼬리표와 빠름·느림은 반대쪽 */
+    void costRight(boolean r) {
+        float o = 5, cy = h - o - cost.getHeight();
+        cost.setPosition(r ? w - o - cost.getWidth() : o, cy);
+        speed.setPosition(r ? pad + 4 : w - pad - speed.getWidth() - 4, artH > 0 ? h - pad - artH + 4 : cy + 4);
+        if (chip != null) chip.setPosition(r ? o + 6 : w - 11 - chip.getWidth(), h - 5 - chip.getHeight());
+    }
+
+    /** 낼 수 없는 카드: 뒤 카드가 비치지 않게 어두운 막을 덮는다 */
+    void shade(float a) {
+        Table s = new Table(); s.setBackground(theme.box(new Color(0.05f, 0.03f, 0.1f, a), null, 13));
+        s.setBounds(0, 0, w, h); s.setTouchable(Touchable.disabled); addActor(s);
+    }
+
+    @Override protected void drawBackground(Batch batch, float parentAlpha, float x, float y) {
+        super.drawBackground(batch, parentAlpha, x, y);
+        // 안쪽 가는 금색 틀
+        batch.setColor(Theme.GOLD.r, Theme.GOLD.g, Theme.GOLD.b, 0.75f * parentAlpha);
+        TextureRegion p = theme.whiteRegion(); float o = 7, t = 1.5f;
+        batch.draw(p, x + o, y + o, w - o * 2, t); batch.draw(p, x + o, y + h - o - t, w - o * 2, t);
+        batch.draw(p, x + o, y + o, t, h - o * 2); batch.draw(p, x + w - o - t, y + o, t, h - o * 2);
+        batch.setColor(Color.WHITE);
+    }
+
+    private static final String[] ELS = {"불꽃", "el_fire", "눈물", "el_tear", "체스", "el_chess", "시간", "el_time", "별", "el_star", "그림자", "el_shadow", "버섯", "el_mushroom"};
+    /** 원소: 그림 + 이름 (2개부터 숫자). 자리가 모자라면 이름을 뺀다 */
+    private Table elements(float tw) {
+        String[] parts = card.elements.split(" ");
+        Table t = new Table(); t.left();
+        for (int pass = 0; pass < 2; pass++) {
+            t.clearChildren();
+            for (String e : parts) {
+                String name = e.replaceAll("\\d+$", ""), n = e.substring(name.length());
+                if (n.equals("1")) n = "";
+                TextureRegion r = null; for (int i = 0; i < ELS.length; i += 2) if (ELS[i].equals(name)) r = theme.image(ELS[i + 1]);
+                if (r != null) t.add(new Image(r)).size(18).padRight(3);
+                t.add(Ui.label(theme, r != null && pass == 1 ? n : name + n, "small", Theme.INK)).padRight(8);
+            }
+            if (t.getPrefWidth() <= tw + 8) break;
+        }
+        return t;
+    }
+
+    private Label ink(String t, String style, Color c) {
+        Label l = Ui.label(theme, t, style, c); l.setWrap(true); l.setAlignment(Align.topLeft); return l;
+    }
+
+    /** 줄바꿈했을 때 라벨 높이 */
+    static float height(BitmapFont f, String t, float w) {
+        GlyphLayout g = new GlyphLayout(f, t, Color.WHITE, w, Align.left, true);
+        return g.height - f.getCapHeight() + f.getLineHeight();
+    }
+
+    /** 그림칸: 빛살 바탕 + 문양 */
+    private static final class Art extends Actor {
+        private final Theme theme; private final TextureRegion bg, main;
+        Art(Theme theme, Snapshot.CardView c) {
+            this.theme = theme; setTouchable(Touchable.disabled);
+            TextureRegion b = theme.image("card_art_bg"); bg = b == null ? null : new TextureRegion(b);
+            main = theme.image(picture(c));
+        }
+        @Override public void draw(Batch batch, float a) {
+            float x = getX(), y = getY(), w = getWidth(), h = getHeight();
+            batch.setColor(Theme.GOLD.r, Theme.GOLD.g, Theme.GOLD.b, a); batch.draw(theme.whiteRegion(), x, y, w, h);
+            batch.setColor(1, 1, 1, a);
+            if (bg != null) { // 비율을 지키며 가운데를 잘라 쓴다
+                int tw = bg.getTexture().getWidth(), th = Math.max(1, Math.round(tw * (h - 4) / (w - 4)));
+                bg.setRegion(0, (bg.getTexture().getHeight() - th) / 2, tw, th);
+                batch.draw(bg, x + 2, y + 2, w - 4, h - 4);
+            }
+            if (main != null) { float s = Math.min(h * 0.86f, w * 0.7f); batch.draw(main, x + (w - s) / 2, y + (h - s) / 2, s, s); }
+            batch.setColor(Color.WHITE);
+        }
+    }
+
+    /** 카드 그림: 수호자 고유 카드는 수호자 문양, 나머지는 첫 효과에 맞는 그림 */
+    static String picture(Snapshot.CardView c) {
+        String[] own = {"재버워크의 ", "card_art_jabber", "체셔의 ", "card_art_cheshire", "여왕의 ", "card_art_queen", "애벌레의 ", "card_art_caterpillar"};
+        for (int i = 0; i < own.length; i += 2) if (c.name.startsWith(own[i])) return own[i + 1];
+        String b = c.brief == null ? "" : c.brief.split("\n")[0];
+        return b.startsWith("방어") || b.contains("막기") || b.contains("보호") ? "token_defend" : b.startsWith("얼룩") ? "piece_blight"
+                : b.startsWith("주민") ? "piece_native" : b.contains("에너지") ? "act_energy" : b.startsWith("병정") ? "token_beast"
+                : b.startsWith("미로") ? "token_wilds" : b.startsWith("다과회") ? "token_disease" : b.startsWith("말다툼") ? "token_strife"
+                : b.contains("카드") || b.contains("회수") ? "act_card" : "card_art_power";
     }
 }

@@ -25,12 +25,11 @@ final class Ui {
     /** 화면 높이에 따른 배치 값. 16:9 처럼 짧은 화면이면 compact. */
     static final class Layout {
         final boolean compact;
-        final float midH, infoH, recentH;
+        /** 아래 고정 칸(ActionPanel) 높이. 늘 같아서 지도 크기도 바뀌지 않는다 */
+        final float panelH;
         Layout(float worldH) {
             compact = worldH < 1080;
-            midH = compact ? 220 : 282;
-            infoH = 0; // 지도 아래 설명 줄 없앰 (땅을 누르면 창)
-            recentH = compact ? 44 : 56;
+            panelH = compact ? 420 : 470;
         }
     }
 
@@ -47,6 +46,8 @@ final class Ui {
         } });
         return b;
     }
+    /** 버튼 글꼴만 바꾸기 (TextButton 은 라벨 스타일의 색을 고쳐 쓰므로 skin 의 스타일을 그대로 넣으면 안 됨) */
+    static void font(TextButton b, com.badlogic.gdx.graphics.g2d.BitmapFont f) { b.getLabel().setStyle(new Label.LabelStyle(f, b.getStyle().fontColor)); }
     static Label label(Theme t, String text, String style, Color c) {
         Label l = new Label(text, t.skin, style); if (c != null) l.setColor(c); return l;
     }
@@ -70,8 +71,8 @@ final class Ui {
     }
     /** 색 바탕의 작은 꼬리표 */
     static Table chip(Theme t, String text, Color bg, Color fg) {
-        Table c = new Table(); c.setBackground(t.tint(bg));
-        c.add(label(t, text, "small", fg)).pad(1, 6, 1, 6); return c;
+        Table c = new Table(); c.setBackground(t.box(bg, null, 6));
+        c.add(label(t, text, "small", fg)).pad(1, 8, 1, 8); return c;
     }
     static Label section(Theme t, String title) { return label(t, title, "default", Theme.HIGHLIGHT); }
     static Color dark(Color c, float f) { return new Color(c.r * f, c.g * f, c.b * f, 1); }
@@ -79,6 +80,4 @@ final class Ui {
     /** 인접은 지도에서 보이므로 글자 "인접:[1, 2]" 는 뺀다. */
     static String noAdj(String s) { return s.replaceAll(" ?인접:\\[[^\\]]*\\]", ""); }
 
-    static final String LEGEND = "빨강 \"공격\"/주황 \"강화\" = 이번 라운드 · 땅 누르기 = 자세히 · 두 번 탭 = 확대";
-    static final String LEGEND_SHORT = "빨강 \"공격\"/주황 \"강화\" = 이번 라운드 대상 · 두 번 탭 = 확대";
 }

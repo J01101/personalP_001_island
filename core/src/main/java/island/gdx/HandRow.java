@@ -1,0 +1,131 @@
+package island.gdx;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
+import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup;
+import com.badlogic.gdx.utils.Align;
+
+import island.engine.Snapshot;
+
+/**
+ * 부채꼴 손패. 고른 카드는 맨 앞에 똑바로 올라오고 나머지는 양옆에 겹친다.
+ * 누르기 = 고르기 (고른 카드를 다시 누르면 크게 보기), 옆으로 훑기 = 손가락이 닿은 카드가 올라옴,
+ * 위로 끌어 올렸다 놓기 = 바로 내기.
+ */
+class HandRow extends WidgetGroup {
+    /** 줄에 놓을 카드 한 장 */
+    static final class Item {
+        final Snapshot.CardView card;
+        /** 지금 낼 수 있음 / 이번 턴에 이미 냄 */
+        boolean usable, played;
+        String mark; Color markColor = Theme.RAVAGE;
+        Item(Snapshot.CardView c) { card = c; }
+    }
+    interface Listener { void select(Item it); void zoom(Item it); void drop(Item it); }
+
+    static final float CARD_W = 204;
+    /** 끌기 판정: 이만큼 움직이면 훑기·들기 시작, DROP 만큼 올리면 내기 */
+    private static final float SLOP = 14, DROP = 90;
+    private final Theme theme; private final Listener listener;
+    private List<Item> items = new ArrayList<>();
+    private final List<CardView> cards = new ArrayList<>();
+    private int sel = -1;
+    /** 카드 id -> 직전 자리 {x, y, 기울기}: 다시 그려도 그 자리에서 미끄러지게 */
+    private final Map<String, float[]> last = new HashMap<>();
+
+    HandRow(Theme theme, Listener l) {
+        this.theme = theme; listener = l;
+        setTouchable(Touchable.enabled);
+        addListener(new Touch());
+    }
+
+    /** selId: 올릴 카드 id (null 이면 모두 부채꼴 안에) */
+    void set(List<Item> items, String selId, float width, float height) {
+        last.clear();
+        for (int i = 0; i < cards.size(); i++) { CardView c = cards.get(i); last.put(c.card.id, new float[]{c.getX(), c.getY(), c.getRotation()}); }
+        clearChildren(); cards.clear();
+        this.items = items; setSize(width, height); sel = -1;
+        for (int i = 0; i < items.size(); i++) {
+            Item it = items.get(i);
+            CardView c = new CardView(theme, it.card, CARD_W, height, false, false, it.mark, it.markColor);
+            c.setTransform(true); c.setSize(CARD_W, height); c.setOrigin(Align.center);
+            c.setTouchable(Touchable.enabled); for (Actor ch : c.getChildren()) ch.setTouchable(Touchable.disabled);
+            if (!it.usable) c.shade(it.played ? 0.25f : 0.5f);
+            cards.add(c); addActor(c);
+            if (it.card.id.equals(selId)) sel = i;
+            float[] p = last.get(it.card.id);
+            if (p != null) { c.setPosition(p[0], p[1]); c.setRotation(p[2]); }
+        }
+        arrange();
+    }
+
+    /** 자리 잡기. 카드 자리는 고른 카드와 상관없이 같고, 고른 카드만 똑바로 올라온다 */
+    private void arrange() {
+        int n = cards.size(); if (n == 0) return;
+        float m = (n - 1) / 2f, step = n == 1 ? 0 : Math.min(130, (getWidth() - CARD_W - 20) / (n - 1)), x0 = (getWidth() - CARD_W - step * (n - 1)) / 2;
+        float turn = m == 0 ? 0 : Math.min(4, 9 / m), sink = m == 0 ? 0 : Math.min(6, 28 / (m * m));
+        for (int i = 0; i < n; i++) {
+            CardView c = cards.get(i); boolean on = i == sel; float d = i - m;
+            boolean covered = sel >= 0 && i > sel; // 고른 카드 오른쪽: 왼쪽이 가려지므로 비용을 오른쪽에
+            c.setHighlight(on); c.costRight(covered);
+            float x = x0 + step * i, y = on ? 0 : -26 - d * d * sink, rot = on ? 0 : -d * turn;
+            c.clearActions();
+            if (last.containsKey(c.card.id)) c.addAction(Actions.parallel(Actions.moveTo(x, y, 0.12f, Interpolation.fade), Actions.rotateTo(rot, 0.12f, Interpolation.fade)));
+            else { c.setPosition(x, y); c.setRotation(rot); last.put(c.card.id, new float[3]); }
+        }
+        // 겹치는 차례: 왼쪽 카드들은 차례로, 오른쪽 카드들은 거꾸로, 고른 카드가 맨 앞
+        int z = 0, s = sel < 0 ? n : sel;
+        for (int i = 0; i < s; i++) cards.get(i).setZIndex(z++);
+        for (int i = n - 1; i > s; i--) cards.get(i).setZIndex(z++);
+        if (sel >= 0) cards.get(sel).setZIndex(z);
+    }
+
+    private int at(float x, float y) {
+        Actor a = hit(x, y, true);
+        while (a != null && a.getParent() != this) a = a.getParent();
+        return a instanceof CardView ? cards.indexOf(a) : -1;
+    }
+
+    private final class Touch extends InputListener {
+        private int start, mode; private float sx, sy, dy; // mode: 0 누름, 1 훑기, 2 들기
+        @Override public boolean touchDown(InputEvent e, float x, float y, int p, int b) {
+            if (p != 0) return false;
+            start = at(x, y); sx = x; sy = y; dy = 0; mode = 0;
+            return start >= 0;
+        }
+        @Override public void touchDragged(InputEvent e, float x, float y, int p) {
+            float dx = x - sx; dy = y - sy;
+            if (mode == 0) {
+                if (dy > SLOP && dy > Math.abs(dx)) { mode = 2; cards.get(start).toFront(); cards.get(start).clearActions(); cards.get(start).setRotation(0); }
+                else if (Math.abs(dx) > SLOP) mode = 1;
+            }
+            if (mode == 1) {
+                int n = cards.size(), i = Math.max(0, Math.min(n - 1, (int) (x / getWidth() * n)));
+                if (i != sel) { sel = i; arrange(); }
+            } else if (mode == 2) {
+                CardView c = cards.get(start);
+                c.setY(Math.max(0, dy)); c.setScale(dy >= DROP ? 1.06f : 1f);
+            }
+        }
+        @Override public void touchUp(InputEvent e, float x, float y, int p, int b) {
+            if (e.isTouchFocusCancel() || start >= items.size()) return;
+            if (mode == 1) { if (sel >= 0) listener.select(items.get(sel)); return; }
+            if (mode == 2) {
+                cards.get(start).setScale(1);
+                if (dy >= DROP) listener.drop(items.get(start)); else arrange();
+                return;
+            }
+            if (start == sel) listener.zoom(items.get(start)); else listener.select(items.get(start));
+        }
+    }
+}

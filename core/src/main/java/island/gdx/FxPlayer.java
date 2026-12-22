@@ -23,8 +23,6 @@ class FxPlayer extends Table {
         void showState(Snapshot s);
         /** 사건 하나가 시작될 때 (소리·진동) */
         void onEvent(GdxIo.Event e);
-        /** 지도 위 단계 띠 글자 ("" = 숨김) */
-        void banner(String text);
     }
 
     private final MapView map;
@@ -55,7 +53,7 @@ class FxPlayer extends Table {
         hint.setAlignment(Align.center);
         Table chip = new Table(); chip.setBackground(theme.tint(new Color(0, 0, 0, 0.55f)));
         chip.add(hint).pad(2, 10, 2, 10);
-        add(chip).expand().top().padTop(150);
+        add(chip).expand().top().padTop(196);
         this.chip = chip;
         shuffle = new TerrorShuffle(theme);
         addActor(shuffle); // 칸 배치 밖에서 화면 전체에 그림
@@ -118,9 +116,8 @@ class FxPlayer extends Table {
             host.showState(e.snap);
             if ("phase".equals(e.type)) { // 단계 시작: 창(누르면 계속) 또는 지도 위 띠
                 String[] p = e.text.split("\\|", -1);
-                if (p[0].equals("modal")) { host.banner(""); openModal(p.length > 1 ? p[1] : "", p.length > 2 ? p[2] : ""); return; }
-                host.banner(p.length > 1 ? p[1] : "");
-                continue;
+                if (p[0].equals("modal")) { openModal(p.length > 1 ? p[1] : "", p.length > 2 ? p[2] : ""); return; }
+                continue; // 단계 이름은 아래 칸의 단계 줄에 보임
             }
             float d = duration(e.type);
             if ("terror".equals(e.type) && e.snap != null) { // 공포 카드: 카드 섞기 → 한 장 뽑기
@@ -159,11 +156,9 @@ class FxPlayer extends Table {
         waiting = true; modalTime = 0;
         chip.setVisible(false);
         modal = new Table();
-        modal.setBackground(theme.tint(new Color(0.05f, 0.06f, 0.09f, 0.96f)));
+        modal.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14));
         Color c = title.startsWith("앨리스") ? Theme.ENEMY : Theme.HIGHLIGHT;
-        Table stripe = new Table(); stripe.setBackground(theme.tint(c));
-        modal.add(stripe).growX().height(6).row();
-        Label t = new Label(title, theme.skin, "big"); t.setColor(c); t.setAlignment(Align.center);
+        Label t = new Label(title, theme.skin, "big"); t.setColor(c == Theme.ENEMY ? NoticePopup.SCENE : c); t.setAlignment(Align.center);
         modal.add(t).growX().pad(16, 16, 8, 16).row();
         for (String ln : lines.split("\n")) {
             if (ln.trim().isEmpty()) continue;
@@ -193,7 +188,7 @@ class FxPlayer extends Table {
         for (int k = index; k < queue.size(); k++) {
             GdxIo.Event e = queue.get(k);
             if ("phase".equals(e.type)) {
-                if (!e.text.startsWith("modal")) { host.banner(e.text.split("\\|", -1).length > 1 ? e.text.split("\\|", -1)[1] : ""); continue; }
+                if (!e.text.startsWith("modal")) continue;
                 if (k > 0) host.showState(queue.get(k - 1).snap);
                 map.clearFx(); shuffle.stop();
                 index = k; timer = 0;
