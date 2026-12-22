@@ -1,5 +1,5 @@
 # 이상한 나라 전체 지도 (캠페인). 가운데 토끼굴(10칸)을 성벽이 두르고, 다섯 지역이 그 바깥을 둘러쌈. 호수는 섬 안쪽에만.
-# 크기: 재판정 6 (연습), 크로켓·다과회 8, 버섯숲·토끼의 집 9, 토끼굴 10.
+# 크기: 재판정 6 (연습), 크로켓·다과회·버섯숲 7, 토끼의 집 6, 토끼굴 10. 땅 칸 수가 난이도를 가장 크게 바꿈 (2026-12-22 밸런스: 바깥 칸 깎음)
 # region = campaign.txt 의 지역 id. at=행,열 (odd-r: 홀수 행은 반 칸 오른쪽). 지역마다 지형 4종이 1칸 이상.
 # 경계(현실이 들어오는 곳) = 성벽과 맞닿은 땅 + base=yes(현실 주둔지). 토끼굴 판에서는 entry=yes 인 땅. 인접·경계는 게임이 계산.
 # [lake] = 호수 칸 (땅 아님, 바다와 안 닿음). 지도 모양·경계 수 조절용.
@@ -82,17 +82,11 @@ terrain=웅덩이
 
 [land]
 region=croquet
-at=0,2
-name=장미 울타리
-terrain=정원
-natives=1
-
-[land]
-region=croquet
 at=1,0
 name=홍학 망치 창고
 terrain=웅덩이
 forts=1
+natives=1
 
 [land]
 region=croquet
@@ -191,6 +185,7 @@ at=4,-1
 name=3월 토끼의 집
 terrain=버섯숲
 natives=1
+disease=1
 
 [land]
 region=tea
@@ -198,14 +193,7 @@ at=4,0
 name=긴 식탁
 terrain=정원
 forts=1
-
-[land]
-region=tea
-at=5,-2
-name=빈 의자들
-terrain=체스판
 natives=2
-disease=1
 
 [land]
 region=tea
@@ -251,6 +239,8 @@ at=6,6
 name=놋쇠 문패
 terrain=체스판
 natives=1
+disease=1
+towns=1
 
 [land]
 region=rabbithouse
@@ -258,14 +248,7 @@ at=7,5
 name=작은 창문
 terrain=정원
 forts=1
-
-[land]
-region=rabbithouse
-at=7,6
-name=장갑과 부채 방
-terrain=체스판
 natives=2
-disease=1
 
 [land]
 region=rabbithouse
@@ -277,18 +260,11 @@ blight=1
 
 [land]
 region=rabbithouse
-at=8,6
-name=빌의 굴뚝
-terrain=버섯숲
-natives=2
-towns=1
-
-[land]
-region=rabbithouse
 at=9,3
 name=흰 토끼의 다락
 terrain=웅덩이
 explorers=1
+natives=2
 
 [land]
 region=rabbithouse
@@ -304,12 +280,6 @@ region=rabbithouse
 at=9,5
 name=자갈 비 내린 뜰
 terrain=웅덩이
-
-[land]
-region=rabbithouse
-at=10,5
-name=작은 병 선반
-terrain=체스판
 natives=1
 
 [land]
@@ -318,6 +288,7 @@ at=8,0
 name=비둘기 둥지 나무
 terrain=버섯숲
 natives=1
+explorers=1
 
 [land]
 region=mushroom
@@ -325,6 +296,7 @@ at=8,1
 name=공작부인의 부엌
 terrain=체스판
 forts=1
+natives=1
 
 [land]
 region=mushroom
@@ -352,13 +324,6 @@ towns=1
 
 [land]
 region=mushroom
-at=10,0
-name=작아지는 쪽
-terrain=웅덩이
-explorers=1
-
-[land]
-region=mushroom
 at=10,1
 name=커지는 쪽
 terrain=체스판
@@ -371,13 +336,6 @@ region=mushroom
 at=10,2
 name=돼지 아기 숲길
 terrain=정원
-
-[land]
-region=mushroom
-at=10,3
-name=개구리 하인의 문
-terrain=버섯숲
-natives=1
 
 [wall]
 at=3,1
