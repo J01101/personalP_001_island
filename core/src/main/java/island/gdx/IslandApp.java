@@ -18,6 +18,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 
 import island.engine.Campaign;
 import island.engine.Game;
+import island.engine.Lookahead;
 import island.engine.PlayRecord;
 import island.engine.Io;
 import island.engine.Setup;
@@ -609,11 +610,39 @@ public class IslandApp extends ApplicationAdapter {
     private GdxIo.Request hinted;
     private void updateHints() { int n = uses().hintsLeft(); panel.setHints(n); pickPanel.setHints(n); }
 
+    /** 마지막으로 미리 굴려 본 질문과 그 답 (같은 질문을 다시 누르면 다시 계산하지 않음) */
+    private GdxIo.Request lookedAt; private int lookedPick;
+    /** 미리 굴려 보는 추천: 같은 판을 다시 만들어 지금까지의 답을 재생하고 후보마다 이번 라운드 끝까지 굴려 본다 (엔진 Lookahead) */
+    private int lookahead(GdxIo.Request r) {
+        if (lookedAt == r) return lookedPick;
+        GameSpec sp = curSpec;
+        int b;
+        if (sp == null) b = Io.recommended(r.ask);
+        else {
+            final String specText = sp.write(), camp = sp.campaignSave();
+            final java.util.Map<String, String> cache = new java.util.HashMap<>();
+            final GdxData raw = new GdxData();
+            final island.engine.DataSource ds = new island.engine.DataSource() {
+                @Override public String read(String path) {
+                    if (cache.containsKey(path)) return cache.get(path);
+                    String v = raw.read(path); cache.put(path, v); return v;
+                }
+            };
+            long t0 = System.currentTimeMillis();
+            b = Lookahead.recommend(new Lookahead.Factory() {
+                @Override public island.engine.Game build(Io x) { return PlayRecord.build(ds, x, specText, camp); }
+            }, io.recordSoFar(), r.ask);
+            Gdx.app.log("island", "lookahead " + (System.currentTimeMillis() - t0) + "ms");
+        }
+        lookedAt = r; lookedPick = b;
+        return b;
+    }
+
     /** 추천: 선택지를 강조하고, 땅이면 지도에서, 카드면 손패/카드 창에서 크게 보여 준다. */
     void showHint() {
         GdxIo.Request r = shown;
         if (r == null) return;
-        int b = Io.recommended(r.ask);
+        int b = lookahead(r);
         if (b == -2) { bubble.show("이 선택에는 정해진 추천이 없어요.", null, 0); return; }
         if (hinted != r) { // 같은 질문에서 다시 보는 건 세지 않는다
             if (uses().hintsLeft() <= 0) return;

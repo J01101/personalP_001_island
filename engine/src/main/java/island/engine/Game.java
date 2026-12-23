@@ -80,7 +80,7 @@ class Spirit {
 }
 
 public class Game {
-    final Io io; final Random rnd; final Map<String, Integer> cfg;
+    final Io io; Random rnd; final Map<String, Integer> cfg;
     final List<Land> lands = new ArrayList<>(); final Map<Integer, Land> byId = new HashMap<>();
     final List<Spirit> spirits = new ArrayList<>();
     final List<CardDef> minorDeck = new ArrayList<>(), majorDeck = new ArrayList<>();
@@ -667,6 +667,7 @@ public class Game {
         }
         Collections.shuffle(eventDeck, r); Collections.shuffle(terrorDeck, r);
         Collections.shuffle(minorDeck, r); Collections.shuffle(majorDeck, r);
+        rnd = new Random(r.nextLong()); // 앞으로의 무작위(보상 선택지 등)도 실제 판과 다르게
     }
     public boolean isOver() { return over; }
     /** 봇 평가: 지금 판이 얼마나 좋은지 (높을수록 좋음). 시뮬레이션 끝에서 비교용. */
