@@ -297,7 +297,6 @@ public final class Campaign {
         if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
         addRewards(o, rewards, null);
         for (Region x : regions) if (!reclaimed.contains(x.id)) o.lockedCards.addAll(x.unlocks);
-        o.lockedCards.addAll(keptCards);
         o.extraStartCards.addAll(keptCards);
         int lv = pressureLevel(r);
         if (pressure != null && lv > 0) { o.extraRules.add(pressure); o.extraLevels.add(lv); }
