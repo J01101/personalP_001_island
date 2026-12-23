@@ -462,6 +462,7 @@ public class Game {
         }
         if (c("random_setup") > 0) for (int b : used) randomizeStart(b);
         for (CardDef cd : allCards) {
+            if (extraStartCards.contains(cd.id)) continue; // 이미 시작 손에 있는 카드는 덱에 넣지 않음
             if (cd.type.equals("minor")) minorDeck.add(cd); else if (cd.type.equals("major")) majorDeck.add(cd);
         }
         Collections.shuffle(minorDeck, rnd); Collections.shuffle(majorDeck, rnd);
