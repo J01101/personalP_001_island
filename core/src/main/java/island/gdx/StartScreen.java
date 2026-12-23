@@ -367,7 +367,7 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 캠페인 (지역 지도)
-    private String campSpirit, campSel; private int campDiff = 1; private boolean campGiveUpArmed, campKeepPick;
+    private String campSpirit, campSel, campKeepSel; private int campDiff = 1; private boolean campGiveUpArmed, campKeepPick, keepCampScroll; private ScrollPane campScroll;
 
     /** 고르기 한 줄 (제목 + 설명, 누르면 run) */
     private Table choiceRow(String title, String text, final Runnable run, float w) {
@@ -384,6 +384,8 @@ class StartScreen extends Table {
     /** 캠페인 화면. story: 방금 되찾은 지역의 장면 글 (없으면 빈 문자열) */
     void showCampaign(final String story) {
         clear();
+        float scrollY = keepCampScroll && campScroll != null ? campScroll.getScrollY() : 0; keepCampScroll = false;
+        Table detail = null;
         final Campaign c = CampaignStore.load(new GdxData());
         Table body = new Table();
         body.top().left().pad(12);
@@ -437,8 +439,8 @@ class StartScreen extends Table {
                 st.add(Ui.label(theme, done.name + " 되찾음!", "big", Theme.HIGHLIGHT)).left().row();
                 st.add(Ui.wrap(theme, done.story.replace("|", "\n"), "default", null)).width(w - 20).left().padTop(6).row();
                 if (!done.unlockNames.isEmpty()) st.add(Ui.wrap(theme, "새 카드가 능력 덱에 들어와요: " + String.join(", ", done.unlockNames), "small", Color.valueOf("b4f0c8"))).width(w - 20).left().padTop(6).row();
-                body.add(st).width(w).padTop(8).row();
                 if (!campKeepPick) {
+                    body.add(st).width(w).padTop(8).row();
                     body.add(Ui.section(theme, nameOf(cat.spirits, c.spiritId) + " 강화: 하나 고르세요")).left().padTop(14).row();
                     for (final String id : c.rewardOptions()) {
                         boolean keep = Campaign.KEEP_CARD.equals(id);
@@ -451,10 +453,36 @@ class StartScreen extends Table {
                     }
                 } else {
                     body.add(Ui.section(theme, "가져갈 카드 1장")).left().padTop(14).row();
-                    for (final String card : new java.util.ArrayList<>(c.pendingCards))
-                        body.add(choiceRow(c.cardName(card), "다음 판부터 시작 손에", new Runnable() { public void run() {
-                            campKeepPick = false; c.chooseReward(Campaign.KEEP_CARD, card); CampaignStore.save(c); showCampaign(""); } }, w)).width(w).padTop(6).row();
-                    bottom.add(Ui.button(theme, "다른 강화 보기", "choice", new Runnable() { public void run() { campKeepPick = false; showCampaign(story); } })).width(170).height(52).pad(6);
+                    body.add(Ui.label(theme, "다음 판부터 시작 손에 들어와요", "small", Theme.TEXT_DIM)).left().padTop(2).row();
+                    // 고른 카드의 효과 전문. 스크롤과 상관없이 보이게 버튼 줄 위에 두고, 자리는 가장 긴 글에 맞춘다
+                    com.badlogic.gdx.scenes.scene2d.ui.Label full = Ui.wrap(theme, "카드를 누르면 효과를 자세히 볼 수 있어요", "small", Theme.TEXT_DIM); float fh = 0;
+                    for (String card : c.pendingCards) {
+                        island.engine.Snapshot.CardView v = c.cardView(card); if (v == null) continue;
+                        String t = v.name + ": " + v.text; for (String x : v.conds) t += "\n★ " + x;
+                        com.badlogic.gdx.scenes.scene2d.ui.Label l = Ui.wrap(theme, t, "small", null); l.setWidth(w); fh = Math.max(fh, l.getPrefHeight());
+                        if (card.equals(campKeepSel)) full = l;
+                    }
+                    full.setAlignment(com.badlogic.gdx.utils.Align.topLeft);
+                    detail = new Table(); detail.setBackground(theme.tint(Theme.PANEL)); detail.add(full).width(w).height(fh).pad(8, 12, 4, 12);
+                    // 능력이 보이는 카드로 두 장씩. 누르면 고르기, 한 번 더 누르면 결정
+                    Table grid = new Table(); int n = 0; float cw = (w - 8) / 2 - 10, ch = 330;
+                    for (final String card : new java.util.ArrayList<>(c.pendingCards)) {
+                        if (c.cardView(card) == null) continue; // 카드 id 가 바뀐 예전 저장
+                        final boolean on = card.equals(campKeepSel);
+                        CardView cv = new CardView(theme, c.cardView(card), cw, ch, on, false, on ? "한 번 더!" : null, Theme.PRIMARY);
+                        cv.setTouchable(Touchable.enabled);
+                        cv.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+                            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) {
+                                if (Ui.clickSound != null) Ui.clickSound.run();
+                                if (!on) { campKeepSel = card; keepCampScroll = true; showCampaign(story); return; }
+                                campKeepPick = false; campKeepSel = null; c.chooseReward(Campaign.KEEP_CARD, card); CampaignStore.save(c); showCampaign("");
+                            }
+                        });
+                        grid.add(cv).size(cw, ch).pad(5);
+                        if (++n % 2 == 0) grid.row();
+                    }
+                    body.add(grid).left().padTop(6).row();
+                    bottom.add(Ui.button(theme, "다른 강화 보기", "choice", new Runnable() { public void run() { campKeepPick = false; campKeepSel = null; showCampaign(story); } })).width(170).height(52).pad(6);
                 }
             } else {
             // ---- 진행 상황
@@ -526,9 +554,12 @@ class StartScreen extends Table {
         sc.setScrollingDisabled(true, false);
         sc.setFadeScrollBars(false);
         add(sc).grow().row();
+        if (detail != null) add(detail).growX().row();
         add(bottom).growX();
         setVisible(true);
         toFront();
+        validate(); sc.layout(); sc.setScrollY(scrollY); sc.updateVisualScroll();
+        campScroll = sc;
     }
 
     /** 캠페인 지역 한 판의 설정. 통계용으로 난이도·적대 세력 등도 채워 둔다 */

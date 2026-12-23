@@ -167,7 +167,7 @@ class ActionPanel extends Table {
     private int cardIndex(String id) { return req == null || locked || req.ask.ids == null || !mine() ? -1 : req.ask.ids.indexOf(id); }
 
     private void rebuild() {
-        stepper.clear(); res.clear(); body.clearChildren(); /* clear() 는 누르기까지 지운다 */ bar.clear(); body.top();
+        stepper.clear(); res.clear(); body.clearChildren(); /* clear() 는 누르기까지 지운다 */ bar.clear(); body.top(); resShown = false;
         app.hintLands(null);
         steps();
         if (snap == null) { buttons(null, null, null, null); return; }
@@ -212,6 +212,7 @@ class ActionPanel extends Table {
     private void resources() {
         Snapshot.SpiritView sv = spirit();
         if (sv == null) return;
+        resShown = true;
         Table t = new Table(); t.setTouchable(Touchable.enabled);
         t.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.toggleInfo(InfoOverlay.SPIRIT); } });
         t.add(Ui.label(theme, "에너지", "small", Theme.TEXT_DIM)).padRight(5);
@@ -243,6 +244,8 @@ class ActionPanel extends Table {
     }
 
     private boolean mainCalm, endAsked;
+    /** 이번에 그린 화면에 자원 줄이 있는지 */
+    private boolean resShown;
     /** 버튼 줄. mainAct 가 null 이면 주 버튼은 잠김 (글만) */
     private void buttons(String skip, Runnable skipAct, String main, Runnable mainAct) {
         boolean ask = req != null && !locked && result == null && !req.pause && !GdxIo.KIND_END.equals(req.ask.kind);
@@ -261,6 +264,12 @@ class ActionPanel extends Table {
             if (mainAct == null) b.getLabel().setColor(Theme.TEXT_DIM);
             b.getLabel().setWrap(true);
             bar.add(b).grow().minWidth(0);
+        } else if (growing() && spirit() != null && !resShown) { // 트랙이 자원 줄 자리를 쓰는 동안: 지금 가진 에너지는 여기에
+            Snapshot.SpiritView sv = spirit(); Table t = new Table();
+            t.add(Ui.label(theme, "지금 에너지", "small", Theme.TEXT_DIM)).padRight(6);
+            t.add(Ui.label(theme, String.valueOf(sv.energy), "headBig", Theme.GOLD)).padRight(4);
+            t.add(Ui.label(theme, "+" + sv.income, "small", Theme.TEXT_DIM));
+            bar.add(t).grow();
         } else bar.add().grow();
         mainCalm = false;
     }
@@ -324,7 +333,7 @@ class ActionPanel extends Table {
     static List<HandRow.Item> peekItems(Snapshot.SpiritView sv) {
         List<HandRow.Item> list = new ArrayList<>(); if (sv == null) return list;
         for (Snapshot.CardView c : sv.hand) { HandRow.Item it = new HandRow.Item(c); it.usable = true; list.add(it); }
-        for (Snapshot.CardView c : sv.discard) { HandRow.Item it = new HandRow.Item(c); it.played = true; it.mark = "버림"; it.markColor = Theme.INK_DIM; list.add(it); }
+        for (Snapshot.CardView c : sv.discard) { HandRow.Item it = new HandRow.Item(c); it.discard = true; it.mark = "버림"; it.markColor = Theme.INK_DIM; list.add(it); }
         return list;
     }
     private boolean growing() { return snap != null && "growth".equals(snap.phase); }
@@ -416,16 +425,16 @@ class ActionPanel extends Table {
         if (i >= 0 && a.lands != null && i < a.lands.size()) app.hintLands(a.lands.get(i)); // 이 카드를 쓸 수 있는 땅
         if (!mine()) { buttons(null, null, "다른 수호자의 차례예요", null); return; }
         if (Io.KIND_ORDER.equals(a.kind)) { mainCalm = !endAsked; buttons(null, null, a.skipLabel == null ? null : twiceText(a.skipLabel), a.skipLabel == null ? null : twice()); return; }
-        // 아직 낼 수 있는 카드가 있으면 눈에 덜 띄게. 넘긴 단계는 되돌릴 수 없으니 언제나 한 번 더 확인
-        boolean done = Io.KIND_DONE.equals(a.kind);
+        // 아직 낼 수 있는 카드가 있으면 눈에 덜 띄게. 카드를 냈거나 낼 것이 없으면 한 번에 넘기고, 낼 수 있는데 한 장도 안 냈을 때만 한 번 더 확인
+        boolean done = Io.KIND_DONE.equals(a.kind), once = done || !spirit().played.isEmpty();
         mainCalm = !done && !endAsked;
-        buttons(null, null, done || a.skipLabel != null ? twiceText("턴 넘기기") : null, done && endAsked ? quick(0) : twice());
+        buttons(null, null, !done && a.skipLabel == null ? null : once ? "턴 넘기기" : twiceText("턴 넘기기"), done ? quick(0) : once ? quick(-1) : twice());
     }
 
     // ---- 땅: 왼쪽에 쓰는 카드, 오른쪽에 그 땅의 결과
     private void land(Io.Ask a) {
         resources();
-        float mini = growing() && a.previewTitle != null ? peekH() : 0; // 성장 중 꿈조각 놓기: 손패도 같이
+        float mini = growing() && "꿈조각 놓기".equals(a.previewTitle) ? peekH() : 0; // 성장 중 꿈조각 놓기: 손패도 같이
         float h = bodyH - RES - 10 - (mini > 0 ? mini + 4 : 0), cw = 0;
         Snapshot.SpiritView sv = spirit(); Snapshot.CardView card = null;
         if (sv != null && a.previewTitle != null) for (Snapshot.CardView c : sv.played) if (c.name.equals(a.previewTitle)) card = c;
@@ -441,9 +450,13 @@ class ActionPanel extends Table {
         float rw = W - cw - (card != null ? 16 : 0) - 12;
         Table right = new Table(); right.top().left();
         String title = a.previewTitle, prompt = IslandApp.named(a.prompt.trim(), snap); if (prompt.endsWith(":")) prompt = prompt.substring(0, prompt.length() - 1);
-        boolean place = "꿈조각 놓기".equals(title), spread = "얼룩 번짐".equals(title);
+        boolean place = "꿈조각 놓기".equals(title), spread = "얼룩 번짐".equals(title), effect = title != null && title.startsWith(Io.EFFECT);
+        if (effect) { // 이벤트·혼란 카드: 무슨 효과인지 먼저
+            right.add(Ui.wrap(theme, IslandApp.named(title.substring(Io.EFFECT.length()), snap), "head", null)).width(rw).left().padTop(4).row();
+            prompt = prompt.replace("효과를 적용할", "적용할");
+        }
         if (card != null && req.last) right.add(Ui.wrap(theme, "마지막 남은 능력이에요", "small", Theme.HIGHLIGHT)).width(rw).left().padTop(4).row(); // 능력 고르기를 건너뛴 까닭
-        right.add(Ui.wrap(theme, card == null && title != null && !place && !spread ? title + "\n" + prompt : prompt, "small", Theme.TEXT_DIM)).width(rw).left().padTop(4).row();
+        right.add(Ui.wrap(theme, card == null && title != null && !place && !spread && !effect ? title + "\n" + prompt : prompt, "small", Theme.TEXT_DIM)).width(rw).left().padTop(4).row();
         String main;
         if (sel >= 0 && sel < a.keys.size()) {
             right.add(Ui.label(theme, a.names != null ? a.names.get(sel) : "땅 " + a.keys.get(sel), "headBig", null)).left().padTop(2).padBottom(4).row();
@@ -457,9 +470,9 @@ class ActionPanel extends Table {
             ScrollPane sp = new ScrollPane(rows, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
             right.add(sp).width(rw).growY().top().left().row();
             right.add(Ui.label(theme, "그 땅을 한 번 더 누르면 결정", "small", Theme.HIGHLIGHT)).left();
-            main = place ? "여기에 놓기" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
+            main = place ? "여기에 놓기" : effect ? "여기에 적용" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
         } else {
-            right.add(Ui.wrap(theme, "지도에서 빛나는 땅\n" + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
+            right.add(Ui.wrap(theme, "노란 땅 " + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
             main = null; // 고르기 전에는 버튼을 비워 둔다 (지도에서 누르면 됨)
         }
         row.add(right).width(rw).height(h);

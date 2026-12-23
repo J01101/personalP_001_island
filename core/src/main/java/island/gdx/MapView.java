@@ -463,10 +463,19 @@ public class MapView extends Actor {
         for (float[] c : wild) hexOutline(ox + c[0], oy + c[1], R, 1);
         // 선택 가능 / 마우스 / 약탈·건설
         float pulse = 0.55f + 0.45f * (float) Math.sin(time * 5);
+        // 땅을 고르는 중: 고를 수 있는 땅은 노란색으로 채우고, 나머지는 어둡게
+        boolean picking = !selectable.isEmpty() || !hinted.isEmpty();
+        if (picking) for (LandView l : snap.lands) {
+            float[] c = centers.get(l.id);
+            boolean can = selectable.contains(l.id) || hinted.contains(l.id);
+            if (can) sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, 0.36f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
+            else sr.setColor(0.04f, 0.03f, 0.08f, 0.62f);
+            hex(ox + c[0], oy + c[1], can ? R * 0.94f : R);
+        }
         for (LandView l : snap.lands) {
             float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1];
-            if (selectable.contains(l.id)) { sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, pulse); hexOutline(x, y, R * 0.93f, Math.max(3, R * 0.075f)); }
-            else if (hinted.contains(l.id)) { sr.setColor(1, 1, 1, 0.10f); hex(x, y, R * 0.94f); sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, 0.85f); hexOutline(x, y, R * 0.93f, Math.max(3, R * 0.06f)); }
+            if (selectable.contains(l.id)) { sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, 0.8f + 0.2f * pulse); hexOutline(x, y, R * 0.93f, Math.max(3, R * 0.075f)); }
+            else if (hinted.contains(l.id)) { sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, 0.85f); hexOutline(x, y, R * 0.93f, Math.max(3, R * 0.06f)); }
             if (alert.contains(l.id)) { sr.setColor(Theme.RAVAGE.r, Theme.RAVAGE.g, Theme.RAVAGE.b, 0.3f + 0.7f * pulse); hexOutline(x, y, R * 0.97f, Math.max(3, R * 0.08f)); }
             if (flash.contains(l.id)) { sr.setColor(1, 1, 1, 0.35f + 0.65f * pulse); hexOutline(x, y, R * 0.86f, Math.max(4, R * 0.12f)); }
             if (l.id == recommended) { sr.setColor(1, 1, 1, 0.6f + 0.4f * pulse); hexOutline(x, y, R * 0.80f, Math.max(4, R * 0.11f)); }
@@ -477,7 +486,7 @@ public class MapView extends Actor {
             if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) { // 풀어 쓴 땅은 표시판을 잠시 숨김 (테두리 색은 남김)
                 badges(l, x, y, true, batch);
                 // 테두리도 그 색으로 (선택 가능 표시와 겹치지 않게 조금 안쪽)
-                if (!selectable.contains(l.id)) { sr.setColor(l.ravageNext ? Theme.RAVAGE : Theme.BUILD); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
+                if (!selectable.contains(l.id) && !hinted.contains(l.id)) { Color b = l.ravageNext ? Theme.RAVAGE : Theme.BUILD; sr.setColor(b.r, b.g, b.b, picking ? 0.4f : 1); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
             }
         }
         // 말 도형
