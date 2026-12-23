@@ -133,6 +133,25 @@ class CardView extends Table {
         s.setBounds(0, 0, w, h); s.setTouchable(Touchable.disabled); addActor(s);
     }
 
+    private boolean gray;
+    /** 버린 카드: 색을 빼고 어둡게 */
+    void gray() { gray = true; }
+    private static com.badlogic.gdx.graphics.glutils.ShaderProgram grayShader;
+    private static com.badlogic.gdx.graphics.glutils.ShaderProgram grayShader() {
+        if (grayShader == null) grayShader = new com.badlogic.gdx.graphics.glutils.ShaderProgram(
+                "attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec2 a_texCoord0;\nuniform mat4 u_projTrans;\nvarying vec4 v_color;\nvarying vec2 v_uv;\n"
+                + "void main() { v_color = a_color; v_color.a = v_color.a * (255.0/254.0); v_uv = a_texCoord0; gl_Position = u_projTrans * a_position; }",
+                "#ifdef GL_ES\nprecision mediump float;\n#endif\nvarying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\n"
+                + "void main() { vec4 c = v_color * texture2D(u_texture, v_uv); float g = dot(c.rgb, vec3(0.299, 0.587, 0.114)); gl_FragColor = vec4(vec3(g * 0.5), c.a); }");
+        return grayShader;
+    }
+    @Override public void draw(Batch batch, float parentAlpha) {
+        boolean on = gray && grayShader().isCompiled();
+        if (on) batch.setShader(grayShader());
+        super.draw(batch, parentAlpha);
+        if (on) batch.setShader(null);
+    }
+
     @Override protected void drawBackground(Batch batch, float parentAlpha, float x, float y) {
         super.drawBackground(batch, parentAlpha, x, y);
         // 안쪽 가는 금색 틀

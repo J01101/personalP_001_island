@@ -28,6 +28,8 @@ public abstract class Io {
     public static final String KIND_TRACK = "track";
     /** 카드 내기를 마치고 턴을 넘기는 확인 (선택지 하나라도 화면에서 직접 누름) */
     public static final String KIND_DONE = "done";
+    /** previewTitle 이 이 글로 시작하면 이벤트·혼란 카드의 효과를 적용할 땅 고르기 (뒤가 효과 글) */
+    public static final String EFFECT = "효과: ";
 
     /** 선택지 하나. 키(입력할 숫자)·추천 점수·추천 이유는 null 가능. 건너뛰기를 고르면 -1. */
     public static class Ask {

@@ -31,6 +31,8 @@ class HandRow extends WidgetGroup {
         final Snapshot.CardView card;
         /** 지금 낼 수 있음 / 이번 턴에 이미 냄 */
         boolean usable, played;
+        /** 버린 카드: 엿보기에서 회색으로, 오른쪽 아래에 모아 둔다 */
+        boolean discard;
         /** 올라온 뒤 다시 누르면 하는 일 (카드 아래 띠에 보임). null 이면 크게 보기 */
         String action;
         String mark; Color markColor = Theme.RAVAGE;
@@ -50,6 +52,10 @@ class HandRow extends WidgetGroup {
     /** 카드 높이, 카드 바닥 위치 (엿보기는 바닥이 화면 아래로 내려간다) */
     private float cardH, base; private boolean peek;
     private static final float PEEK_H = 300;
+    /** 버린 카드: 손패보다 이만큼 아래, 손패 간격의 이 비율로 좁게 */
+    private static final float LOW = 30, NARROW = 0.55f;
+    /** 카드마다 왼쪽 자리 */
+    private float[] xs = {};
     private final Table foot = new Table(); private final Label footText;
     private final Touch touch = new Touch();
     /** 카드 id -> 직전 자리 {x, y, 기울기}: 다시 그려도 그 자리에서 미끄러지게 */
@@ -78,7 +84,7 @@ class HandRow extends WidgetGroup {
             CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, it.mark, it.markColor, !peek ? cardH * 0.42f : height < 120 ? 0 : 52);
             c.setTransform(true); c.setSize(CARD_W, cardH); c.setOrigin(Align.center);
             c.setTouchable(Touchable.enabled); for (Actor ch : c.getChildren()) ch.setTouchable(Touchable.disabled);
-            if (!it.usable) c.shade(it.played ? 0.25f : 0.5f);
+            if (it.discard) c.gray(); else if (!it.usable) c.shade(it.played ? 0.25f : 0.5f);
             cards.add(c); addActor(c);
             if (it.card.id.equals(selId)) sel = i;
             float[] p = last.get(it.card.id);
@@ -93,11 +99,17 @@ class HandRow extends WidgetGroup {
         int n = cards.size(); if (n == 0) return;
         float m = (n - 1) / 2f, step = n == 1 ? 0 : Math.min(130, (getWidth() - CARD_W - 20) / (n - 1)), x0 = (getWidth() - CARD_W - step * (n - 1)) / 2;
         float turn = m == 0 ? 0 : Math.min(4, 9 / m), sink = m == 0 ? 0 : Math.min(6, 28 / (m * m));
+        xs = new float[n];
+        int live = 0; while (live < n && !items.get(live).discard) live++;
+        if (peek && live < n) { // 손패는 왼쪽, 버린 카드는 오른쪽 끝에 좁게
+            float s = Math.min(130, (getWidth() - CARD_W - 12) / (live + NARROW * (n - live - 1)));
+            for (int i = 0; i < n; i++) xs[i] = i < live ? 6 + s * i : getWidth() - CARD_W - 6 - s * NARROW * (n - 1 - i);
+        } else for (int i = 0; i < n; i++) xs[i] = x0 + step * i;
         for (int i = 0; i < n; i++) {
-            CardView c = cards.get(i); boolean on = i == sel; float d = i - m;
+            CardView c = cards.get(i); boolean on = i == sel, old = peek && items.get(i).discard; float d = old ? 0 : peek && live < n ? i - (live - 1) / 2f : i - m;
             boolean covered = sel >= 0 && i > sel; // 고른 카드 오른쪽: 왼쪽이 가려지므로 비용을 오른쪽에
             c.setHighlight(on); c.costRight(covered);
-            float x = x0 + step * i, y = peek ? base - (on ? 0 : 6 + d * d * sink) : on ? FOOT : -d * d * sink, rot = on ? 0 : -d * turn;
+            float x = xs[i], y = peek ? base - (on ? 0 : 6 + d * d * sink + (old ? LOW : 0)) : on ? FOOT : -d * d * sink, rot = on ? 0 : -d * turn;
             c.clearActions();
             if (last.containsKey(c.card.id)) c.addAction(Actions.parallel(Actions.moveTo(x, y, 0.12f, Interpolation.fade), Actions.rotateTo(rot, 0.12f, Interpolation.fade)));
             else { c.setPosition(x, y); c.setRotation(rot); last.put(c.card.id, new float[3]); }
@@ -139,7 +151,8 @@ class HandRow extends WidgetGroup {
                 else if (Math.abs(dx) > SLOP) mode = 1;
             }
             if (mode == 1) {
-                int n = cards.size(), i = Math.max(0, Math.min(n - 1, (int) (x / getWidth() * n)));
+                int n = cards.size(), i = 0;
+                if (peek) { while (i < n - 1 && xs[i + 1] <= x) i++; } else i = Math.max(0, Math.min(n - 1, (int) (x / getWidth() * n)));
                 if (i != sel) { sel = i; arrange(); }
             } else if (mode == 2) {
                 CardView c = cards.get(start);

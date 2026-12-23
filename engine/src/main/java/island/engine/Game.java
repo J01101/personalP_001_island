@@ -1477,7 +1477,11 @@ public class Game {
                         // 효과가 아무 일도 하지 않는 땅은 후보에서 뺀다 (모두 빠지면 원래 후보 그대로)
                         List<Land> useful = new ArrayList<>(); for (Land x : cand) if (usefulFor(rest, x)) useful.add(x);
                         if (!useful.isEmpty()) cand = useful;
-                        Land x = pickLand(cand, "효과를 적용할 땅을 고르세요 (" + targetText(filter) + "):"); if (x != null) apply(rest, s, x);
+                        final String what = rest; Land x;
+                        if (io.visual()) { landNoteTitle = Io.EFFECT + effectText(what).replaceAll("(주민|병정|다과회|미로|말다툼|방어|혼란|꿈조각) (\\d+)", "$1 +$2"); landNote = y -> preview(Collections.singletonList(what), y); } // 무슨 효과인지, 그 땅에서 어떻게 되는지
+                        try { x = pickLand(cand, "효과를 적용할 땅을 고르세요 (" + targetText(filter) + "):"); }
+                        finally { landNote = null; landNoteTitle = null; }
+                        if (x != null) apply(rest, s, x);
                     }
                     break;
                 }

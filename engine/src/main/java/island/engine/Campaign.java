@@ -56,6 +56,7 @@ public final class Campaign {
     public int seasonsMax = 9;
     RuleDef pressure;
     final Map<String, String> cardNames = new HashMap<>();
+    private final Map<String, Data.Block> cardBlocks = new HashMap<>();
 
     // ---- 진행 상태 (저장 대상)
     public String spiritId;
@@ -119,7 +120,7 @@ public final class Campaign {
             }
             r.ruleTexts.addAll(0, pre);
         }
-        for (Data.Block b : Data.parse(ds, "cards.txt")) if (b.type.equals("card")) c.cardNames.put(b.get("id", ""), b.get("name", ""));
+        for (Data.Block b : Data.parse(ds, "cards.txt")) if (b.type.equals("card")) { c.cardNames.put(b.get("id", ""), b.get("name", "")); c.cardBlocks.put(b.get("id", ""), b); }
         for (Region r : c.regions) for (String id : r.unlocks) {
             if (!c.cardNames.containsKey(id)) throw new IllegalArgumentException("campaign.txt: 없는 카드 id " + id);
             r.unlockNames.add(c.cardNames.get(id));
@@ -358,6 +359,8 @@ public final class Campaign {
     }
 
     public Reward reward(String id) { for (Reward w : rewardPool) if (w.id.equals(id)) return w; return null; }
+    /** 화면에 카드 그림으로 보여 줄 때 (없는 id 면 null) */
+    public Snapshot.CardView cardView(String id) { Data.Block b = cardBlocks.get(id); return b == null ? null : Snapshot.card(CardDef.from(b)); }
     public String cardName(String id) { String n = cardNames.get(id); return n == null ? id : n; }
 
     /** 지금 고를 수 있는 보상 3개 (같은 상태면 늘 같은 3개). 얻은 카드가 있으면 하나는 '카드 가져가기' */
