@@ -86,7 +86,7 @@ class CardView extends Table {
         if (detail && card.conds != null) for (String c : card.conds) add(ink("★ " + c, "default", Color.valueOf("7a4f10"))).width(tw).left().padTop(6).row();
         add().expandY().row();
         if (els) add(elements(tw)).height(24).left().row();
-        else if (card.cost < 0) add(ink("선천 능력", "small", Color.valueOf("7a4f10"))).height(24).left().row();
+        else if (card.cost < 0) add(ink("선천 능력", "small", Color.valueOf("7a4f10"))).width(tw).height(24).left().row();
         if (!range.isEmpty()) add(ink(range, "small", Theme.INK_DIM)).width(tw).left().row();
 
         if (mark != null) { chip = Ui.chip(theme, mark, markColor, Color.WHITE); addActor(chip); chip.pack(); chip.setTouchable(Touchable.disabled); }

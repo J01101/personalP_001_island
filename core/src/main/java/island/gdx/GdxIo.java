@@ -23,6 +23,10 @@ public class GdxIo extends Io {
         public List<String[]> tips;
         /** 침략자 단계 중간 멈춤의 창 제목 (없으면 null) */
         public String title;
+        /** 지금 쓰는 능력 (바로 앞 능력 고르기에서 고른 카드·선천 능력, 없으면 null). 대상 땅을 고를 때 같이 보여 준다 */
+        public Snapshot.CardView using;
+        /** using 이 하나 남아 저절로 정해진 능력인지 */
+        public boolean last;
         Request(Ask ask, Snapshot snap, String recent, String help, boolean pause) {
             this.ask = ask; this.snap = snap; this.recent = recent; this.help = help; this.pause = pause;
         }
@@ -137,8 +141,27 @@ public class GdxIo extends Io {
     }
 
     private String stepTitle;
+    private static final String ATTACK = "공격 결과";
+    /** 공격 결과가 다음 결과 창에 같이 들어간다 */
+    private boolean attackShown;
+    /** 멈추지 않고 지나가되, 답 기록에는 '계속'을 남긴다 (예전 저장도 그대로 이어지게) */
+    private void passPause() {
+        synchronized (lock) {
+            attackShown = true;
+            if (!replay.isEmpty()) { if (replay.get(0) == PAUSE_MARK) { replay.remove(0); mark(PAUSE_MARK, null); if (replay.isEmpty()) replayed(); } }
+            else if (recorder != null) { mark(PAUSE_MARK, null); recorder.answered(new ArrayList<>(record)); } // 이 공격으로 판이 끝나도 기록에 남게
+        }
+    }
+    /** 고를 것이 없는 능력 고르기: 하나만 남았고 어차피 다음에 대상 땅을 고른다. 그 능력은 땅 고르는 화면에 보인다 */
+    private static boolean obvious(Ask a) {
+        return KIND_ORDER.equals(a.kind) && a.labels.size() == 1 && a.lands != null && a.lands.get(0) != null && a.lands.get(0).size() > 1;
+    }
+    private Snapshot.CardView using;
+    private boolean last;
+    private void remember(Ask a, int v) { if (KIND_ORDER.equals(a.kind) && a.cards != null && v >= 0) { using = a.cards.get(v); last = obvious(a); } }
     @Override public void pauseStep(String title) {
-        synchronized (lock) { stepTitle = title; }
+        if (ATTACK.equals(title)) { passPause(); return; } // 공격 결과는 따로 멈추지 않고 강화·등장 결과와 한 번에
+        synchronized (lock) { stepTitle = attackShown ? "공격·" + title : title; attackShown = false; }
         pause();
     }
 
@@ -152,20 +175,27 @@ public class GdxIo extends Io {
     /** 답 하나가 정해질 때마다 불린다 (게임 스레드). 저장 파일 갱신용. */
     public interface Recorder { void answered(List<Integer> all); }
     private final List<Integer> replay = new ArrayList<>(), record = new ArrayList<>();
-    /** record 의 답마다 그때의 단계 (Game.stepKey) / 지금 질문의 단계 */
+    /** record 의 답마다 그때의 단계 (Game.stepKey), 플레이어가 고르지 않은 답이면 null / 지금 질문의 단계 */
     private final List<String> steps = new ArrayList<>();
     private String step = "";
     private Recorder recorder;
     /** 새 판 시작 전에: 이전 판의 답 목록(이어하기면 그 목록, 아니면 빈 목록) */
     public void startRecording(List<Integer> previous, Recorder r) {
         synchronized (lock) {
-            replay.clear(); record.clear(); steps.clear(); recorder = r;
+            replay.clear(); record.clear(); steps.clear(); recorder = r; using = null; last = false; attackShown = false;
             if (previous != null) replay.addAll(previous);
         }
     }
     public void stopRecording() { synchronized (lock) { replay.clear(); recorder = null; } }
     /** 이어하기로 답을 다시 넣는 중인지 */
     public boolean replaying() { synchronized (lock) { return !replay.isEmpty(); } }
+
+    private void mark(int v, String at) { record.add(v); steps.add(at); }
+    /** 재생이 막 끝났을 때 */
+    private void replayed() {
+        invaderLines.clear(); inInvader = false; events.clear();
+        recent.clear(); if (replayNote != null) recent.add(replayNote); // 재생된 진행 글은 기록 창에만
+    }
 
     private int request(Ask a, boolean pause) {
         String now = game != null ? game.stepKey() : "";
@@ -175,14 +205,13 @@ public class GdxIo extends Io {
                 int raw = replay.remove(0);
                 int v = raw == PAUSE_MARK ? 0 : raw;
                 if (pause) stepTitle = null;
-                record.add(pause ? PAUSE_MARK : v); steps.add(now);
+                mark(pause ? PAUSE_MARK : v, pause || obvious(a) ? null : now);
+                remember(a, v);
                 logChoice(a, v, pause);
-                if (replay.isEmpty()) {
-                    invaderLines.clear(); inInvader = false; events.clear();
-                    recent.clear(); if (replayNote != null) recent.add(replayNote); // 재생된 진행 글은 기록 창에만
-                }
+                if (replay.isEmpty()) replayed();
                 return v;
             }
+            if (obvious(a)) { if (recorder != null) mark(0, null); remember(a, 0); logChoice(a, 0, false); return 0; }
         }
         // 상태 복사는 게임 스레드에서 (게임 객체를 만지는 유일한 스레드)
         Snapshot snap = game != null ? game.snapshot() : null;
@@ -196,6 +225,7 @@ public class GdxIo extends Io {
             recent.clear();
             step = now;
             current = new Request(a, snap, sb.toString(), helpText, pause);
+            current.using = using; current.last = last;
             if (pause) { current.title = stepTitle; stepTitle = null; }
             if (!invaderLines.isEmpty() && (pause || !inInvader)) { current.invader = new ArrayList<>(invaderLines); invaderLines.clear(); }
             if (!events.isEmpty()) { current.events = new ArrayList<>(events); events.clear(); }
@@ -209,8 +239,8 @@ public class GdxIo extends Io {
                 try { lock.wait(); } catch (InterruptedException e) { throw new Shutdown(); }
             }
             current = null;
-            logChoice(a, answer, pause);
-            if (recorder != null && !KIND_END.equals(a.kind)) { record.add(pause ? PAUSE_MARK : answer); steps.add(now); recorder.answered(new ArrayList<>(record)); }
+            logChoice(a, answer, pause); remember(a, answer);
+            if (recorder != null && !KIND_END.equals(a.kind)) { mark(pause ? PAUSE_MARK : answer, pause ? null : now); recorder.answered(new ArrayList<>(record)); }
             return answer;
         }
     }
@@ -242,14 +272,14 @@ public class GdxIo extends Io {
     public boolean canUndo() {
         synchronized (lock) {
             if (current == null || recorder == null || KIND_END.equals(current.ask.kind)) return false;
-            for (int i = record.size() - 1; i >= 0; i--) if (record.get(i) != PAUSE_MARK) return steps.get(i).equals(step);
+            for (int i = record.size() - 1; i >= 0; i--) if (steps.get(i) != null) return steps.get(i).equals(step);
             return false;
         }
     }
-    /** 마지막 실제 선택(과 그 뒤의 계속 누르기)을 지운 답 목록 */
+    /** 마지막 실제 선택(과 그 뒤의 계속 누르기·저절로 정해진 답)을 지운 답 목록 */
     private List<Integer> undoList() {
         List<Integer> l = new ArrayList<>(record);
-        while (!l.isEmpty() && l.get(l.size() - 1) == PAUSE_MARK) l.remove(l.size() - 1);
+        while (!l.isEmpty() && steps.get(l.size() - 1) == null) l.remove(l.size() - 1);
         if (!l.isEmpty()) l.remove(l.size() - 1);
         return l;
     }

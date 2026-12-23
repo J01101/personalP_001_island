@@ -429,6 +429,7 @@ class ActionPanel extends Table {
         float h = bodyH - RES - 10 - (mini > 0 ? mini + 4 : 0), cw = 0;
         Snapshot.SpiritView sv = spirit(); Snapshot.CardView card = null;
         if (sv != null && a.previewTitle != null) for (Snapshot.CardView c : sv.played) if (c.name.equals(a.previewTitle)) card = c;
+        if (card == null && a.previewTitle != null && req.using != null && a.previewTitle.endsWith(req.using.name)) card = req.using; // 선천 능력
         Table row = new Table(); row.left().top();
         if (card != null) {
             cw = 172; final Snapshot.CardView fc = card;
@@ -441,6 +442,7 @@ class ActionPanel extends Table {
         Table right = new Table(); right.top().left();
         String title = a.previewTitle, prompt = IslandApp.named(a.prompt.trim(), snap); if (prompt.endsWith(":")) prompt = prompt.substring(0, prompt.length() - 1);
         boolean place = "꿈조각 놓기".equals(title), spread = "얼룩 번짐".equals(title);
+        if (card != null && req.last) right.add(Ui.wrap(theme, "마지막 남은 능력이에요", "small", Theme.HIGHLIGHT)).width(rw).left().padTop(4).row(); // 능력 고르기를 건너뛴 까닭
         right.add(Ui.wrap(theme, card == null && title != null && !place && !spread ? title + "\n" + prompt : prompt, "small", Theme.TEXT_DIM)).width(rw).left().padTop(4).row();
         String main;
         if (sel >= 0 && sel < a.keys.size()) {
@@ -455,7 +457,7 @@ class ActionPanel extends Table {
             ScrollPane sp = new ScrollPane(rows, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
             right.add(sp).width(rw).growY().top().left().row();
             right.add(Ui.label(theme, "그 땅을 한 번 더 누르면 결정", "small", Theme.HIGHLIGHT)).left();
-            main = place ? "여기에 놓기" : spread ? "여기로" : "여기에 쓰기";
+            main = place ? "여기에 놓기" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
         } else {
             right.add(Ui.wrap(theme, "지도에서 빛나는 땅\n" + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
             main = null; // 고르기 전에는 버튼을 비워 둔다 (지도에서 누르면 됨)
