@@ -163,6 +163,8 @@ public class GdxIo extends Io {
             if (previous != null) replay.addAll(previous);
         }
     }
+    /** 이 판의 지금까지 답 (미리 굴려 보는 추천용) */
+    public List<Integer> recordSoFar() { synchronized (lock) { return new ArrayList<>(record); } }
     public void stopRecording() { synchronized (lock) { replay.clear(); recorder = null; } }
     /** 이어하기로 답을 다시 넣는 중인지 */
     public boolean replaying() { synchronized (lock) { return !replay.isEmpty(); } }
