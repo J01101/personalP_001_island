@@ -557,13 +557,13 @@ public class IslandApp extends ApplicationAdapter {
     // ================================================================ 조각들이 부르는 동작
     void answer(GdxIo.Request r, int idx) { if (r != null) io.answer(r, idx); }
 
-    /** 지도에서 땅을 누름. 결과 미리보기가 있는 질문이면 먼저 고르기만 하고(같은 땅을 한 번 더 = 확정), 없으면 바로 답한다. */
+    /** 지도에서 땅을 누름. 언제나 먼저 고르기만 하고, 같은 땅을 한 번 더 누르면 결정. */
     void pickLand(int id) {
         final GdxIo.Request r = shown;
         if (r == null || r.ask.keys == null || !Io.KIND_LAND.equals(r.ask.kind) || panel.hasResult()) return;
         int i = r.ask.keys.indexOf(id);
         if (i < 0) return;
-        if (r.ask.previews == null || panel.selectLand(i)) { io.answer(r, i); return; }
+        if (panel.selectLand(i)) { io.answer(r, i); return; }
         mapArea.map.setChosen(id);
     }
 
