@@ -472,7 +472,7 @@ class ActionPanel extends Table {
             right.add(Ui.label(theme, "그 땅을 한 번 더 누르면 결정", "small", Theme.HIGHLIGHT)).left();
             main = place ? "여기에 놓기" : effect ? "여기에 적용" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
         } else {
-            right.add(Ui.wrap(theme, "지도에서 빛나는 땅\n" + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
+            right.add(Ui.wrap(theme, "노란 땅 " + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
             main = null; // 고르기 전에는 버튼을 비워 둔다 (지도에서 누르면 됨)
         }
         row.add(right).width(rw).height(h);
