@@ -84,6 +84,8 @@ public final class Theme implements Disposable {
 
     // ---- 글꼴
     public final BitmapFont tiny, small, normal, big;
+    /** 본문과 같은 크기의 굵은 글꼴: 카드의 제약 조건 (범위·대상, ★ 조건, 거점) */
+    public final BitmapFont tinyBold, smallBold, normalBold;
     /** 제목용 명조: 목표·땅 이름·카드 이름·주 버튼 / 처음 화면 게임 이름 */
     public final BitmapFont head, headBig, title;
     /** 지도 위 글자: 굵은 글꼴 + 어두운 테두리 (색 바탕 위에서도 읽히게) */
@@ -107,6 +109,7 @@ public final class Theme implements Disposable {
         serif = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Hahmlet-Bold.ttf"));
         head = font(serif, 23, 0); headBig = font(serif, 29, 0); title = font(serif, 72, 0);
         tiny = font(generator, 16, 0); small = font(generator, 18, 0); normal = font(generator, 21, 0); big = font(serif, 27, 0);
+        tinyBold = font(bold, 16, 0); smallBold = font(bold, 18, 0); normalBold = font(bold, 21, 0);
         mapTitle = font(bold, 16, 1.5f); mapTag = font(bold, 16, 1.5f); mapTagSmall = font(bold, 14, 1.2f);
         mapBadge = font(bold, 15, 0); mapFx = font(bold, 24, 2.2f);
 
@@ -118,6 +121,9 @@ public final class Theme implements Disposable {
         skin.add("default", new Label.LabelStyle(normal, TEXT));
         skin.add("small", new Label.LabelStyle(small, TEXT));
         skin.add("tiny", new Label.LabelStyle(tiny, TEXT));
+        skin.add("defaultBold", new Label.LabelStyle(normalBold, TEXT));
+        skin.add("smallBold", new Label.LabelStyle(smallBold, TEXT));
+        skin.add("tinyBold", new Label.LabelStyle(tinyBold, TEXT));
         skin.add("dim", new Label.LabelStyle(small, TEXT_DIM));
         skin.add("big", new Label.LabelStyle(big, TEXT));
         skin.add("head", new Label.LabelStyle(head, TEXT));
@@ -233,6 +239,7 @@ public final class Theme implements Disposable {
         for (Texture t : corners.values()) t.dispose();
         head.dispose(); headBig.dispose(); title.dispose(); serif.dispose();
         tiny.dispose(); small.dispose(); normal.dispose(); big.dispose();
+        tinyBold.dispose(); smallBold.dispose(); normalBold.dispose();
         mapTitle.dispose(); mapTag.dispose(); mapTagSmall.dispose(); mapBadge.dispose(); mapFx.dispose();
         generator.dispose(); bold.dispose();
         white.dispose();

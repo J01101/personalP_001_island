@@ -130,9 +130,10 @@ public final class PlayRecord {
         Map<String, String> m = map(specText);
         Random rnd = new Random(Long.parseLong(m.getOrDefault("seed", "0")));
         boolean hints = Boolean.parseBoolean(m.getOrDefault("hints", "true"));
-        if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) return Setup.tutorialGame(ds, io, rnd);
+        boolean pass = Integer.parseInt(m.getOrDefault("rules", "1")) >= 2;
+        if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) { Game t = Setup.tutorialGame(ds, io, rnd); t.passable = pass; return t; }
         Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));
-        g.tutorial = hints;
+        g.tutorial = hints; g.passable = pass;
         return g;
     }
 

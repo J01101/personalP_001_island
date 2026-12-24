@@ -54,17 +54,17 @@ class CardView extends Table {
         String range = card.range == null || card.range.isEmpty() ? "" : detail ? card.range + " · 대상: " + card.targetLong
                 : card.range.equals("수호자 대상") ? card.range : card.range + " · " + card.target;
         if (els || card.cost < 0) foot += 24;
-        if (!range.isEmpty()) foot += height(theme.small, range, tw);
+        if (!range.isEmpty()) foot += height(theme.smallBold, range, tw);
         float room = h - pad * 2 - nameH - foot - 14; // 그림칸을 뺀 글 자리
         Fit fit;
-        if (detail) fit = new Fit(card.text, "default", theme.normal);
+        if (detail) fit = new Fit(card.text, "default");
         else {
             fit = h < 215 ? null : fit(card, tw, room - 54); // 그림칸(최소 48)을 두고 맞춰 보고
             if (fit == null || fit.cut) fit = fit(card, tw, room - 38); // 안 되면 그림 없이 비용 줄만
         }
-        String body = fit.text, style = fit.style; BitmapFont f = fit.font;
-        float textH = height(f, body, tw);
-        if (detail && card.conds != null) for (String c : card.conds) textH += height(f, "★ " + c, tw) + 6;
+        String body = fit.text, style = fit.style;
+        float textH = textHeight(style, body, tw);
+        if (detail && card.conds != null) for (String c : card.conds) textH += height(theme.normalBold, "★ " + c, tw) + 6;
         artH = Math.min(maxArt, room - textH - 6);
         if (artH < 44) artH = 0;
 
@@ -82,22 +82,31 @@ class CardView extends Table {
         add(name).width(tw).left().row();
         Table line = new Table(); line.setBackground(theme.tint(Theme.GOLD));
         add(line).width(tw).height(1.5f).padTop(3).padBottom(3).row();
-        add(ink(body, style, Theme.INK)).width(tw).left().row();
-        if (detail && card.conds != null) for (String c : card.conds) add(ink("★ " + c, "default", Color.valueOf("7a4f10"))).width(tw).left().padTop(6).row();
+        for (String t : body.split("\n")) add(ink(t, limit(t) ? style + "Bold" : style, limit(t) ? LIMIT : Theme.INK)).width(tw).left().row();
+        if (detail && card.conds != null) for (String c : card.conds) add(ink("★ " + c, "defaultBold", LIMIT)).width(tw).left().padTop(6).row();
         add().expandY().row();
         if (els) add(elements(tw)).height(24).left().row();
         else if (card.cost < 0) add(ink("선천 능력", "small", Color.valueOf("7a4f10"))).width(tw).height(24).left().row();
-        if (!range.isEmpty()) add(ink(range, "small", Theme.INK_DIM)).width(tw).left().row();
+        if (!range.isEmpty()) add(ink(range, "smallBold", Theme.INK)).width(tw).left().row();
 
         if (mark != null) { chip = Ui.chip(theme, mark, markColor, Color.WHITE); addActor(chip); chip.pack(); chip.setTouchable(Touchable.disabled); }
         addActor(cost);
         costRight(false);
     }
 
+    /** 제약 조건 줄 (★ 원소 조건, 거점에서만): 굵게, 갈색으로 */
+    private static final Color LIMIT = Color.valueOf("7a4f10");
+    private static boolean limit(String line) { return line.startsWith("★") || line.startsWith("거점"); }
+    private float textHeight(String style, String body, float tw) {
+        boolean n = style.equals("default"), s = style.equals("small"); float h = 0;
+        for (String t : body.split("\n")) h += height(limit(t) ? n ? theme.normalBold : s ? theme.smallBold : theme.tinyBold : n ? theme.normal : s ? theme.small : theme.tiny, t, tw);
+        return h;
+    }
+
     /** 카드에 넣을 효과 글과 글꼴. cut = 뒤가 잘렸음 */
     private static final class Fit {
-        String text, style; BitmapFont font; boolean cut;
-        Fit(String t, String s, BitmapFont f) { text = t; style = s; font = f; }
+        String text, style; boolean cut;
+        Fit(String t, String s) { text = t; style = s; }
     }
     /** 짧은 효과를 높이 left 에 맞춘다: 작은 글꼴 → 조건은 "★ 추가 효과"로 → 한 줄로 잇기 → 아주 작은 글꼴 → 뒤 줄 "…" (전문은 한 번 더 누르면) */
     private Fit fit(Snapshot.CardView card, float tw, float left) {
@@ -105,15 +114,15 @@ class CardView extends Table {
         if (card.conds != null && !card.conds.isEmpty()) { for (String c : card.conds) all += "\n★" + c; brief = main + "\n★ 추가 효과"; }
         // 줄을 잇되 조건과 거점은 새 줄에
         String joined = brief.replace("\n★", "\u0001").replace("\n거점", "\u0002").replace("\n또는", " 또는").replace("\n", ", ").replace("\u0001", "\n★").replace("\u0002", "\n거점");
-        Object[][] tries = {{all, "default", theme.normal}, {all, "small", theme.small}, {brief, "default", theme.normal}, {brief, "small", theme.small}, {joined, "small", theme.small}, {joined, "tiny", theme.tiny}};
-        for (Object[] t : tries) if (height((BitmapFont) t[2], (String) t[0], tw) <= left) return new Fit((String) t[0], (String) t[1], (BitmapFont) t[2]);
+        String[][] tries = {{all, "default"}, {all, "small"}, {brief, "default"}, {brief, "small"}, {joined, "small"}, {joined, "tiny"}};
+        for (String[] t : tries) if (textHeight(t[1], t[0], tw) <= left) return new Fit(t[0], t[1]);
         String[] ls = joined.split("\n"); String body = joined;
-        for (int keep = ls.length - 1; keep >= 1 && height(theme.tiny, body, tw) > left; keep--) {
+        for (int keep = ls.length - 1; keep >= 1 && textHeight("tiny", body, tw) > left; keep--) {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < keep; i++) sb.append(ls[i]).append('\n');
             body = sb.append("…").toString();
         }
-        Fit f = new Fit(body, "tiny", theme.tiny); f.cut = true;
+        Fit f = new Fit(body, "tiny"); f.cut = true;
         return f;
     }
 
@@ -124,7 +133,15 @@ class CardView extends Table {
         float o = 5, cy = h - o - cost.getHeight();
         cost.setPosition(r ? w - o - cost.getWidth() : o, cy);
         speed.setPosition(r ? pad + 4 : w - pad - speed.getWidth() - 4, artH > 0 ? h - pad - artH + 4 : cy + 4);
+        if (tag != null) tag.setPosition(r ? w - o - tag.getWidth() : o, cy - tag.getHeight() - 3);
         if (chip != null) chip.setPosition(r ? o + 6 : w - 11 - chip.getWidth(), h - 5 - chip.getHeight());
+    }
+
+    private Table tag;
+    /** 손패 꼬리표 (낸 카드, 모자란 에너지 등): 옆 카드에 가려도 보이게 비용 동그라미 바로 아래 */
+    void tag(String text, Color bg) {
+        tag = Ui.chip(theme, text, bg, Color.WHITE); tag.setTouchable(Touchable.disabled);
+        addActor(tag); tag.pack(); costRight(false);
     }
 
     /** 낼 수 없는 카드: 뒤 카드가 비치지 않게 어두운 막을 덮는다 */

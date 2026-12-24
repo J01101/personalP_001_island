@@ -48,6 +48,9 @@ final class Ui {
     }
     /** 버튼 글꼴만 바꾸기 (TextButton 은 라벨 스타일의 색을 고쳐 쓰므로 skin 의 스타일을 그대로 넣으면 안 됨) */
     static void font(TextButton b, com.badlogic.gdx.graphics.g2d.BitmapFont f) { b.getLabel().setStyle(new Label.LabelStyle(f, b.getStyle().fontColor)); }
+    /** 창 오른쪽 위 닫기 버튼 */
+    static final float CLOSE = 46;
+    static TextButton close(Theme t, Runnable r) { TextButton b = button(t, "×", "choice", r); font(b, t.big); return b; }
     static Label label(Theme t, String text, String style, Color c) {
         Label l = new Label(text, t.skin, style); if (c != null) l.setColor(c); return l;
     }

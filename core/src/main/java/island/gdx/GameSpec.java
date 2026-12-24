@@ -26,6 +26,9 @@ class GameSpec {
     String mapSize = "normal";
     List<String> spiritIds = new ArrayList<>();
     long seed;
+    /** 질문 흐름의 판: 2 = 낸 카드도 안 쓰고 넘길 수 있음. 저장에 없으면 1 (예전 저장이 그대로 이어지게) */
+    static final int RULES = 2;
+    int rules = RULES;
     /** 캠페인 지역 id (빈 문자열 = 캠페인 아님). 판 설정은 저장된 캠페인 상태에서 다시 만든다 */
     String campaignRegion = "";
 
@@ -37,11 +40,11 @@ class GameSpec {
 
     String write() {
         return "tutorial=" + tutorialScenario + "\nhints=" + hints + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
-                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\n";
+                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n";
     }
 
     static GameSpec read(String text) {
-        GameSpec g = new GameSpec();
+        GameSpec g = new GameSpec(); g.rules = 1;
         for (String line : text.split("\n")) {
             int e = line.indexOf('='); if (e < 0) continue;
             String k = line.substring(0, e).trim(), v = line.substring(e + 1).trim();
@@ -58,6 +61,7 @@ class GameSpec {
                 case "map": g.mapSize = v; break;
                 case "spirits": g.spiritIds = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
                 case "seed": g.seed = Long.parseLong(v); break;
+                case "rules": g.rules = Integer.parseInt(v); break;
                 case "campaign": g.campaignRegion = v; break;
                 case "perks": g.perks = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
                 default: break;

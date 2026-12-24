@@ -81,10 +81,11 @@ class HandRow extends WidgetGroup {
         this.items = items; setSize(width, height); sel = -1;
         for (int i = 0; i < items.size(); i++) {
             Item it = items.get(i);
-            CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, it.mark, it.markColor, !peek ? cardH * 0.42f : height < 120 ? 0 : 52);
+            CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, peek ? it.mark : null, it.markColor, !peek ? cardH * 0.42f : height < 120 ? 0 : 52);
             c.setTransform(true); c.setSize(CARD_W, cardH); c.setOrigin(Align.center);
             c.setTouchable(Touchable.enabled); for (Actor ch : c.getChildren()) ch.setTouchable(Touchable.disabled);
             if (it.discard) c.gray(); else if (!it.usable) c.shade(it.played ? 0.25f : 0.5f);
+            if (!peek && it.mark != null) c.tag(it.mark, it.markColor);
             cards.add(c); addActor(c);
             if (it.card.id.equals(selId)) sel = i;
             float[] p = last.get(it.card.id);

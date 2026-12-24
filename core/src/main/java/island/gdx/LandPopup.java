@@ -34,7 +34,10 @@ class LandPopup extends Table {
 
     void show(LandView l, Snapshot s) {
         win.clear();
-        win.add(Ui.label(theme, l.name, "big", null)).left().row();
+        Table head = new Table();
+        head.add(Ui.label(theme, l.name, "big", null)).expandX().left();
+        head.add(Ui.close(theme, new Runnable() { public void run() { setVisible(false); } })).size(Ui.CLOSE);
+        win.add(head).growX().row();
         win.add(Ui.label(theme, l.terrain + (l.coastal ? " · 경계" : "") + (l.grove ? " · 성소" : ""), "dim", null)).left().padBottom(6).row();
         if (l.ravageNext) win.add(Ui.chip(theme, "이번 라운드 공격 대상", Theme.RAVAGE, Color.WHITE)).left().padTop(2).row();
         if (l.buildNext) win.add(Ui.chip(theme, "이번 라운드 강화 대상", Theme.BUILD, Color.BLACK)).left().padTop(2).row();

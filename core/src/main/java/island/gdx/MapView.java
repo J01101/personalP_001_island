@@ -283,16 +283,16 @@ public class MapView extends Actor {
         }
     }
 
-/** 고른 땅 위에: 한 번 더 누르면 정해진다는 표시 */
+/** 고른 땅 위에: 다시 누르면 확정된다는 표시 */
     private void again(Batch batch, float x, float y) {
         BitmapFont f = theme.mapTag;
-        gl.setText(f, "한 번 더!");
+        gl.setText(f, "확정");
         float w = gl.width + 18, h = gl.height + 14, cx = Math.max(getX() + w / 2 + 4, Math.min(getX() + getWidth() - w / 2 - 4, x)), cy = y - R * 0.3f;
         batch.setColor(Theme.HIGHLIGHT); batch.draw(theme.whiteRegion(), cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4);
         batch.setColor(Theme.PRIMARY); batch.draw(theme.whiteRegion(), cx - w / 2, cy - h / 2, w, h);
         batch.setColor(Color.WHITE);
         f.setColor(Color.WHITE);
-        f.draw(batch, "한 번 더!", cx - gl.width / 2, cy + gl.height / 2);
+        f.draw(batch, "확정", cx - gl.width / 2, cy + gl.height / 2);
     }
 
         private void fxText(Batch batch, float ox, float oy) {

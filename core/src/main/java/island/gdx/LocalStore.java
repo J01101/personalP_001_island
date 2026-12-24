@@ -20,11 +20,11 @@ final class LocalStore {
 
     static boolean exists(String name) {
         try { if (!web() && Gdx.files.local(name).exists()) return true; } catch (Exception ignored) { }
-        try { return prefs().contains(name); } catch (Exception e) { return false; }
+        try { return !prefs().getString(name, "").isEmpty(); } catch (Exception e) { return false; }
     }
     static String read(String name) {
         try { if (!web() && Gdx.files.local(name).exists()) return Gdx.files.local(name).readString("UTF-8"); } catch (Exception ignored) { }
-        try { return prefs().contains(name) ? prefs().getString(name) : null; } catch (Exception e) { return null; }
+        try { String s = prefs().getString(name, ""); return s.isEmpty() ? null : s; } catch (Exception e) { return null; }
     }
     static void write(String name, String text) {
         if (!web()) {
@@ -34,8 +34,9 @@ final class LocalStore {
         try { prefs().putString(name, text); prefs().flush(); }
         catch (Exception e) { Gdx.app.error("island", "저장 실패: " + name, e); }
     }
+    /** 웹에서는 지운 항목이 브라우저 저장소에 남는 때가 있어서 먼저 빈 글로 덮는다 (빈 글 = 없음) */
     static void delete(String name) {
         try { if (!web() && Gdx.files.local(name).exists()) Gdx.files.local(name).delete(); } catch (Exception ignored) { }
-        try { if (prefs().contains(name)) { prefs().remove(name); prefs().flush(); } } catch (Exception ignored) { }
+        try { if (prefs().contains(name)) { prefs().putString(name, ""); prefs().flush(); prefs().remove(name); prefs().flush(); } } catch (Exception ignored) { }
     }
 }

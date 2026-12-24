@@ -6,6 +6,8 @@ import java.util.List;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.utils.Align;
 
@@ -16,6 +18,7 @@ import com.badlogic.gdx.utils.Align;
  */
 public class TrackStrip extends Widget {
     public static final float H = 34, TITLE_W = 80;
+    private final GlyphLayout gl = new GlyphLayout();
     private final Theme theme; private final String title; private final Color color;
     private List<String> slots = new ArrayList<>();
     private int revealed; private Color presence = Color.WHITE;
@@ -37,6 +40,10 @@ public class TrackStrip extends Widget {
     public void setInfo(Runnable r) { onInfo = r; setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled); }
     @Override public void act(float delta) { super.act(delta); time += delta; }
 
+    /** 칸 너비를 정하는 칸 수: 두 트랙 가운데 긴 쪽에 맞춰 칸 크기를 똑같이 한다 (짧은 트랙은 짧은 채로) */
+    private int fit;
+    static void sameSize(TrackStrip a, TrackStrip b) { a.fit = b.fit = Math.max(a.slots.size(), b.slots.size()); }
+
     public void set(List<String> slots, int revealed, Color presence) { this.slots = slots; this.revealed = revealed; this.presence = presence; }
 
     @Override public float getPrefHeight() { return H; }
@@ -51,7 +58,7 @@ public class TrackStrip extends Widget {
         f.draw(batch, title, x, y + h / 2 + f.getCapHeight() / 2, TITLE_W - 4, Align.left, false);
         int n = slots.size();
         if (n > 0) {
-            float gap = 3, w = Math.min(80, (getWidth() - TITLE_W - gap * (n - 1)) / n);
+            float gap = 3; int m = Math.max(n, fit); float w = Math.min(80, (getWidth() - TITLE_W - gap * (m - 1)) / m);
             for (int i = 0; i < n; i++) {
                 float sx = x + TITLE_W + i * (w + gap);
                 boolean open = i <= revealed, now = i == revealed;
@@ -70,9 +77,16 @@ public class TrackStrip extends Widget {
                     batch.draw(theme.whiteRegion(), sx + 3, y + h / 2 - 3, 6, 6);
                 }
                 batch.setColor(old);
-                BitmapFont sf = slots.get(i).length() >= 4 ? theme.small : f; // "4+시간" 처럼 긴 칸은 작은 글자
+                String s = slots.get(i); int plus = s.indexOf('+');
+                TextureRegion el = plus < 0 ? null : CardView.elementImage(theme, s.substring(plus + 1)); // "4+시간" = 4 + 원소 그림 (칸이 좁아도 넘치지 않게)
+                if (el != null) s = s.substring(0, plus);
+                BitmapFont sf = s.length() >= 4 ? theme.small : f;
+                float in = open ? 0 : 6, icon = 20, iw = el == null ? 0 : icon + 3;
                 sf.setColor(open ? Theme.INK : Theme.TEXT_DIM);
-                sf.draw(batch, slots.get(i), sx + (open ? 0 : 6), y + h / 2 + sf.getCapHeight() / 2, w - (open ? 0 : 6), Align.center, false);
+                gl.setText(sf, s);
+                float tx = sx + in + (w - in - gl.width - iw) / 2;
+                sf.draw(batch, gl, tx, y + h / 2 + sf.getCapHeight() / 2);
+                if (el != null) { batch.setColor(1, 1, 1, parentAlpha); batch.draw(el, tx + gl.width + 3, y + (h - icon) / 2, icon, icon); batch.setColor(old); }
             }
         }
         batch.setColor(old);
