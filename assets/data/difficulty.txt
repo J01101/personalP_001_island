@@ -1,6 +1,6 @@
 # 난이도. 게임 시작 때 고르며, 여기 적은 값이 settings.txt 값을 덮어씁니다.
 # settings.txt 에 있는 어떤 키든 넣을 수 있습니다. 위에서부터 1, 2, 3... 번 (--difficulty 번호).
-# '기본'은 settings.txt 그대로 (원작 수치에서 2026-12-17 판 길이용으로 공포·황폐만 조정). 더 어렵게는 적대 세력 단계로 올립니다.
+# '기본'은 settings.txt 그대로 (원작 수치에서 2026-12-17 판 길이용으로 공포·황폐만 조정). 더 어렵게는 제약·지역 룰로 올립니다.
 
 [difficulty]
 name=연습
@@ -14,7 +14,7 @@ friendly_hints=1
 
 [difficulty]
 name=기본
-desc=기본 판. 더 어렵게는 적대 세력
+desc=기본 판. 더 어렵게는 제약
 
 [difficulty]
 name=어려움
