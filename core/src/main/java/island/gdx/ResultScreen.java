@@ -74,25 +74,23 @@ class ResultScreen extends Table {
         if (!r.won) body.add(cause(r.m)).width(W).padTop(18).row();
 
         // 별
-        if (!r.tutorial) {
-            Table stars = new Table();
-            for (int i = 0; i < 3; i++) {
-                boolean on = i < r.stars;
-                Label s = Ui.label(theme, "★", "title", on ? Theme.HIGHLIGHT : Theme.OFF);
-                s.setFontScale(0.75f);
-                Container<Label> c = new Container<>(s); c.setTransform(true); c.setOrigin(28, 28);
-                if (on) { c.setScale(0); c.addAction(Actions.sequence(Actions.delay(0.7f + i * 0.35f), Actions.scaleTo(1.3f, 1.3f, 0.18f), Actions.scaleTo(1, 1, 0.15f))); }
-                stars.add(c).size(56).pad(4);
-            }
-            body.add(stars).padTop(14).row();
-            Table rules = new Table();
-            for (String[] sr : r.starRules) {
-                boolean ok = sr[1].equals("1");
-                rules.add(Ui.label(theme, ok ? "★" : "☆", "small", ok ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).top().padRight(6);
-                rules.add(Ui.wrap(theme, sr[0], "small", ok ? Theme.TEXT : Theme.TEXT_DIM)).width(W - 40).left().row();
-            }
-            if (r.won) body.add(rules).width(W).padTop(6).row();
+        Table stars = new Table();
+        for (int i = 0; i < 3; i++) {
+            boolean on = i < r.stars;
+            Label s = Ui.label(theme, "★", "title", on ? Theme.HIGHLIGHT : Theme.OFF);
+            s.setFontScale(0.75f);
+            Container<Label> c = new Container<>(s); c.setTransform(true); c.setOrigin(28, 28);
+            if (on) { c.setScale(0); c.addAction(Actions.sequence(Actions.delay(0.7f + i * 0.35f), Actions.scaleTo(1.3f, 1.3f, 0.18f), Actions.scaleTo(1, 1, 0.15f))); }
+            stars.add(c).size(56).pad(4);
         }
+        body.add(stars).padTop(14).row();
+        Table rules = new Table();
+        for (String[] sr : r.starRules) {
+            boolean ok = sr[1].equals("1");
+            rules.add(Ui.label(theme, ok ? "★" : "☆", "small", ok ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).top().padRight(6);
+            rules.add(Ui.wrap(theme, sr[0], "small", ok ? Theme.TEXT : Theme.TEXT_DIM)).width(W - 40).left().row();
+        }
+        if (r.won) body.add(rules).width(W).padTop(6).row();
 
         // 점수 (올라가는 숫자)
         Table sb = new Table(); sb.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); sb.pad(10);

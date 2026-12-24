@@ -18,7 +18,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 
 /**
- * 화면 가운데 크게 뜨는 안내 창 (게임 시작, 튜토리얼 설명, 침략자 단계 결과, 라운드 성과 등).
+ * 화면 가운데 크게 뜨는 안내 창 (게임 시작, 침략자 단계 결과, 라운드 성과 등).
  * 뒤 게임 화면은 어둡게 덮고, 아무 곳이나 누르면 닫힌다. 저절로 닫히지 않는다.
  * 읽기 멈춤(pause)에서 띄운 창이면 닫을 때 게임이 다음으로 넘어간다.
  */
@@ -218,7 +218,6 @@ class NoticePopup extends Table {
             else if (phase == null && t.startsWith("-----") && t.replace("-", "").trim().length() > 0) phase = t.replace("-", " ").trim().replaceAll(" +", " ");
         }
         if (phase != null) return phase;
-        if (text.contains("[튜토리얼]")) return "튜토리얼";
         return "진행";
     }
 
@@ -238,12 +237,10 @@ class NoticePopup extends Table {
     static final Color SCENE = Theme.ENEMY.cpy().lerp(Color.WHITE, 0.55f);
     /** skipHead: 창 제목과 같은 머리줄은 다시 그리지 않는다 */
     static void styled(Theme theme, Table t, List<String> lines, float width, String skipHead) {
-        boolean inTut = false;
-        Table tutBox = null;
         for (String raw : lines) {
             String s = raw.trim();
             int indent = raw.length() - raw.replaceAll("^\\s+", "").length();
-            if (s.isEmpty()) { inTut = false; tutBox = null; continue; }
+            if (s.isEmpty()) continue;
             if (s.matches("#+")) continue;
             Color c = null; String head = null;
             if (s.startsWith("-- 등장")) { c = Theme.EXPLORE; head = s.substring(3).trim(); }
@@ -257,24 +254,11 @@ class NoticePopup extends Table {
             else if (s.startsWith("=====")) { String h = s.replace("=", "").trim(); c = h.contains("앨리스") ? Theme.ENEMY : Color.valueOf("75639c"); head = h; }
             else if (s.startsWith("-----")) { c = Color.valueOf("75639c"); head = s.replace("-", " ").trim().replaceAll(" +", " "); }
             if (head != null) {
-                inTut = false; tutBox = null;
                 if (head.equals(skipHead)) { skipHead = null; continue; }
                 t.add(chip(theme, head, Ui.dark(c, 0.6f), width)).left().padTop(t.getChildren().size > 0 ? 10 : 2).row();
                 continue;
             }
-            if (s.equals("[튜토리얼]")) {
-                inTut = true;
-                tutBox = new Table(); tutBox.setBackground(theme.tint(Color.valueOf("2d2147"))); tutBox.pad(6, 8, 8, 8);
-                tutBox.add(Ui.label(theme, "튜토리얼", "small", Theme.HIGHLIGHT)).left().row();
-                t.add(tutBox).width(width).left().padTop(t.getChildren().size > 0 ? 10 : 2).row();
-                continue;
-            }
             if (s.startsWith("[오류]")) { t.add(Ui.wrap(theme, s, "small", Theme.RAVAGE)).width(width).left().padTop(4).row(); continue; }
-            if (inTut && tutBox != null) {
-                boolean sub = indent >= 2;
-                tutBox.add(Ui.wrap(theme, s, "small", sub ? Theme.TEXT_DIM : Theme.TEXT)).width(width - 16 - (sub ? 12 : 0)).left().padLeft(sub ? 12 : 0).padTop(3).row();
-                continue;
-            }
             if (s.startsWith(GdxIo.CHOICE_MARK.trim())) {
                 t.add(Ui.wrap(theme, s, "small", Color.valueOf("d0ae76"))).width(width).left().padTop(4).row();
                 continue;

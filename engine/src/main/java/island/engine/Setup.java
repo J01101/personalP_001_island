@@ -11,7 +11,9 @@ public final class Setup {
 
     /** 게임 옵션. 문자열 null = 물어봄(autoPick 이면 없음), "none" = 없음. 숫자 -1/0 = 물어봄. */
     public static class Options {
-        public boolean autoPick, scenario;
+        public boolean autoPick;
+        /** 배우는 판: 시작 배치와 첫 현실 카드가 정해져 있고 이벤트가 늦게 나옴 (assets/data/lesson). 난이도는 늘 연습 */
+        public boolean lesson;
         public int difficulty = -1, players = 0, advLevel = -1;
         public String advId, scenId;
         /** 판 변주: 이 id 를 쓰거나 "random" 이면 무작위 1개 (null/"none" = 없음) */
@@ -58,25 +60,25 @@ public final class Setup {
         }
         return c;
     }
-    /** 튜토리얼 시나리오 옵션 */
-    public static Game tutorialGame(DataSource ds, Io io, Random rnd) {
-        Options o = new Options();
-        o.difficulty = 0; o.players = 1; o.scenario = true; o.advId = "none"; o.scenId = "none"; o.advLevel = 0;
-        Game g = newGame(ds, io, rnd, o);
-        g.scenario = true; g.tutorial = true;
-        return g;
+    /** 배우는 판 옵션: 첫 지역(재판정), 연습 난이도, 재버워크 */
+    public static Options lessonOptions(DataSource ds) {
+        Campaign c = Campaign.load(ds);
+        Options o = c.singleOptions(c.region(LESSON_REGION), 0);
+        o.difficulty = 0; o.players = 1; o.spiritIds = Collections.singletonList("ember"); o.lesson = true;
+        return o;
     }
+    /** 배우는 판이 열리는 지역 id */
+    public static final String LESSON_REGION = "court";
 
     /** 처음 시작 화면: 튜토리얼 / 설명 있는 본 게임 / 본 게임 중 하나를 묻고 게임을 만든다. */
     /** main: 본 게임을 고를 때 쓸 옵션 (명령줄에서 미리 정한 값). */
     public static Game interactive(DataSource ds, Io io, Random rnd, Options main) {
         int mode = io.choose("어떻게 시작할까요?", Arrays.asList(
-                "튜토리얼 시나리오 - 침식Ⅰ 몇 개를 몰아내는 짧은 연습 판 (처음이면 추천)",
+                "배우는 판 - 재판정에서 한 단계씩 (처음이면 추천)",
                 "본 게임 + 단계별 설명",
                 "본 게임"));
-        if (mode == 0) return tutorialGame(ds, io, rnd);
-        Game game = newGame(ds, io, rnd, main);
-        game.tutorial = mode == 1;
+        Game game = newGame(ds, io, rnd, mode == 0 ? lessonOptions(ds) : main);
+        game.tutorial = mode <= 1;
         return game;
     }
 
@@ -97,9 +99,8 @@ public final class Setup {
     }
 
     public static Game newGame(DataSource ds, Io io, Random rnd, Options o) {
-        boolean autoPick = o.autoPick, scenario = o.scenario;
+        boolean autoPick = o.autoPick;
         String advId = o.advId, scenId = o.scenId; int advLevel = o.advLevel;
-        String sc = scenario ? "tutorial/" : "";
         Map<String, Integer> cfg = new HashMap<>();
         for (Data.Block b : Data.require(ds, "settings.txt"))
             for (Map.Entry<String, List<String>> e : b.values.entrySet()) cfg.put(e.getKey(), Integer.parseInt(e.getValue().get(0)));
@@ -124,51 +125,49 @@ public final class Setup {
 
         // 적대 세력 / 시나리오 선택
         RuleDef adv = null, scen = null, variant = null;
-        if (!scenario) {
-            List<RuleDef> advs = ruleDefs(ds, "adversaries.txt"), scens = ruleDefs(ds, "scenarios.txt");
-            if (advId == null && !autoPick && !advs.isEmpty()) {
-                List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 침식"));
-                for (RuleDef r : advs) names.add(r.name + " - " + r.desc);
-                int k = io.choose("적대 세력을 고르세요 (단계가 높을수록 어려움):", names);
-                if (k > 0) {
-                    adv = advs.get(k - 1);
-                    List<String> lv = new ArrayList<>();
-                    for (int i = 1; i <= 6; i++) {
-                        StringBuilder t = new StringBuilder(i + "단계:");
-                        for (int j : adv.active(i)) if (adv.lv.get(j) == i) t.append(" ").append(adv.text.get(j)).append(";");
-                        lv.add(t.toString());
-                    }
-                    advLevel = io.choose("적대 세력 단계 (각 단계는 아래 단계 규칙을 모두 포함):", lv) + 1;
+        List<RuleDef> advs = ruleDefs(ds, "adversaries.txt"), scens = ruleDefs(ds, "scenarios.txt");
+        if (advId == null && !autoPick && !advs.isEmpty()) {
+            List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 침식"));
+            for (RuleDef r : advs) names.add(r.name + " - " + r.desc);
+            int k = io.choose("적대 세력을 고르세요 (단계가 높을수록 어려움):", names);
+            if (k > 0) {
+                adv = advs.get(k - 1);
+                List<String> lv = new ArrayList<>();
+                for (int i = 1; i <= 6; i++) {
+                    StringBuilder t = new StringBuilder(i + "단계:");
+                    for (int j : adv.active(i)) if (adv.lv.get(j) == i) t.append(" ").append(adv.text.get(j)).append(";");
+                    lv.add(t.toString());
                 }
-            } else if (advId != null && !advId.equals("none")) {
-                for (RuleDef r : advs) if (r.id.equals(advId)) adv = r;
-                if (adv == null) throw new IllegalStateException("적대 세력 '" + advId + "' 이 adversaries.txt 에 없습니다.");
+                advLevel = io.choose("적대 세력 단계 (각 단계는 아래 단계 규칙을 모두 포함):", lv) + 1;
             }
-            if (scenId == null && !autoPick && !scens.isEmpty()) {
-                List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 규칙"));
-                for (RuleDef r : scens) names.add(r.name + " - " + r.desc);
-                int k = io.choose("시나리오를 고르세요:", names);
-                if (k > 0) scen = scens.get(k - 1);
-            } else if (scenId != null && !scenId.equals("none")) {
-                for (RuleDef r : scens) if (r.id.equals(scenId)) scen = r;
-                if (scen == null) throw new IllegalStateException("시나리오 '" + scenId + "' 이 scenarios.txt 에 없습니다.");
+        } else if (advId != null && !advId.equals("none")) {
+            for (RuleDef r : advs) if (r.id.equals(advId)) adv = r;
+            if (adv == null) throw new IllegalStateException("적대 세력 '" + advId + "' 이 adversaries.txt 에 없습니다.");
+        }
+        if (scenId == null && !autoPick && !scens.isEmpty()) {
+            List<String> names = new ArrayList<>(Collections.singletonList("없음 - 기본 규칙"));
+            for (RuleDef r : scens) names.add(r.name + " - " + r.desc);
+            int k = io.choose("시나리오를 고르세요:", names);
+            if (k > 0) scen = scens.get(k - 1);
+        } else if (scenId != null && !scenId.equals("none")) {
+            for (RuleDef r : scens) if (r.id.equals(scenId)) scen = r;
+            if (scen == null) throw new IllegalStateException("시나리오 '" + scenId + "' 이 scenarios.txt 에 없습니다.");
+        }
+        advLevel = Math.max(1, Math.min(6, advLevel));
+        if (o.variantId != null && !o.variantId.equals("none")) {
+            List<RuleDef> vs = ruleDefs(ds, "variants.txt");
+            if (!vs.isEmpty()) {
+                if (o.variantId.equals("random")) variant = vs.get(rnd.nextInt(vs.size()));
+                else for (RuleDef r : vs) if (r.id.equals(o.variantId)) variant = r;
             }
-            advLevel = Math.max(1, Math.min(6, advLevel));
-            if (o.variantId != null && !o.variantId.equals("none")) {
-                List<RuleDef> vs = ruleDefs(ds, "variants.txt");
-                if (!vs.isEmpty()) {
-                    if (o.variantId.equals("random")) variant = vs.get(rnd.nextInt(vs.size()));
-                    else for (RuleDef r : vs) if (r.id.equals(o.variantId)) variant = r;
-                }
-            }
-            List<RuleDef> withLv = new ArrayList<>(); List<Integer> lvs = new ArrayList<>();
-            for (RuleDef r : new RuleDef[]{adv, scen, variant}) if (r != null) { withLv.add(r); lvs.add(r == adv ? advLevel : 0); }
-            withLv.addAll(o.extraRules); lvs.addAll(o.extraLevels);
-            for (int k = 0; k < withLv.size(); k++) { RuleDef r = withLv.get(k);
-                for (int i : r.active(lvs.get(k))) {
-                    String sp = r.spec.get(i);
-                    if (sp.startsWith("cfg:")) { String[] p = sp.split(":"); cfg.merge(p[1], Integer.parseInt(p[2]), Integer::sum); }
-                }
+        }
+        List<RuleDef> withLv = new ArrayList<>(); List<Integer> lvs = new ArrayList<>();
+        for (RuleDef r : new RuleDef[]{adv, scen, variant}) if (r != null) { withLv.add(r); lvs.add(r == adv ? advLevel : 0); }
+        withLv.addAll(o.extraRules); lvs.addAll(o.extraLevels);
+        for (int k = 0; k < withLv.size(); k++) { RuleDef r = withLv.get(k);
+            for (int i : r.active(lvs.get(k))) {
+                String sp = r.spec.get(i);
+                if (sp.startsWith("cfg:")) { String[] p = sp.split(":"); cfg.merge(p[1], Integer.parseInt(p[2]), Integer::sum); }
             }
         }
 
@@ -186,26 +185,26 @@ public final class Setup {
             if (!found) throw new IllegalStateException("선천 능력 " + in.name + " 의 수호자 '" + in.spirit + "' 이 없습니다.");
         }
         List<LandDef> map = new ArrayList<>(); List<int[]> links = new ArrayList<>();
-        for (Data.Block b : Data.require(ds, sc + "map.txt")) {
+        for (Data.Block b : Data.require(ds, "map.txt")) {
             if (b.type.equals("land")) map.add(LandDef.from(b));
             else if (b.type.equals("link")) for (String x : b.all("pair")) { String[] p = x.split("-"); links.add(new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())}); }
         }
-        String mapSize = scenario || o.mapSize == null ? "normal" : o.mapSize;
-        if (o.regionMap != null && !scenario) { map = new ArrayList<>(); for (LandDef d : o.regionMap) map.add(d.copy()); links.clear(); mapSize = map.size() >= 10 ? "large" : "normal"; } // 큰 지역(토끼굴)은 큰 섬 보정
+        String mapSize = o.mapSize == null ? "normal" : o.mapSize;
+        if (o.regionMap != null) { map = new ArrayList<>(); for (LandDef d : o.regionMap) map.add(d.copy()); links.clear(); mapSize = map.size() >= 10 ? "large" : "normal"; } // 큰 지역(토끼굴)은 큰 섬 보정
         else resizeMap(map, links, mapSize);
         List<EventDef> events = new ArrayList<>();
-        if (!scenario) for (Data.Block b : Data.parse(ds, "events.txt")) if (b.type.equals("event")) events.add(EventDef.from(b));
+        for (Data.Block b : Data.parse(ds, "events.txt")) if (b.type.equals("event")) events.add(EventDef.from(b));
         List<TerrorDef> terrors = new ArrayList<>();
         for (Data.Block b : Data.require(ds, "terror.txt")) if (b.type.equals("terror")) terrors.add(TerrorDef.from(b));
         List<StageDef> stages = new ArrayList<>();
-        for (Data.Block b : Data.require(ds, sc + "invaders.txt")) if (b.type.equals("stage")) stages.add(StageDef.from(b));
+        for (Data.Block b : Data.require(ds, "invaders.txt")) if (b.type.equals("stage")) stages.add(StageDef.from(b));
+        if (o.lesson) for (Data.Block b : Data.require(ds, "lesson/invaders.txt")) if (b.type.equals("stage")) { // 같은 단계를 통째로 바꿈
+            final StageDef st = StageDef.from(b); stages.removeIf(x -> x.stage == st.stage); stages.add(st);
+        }
 
         // 정령 선택
         List<SpiritDef> chosen = new ArrayList<>();
-        if (scenario) {
-            for (SpiritDef s : spirits) if (s.id.equals("ember")) chosen.add(s);
-            if (chosen.isEmpty()) chosen.add(spirits.get(0));
-        } else if (o.spiritIds != null && !o.spiritIds.isEmpty()) {
+        if (o.spiritIds != null && !o.spiritIds.isEmpty()) {
             for (String id : o.spiritIds) for (SpiritDef s : spirits) if (s.id.equals(id)) chosen.add(s);
             if (chosen.isEmpty()) throw new IllegalStateException("수호자 id 를 찾을 수 없습니다: " + o.spiritIds);
         } else if (autoPick) {
@@ -221,22 +220,23 @@ public final class Setup {
                 chosen.add(pool.remove(io.choose((i + 1) + "번째 수호자를 고르세요:", names)));
             }
         }
-        if (scenario) { cfg.put("random_setup", 0); cfg.put("start_pick", 0); cfg.put("rewards", 0); } // 튜토리얼 판은 정해진 배치
+        if (o.lesson) for (Data.Block b : Data.require(ds, "lesson/settings.txt"))
+            for (Map.Entry<String, List<String>> e : b.values.entrySet()) cfg.put(e.getKey(), Integer.parseInt(e.getValue().get(0)));
         if (!mapSize.equals("normal")) { // 섬 크기에 맞춰 공포·황폐 조정 (settings.txt map_small_* / map_large_*)
             cfg.merge("fear_per_spirit", cfg.getOrDefault("map_" + mapSize + "_fear", 0), Integer::sum);
             cfg.merge("blight_healthy_per_spirit", cfg.getOrDefault("map_" + mapSize + "_blight", 0), Integer::sum);
         }
         if (mapSize.equals("large") && o.regionMap == null) coastFromHexes(map, Math.max(1, chosen.size()));
-        if (o.regionMap != null && !scenario) cfg.put("fixed_map", 1); // 지역 지도: 지형을 섞지 않음 (시작 말만 섞음)
+        if (o.regionMap != null) cfg.put("fixed_map", 1); // 지역 지도: 지형을 섞지 않음 (시작 말만 섞음)
         Game g = new Game(io, rnd, cfg);
         g.extraStartCards.addAll(o.extraStartCards);
-        if (!scenario) g.ghosts.addAll(o.ghosts);
+        g.ghosts.addAll(o.ghosts);
         g.regionName = o.regionName; g.regionScene = o.regionScene;
         g.difficultyName = diffName; g.mapSize = mapSize;
         if (adv != null) g.addRules(adv, advLevel);
         if (scen != null) g.addRules(scen, 0);
         if (variant != null) g.addRules(variant, 0);
-        if (!scenario) for (int k = 0; k < o.extraRules.size(); k++) g.addRules(o.extraRules.get(k), o.extraLevels.get(k));
+        for (int k = 0; k < o.extraRules.size(); k++) g.addRules(o.extraRules.get(k), o.extraLevels.get(k));
         for (Data.Block b : Data.parse(ds, "blight.txt")) if (b.type.equals("blight")) g.blightCards.add(BlightDef.from(b));
         List<CardDef> deckCards = cards;
         if (!o.lockedCards.isEmpty()) {

@@ -8,11 +8,12 @@ import island.engine.DataSource;
 import island.engine.Game;
 import island.engine.Io;
 import island.engine.PlayRecord;
+import island.engine.Setup;
 
 /** 시작 화면에서 고른 판 설정. 저장 파일에 글로 적어 두었다가 이어하기 때 같은 판을 다시 만든다. */
 class GameSpec {
-    boolean tutorialScenario;   // 튜토리얼 시나리오 (짧은 연습 판)
-    boolean hints = true;       // 단계별 설명 (튜토리얼 안내 상자)
+    /** 배우는 판: 재판정의 시작 배치가 정해져 있고(Setup.Options.lesson) 첫 3라운드 동안 말풍선(Coach)이 누를 곳을 가리킨다 */
+    boolean teach;
     int difficulty = 1;
     String advId = "none"; int advLevel = 1;
     String scenId = "none";
@@ -39,8 +40,14 @@ class GameSpec {
     String campaignSave() { return campaignRegion.isEmpty() ? null : CampaignStore.text(); }
 
     String write() {
-        return "tutorial=" + tutorialScenario + "\nhints=" + hints + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
+        return "teach=" + teach + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
                 + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n";
+    }
+
+    /** 배우기 버튼으로 여는 판: 첫 지역, 연습 난이도 */
+    static GameSpec lesson(String spirit) {
+        GameSpec g = new GameSpec(); g.teach = true; g.region = Setup.LESSON_REGION; g.difficulty = 0; g.spiritIds.add(spirit);
+        return g;
     }
 
     static GameSpec read(String text) {
@@ -49,8 +56,7 @@ class GameSpec {
             int e = line.indexOf('='); if (e < 0) continue;
             String k = line.substring(0, e).trim(), v = line.substring(e + 1).trim();
             switch (k) {
-                case "tutorial": g.tutorialScenario = Boolean.parseBoolean(v); break;
-                case "hints": g.hints = Boolean.parseBoolean(v); break;
+                case "teach": g.teach = Boolean.parseBoolean(v); break;
                 case "difficulty": g.difficulty = Integer.parseInt(v); break;
                 case "adv": g.advId = v; break;
                 case "advLevel": g.advLevel = Integer.parseInt(v); break;

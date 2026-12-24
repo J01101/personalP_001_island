@@ -24,7 +24,7 @@ class Profile {
     static final String[][] ACHIEVEMENTS = {
         {"first_game", "첫걸음", "한 판을 끝까지 마치기"},
         {"first_win", "나라의 수호자", "처음으로 승리하기"},
-        {"tutorial", "연습 완료", "튜토리얼 판에서 승리하기"},
+        {"tutorial", "연습 완료", "배우는 판에서 승리하기"},
         {"win_ember", "불타는 눈의 길", "재버워크와 함께 승리하기"},
         {"win_mist", "웃음의 길", "체셔 고양이와 함께 승리하기"},
         {"win_root", "여왕의 길", "하트 여왕과 함께 승리하기"},
@@ -42,7 +42,7 @@ class Profile {
 
     /** 한 판 결과 (결과 화면용) */
     static final class Result {
-        boolean won, tutorial, newBest;
+        boolean won, newBest;
         int score, stars, bestScore;
         String reason = "";
         Game.Summary m;
@@ -56,6 +56,8 @@ class Profile {
     int games, wins, bestScore;
     /** 설정: 소리 / 진동 */
     boolean soundOn = true, vibrateOn = true;
+    /** 설명 말풍선 (Coach) */
+    boolean coachOn = true;
     float volume = 0.8f, textScale = 1f;
     final Map<String, int[]> spirit = new LinkedHashMap<>();   // id -> {판, 승}
     final Map<String, int[]> adv = new LinkedHashMap<>();      // id -> {판, 승, 이긴 최고 단계, 최고 점수}
@@ -70,15 +72,15 @@ class Profile {
     // ---------------------------------------------------------------- 결과 반영
     synchronized Result record(GameSpec spec, Game.Summary m, Setup.Catalog cat) {
         Result r = new Result();
-        r.m = m; r.won = m.won; r.reason = m.result; r.tutorial = spec.tutorialScenario;
-        boolean hasAdv = !spec.tutorialScenario && !"none".equals(spec.advId);
-        int diff = spec.tutorialScenario ? 0 : spec.difficulty;
+        r.m = m; r.won = m.won; r.reason = m.result;
+        boolean hasAdv = !"none".equals(spec.advId);
+        int diff = spec.difficulty;
         // 점수
         if (m.won) {
             add(r, "승리", 100);
             if (diff > 0) add(r, "난이도 " + nameOf(cat.difficulties, String.valueOf(diff)), 40 * diff);
             if (hasAdv) add(r, nameOf(cat.adversaries, spec.advId) + " " + spec.advLevel + "단계", 30 * spec.advLevel);
-            if (!spec.tutorialScenario && !"none".equals(spec.scenId)) add(r, "시나리오", 20);
+            if (!"none".equals(spec.scenId)) add(r, "시나리오", 20);
             add(r, "남은 현실 카드 " + m.deckLeft + "장", 10 * m.deckLeft);
         } else {
             add(r, "버틴 라운드 " + m.rounds, 5 * m.rounds);
@@ -105,26 +107,24 @@ class Profile {
         r.newBest = r.score > bestScore && games > 1;
         bestScore = Math.max(bestScore, r.score);
         r.bestScore = bestScore;
-        if (!spec.tutorialScenario) {
-            for (String id : spec.spiritIds) { int[] a = get(spirit, id, 2); a[0]++; if (m.won) a[1]++; }
-            String key = hasAdv ? spec.advId : "none";
-            int[] a = get(adv, key, 4); a[0]++;
-            if (m.won) { a[1]++; if (hasAdv) a[2] = Math.max(a[2], spec.advLevel); }
-            a[3] = Math.max(a[3], r.score);
-        }
+        for (String id : spec.spiritIds) { int[] a = get(spirit, id, 2); a[0]++; if (m.won) a[1]++; }
+        String key = hasAdv ? spec.advId : "none";
+        int[] a = get(adv, key, 4); a[0]++;
+        if (m.won) { a[1]++; if (hasAdv) a[2] = Math.max(a[2], spec.advLevel); }
+        a[3] = Math.max(a[3], r.score);
         // 업적
         unlock(r, "first_game", true);
         unlock(r, "first_win", m.won);
-        unlock(r, "tutorial", m.won && spec.tutorialScenario);
-        for (String id : new String[]{"ember", "mist", "root", "seed"}) unlock(r, "win_" + id, m.won && !spec.tutorialScenario && spec.spiritIds.contains(id));
+        unlock(r, "tutorial", m.won && spec.teach);
+        for (String id : new String[]{"ember", "mist", "root", "seed"}) unlock(r, "win_" + id, m.won && spec.spiritIds.contains(id));
         unlock(r, "team3", m.won && m.players >= 3);
         unlock(r, "win_hard", m.won && diff >= 2);
         unlock(r, "win_adv", m.won && hasAdv);
-        unlock(r, "adv_lv3", m.won && !spec.tutorialScenario && spec.pressure >= 3);
+        unlock(r, "adv_lv3", m.won && spec.pressure >= 3);
         unlock(r, "fear_win", m.fearVictory);
         unlock(r, "flawless", m.won && m.blightAdded == 0);
         unlock(r, "three_stars", r.stars >= 3);
-        unlock(r, "scenario_win", m.won && !spec.tutorialScenario && !"none".equals(spec.scenId));
+        unlock(r, "scenario_win", m.won && !"none".equals(spec.scenId));
         unlock(r, "destroyer", m.invadersDestroyed >= 30);
         // 새로 열린 것
         if (!hardBefore && difficultyUnlocked(2)) r.unlocks.add("어려움 난이도");
@@ -157,6 +157,7 @@ class Profile {
                 else if (k.equals("best")) bestScore = Integer.parseInt(v);
                 else if (k.equals("sound")) soundOn = !v.equals("0");
                 else if (k.equals("vibrate")) vibrateOn = !v.equals("0");
+                else if (k.equals("coach")) coachOn = !v.equals("0");
                 else if (k.equals("volume")) volume = Float.parseFloat(v);
                 else if (k.equals("textScale")) textScale = Float.parseFloat(v);
                 else if (k.equals("achievements")) { for (String a : v.split(",")) if (!a.isEmpty()) achieved.add(a); }
@@ -176,6 +177,7 @@ class Profile {
         sb.append("games=").append(games).append('\n').append("wins=").append(wins).append('\n').append("best=").append(bestScore).append('\n');
         sb.append("sound=").append(soundOn ? 1 : 0).append('\n').append("vibrate=").append(vibrateOn ? 1 : 0).append('\n')
           .append("volume=").append(volume).append('\n').append("textScale=").append(textScale).append('\n');
+        sb.append("coach=").append(coachOn ? 1 : 0).append('\n');
         sb.append("achievements=").append(String.join(",", achieved)).append('\n');
         sb.append("tips=").append(String.join(",", seenTips)).append('\n');
         for (Map.Entry<String, int[]> e : spirit.entrySet()) sb.append("spirit.").append(e.getKey()).append('=').append(join(e.getValue())).append('\n');

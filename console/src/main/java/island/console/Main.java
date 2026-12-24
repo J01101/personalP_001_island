@@ -64,7 +64,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         String dataDir = "assets/data"; long seed = System.nanoTime(); boolean auto = false, smartBot = false; List<String> spiritPick = null; int games = 0;
-        int difficulty = -1, players = 0; boolean scenarioTest = false, campaign = false, fresh = false;
+        int difficulty = -1, players = 0; boolean lesson = false, campaign = false, fresh = false;
         String advId = null, scenId = null, variantId = null, mapSize = null, replayFile = null; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -74,7 +74,7 @@ public class Main {
                 case "--games": games = Integer.parseInt(args[++i]); auto = true; break;
                 case "--difficulty": difficulty = Integer.parseInt(args[++i]) - 1; break;
                 case "--players": players = Integer.parseInt(args[++i]); break;
-                case "--scenario": scenarioTest = true; break;
+                case "--lesson": lesson = true; break;
                 case "--adversary": advId = args[++i]; break;
                 case "--level": advLevel = Integer.parseInt(args[++i]); break;
                 case "--scen": scenId = args[++i]; break;
@@ -95,8 +95,8 @@ public class Main {
             else CampaignMain.interactive(dir, seed, auto, fresh, difficulty, spiritPick);
             return;
         }
-        final Setup.Options o = new Setup.Options();
-        o.players = players; o.variantId = variantId; o.mapSize = mapSize; o.spiritIds = spiritPick; o.scenario = scenarioTest;
+        final Setup.Options o = lesson ? Setup.lessonOptions(dir) : new Setup.Options(); // --lesson: 배우는 판 (재판정)
+        o.players = players; o.variantId = variantId; o.mapSize = mapSize; if (spiritPick != null || !lesson) o.spiritIds = spiritPick;
         if (auto) { // 자동 진행: 정하지 않은 것은 기본 난이도, 적대 세력·시나리오 없음
             o.autoPick = true; o.difficulty = difficulty < 0 ? 1 : difficulty;
             o.advId = advId == null ? "none" : advId; o.advLevel = Math.max(advLevel, advId == null ? 0 : 1); o.scenId = scenId == null ? "none" : scenId;

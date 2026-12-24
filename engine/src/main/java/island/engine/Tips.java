@@ -4,18 +4,18 @@ package island.engine;
 final class Tips {
     private Tips() { }
 
-    // ---- 처음 한 번 뜨는 '알아두기' 창용 짧은 글 (도움말엔 *_LONG). 원칙: 한두 줄.
-    static final String DAMAGE = "피해는 침식마다 나눠 줘요. 남은 피해는 라운드 끝까지 쌓여요.";
-    static final String BLIGHT_FLIP = "나라가 바랬어요. 이제 얼룩이 옆 땅으로 번져요.\n이 얼룩까지 바닥나면 패배.";
-    static final String FEAR = "혼란이 차면 혼란 카드. 혼란 카드를 모으면 승리.\n침식Ⅱ 파괴 +1, 침식Ⅲ 파괴 +2";
+    // ---- 처음 한 번 뜨는 말풍선용 짧은 글 (도움말엔 *_LONG). 원칙: 짧은 두 줄.
+    static final String DAMAGE = "침식마다 피해를 나눠 줘요.\n남은 피해는 라운드 끝까지 쌓여요.";
+    static final String BLIGHT_FLIP = "이제 얼룩이 옆 땅으로 번져요.\n얼룩이 다 차면 패배해요.";
+    static final String FEAR = "막대가 차면 혼란 카드를 얻어요.\n모을수록 승리가 쉬워져요.";
     static String terrorCard(Game g) {
-        return "혼란 카드는 다음 앨리스의 차례에 발동.\n" + g.c("terror_level2_at") + "장, " + g.c("terror_level3_at") + "장에서 혼란 단계가 올라 승리가 쉬워져요.";
+        return "다음 앨리스의 차례에 효과가 나와요.\n" + g.c("terror_level2_at") + "장을 모으면 승리가 쉬워져요.";
     }
     static final String TERROR_RESOLVE = "지금 혼란 단계의 효과만 적용돼요.";
-    static final String BEASTS = "병정: '병정 습격' 때 1마리당 피해 2.\n등장이 오면 침식Ⅰ 1개를 쫓아내고 사라져요.";
-    static final String LATE = "이제 등장마다 침식Ⅰ이 1개 더 와요.\n침식의 마지막 몰아치기예요!";
-    static String scared(int at) { return "한 라운드에 한 땅에서 혼란이 " + at + " 이상 생기면\n침식이 겁먹어 그 땅 다음 강화를 건너뛰어요."; }
-    static final String TRACKS = "꿈조각을 놓으면 그 트랙 칸이 열려요.\n에너지 = 매 차례 수입, 카드 수 = 낼 수 있는 장수";
+    static final String BEASTS = "'병정 습격' 때 침식에 피해 2를 줘요.\n등장이 오면 침식Ⅰ 1개를 쫓아내요.";
+    static final String LATE = "마지막 몰아치기예요!\n이제 등장마다 침식Ⅰ이 1개 더 와요.";
+    static String scared(int at) { return "한 땅에 혼란이 " + at + " 이상 생기면\n그 땅은 다음 강화를 건너뛰어요."; }
+    static final String TRACKS = "꿈조각을 놓으면 다음 칸이 열려요.\n에너지는 매 차례 받고, 카드 수만큼 내요.";
 
     static final String FEAR_LONG =
         "혼란: 침식Ⅱ 파괴 +1, 침식Ⅲ 파괴 +2, 카드 효과\n" +
@@ -38,20 +38,13 @@ final class Tips {
         "'3+불꽃' 칸: 그 원소를 매 차례 1개\n" +
         "'회수' 칸: 매 성장 뒤 버린 카드 1장 회수";
 
-    static final String WILDS = "미로: 등장을 1번 막고 사라져요.";
-    static final String DISEASE = "다과회: 강화를 1번 막고 사라져요.";
-    static final String STRIFE = "말다툼: 공격 때 가장 센 침식 1개가 쉬어요.";
+    static final String WILDS = "등장을 1번 막고 사라져요.";
+    static final String DISEASE = "강화를 1번 막고 사라져요.";
+    static final String STRIFE = "공격 때 가장 센 침식 1개가 쉬어요.";
 
-    /** 공포 단계별 승리 조건 안내 */
-    static String level(int lv, Game g) {
-        int lv2 = g.c("terror_level2_at"), lv3 = g.c("terror_level3_at"), all = g.terrorEarned + g.terrorDeck.size();
-        StringBuilder sb = new StringBuilder();
-        if (lv > 1) sb.append("승리 조건이 쉬워졌어요.\n");
-        sb.append(lv == 1 ? "▶ " : "   ").append("1단계: 나라에 침식이 하나도 없으면 승리\n");
-        sb.append(lv == 2 ? "▶ " : "   ").append("2단계 (혼란 카드 " + lv2 + "장): 침식Ⅱ와 침식Ⅲ이 없으면 승리\n");
-        sb.append(lv == 3 ? "▶ " : "   ").append("3단계 (혼란 카드 " + lv3 + "장): 침식Ⅲ이 없으면 승리\n");
-        sb.append("   혼란 카드 " + all + "장을 모두 얻으면 즉시 승리\n");
-        sb.append("패배: 바랜 나라의 얼룩 바닥 · 꿈조각 전멸 · 현실 덱 바닥");
-        return sb.toString();
-    }
+    static final String INNATE = "낸 카드의 원소가 모이면 열려요.\n에너지 없이 쓸 수 있어요.";
+    static final String EVENT = "앨리스의 차례 전에 한 번씩 일어나요.\n좋은 일도, 나쁜 일도 있어요.";
+    static final String WIN = "침식을 모두 없애면 승리예요.\n혼란 카드를 모으면 더 쉬워져요.";
+    /** 혼란 단계가 오른 순간. 단계별 조건 전체는 위쪽 막대를 누르면 나오는 창(GoalPopup)에 있다 */
+    static String level(String goal) { return "승리 조건이 쉬워졌어요.\n이제 " + goal + "만 없애면 승리예요."; }
 }

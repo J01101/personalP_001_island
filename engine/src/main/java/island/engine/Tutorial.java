@@ -1,6 +1,6 @@
 package island.engine;
 
-/** 튜토리얼과 도움말 문구. 자유롭게 고쳐도 됩니다. */
+/** 도움말과 콘솔용 단계별 설명 문구. 화면판의 배우는 말풍선은 core 의 Coach. 자유롭게 고쳐도 됩니다. */
 final class Tutorial {
     // 원칙: 한 줄에 하나, 짧게. 자세한 건 도움말 탭에서.
     static final String TOKENS =
@@ -43,37 +43,18 @@ final class Tutorial {
     static final String SUMMARY =
         "혼란: 침식Ⅱ 파괴 1, 침식Ⅲ 파괴 2, 카드 효과\n" + TOKENS;
 
-    // ---------------- 튜토리얼 시나리오 (정찰대 소탕)
-    static final String SCENARIO_INTRO =
-        "튜토리얼: 침식Ⅰ 3개를 모두 없애면 승리! 당신은 재버워크입니다.\n" +
-        "막히면 h (추천)";
-    static final String[] SCENARIO_ROUNDS = {
-        "1라운드: [8] 오래된 독버섯숲에 '강화!'가 떴어요.\n" +
-        "빠른 카드 '재버워크의 콧김'으로 [8] 침식Ⅰ을 없애면 침식Ⅱ가 안 생겨요.",
-        "2라운드: 손패가 모자라면 성장에서 '회수'.\n" +
-        "느린 카드는 침식 다음이라 방금 온 침식Ⅰ을 치울 때 좋아요.",
-        "3라운드: 남은 침식Ⅰ을 세어 보세요. 침식Ⅱ가 없으면 새 침식Ⅰ도 적게 와요."
-    };
-    static final String SCENARIO_WIN =
-        "튜토리얼 완료! 강화될 땅의 침식Ⅰ을 먼저 끊는 게 핵심이에요.\n" +
-        "다음은 '연습' 난이도를 추천해요.";
-    static final String SCENARIO_LOSE =
-        "아쉬워요! 강화! 땅의 침식Ⅰ을 빠른 카드로 먼저 없애 보세요. (h = 추천)";
-
     // ---------------- 그래픽 화면용 (지도·버튼이 보이므로 콘솔 입력 안내를 바꾼다)
     static final String BOARD_VISUAL =
         "육각형 하나 = 땅 하나, 맞닿으면 인접. 보라 테두리 = 경계, 현실이 들어오는 곳.\n" +
         "빨간 '공격' / 주황 '강화' = 이번 라운드 대상\n" +
         "땅을 누르면 자세한 정보";
-    /** 그래픽 화면에서 보여 줄 튜토리얼 문장. 콘솔 전용 안내(키 입력, 글자 지도)를 바꾼다. */
+    /** 그래픽 화면의 도움말 문장. 콘솔 전용 안내(키 입력, 글자 지도)를 바꾼다. */
     static String forScreen(String key, String text) {
         if (key.equals("board")) return BOARD_VISUAL;
         if (key.equals("play")) text += "\n한 번 누르면 올라오고, 다시 누르면 내기\n길게 누르면 크게 보기";
         return text
             .replace("막히면 ? (도움말), h (추천), m (지도)", "막히면 아래 '추천' 버튼")
-            .replace("막히면 h (추천)", "막히면 아래 '추천' 버튼")
-            .replace(" (h = 추천)", "")
             .replace("땅 번호로 대상을 고릅니다 (>> = 고를 수 있는 땅).", "노란 땅을 눌러 고릅니다.")
-            .replace("'강화!'가 떴어요", "주황 '강화'가 떴어요").replace("공격!", "공격").replace("강화!", "강화");
+            .replace("공격!", "공격").replace("강화!", "강화");
     }
 }

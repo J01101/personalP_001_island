@@ -129,22 +129,22 @@ public final class PlayRecord {
     public static Game build(DataSource ds, Io io, String specText, String campaignSave) {
         Map<String, String> m = map(specText);
         Random rnd = new Random(Long.parseLong(m.getOrDefault("seed", "0")));
-        boolean hints = Boolean.parseBoolean(m.getOrDefault("hints", "true"));
         int rules = Integer.parseInt(m.getOrDefault("rules", "1")); boolean pass = rules >= 2;
-        if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) { Game t = Setup.tutorialGame(ds, io, rnd); t.passable = pass; return t; }
+        if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) throw new IllegalStateException("없어진 예전 연습 판이라 다시 만들 수 없어요");
         Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));
-        g.tutorial = hints; g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4;
+        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4;
         return g;
     }
 
-    /** 판 설정 글의 Setup.Options (튜토리얼 판 제외). 봇을 같은 섬·같은 조건으로 돌릴 때 쓴다 */
+    /** 판 설정 글의 Setup.Options . 봇을 같은 섬·같은 조건으로 돌릴 때 쓴다 */
     public static Setup.Options options(DataSource ds, String specText, String campaignSave) { return options(ds, map(specText), campaignSave); }
 
     static Setup.Options options(DataSource ds, Map<String, String> m, String campaignSave) {
-        String campaignRegion = m.getOrDefault("campaign", "");
+        String campaignRegion = m.getOrDefault("campaign", ""); boolean lesson = Boolean.parseBoolean(m.getOrDefault("teach", "false"));
         if (!campaignRegion.isEmpty()) {
             Campaign c = Campaign.load(ds, campaignSave);
-            return c.optionsFor(c.region(campaignRegion));
+            Setup.Options co = c.optionsFor(c.region(campaignRegion)); if (lesson) { co.lesson = true; co.difficulty = 0; }
+            return co;
         }
         String region = m.getOrDefault("region", "none");
         int pressure = Integer.parseInt(m.getOrDefault("pressure", "0"));
@@ -166,7 +166,7 @@ public final class PlayRecord {
         }
         o.difficulty = Integer.parseInt(m.getOrDefault("difficulty", "1"));
         o.variantId = m.getOrDefault("variant", "none"); o.mapSize = m.getOrDefault("map", "normal");
-        o.spiritIds = spiritIds; o.players = spiritIds.size();
+        o.spiritIds = spiritIds; o.players = spiritIds.size(); o.lesson = lesson;
         return o;
     }
 
@@ -180,7 +180,6 @@ public final class PlayRecord {
         public ReplayIo(List<Integer> answers) { this.answers = answers; }
         @Override public boolean drawsMap() { return true; }
         @Override public void println(String s) { }
-        @Override public void tutorial(String text) { }
         @Override public void pause(String msg) {
             if (pos >= answers.size()) throw new End();
             if (answers.get(pos) == PAUSE_MARK) pos++; else mismatches++;

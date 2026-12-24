@@ -7,6 +7,8 @@ import java.util.Map;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
@@ -146,6 +148,17 @@ class HandRow extends WidgetGroup {
 
     /** 이 카드의 그림 (쓰는 연출이 날아오르기 시작할 자리를 찾을 때). 없으면 null */
     CardView view(String id) { for (CardView c : cards) if (c.card.id.equals(id)) return c; return null; }
+
+    /** 카드에서 보이는 부분 (겹친 쪽은 빼고). 없으면 null */
+    Rectangle spot(String id) {
+        for (int i = 0; i < cards.size(); i++) if (cards.get(i).card.id.equals(id)) {
+            Vector2 p = localToStageCoordinates(new Vector2(xs[i], 0));
+            if (small(i)) return new Rectangle(p.x, p.y + getHeight() - PILE_HEAD - cardH * PILE, CARD_W * PILE, cardH * PILE);
+            float w = i == sel || i == cards.size() - 1 ? CARD_W : Math.min(CARD_W, xs[i + 1] - xs[i]), low = Math.max(p.y, 4);
+            return new Rectangle(p.x, low, w, p.y + (peek ? getHeight() : cardH + (i == sel ? FOOT : 0)) - low);
+        }
+        return null;
+    }
 
     @Override public void act(float delta) { super.act(delta); touch.tick(delta); }
 

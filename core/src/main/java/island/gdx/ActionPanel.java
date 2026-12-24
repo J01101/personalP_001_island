@@ -7,6 +7,7 @@ import java.util.regex.Pattern;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -109,6 +110,16 @@ class ActionPanel extends Table {
     }
     private String twiceText(String t, String armed) { return endAsked ? armed : t; }
 
+    // ---------------------------------------------------------------- 말풍선(Coach)이 가리킬 자리. 화면에 없으면 null
+    private final List<Table> tiles = new ArrayList<>(); private TextButton mainBtn;
+    int picked() { return locked ? -1 : sel; }
+    String pickedCard() { return locked ? null : selCard; }
+    Rectangle choiceSpot(int i) { return i < tiles.size() ? Ui.spot(tiles.get(i), 0) : null; }
+    Rectangle trackSpot() { Rectangle a = Ui.spot(energyStrip, 2), b = Ui.spot(playsStrip, 2); return a == null || b == null ? null : a.merge(b); }
+    Rectangle cardSpot(String id) { return hand.getStage() == null ? null : hand.spot(id); }
+    Rectangle handSpot() { return Ui.spot(hand, 0); }
+    Rectangle mainSpot() { return Ui.spot(mainBtn, 0); }
+
     // ---------------------------------------------------------------- 밖에서 부르는 것
     void clearAll() { snap = null; req = null; result = null; feed.clear(); rebuild(); }
 
@@ -181,7 +192,7 @@ class ActionPanel extends Table {
     static boolean toSpirit(Snapshot.CardView c) { return "수호자 대상".equals(c.range); }
 
     private void rebuild() {
-        using = null;
+        using = null; tiles.clear(); mainBtn = null;
         stepper.clear(); res.clear(); body.clearChildren(); /* clear() 는 누르기까지 지운다 */ bar.clear(); body.top(); resShown = false;
         app.hintLands(null);
         steps();
@@ -278,7 +289,7 @@ class ActionPanel extends Table {
             if (mainAct == null || main.length() > 9) Ui.font(b, mainAct == null ? theme.small : theme.head);
             if (mainAct == null) b.getLabel().setColor(Theme.TEXT_DIM);
             b.getLabel().setWrap(true);
-            bar.add(b).grow().minWidth(0);
+            bar.add(b).grow().minWidth(0); mainBtn = b;
         } else if (growing() && spirit() != null && !resShown) { // 트랙이 자원 줄 자리를 쓰는 동안: 지금 가진 에너지는 여기에
             Snapshot.SpiritView sv = spirit(); Table t = new Table();
             t.add(Ui.label(theme, "지금 에너지", "small", Theme.TEXT_DIM)).padRight(6);
@@ -361,7 +372,8 @@ class ActionPanel extends Table {
         float room = bodyH - 86, h = tileH();
         Table grid = new Table();
         for (int i = 0; i < n; i++) {
-            grid.add(tile(a, i)).width((W - 8) / 2).height(h).padRight(i % 2 == 0 ? 8 : 0).padBottom(i / 2 < rows - 1 ? 6 : 2);
+            Table t = tile(a, i); tiles.add(t);
+            grid.add(t).width((W - 8) / 2).height(h).padRight(i % 2 == 0 ? 8 : 0).padBottom(i / 2 < rows - 1 ? 6 : 2);
             if (i % 2 == 1) grid.row();
         }
         body.add(grid).width(W).left().row();
@@ -513,6 +525,7 @@ class ActionPanel extends Table {
             Ui.font(b, theme.normal);
             b.getLabel().setWrap(true); b.getLabel().setAlignment(Align.left); b.getLabelCell().pad(9, 14, 9, 14);
             if (sel == i) b.add(Ui.chip(theme, "확정", Theme.PRIMARY, Color.WHITE)).padRight(10);
+            tiles.add(b);
             in.add(b).width(W - 16).minHeight(50).padBottom(7).row();
         }
         ScrollPane sp = new ScrollPane(in, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);

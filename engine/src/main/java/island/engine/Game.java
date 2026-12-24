@@ -103,7 +103,7 @@ public class Game {
     /** 지금 면(건강한 섬 / 병든 섬)의 황폐 더미 총량. 표시용 "황폐 (총량-남은)/총량" */
     int blightCap;
     boolean over; public boolean won; public String result = "";
-    public volatile boolean tutorial; public boolean scenario; String phase = "setup";
+    public volatile boolean tutorial; String phase = "setup";
     /** 지금 단계의 이름표 (라운드 + 단계, 성장·카드는 수호자마다 따로). 화면이 "같은 단계 안에서만 되돌리기"를 판단하는 데 쓴다 */
     public String stepKey() { return round + "/" + phase + ("growth".equals(phase) || "play".equals(phase) ? "/" + (current == null ? -1 : current.idx) : ""); }
     /** 지금 행동 중인 정령 (화면 표시용). */
@@ -698,8 +698,7 @@ public class Game {
         io.game = this;
         io.help = this::helpText;
         io.map = () -> renderMap(Collections.<Integer>emptySet()) + "\n" + forecast();
-        if (scenario) { tut("scenario", Tutorial.SCENARIO_INTRO); tutorialShown.add("intro"); }
-        else tut("intro", Tutorial.INTRO);
+        tut("intro", Tutorial.INTRO);
         if (!regionName.isEmpty()) {
             // 캠페인: 장면 몇 줄("> ") → 큰 머리줄("## ") + 구분선 → 규칙
             // 화면판의 "게임 시작" 창에 그대로 나옴 (NoticePopup: "> " 장면, "## " 큰 머리줄 + 구분선)
@@ -719,7 +718,7 @@ public class Game {
         for (String e : setupEffects) apply(e, spirits.isEmpty() ? null : spirits.get(0), null);
         io.println("\n게임 시작! 침식이 나라에 처음 스며들어요.");
         if (!mapSize.equals("normal")) io.println(Setup.mapSizeName(mapSize) + ": 지도판마다 " + (mapSize.equals("small") ? 6 : 11) + "칸");
-        io.tip("win", "어떻게 이기나요?", Tips.level(1, this));
+        io.tip("win", "어떻게 이기나요?", Tips.WIN);
         for (Land x : lands) if (x.beasts > 0) { io.tip("beasts", "병정이란?", Tips.BEASTS); break; }
         String first = invaderDeck.remove(0); deckStage.remove(0);
         io.event("draw_invader", -1, -1, slotText(first) + " 지형에 침식이 처음 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(first));
@@ -733,7 +732,6 @@ public class Game {
             phaseFx(true, "라운드 " + round, "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)));
             showBoard();
             tut("board", Tutorial.BOARD);
-            if (scenario && round <= Tutorial.SCENARIO_ROUNDS.length) tut("sc" + round, Tutorial.SCENARIO_ROUNDS[round - 1]);
             if (!roundEffects.isEmpty()) { io.println("\n-- 라운드 시작 효과 --"); for (String e : roundEffects) apply(e, null, null); }
             for (Spirit s : spirits) { if (over) break; spiritPhase(s); }
             if (over) break;
@@ -750,7 +748,6 @@ public class Game {
         recordRound();
         io.println("");
         io.println("############ " + (won ? "승리!" : "패배...") + " ############");
-        if (scenario) { String t = won ? Tutorial.SCENARIO_WIN : Tutorial.SCENARIO_LOSE; io.println(io.visual() ? Tutorial.forScreen("end", t) : t); }
         io.println(result);
         if (!io.drawsMap()) io.println(renderMap(Collections.<Integer>emptySet()));
         io.println("-- 결과 요약 (난이도 " + difficultyName + ") --");
@@ -843,7 +840,7 @@ public class Game {
                 if (c < 0) break;
                 plays += cancelPlayed(s, c); continue;
             }
-            if (io.visual()) { a.lands = new ArrayList<>(); for (CardDef cd : afford) a.lands.add(targets(s, cd.range, cd.source, cd.target)); }
+            if (io.visual()) { a.lands = new ArrayList<>(); a.aims = new ArrayList<>(); for (CardDef cd : afford) { a.lands.add(targets(s, cd.range, cd.source, cd.target)); a.aims.add(aim(s, cd)); } }
             addCancels(s, a, sc, rs);
             a.scores = sc.stream().mapToDouble(Double::doubleValue).toArray(); a.reasons = rs.toArray(new String[0]);
             a.skipLabel = "그만 고르기"; a.skipReason = "남은 에너지는 다음 턴으로";
@@ -1362,7 +1359,7 @@ public class Game {
                     Snapshot.CardView v;
                     if (x instanceof CardDef) v = Snapshot.card((CardDef) x);
                     else {
-                        InnateDef in = (InnateDef) x;
+                        InnateDef in = (InnateDef) x; io.tip("innate", "선천 능력", Tips.INNATE);
                         v = new Snapshot.CardView();
                         v.id = "innate:" + in.name; v.name = in.name; v.fast = in.fast; v.cost = -1; v.elements = "";
                         v.text = "선천 능력 " + innateLevels(s, in) + "단계: " + innateEffects(s, in) + "\n범위 " + in.range + ", 대상 " + targetText(in.target);
@@ -2001,7 +1998,7 @@ public class Game {
             int lvBefore = terrorLevel();
             terrorEarned++; rTerror++;
             io.tip("terror_card", "혼란 카드 획득", Tips.terrorCard(this));
-            if (terrorLevel() > lvBefore) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", Tips.level(terrorLevel(), this));
+            if (terrorLevel() > lvBefore) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", Tips.level(winGoalName()));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
             io.event("terror", -1, -1, "혼란 카드 획득!");
             if (terrorDeck.isEmpty()) { end(true, "혼란 카드를 모두 모았어요. 침식들이 나라를 떠나요!"); }
@@ -2062,14 +2059,14 @@ public class Game {
     void invaderPhase() {
         current = null;
         phase = "invader";
-        phaseFx(true, "앨리스의 차례", (round >= 2 && c("events") > 0 ? "이벤트, " : "") + "혼란 카드, 공격, 강화, 등장 순서\n공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
+        phaseFx(true, "앨리스의 차례", (round >= c("events_from") && c("events") > 0 ? "이벤트, " : "") + "혼란 카드, 공격, 강화, 등장 순서\n공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
                 + (!deckStage.isEmpty() && c("late_explore_extra") > 0 && deckStage.get(0) >= c("late_explore_stage") ? "\n후반 몰아치기: 등장마다 침식Ⅰ +" + c("late_explore_extra") : ""));
         io.println("\n====== 앨리스의 차례 ======");
         tut("invader", Tutorial.INVADER);
         if (!io.visual()) { io.println(forecast()); io.pause(); }
         // 이벤트 (첫 라운드 제외)
         blightRoundEffect(); if (checkEnd()) return;
-        if (round >= 2 && c("events") > 0 && !allEvents.isEmpty()) { drawEvent(); if (checkEnd()) return; }
+        if (round >= c("events_from") && c("events") > 0 && !allEvents.isEmpty()) { drawEvent(); if (checkEnd()) return; }
         // 공포 카드
         while (!pendingTerror.isEmpty() && !over) {
             TerrorDef t = pendingTerror.remove(0);
@@ -2274,9 +2271,7 @@ public class Game {
 
     // ---------------------------------------------------------------- 튜토리얼 / 도움말 / 추천
     void tut(String key, String text) {
-        if (!tutorial || !tutorialShown.add(key)) return;
-        if (io.visual()) text = Tutorial.forScreen(key, text);
-        io.tutorial(text);
+        if (tutorial && tutorialShown.add(key)) io.tutorial(text); // 콘솔에서만 켜짐. 화면판은 말풍선(Coach)이 대신 알려 준다
     }
 
     String helpText() {
@@ -2313,6 +2308,19 @@ public class Game {
         for (Land l : inRange(s, cd.range, cd.source))
             if (matchesTarget(l, cd.target) && matchesCard(l, ravageSlot) && l.invaders() > 0 && !l.skipRavage) return true;
         return false;
+    }
+
+    /** 배우는 말풍선용: 이 빠른 카드로 이번 라운드에 막을 수 있는 땅 ("build:3" 강화, "ravage:5" 얼룩, 둘 다면 쉼표로). 없으면 null */
+    String aim(Spirit s, CardDef cd) {
+        if (!cd.fast || cd.target.equals("spirit") || !beforeInvaders()) return null;
+        String build = null, rav = null;
+        for (Land l : inRange(s, cd.range, cd.source)) if (matchesTarget(l, cd.target)) {
+            List<String> e = new ArrayList<>(); e.add(cd.effect); if (cd.sacred != null && onSacred(s, l)) e.add(cd.sacred);
+            String pv = preview(e, l);
+            if (build == null && pv.contains("강화 막음")) build = "build:" + l.id;
+            if (rav == null && pv.contains("얼룩 막음")) rav = "ravage:" + l.id;
+        }
+        return build == null ? rav : rav == null ? build : build + "," + rav;
     }
 
     double cardScore(Spirit s, CardDef cd, String[] why) {
@@ -2582,6 +2590,7 @@ public class Game {
         EventDef e = eventDeck.remove(0);
         io.event("draw_event", -1, -1, e.name + "|" + (eventDeck.size() + 1) + "|" + e.name);
         int st = Math.max(1, Math.min(3, curStage)) - 1;
+        io.tip("event", "이벤트란?", Tips.EVENT);
         io.println("\n== 이벤트: " + e.name + " ==" + (e.desc.isEmpty() ? "" : "  " + e.desc));
         // 카드 내용을 먼저 보여 주고 (읽을 시간), 그다음 해결
         if (e.choices.isEmpty() && e.effect[st] != null) io.println("  (현실 " + (st + 1) + "단계) " + e.text[st]);

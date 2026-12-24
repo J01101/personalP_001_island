@@ -1,0 +1,8 @@
+# 배우는 판에서만 바꾸는 값 (settings.txt 를 덮어씀)
+[settings]
+# 시작 말을 섞지 않음 (campaign/world.txt 의 재판정 배치 그대로)
+random_setup=0
+# 시작 카드 교체 없음
+start_pick=0
+# 이벤트는 4라운드부터
+events_from=4
