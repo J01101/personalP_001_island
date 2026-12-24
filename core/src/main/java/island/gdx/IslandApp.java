@@ -531,7 +531,8 @@ public class IslandApp extends ApplicationAdapter {
         }
         updateHints();
         pickPanel.setVisible(false);
-        if (Io.KIND_PICK.equals(r.ask.kind) && r.ask.cards != null) pickPanel.show(r);
+        if (Io.KIND_PICK.equals(r.ask.kind) && r.ask.cards != null)
+            notice.then(new Runnable() { public void run() { if (shown == r) pickPanel.show(r); } }); // 안내 창(게임 시작 등)을 가리지 않게, 닫은 뒤에
         panel.show(snap, r, viewSpirit);
         boolean land = Io.KIND_LAND.equals(r.ask.kind) && !panel.hasResult();
         mapArea.map.setSelectable(land ? r.ask.keys : null);
@@ -606,7 +607,7 @@ public class IslandApp extends ApplicationAdapter {
     void openPick() { if (shown != null && Io.KIND_PICK.equals(shown.ask.kind)) pickPanel.show(shown); }
 
     void openPickCard(final GdxIo.Request r, final int idx, String reason) {
-        cardPopup.open(r.ask.cards.get(idx), true, "이 카드 고르기", new Runnable() { public void run() { pickPanel.setVisible(false); io.answer(r, idx); } },
+        cardPopup.open(r.ask.cards.get(idx), true, r.ask.prompt.contains("뺄 카드") ? "이 카드 빼기" : "이 카드 고르기", new Runnable() { public void run() { pickPanel.setVisible(false); io.answer(r, idx); } },
                 reason != null ? "추천 카드\n이유: " + reason : null, null);
     }
 

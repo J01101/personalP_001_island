@@ -600,19 +600,31 @@ public class Game {
             case "disease": l.disease = n; break; case "strife": l.strife = n; break; default: l.blight = n; }
     }
 
-    /** 시작 카드 고르기: 정령마다 소형 능력 3장 중 1장 */
+    /** 시작 카드 교체를 하는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
+    boolean startSwap = true;
+    /**
+     * 시작 카드 교체: 수호자마다 소형 능력 start_pick 장 중 1장을 받고, 기본 카드 1장을 뺀다 (손패 수는 그대로).
+     * 받은 카드를 도로 빼면 원래 손패로 시작한다. 캠페인에서 가져온 카드는 빼지 않는다.
+     */
     void startPick() {
         for (Spirit s : spirits) {
-            int n = Math.min(3, minorDeck.size());
+            int n = Math.min(c("start_pick"), minorDeck.size());
             if (n == 0) return;
             current = s;
-            List<CardDef> drawn = new ArrayList<>(minorDeck.subList(0, n));
-            minorDeck.subList(0, n).clear();
-            List<String> l = new ArrayList<>(); for (CardDef cd : drawn) l.add(cd.describe());
-            CardDef pick = drawn.remove(chooseCard(s.def.name + " 시작 카드: 소형 능력 3장 중 1장을 손패에 더하세요", drawn, l));
-            s.hand.add(pick);
-            minorDeck.addAll(drawn);
-            io.println(s.def.name + " 시작 카드로 " + pick.name + " 획득");
+            String who = spirits.size() > 1 ? s.def.name + " · " : "";
+            CardDef pick = pickNew(s, drawFor(s, minorDeck, n), minorDeck, who + "시작 카드 1/2 · 받을 카드를 고르세요:");
+            io.println(s.def.name + ": " + pick.name + " 받음");
+            List<CardDef> out = new ArrayList<>(); out.add(pick); // 받은 카드를 맨 앞에
+            for (CardDef cd : s.hand) if (cd != pick && s.def.startCards.contains(cd.id)) out.add(cd);
+            List<String> names = new ArrayList<>(); double[] sc = new double[out.size()]; String[] why = new String[out.size()];
+            for (int i = 0; i < out.size(); i++) {
+                String[] w = new String[1];
+                names.add(out.get(i).describe()); sc[i] = -pickScore(s, out.get(i), w); why[i] = "가장 덜 쓰일 카드";
+            }
+            CardDef drop = out.get(chooseCard(who + "시작 카드 2/2 · 뺄 카드 (새 카드를 빼면 그대로):", out, names, sc, why));
+            s.hand.remove(drop);
+            if (drop == pick) minorDeck.add(drop);
+            io.println(s.def.name + ": " + drop.name + " 뺌");
         }
     }
 
@@ -715,7 +727,6 @@ public class Game {
             if (!escalations.isEmpty() && adversary != null) io.println("  * 현실 확대 (2단계 현실 카드가 뒤집힐 때마다): " + adversary.escalationText);
         }
         for (String e : setupEffects) apply(e, spirits.isEmpty() ? null : spirits.get(0), null);
-        if (c("start_pick") > 0 && !tutorial) startPick();
         io.println("\n게임 시작! 침식이 나라에 처음 스며들어요.");
         if (!mapSize.equals("normal")) io.println(Setup.mapSizeName(mapSize) + ": 지도판마다 " + (mapSize.equals("small") ? 6 : 11) + "칸");
         io.tip("win", "어떻게 이기나요?", Tips.level(1, this));
@@ -724,6 +735,7 @@ public class Game {
         io.event("draw_invader", -1, -1, slotText(first) + " 지형에 침식이 처음 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(first));
         explore(first);
         buildSlot = first;
+        if (c("start_pick") > 0 && startSwap) startPick(); // 침식이 들어온 땅을 보고 고르게
         while (!over) {
             round++;
             phase = "board";
@@ -988,22 +1000,8 @@ public class Game {
         int n = Math.min(c("power_draw"), deck.size());
         if (n == 0) { io.println("능력 더미가 비었어요."); return; }
         io.event("draw_power", -1, -1, (major ? "대형 능력" : "소형 능력") + "|" + deck.size() + "|");
-        List<CardDef> drawn = new ArrayList<>(deck.subList(0, n));
-        deck.subList(0, n).clear();
-        // 정령과 맞는 카드 보장: 뽑은 카드에 affinity 원소가 하나도 없으면, 덱에서 처음 나오는 맞는 카드와 마지막 장을 바꾼다
-        if (!s.def.affinity.isEmpty() && c("power_affinity") > 0) {
-            boolean ok = false; for (CardDef cd : drawn) if (fits(s, cd)) ok = true;
-            if (!ok) for (int i = 0; i < deck.size(); i++) if (fits(s, deck.get(i))) {
-                CardDef good = deck.remove(i); deck.add(drawn.remove(drawn.size() - 1)); drawn.add(good); break;
-            }
-        }
-        List<String> l = new ArrayList<>(); for (CardDef cd : drawn) l.add(cd.describe());
-        double[] sc = new double[drawn.size()]; String[] why = new String[drawn.size()];
-        for (int i = 0; i < drawn.size(); i++) { String[] w = new String[1]; sc[i] = pickScore(s, drawn.get(i), w); why[i] = w[0]; }
-        CardDef pick = drawn.remove(chooseCard("가져갈 카드를 고르세요:", drawn, l, sc, why));
-        s.hand.add(pick);
+        CardDef pick = pickNew(s, drawFor(s, deck, n), deck, "가져갈 카드를 고르세요:");
         if (major && firstMajorRound == 0) firstMajorRound = round;
-        deck.addAll(drawn); // 나머지는 덱 맨 아래로
         io.println(pick.name + " 획득!");
         if (major && c("major_forget") > 0) {
             List<CardDef> all = new ArrayList<>(); all.addAll(s.hand); all.addAll(s.discard); all.remove(pick);
@@ -1016,6 +1014,29 @@ public class Game {
                 io.println(j(f.name, "을") + " 잊었어요.");
             }
         }
+    }
+
+    /** 덱 위에서 n장 뽑기. 수호자와 맞는 카드 보장: affinity 원소가 하나도 없으면, 덱에서 처음 나오는 맞는 카드와 마지막 장을 바꾼다 */
+    private List<CardDef> drawFor(Spirit s, List<CardDef> deck, int n) {
+        List<CardDef> drawn = new ArrayList<>(deck.subList(0, n));
+        deck.subList(0, n).clear();
+        if (!s.def.affinity.isEmpty() && c("power_affinity") > 0) {
+            boolean ok = false; for (CardDef cd : drawn) if (fits(s, cd)) ok = true;
+            if (!ok) for (int i = 0; i < deck.size(); i++) if (fits(s, deck.get(i))) {
+                CardDef good = deck.remove(i); deck.add(drawn.remove(drawn.size() - 1)); drawn.add(good); break;
+            }
+        }
+        return drawn;
+    }
+    /** 펼친 카드 중 1장을 골라 손에 넣고, 나머지는 덱 맨 아래로 */
+    private CardDef pickNew(Spirit s, List<CardDef> drawn, List<CardDef> deck, String prompt) {
+        List<String> l = new ArrayList<>(); for (CardDef cd : drawn) l.add(cd.describe());
+        double[] sc = new double[drawn.size()]; String[] why = new String[drawn.size()];
+        for (int i = 0; i < drawn.size(); i++) { String[] w = new String[1]; sc[i] = pickScore(s, drawn.get(i), w); why[i] = w[0]; }
+        CardDef pick = drawn.remove(chooseCard(prompt, drawn, l, sc, why));
+        s.hand.add(pick);
+        deck.addAll(drawn);
+        return pick;
     }
 
     /** 카드 중 하나 고르기. 콘솔은 labels 목록, 그래픽 화면은 cards 로 카드 그림을 보여 준다. */
