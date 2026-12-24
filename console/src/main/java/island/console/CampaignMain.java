@@ -59,7 +59,7 @@ final class CampaignMain {
     static void chooseReward(Campaign c, ConsoleIo io) {
         List<String> opts = c.rewardOptions();
         List<String> names = new ArrayList<>();
-        for (String id : opts) names.add(Campaign.KEEP_CARD.equals(id) ? "이번 판에서 얻은 카드 1장을 다음 판부터 시작 손에" : c.reward(id).name + " - " + c.reward(id).text);
+        for (String id : opts) names.add(Campaign.KEEP_CARD.equals(id) ? "카드 가져가기 - " + c.keepNote() : c.reward(id).name + " - " + c.reward(id).text);
         String id = opts.get(io.choose("수호자 강화를 고르세요:", names));
         String card = null;
         if (Campaign.KEEP_CARD.equals(id)) {
@@ -106,9 +106,9 @@ final class CampaignMain {
                 Campaign c = Campaign.load(data);
                 c.spiritId = spirit; c.difficulty = difficulty < 0 ? 1 : difficulty;
                 while (!c.isOver()) {
-                    if (c.pendingReward != null) { // 봇: 카드 가져가기가 있으면 그것, 아니면 첫 번째
+                    if (c.pendingReward != null) { // 봇: 가져간 카드가 없으면 카드 가져가기, 있으면 첫 번째 강화
                         List<String> opts = c.rewardOptions();
-                        String id = opts.contains(Campaign.KEEP_CARD) ? Campaign.KEEP_CARD : opts.get(0);
+                        String id = c.keptCards.isEmpty() && opts.contains(Campaign.KEEP_CARD) ? Campaign.KEEP_CARD : opts.get(0);
                         c.chooseReward(id, c.pendingCards.isEmpty() ? null : c.pendingCards.get(rnd.nextInt(c.pendingCards.size())));
                         continue;
                     }
