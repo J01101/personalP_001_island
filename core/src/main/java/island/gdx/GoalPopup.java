@@ -25,7 +25,10 @@ class GoalPopup extends Table {
 
     void show(Snapshot s) {
         win.clearChildren();
-        win.add(Ui.label(theme, "이기는 방법", "headBig", null)).left().padBottom(8).row();
+        Table head = new Table();
+        head.add(Ui.label(theme, "이기는 방법", "headBig", null)).expandX().left();
+        head.add(Ui.close(theme, new Runnable() { public void run() { setVisible(false); } })).size(Ui.CLOSE);
+        win.add(head).growX().padBottom(8).row();
         String[] goals = {"침식을 모두 없애기", "침식Ⅱ·Ⅲ만 없애기", "침식Ⅲ만 없애기"};
         for (int i = s.terrorLevel - 1; i < 3; i++) {
             boolean now = i == s.terrorLevel - 1;

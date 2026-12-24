@@ -1181,13 +1181,23 @@ public class Game {
             a.previews = new ArrayList<>(); a.previewTitle = landNoteTitle;
             for (Land l : cand) a.previews.add(landNote.apply(l));
         }
-        if (landSkip != null) { a.skipLabel = landSkip; a.skipReason = "이번에는 쓸 곳이 마땅치 않을 때"; }
+        if (landSkip != null) {
+            a.skipLabel = landSkip; a.skipReason = "이번에는 쓸 곳이 마땅치 않을 때";
+            if (previewTitle != null && !previewTitle.startsWith("선천 능력")) { // 낸 카드: 점수가 0 이하여도 (방어 등) 안 쓰기를 먼저 권하지 않는다
+                double top = -1e9; for (double v : a.scores) top = Math.max(top, v);
+                if (top <= 0) for (int i = 0; i < a.scores.length; i++) a.scores[i] += 0.01 - top;
+            }
+        }
         int pick = io.ask(a);
         return pick < 0 ? null : cand.get(pick);
     }
     /** 땅 고르기에서 땅마다 보여 줄 짧은 설명 (능력 미리보기가 아닐 때, 예: 황폐 번짐) */
     java.util.function.Function<Land, String> landNote; String landNoteTitle;
-    /** 땅 고르기에 '건너뛰기'를 넣을 때의 글 (선천 능력: 쓸모없을 때 발동하지 않기) */
+    /** 낸 카드도 안 쓰고 넘길 수 있는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
+    boolean passable;
+    /** 봇·콘솔에는 묻지 않는다 (측정 기준이 그대로이게) */
+    private boolean mayPass() { return passable && io.visual(); }
+    /** 땅 고르기에 '건너뛰기'를 넣을 때의 글 (능력을 쓰지 않고 넘기기) */
     String landSkip;
     /** 아직 이번 라운드 침략자 단계가 오지 않았는지 (슬롯이 '이번 턴'을 뜻하는지). */
     boolean beforeInvaders() { return !phase.equals("slow"); }
@@ -1353,7 +1363,7 @@ public class Game {
                     os[i] = mv ? 2 : 1;
                     orr[i] = mv ? "먼저 옮겨 두면 피해를 한곳에 모음" : "순서 상관없음";
                 }
-                Io.Ask oa = new Io.Ask(s.def.name + (pending.size() == 1 ? " - 남은 능력 1장: 눌러서 쓰세요" : " - 해결할 능력 순서를 고르세요:"));
+                Io.Ask oa = new Io.Ask(s.def.name + (pending.size() == 1 ? (mayPass() ? " - 남은 능력 1장: 쓰거나 넘기세요" : " - 남은 능력 1장: 눌러서 쓰세요") : " - 해결할 능력 순서를 고르세요:"));
                 oa.labels.addAll(names); oa.scores = os; oa.reasons = orr;
                 oa.kind = Io.KIND_ORDER; oa.ids = new ArrayList<>(); oa.cards = new ArrayList<>();
                 for (Object x : pending) {
@@ -1373,7 +1383,10 @@ public class Game {
                     for (Object x : pending) oa.lands.add(x instanceof CardDef ? targets(s, ((CardDef) x).range, ((CardDef) x).source, ((CardDef) x).target)
                             : targets(s, ((InnateDef) x).range, ((InnateDef) x).source, ((InnateDef) x).target));
                 }
-                Object o = pending.remove(io.ask(oa));
+                if (mayPass()) { oa.skipLabel = pending.size() == 1 ? "이 능력 안 쓰기" : "남은 능력 모두 안 쓰기"; oa.skipReason = "지금 쓰면 손해일 때"; }
+                int pick = io.ask(oa);
+                if (pick < 0) { s.resolved.addAll(pending); pending.clear(); io.println("  남은 능력은 쓰지 않음"); break; }
+                Object o = pending.remove(pick);
                 s.resolved.add(o);
                 if (o instanceof CardDef) resolveCard(s, (CardDef) o); else resolveInnate(s, (InnateDef) o);
                 checkEnd();
@@ -1395,9 +1408,10 @@ public class Game {
             }
             pv.add(0, pb);
             previewEffects = pv; previewTitle = cd.name; previewSacred = cd.sacred; previewSpirit = s;
+            if (mayPass()) landSkip = "이 카드 안 쓰기";
             try { l = chooseLand(s, cd.range, cd.source, cd.target, "대상 땅을 고르세요:"); }
-            finally { previewEffects = null; previewSacred = null; }
-            if (l == null) return;
+            finally { previewEffects = null; previewSacred = null; landSkip = null; }
+            if (l == null) { io.println("  " + cd.name + ": 이번엔 쓰지 않음"); return; }
         }
         // 원소 강화: "대신" 효과가 충족되면 기본 효과를 바꾸고, "추가" 효과는 더한다
         String base = cd.effect; List<String> extra = new ArrayList<>();

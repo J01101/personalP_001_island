@@ -28,7 +28,8 @@ import island.engine.Snapshot;
  *  └ 본문      성장 타일 / 손패 / 고른 카드 + 땅 결과 / 앨리스의 차례 결과 / 선택지 목록. 카드는 늘 화면 맨 아래
  *
  * 한 손(엄지)으로 하는 화면: 카드가 맨 아래, 버튼은 그 위.
- * 모든 선택은 같은 규칙: 한 번 누르면 고르고, 같은 곳을 다시 누르면 결정. 건너뛰기·턴 넘기기도 한 번 더 눌러야 한다
+ * 모든 선택은 같은 규칙: 한 번 누르면 고르고, 같은 곳을 다시 누르면 결정. 건너뛰기·안 쓰기도 다시 눌러 확정한다.
+ * 카드를 저절로 올리거나 고르지 않는다. 낸 카드도 쓸지 말지는 언제나 플레이어가 정한다
  * (넘어간 단계는 되돌릴 수 없으므로 한 번에 끝나는 선택은 두지 않는다).
  */
 class ActionPanel extends Table {
@@ -103,7 +104,7 @@ class ActionPanel extends Table {
     private Runnable twice() {
         return endAsked ? quick(-1) : new Runnable() { public void run() { selCard = null; sel = -1; endAsked = true; shownAt = com.badlogic.gdx.utils.TimeUtils.millis(); rebuild(); } };
     }
-    private String twiceText(String t) { return endAsked ? "한 번 더 눌러 넘기기" : t; }
+    private String twiceText(String t, String armed) { return endAsked ? armed : t; }
 
     // ---------------------------------------------------------------- 밖에서 부르는 것
     void clearAll() { snap = null; req = null; result = null; feed.clear(); rebuild(); }
@@ -111,8 +112,7 @@ class ActionPanel extends Table {
     /** 새 질문 */
     void show(Snapshot s, GdxIo.Request r, int view) {
         snap = s; req = r; this.view = view; locked = false; endAsked = false; sel = -1; rec = -2; listAt = 0; feed.clear(); shownAt = com.badlogic.gdx.utils.TimeUtils.millis();
-        // 방금 낸 카드에서는 고르기를 푼다 (연달아 눌러 "취소"가 되지 않게)
-        if (r != null && (Io.KIND_CARD.equals(r.ask.kind) || Io.KIND_DONE.equals(r.ask.kind)) && selCard != null && r.ask.ids != null && !r.ask.ids.contains(selCard)) selCard = null;
+        selCard = null; // 새 질문은 아무 카드도 올리지 않은 채로 시작한다
         rebuild();
     }
     void setView(int v) { view = v; rebuild(); }
@@ -253,7 +253,7 @@ class ActionPanel extends Table {
         bar.add(hintBtn).width(76).growY().padRight(6);
         bar.add(undoBtn).width(88).growY().padRight(6);
         if (skip != null) {
-            TextButton b = Ui.button(theme, endAsked ? "한 번 더!" : skip, rec == -1 || endAsked ? "recommended" : "skip", skipAct);
+            TextButton b = Ui.button(theme, endAsked ? skip + " 확정" : skip, rec == -1 || endAsked ? "recommended" : "skip", skipAct);
             b.getLabel().setWrap(true); b.getLabelCell().width(96);
             bar.add(b).width(108).growY().padRight(6);
         }
@@ -310,6 +310,7 @@ class ActionPanel extends Table {
         Snapshot.SpiritView sv = spirit(); if (sv == null) return;
         Color pc = Theme.spiritColor(sv.idx);
         energyStrip.set(sv.energySlots, sv.energyRevealed, pc); playsStrip.set(sv.playsSlots, sv.playsRevealed, pc);
+        TrackStrip.sameSize(energyStrip, playsStrip);
         boolean t = a != null && Io.KIND_TRACK.equals(a.kind) && a.ids != null && mine();
         energyStrip.setPick(t && a.ids.contains("energy") ? picker(a.ids.indexOf("energy")) : null);
         playsStrip.setPick(t && a.ids.contains("plays") ? picker(a.ids.indexOf("plays")) : null);
@@ -377,7 +378,7 @@ class ActionPanel extends Table {
             t.add(row).left().height(tileH() > 60 ? 28 : 23).padLeft(14).padRight(6).row();
         }
         if (on || rec == i) {
-            Table c = on ? Ui.chip(theme, tileH() < 60 ? "한 번 더!" : "한 번\n더!", Theme.PRIMARY, Color.WHITE) : Ui.chip(theme, "추천", Theme.HIGHLIGHT, Theme.INK);
+            Table c = on ? Ui.chip(theme, "확정", Theme.PRIMARY, Color.WHITE) : Ui.chip(theme, "추천", Theme.HIGHLIGHT, Theme.INK);
             t.addActor(c); c.pack(); c.setPosition((W - 8) / 2 - c.getWidth() - 7, tileH() < 60 ? tileH() - c.getHeight() - 4 : (tileH() - c.getHeight()) / 2);
         }
         t.setTouchable(Touchable.enabled);
@@ -391,17 +392,17 @@ class ActionPanel extends Table {
         if (sv == null) return list;
         Io.Ask a = live && mine() ? req.ask : null;
         if (a != null && Io.KIND_ORDER.equals(a.kind)) { // 해결할 능력(낸 카드·선천 능력)만
-            for (int i = 0; i < a.cards.size(); i++) { HandRow.Item it = new HandRow.Item(a.cards.get(i)); it.usable = true; it.action = "눌러서 쓰기"; tag(it, i); list.add(it); }
+            for (int i = 0; i < a.cards.size(); i++) { HandRow.Item it = new HandRow.Item(a.cards.get(i)); it.usable = true; it.action = "쓰기 확정"; tag(it, i); list.add(it); }
             return list;
         }
-        for (Snapshot.CardView c : sv.played) { HandRow.Item it = new HandRow.Item(c); it.played = true; it.mark = "낸 카드"; it.markColor = Color.valueOf("2c6b40"); if (live && cardIndex(Game.CANCEL + c.id) >= 0) it.action = "눌러서 취소"; list.add(it); }
+        for (Snapshot.CardView c : sv.played) { HandRow.Item it = new HandRow.Item(c); it.played = true; it.mark = "낸 카드"; it.markColor = Color.valueOf("2c6b40"); if (live && cardIndex(Game.CANCEL + c.id) >= 0) it.action = "내기 취소"; list.add(it); }
         boolean ask = a != null && Io.KIND_CARD.equals(a.kind);
         for (Snapshot.CardView c : sv.hand) {
             HandRow.Item it = new HandRow.Item(c);
             int i = ask ? a.ids.indexOf(c.id) : -1;
             it.usable = i >= 0 || !live;
-            if (i >= 0) { it.action = "눌러서 내기"; if (a.notes != null) it.mark = a.notes.get(i); tag(it, i); }
-            else if (c.cost > sv.energy && sv.income > 0) { it.mark = (c.cost - sv.energy + sv.income - 1) / sv.income + "턴 뒤"; it.markColor = Theme.INK_DIM; } // 에너지를 모으면 언제 낼 수 있는지
+            if (i >= 0) { it.action = "내기 확정"; if (a.notes != null) it.mark = a.notes.get(i); tag(it, i); }
+            else if (c.cost > sv.energy) { it.mark = "에너지\n" + (c.cost - sv.energy) + " 부족"; it.markColor = Theme.INK_DIM; }
             list.add(it);
         }
         return list;
@@ -411,24 +412,22 @@ class ActionPanel extends Table {
     private void handBody(boolean live) {
         List<HandRow.Item> list = items(live);
         boolean has = false; for (HandRow.Item it : list) if (it.card.id.equals(selCard)) has = true;
-        if (!has) selCard = live && mine() && !list.isEmpty() && Io.KIND_ORDER.equals(req.ask.kind) && !endAsked && picksLand(req.ask, 0) ? list.get(0).card.id : null; // 뒤에 땅을 고르는 능력이면 첫 장을 미리 올려 둔다
+        if (!has) selCard = null;
         if (list.isEmpty()) { heading("손패가 비었어요"); return; }
         hand.set(list, live ? selCard : null, W, bodyH - RES - 8);
         body.add(hand).width(W).height(bodyH - RES - 8).top();
     }
-
-    private static boolean picksLand(Io.Ask a, int i) { return a.lands != null && i < a.lands.size() && a.lands.get(i) != null && a.lands.get(i).size() > 1; }
 
     private void cards(Io.Ask a) {
         resources(); handBody(true);
         int i = selCard == null ? -1 : cardIndex(selCard);
         if (i >= 0 && a.lands != null && i < a.lands.size()) app.hintLands(a.lands.get(i)); // 이 카드를 쓸 수 있는 땅
         if (!mine()) { buttons(null, null, "다른 수호자의 차례예요", null); return; }
-        if (Io.KIND_ORDER.equals(a.kind)) { mainCalm = !endAsked; buttons(null, null, a.skipLabel == null ? null : twiceText(a.skipLabel), a.skipLabel == null ? null : twice()); return; }
+        if (Io.KIND_ORDER.equals(a.kind)) { mainCalm = !endAsked; buttons(null, null, a.skipLabel == null ? null : twiceText(a.skipLabel, "안 쓰기 확정"), a.skipLabel == null ? null : twice()); return; }
         // 아직 낼 수 있는 카드가 있으면 눈에 덜 띄게. 카드를 냈거나 낼 것이 없으면 한 번에 넘기고, 낼 수 있는데 한 장도 안 냈을 때만 한 번 더 확인
         boolean done = Io.KIND_DONE.equals(a.kind), once = done || !spirit().played.isEmpty();
         mainCalm = !done && !endAsked;
-        buttons(null, null, !done && a.skipLabel == null ? null : once ? "턴 넘기기" : twiceText("턴 넘기기"), done ? quick(0) : once ? quick(-1) : twice());
+        buttons(null, null, !done && a.skipLabel == null ? null : once ? "턴 넘기기" : twiceText("턴 넘기기", "턴 넘기기 확정"), done ? quick(0) : once ? quick(-1) : twice());
     }
 
     // ---- 땅: 왼쪽에 쓰는 카드, 오른쪽에 그 땅의 결과
@@ -455,7 +454,6 @@ class ActionPanel extends Table {
             right.add(Ui.wrap(theme, IslandApp.named(title.substring(Io.EFFECT.length()), snap), "head", null)).width(rw).left().padTop(4).row();
             prompt = prompt.replace("효과를 적용할", "적용할");
         }
-        if (card != null && req.last) right.add(Ui.wrap(theme, "마지막 남은 능력이에요", "small", Theme.HIGHLIGHT)).width(rw).left().padTop(4).row(); // 능력 고르기를 건너뛴 까닭
         right.add(Ui.wrap(theme, card == null && title != null && !place && !spread && !effect ? title + "\n" + prompt : prompt, "small", Theme.TEXT_DIM)).width(rw).left().padTop(4).row();
         String main;
         if (sel >= 0 && sel < a.keys.size()) {
@@ -469,7 +467,7 @@ class ActionPanel extends Table {
             }
             ScrollPane sp = new ScrollPane(rows, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
             right.add(sp).width(rw).growY().top().left().row();
-            right.add(Ui.label(theme, "그 땅을 한 번 더 누르면 결정", "small", Theme.HIGHLIGHT)).left();
+            right.add(Ui.label(theme, "그 땅을 다시 누르면 확정", "small", Theme.HIGHLIGHT)).left();
             main = place ? "여기에 놓기" : effect ? "여기에 적용" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
         } else {
             right.add(Ui.wrap(theme, "노란 땅 " + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
@@ -498,7 +496,7 @@ class ActionPanel extends Table {
             TextButton b = Ui.button(theme, IslandApp.named(Ui.noAdj(a.labels.get(i)), snap), rec == i || sel == i ? "recommended" : "choice", new Runnable() { public void run() { listAt = listSp == null ? 0 : listSp.getScrollY(); pick(n); } });
             Ui.font(b, theme.normal);
             b.getLabel().setWrap(true); b.getLabel().setAlignment(Align.left); b.getLabelCell().pad(9, 14, 9, 14);
-            if (sel == i) b.add(Ui.chip(theme, "한 번 더!", Theme.PRIMARY, Color.WHITE)).padRight(10);
+            if (sel == i) b.add(Ui.chip(theme, "확정", Theme.PRIMARY, Color.WHITE)).padRight(10);
             in.add(b).width(W - 16).minHeight(50).padBottom(7).row();
         }
         ScrollPane sp = new ScrollPane(in, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);

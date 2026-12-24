@@ -144,6 +144,8 @@ public class IslandApp extends ApplicationAdapter {
                         runOne(spec, prev);
                         Gdx.app.postRunnable(new Runnable() { public void run() {
                             GameSpec again = retry; retry = null;
+                            if (giveUp && stopped) dropCampaign();
+                            giveUp = false;
                             if (again != null) { backToCampaign = false; clearBoard(); begin(again); }
                             else if (backToCampaign) { backToCampaign = false; clearBoard(); start.showCampaign(campaignStory); campaignStory = ""; }
                             else showStartMenu();
@@ -159,7 +161,7 @@ public class IslandApp extends ApplicationAdapter {
     /** 한 판 진행 (게임 스레드). 매 선택마다 저장하고, 끝나면 저장을 지운다. */
     private void runOne(final GameSpec spec, List<Integer> prev) {
         boolean resumed = prev != null;
-        curSpec = spec;
+        curSpec = spec; stopped = false;
         try {
             io.game = null;
             if (LocalStore.web()) { io.setLogFile(null); InfoOverlay.logPath = null; } // 웹: 기록 파일 없음
@@ -222,6 +224,7 @@ public class IslandApp extends ApplicationAdapter {
         } catch (GdxIo.Shutdown e) {
             throw e;
         } catch (GdxIo.Quit q) {
+            stopped = true;
             io.stopRecording(); // 저장 파일은 그대로 (처음 화면에서 이어하기)
             io.flushLog();
         } catch (Throwable t) {
@@ -310,7 +313,7 @@ public class IslandApp extends ApplicationAdapter {
         root.setBackground(theme.tint(Theme.BG));
         stage.addActor(root);
 
-        topBar = new TopBar(theme, new Runnable() { public void run() { if (snap != null) menu.open(); } });
+        topBar = new TopBar(theme, new Runnable() { public void run() { if (snap != null) openMenu(); } });
         // 위쪽 막대를 누르면 "이기는 방법" 창 (혼란 단계별 승리 조건)
         topBar.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
         topBar.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
@@ -348,14 +351,9 @@ public class IslandApp extends ApplicationAdapter {
             @Override public boolean hints() { GameSpec c = curSpec; return c != null && c.hints; }
             @Override public void setHints(boolean on) { GameSpec c = curSpec; if (c != null) c.hints = on; island.engine.Game g = io.game; if (g != null) g.tutorial = on; }
             @Override public void forceWin() { cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.forceWin(); }
-            @Override public void quitToMenu() { cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.quit(); }
+            @Override public void quitToMenu() { giveUp = false; cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.quit(); }
         };
         menu = new MenuPopup(theme); stage.addActor(menu);
-        menu.item("현실 예보", new Runnable() { public void run() { toggleInfo(InfoOverlay.FORECAST); } });
-        menu.item("수호자 상태", new Runnable() { public void run() { toggleInfo(InfoOverlay.SPIRIT); } });
-        menu.item("아이콘 설명", new Runnable() { public void run() { mapArea.toggleLegend(); } });
-        menu.item("도움말", new Runnable() { public void run() { toggleInfo(InfoOverlay.HELP); } });
-        menu.item("설정 · 저장", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } });
         pickPanel = new PickPanel(theme, this); stage.addActor(pickPanel);
         cardPopup = new CardPopup(theme); stage.addActor(cardPopup);
         notice = new NoticePopup(theme); stage.addActor(notice);
@@ -377,6 +375,9 @@ public class IslandApp extends ApplicationAdapter {
                 // 불러오기: 슬롯을 이어하기 저장으로 복사한 뒤 이어하기와 같은 길로 재생
                 if (SaveStore.slot(i).exists() && save.copyFrom(SaveStore.slot(i), null)) resumeSaved();
             }
+            @Override public void giveUpCampaign() {
+                Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { dropCampaign(); if (!save.exists()) start.clearResume(); start.showCampaign(""); } });
+            }
             @Override public void deleteSlot(int i) { SaveStore.slot(i).delete(); }
         });
         stage.addActor(start);
@@ -387,6 +388,7 @@ public class IslandApp extends ApplicationAdapter {
                 boolean back = keycode == Input.Keys.ESCAPE || keycode == Input.Keys.BACK;
                 if (fx.playing()) { if (back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) { if (fx.waitingTap()) fx.tap(); else fx.skip(); } return true; }
                 if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && tipPopup.isVisible()) { tipPopup.dismiss(); return true; }
+                if (back && Confirm.dismiss(stage)) return true;
                 if (back && menu.isVisible()) { menu.setVisible(false); return true; }
                 if (back && cardPopup.isVisible()) { cardPopup.close(); return true; }
                 if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && landPopup.isVisible()) { landPopup.setVisible(false); return true; }
@@ -409,6 +411,32 @@ public class IslandApp extends ApplicationAdapter {
                 return false;
             }
         });
+    }
+
+    private void openMenu() {
+        menu.clearItems();
+        menu.item("현실 예보", new Runnable() { public void run() { toggleInfo(InfoOverlay.FORECAST); } });
+        menu.item("수호자 상태", new Runnable() { public void run() { toggleInfo(InfoOverlay.SPIRIT); } });
+        menu.item("아이콘 설명", new Runnable() { public void run() { mapArea.toggleLegend(); } });
+        menu.item("도움말", new Runnable() { public void run() { toggleInfo(InfoOverlay.HELP); } });
+        menu.item("설정 · 저장", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } });
+        if (info.host.inGame()) {
+            menu.item("처음 화면으로 (저장됨)", new Runnable() { public void run() { info.host.quitToMenu(); } });
+            if (curSpec != null && !curSpec.campaignRegion.isEmpty()) menu.item("캠페인 포기", new Runnable() { public void run() {
+                Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { info.host.quitToMenu(); giveUp = true; } });
+            } });
+        }
+        menu.open();
+    }
+    /** 판 도중에 캠페인을 포기함: 판이 멈춘 뒤에 저장을 지운다 */
+    private boolean giveUp;
+    /** 지난 판이 끝까지 가지 않고 처음 화면으로 멈췄는지 */
+    private volatile boolean stopped;
+    /** 캠페인 진행과, 그 캠페인에서 하던 판의 이어하기 저장을 지운다 */
+    private void dropCampaign() {
+        CampaignStore.delete();
+        SaveStore.Saved s = save.exists() ? save.load() : null;
+        if (s != null && s.spec != null && !s.spec.campaignRegion.isEmpty()) save.delete();
     }
 
     // ================================================================ 갱신
@@ -493,7 +521,7 @@ public class IslandApp extends ApplicationAdapter {
                         note = "다시 하면 계절 1개를 써요 · 남은 계절 " + c.seasonsLeft;
                     }
                     if (ok) again = new Runnable() { public void run() {
-                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.hints = old.tutorialScenario && old.hints;
+                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.rules = GameSpec.RULES; g.hints = old.tutorialScenario && old.hints;
                         retry = g; io.answer(r, 0);
                     } };
                 }

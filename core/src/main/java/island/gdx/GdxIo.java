@@ -25,8 +25,6 @@ public class GdxIo extends Io {
         public String title;
         /** 지금 쓰는 능력 (바로 앞 능력 고르기에서 고른 카드·선천 능력, 없으면 null). 대상 땅을 고를 때 같이 보여 준다 */
         public Snapshot.CardView using;
-        /** using 이 하나 남아 저절로 정해진 능력인지 */
-        public boolean last;
         Request(Ask ask, Snapshot snap, String recent, String help, boolean pause) {
             this.ask = ask; this.snap = snap; this.recent = recent; this.help = help; this.pause = pause;
         }
@@ -40,7 +38,7 @@ public class GdxIo extends Io {
 
     @Override public void event(String type, int land, int to, String text) {
         if (game == null) return;
-        synchronized (lock) { if (!replay.isEmpty()) return; } // 이어하기/되돌리기 재생 중에는 연출 없음
+        synchronized (lock) { if (quiet || !replay.isEmpty()) return; } // 이어하기/되돌리기 재생 중에는 연출 없음
         Snapshot sn = game.snapshot();
         synchronized (lock) { events.add(new Event(type, land, to, text, sn)); }
     }
@@ -48,7 +46,7 @@ public class GdxIo extends Io {
     private final List<String[]> tips = new ArrayList<>();
     @Override public void tip(String key, String title, String text) {
         synchronized (lock) {
-            if (!replay.isEmpty()) return;
+            if (quiet || !replay.isEmpty()) return;
             for (String[] t : tips) if (t[0].equals(key)) return;
             tips.add(new String[]{key, title, text});
         }
@@ -78,6 +76,8 @@ public class GdxIo extends Io {
     private final List<String> newLines = new ArrayList<>();
     private final List<String> recent = new ArrayList<>();
     private Request current;
+    /** 되돌린 뒤 그 질문이 다시 뜰 때까지: 이미 본 연출·안내를 되풀이하지 않는다 */
+    private boolean quiet;
     /** 침략자 단계 동안 출력된 줄 모음 */
     private final List<String> invaderLines = new ArrayList<>();
     private boolean inInvader, inTut;
@@ -126,7 +126,7 @@ public class GdxIo extends Io {
     private int tutN;
     @Override public void tutorial(String text) {
         synchronized (lock) {
-            if (!replay.isEmpty()) return;
+            if (quiet || !replay.isEmpty()) return;
             tips.add(new String[]{"~tut" + (tutN++), "도움말", text});
         }
     }
@@ -152,13 +152,8 @@ public class GdxIo extends Io {
             else if (recorder != null) { mark(PAUSE_MARK, null); recorder.answered(new ArrayList<>(record)); } // 이 공격으로 판이 끝나도 기록에 남게
         }
     }
-    /** 고를 것이 없는 능력 고르기: 하나만 남았고 어차피 다음에 대상 땅을 고른다. 그 능력은 땅 고르는 화면에 보인다 */
-    private static boolean obvious(Ask a) {
-        return KIND_ORDER.equals(a.kind) && a.labels.size() == 1 && a.lands != null && a.lands.get(0) != null && a.lands.get(0).size() > 1;
-    }
     private Snapshot.CardView using;
-    private boolean last;
-    private void remember(Ask a, int v) { if (KIND_ORDER.equals(a.kind) && a.cards != null && v >= 0) { using = a.cards.get(v); last = obvious(a); } }
+    private void remember(Ask a, int v) { if (KIND_ORDER.equals(a.kind) && a.cards != null && v >= 0) using = a.cards.get(v); }
     @Override public void pauseStep(String title) {
         if (ATTACK.equals(title)) { passPause(); return; } // 공격 결과는 따로 멈추지 않고 강화·등장 결과와 한 번에
         synchronized (lock) { stepTitle = attackShown ? "공격·" + title : title; attackShown = false; }
@@ -182,7 +177,7 @@ public class GdxIo extends Io {
     /** 새 판 시작 전에: 이전 판의 답 목록(이어하기면 그 목록, 아니면 빈 목록) */
     public void startRecording(List<Integer> previous, Recorder r) {
         synchronized (lock) {
-            replay.clear(); record.clear(); steps.clear(); recorder = r; using = null; last = false; attackShown = false;
+            replay.clear(); record.clear(); steps.clear(); recorder = r; using = null; attackShown = false;
             if (previous != null) replay.addAll(previous);
         }
     }
@@ -207,18 +202,18 @@ public class GdxIo extends Io {
                 int raw = replay.remove(0);
                 int v = raw == PAUSE_MARK ? 0 : raw;
                 if (pause) stepTitle = null;
-                mark(pause ? PAUSE_MARK : v, pause || obvious(a) ? null : now);
+                mark(pause ? PAUSE_MARK : v, pause ? null : now);
                 remember(a, v);
                 logChoice(a, v, pause);
                 if (replay.isEmpty()) replayed();
                 return v;
             }
-            if (obvious(a)) { if (recorder != null) mark(0, null); remember(a, 0); logChoice(a, 0, false); return 0; }
         }
         // 상태 복사는 게임 스레드에서 (게임 객체를 만지는 유일한 스레드)
         Snapshot snap = game != null ? game.snapshot() : null;
         String helpText = help.get();
         synchronized (lock) {
+            if (quiet) { quiet = false; replayed(); tips.clear(); }
             StringBuilder sb = new StringBuilder();
             int start = 0, end = recent.size();
             while (start < end && recent.get(start).trim().isEmpty()) start++;
@@ -227,7 +222,7 @@ public class GdxIo extends Io {
             recent.clear();
             step = now;
             current = new Request(a, snap, sb.toString(), helpText, pause);
-            current.using = using; current.last = last;
+            current.using = using;
             if (pause) { current.title = stepTitle; stepTitle = null; }
             if (!invaderLines.isEmpty() && (pause || !inInvader)) { current.invader = new ArrayList<>(invaderLines); invaderLines.clear(); }
             if (!events.isEmpty()) { current.events = new ArrayList<>(events); events.clear(); }
@@ -278,7 +273,7 @@ public class GdxIo extends Io {
             return false;
         }
     }
-    /** 마지막 실제 선택(과 그 뒤의 계속 누르기·저절로 정해진 답)을 지운 답 목록 */
+    /** 마지막 실제 선택(과 그 뒤의 계속 누르기)을 지운 답 목록 */
     private List<Integer> undoList() {
         List<Integer> l = new ArrayList<>(record);
         while (!l.isEmpty() && steps.get(l.size() - 1) == null) l.remove(l.size() - 1);
@@ -299,7 +294,7 @@ public class GdxIo extends Io {
     }
     /** 게임 스레드에서: 되돌리기 재생을 시작하기 전에 진행 글·기록을 비운다 */
     void resetForReplay() {
-        synchronized (lock) { newLines.clear(); recent.clear(); invaderLines.clear(); events.clear(); tips.clear(); inInvader = false; logReset = true; logText.setLength(0); }
+        synchronized (lock) { quiet = true; newLines.clear(); recent.clear(); invaderLines.clear(); events.clear(); tips.clear(); inInvader = false; logReset = true; logText.setLength(0); }
     }
 
     /** 마지막으로 가져간 뒤 새로 출력된 줄들. reset[0] 이 true 가 되면 화면 기록을 먼저 비워야 한다. */

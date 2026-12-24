@@ -50,7 +50,6 @@ class InfoOverlay extends Table {
     private String helpTopic;
 
     private final Table win = new Table();
-    private final Label closeHint;
     private com.badlogic.gdx.scenes.scene2d.ui.Cell<ScrollPane> scrollCell;
 
     InfoOverlay(Theme theme) {
@@ -58,26 +57,27 @@ class InfoOverlay extends Table {
         setFillParent(true);
         setBackground(theme.tint(new Color(0, 0, 0, 0.62f)));  // 뒤 게임 화면은 어둡게
         setTouchable(Touchable.enabled);
-        // 닫기 버튼 없음: 예보·정령은 아무 곳이나 누르면, 도움말·기록은 창 바깥을 누르면 닫힌다
+        // 닫기: 오른쪽 위 X 또는 창 바깥
         addListener(new ClickListener() {
             @Override public void clicked(InputEvent e, float x, float y) {
-                boolean inside = e.getTarget() != InfoOverlay.this; // 창(win)은 터치를 받으므로 바깥(어두운 곳)만 덮개 자신이 맞는다
-                if (!inside || kind.equals(FORECAST) || kind.equals(SPIRIT)) setVisible(false);
+                if (e.getTarget() == InfoOverlay.this) setVisible(false); // 창(win)은 터치를 받으므로 바깥(어두운 곳)만 덮개 자신이 맞는다
             }
         });
         win.setBackground(theme.box(Theme.PANEL_LIGHT, Theme.GOLD, 14));
         win.setTouchable(Touchable.enabled);
         win.pad(12);
         title = new Label("", theme.skin, "big");
-        win.add(title).left().row();
+        Table head = new Table();
+        head.add(title).expandX().left();
+        head.add(Ui.close(theme, new Runnable() { public void run() { setVisible(false); } })).size(Ui.CLOSE);
+        win.add(head).growX().row();
         body.top().left();
         scroll = new ScrollPane(body, theme.skin);
         scroll.setScrollingDisabled(true, false);
         scroll.setFadeScrollBars(false);
         scrollCell = win.add(scroll).growX().padTop(8);
         scrollCell.row();
-        closeHint = Ui.label(theme, "", "dim", null);
-        win.add(closeHint).right().padTop(8);
+        win.add(Ui.label(theme, "X 또는 창 바깥을 누르면 닫혀요", "dim", null)).right().padTop(8);
         // 전체 화면보다 조금 작게 (위아래 여백은 화면 높이의 약 6%)
         add(win).width(Ui.VW - 36);
         setVisible(false);
@@ -94,7 +94,6 @@ class InfoOverlay extends Table {
         else if (k.equals(HELP)) { title.setText("도움말"); help(snap, phaseHelp); }
         else if (k.equals(SETTINGS)) { title.setText("설정"); settings(); }
         else { title.setText("게임 기록"); log(log); }
-        closeHint.setText(k.equals(FORECAST) || k.equals(SPIRIT) ? "화면을 누르면 닫혀요" : "창 바깥을 누르면 닫혀요");
         float vm = Math.max(40, getStage() != null ? getStage().getHeight() * 0.06f : 60);
         // 내용만큼만 크게, 최대는 화면 높이에서 위아래 여백을 뺀 만큼
         scrollCell.maxHeight((getStage() != null ? getStage().getHeight() : Ui.VH) - vm * 2 - 100);
@@ -129,6 +128,7 @@ class InfoOverlay extends Table {
         row(stats, 6);
         TrackStrip es = new TrackStrip(theme, "에너지", Theme.ENERGY); es.set(sv.energySlots, sv.energyRevealed, sc);
         TrackStrip ps = new TrackStrip(theme, "카드 수", Theme.PLAYS); ps.set(sv.playsSlots, sv.playsRevealed, sc);
+        TrackStrip.sameSize(es, ps);
         body.add(es).width(Ui.OW).height(TrackStrip.H).padTop(8).row();
         body.add(ps).width(Ui.OW).height(TrackStrip.H).padTop(4).row();
         if (!sv.elements.isEmpty() && !sv.elements.equals("-")) row(Ui.wrap(theme, "이번 턴 원소: " + sv.elements, "small", Theme.HIGHLIGHT), 6);
@@ -256,7 +256,7 @@ class InfoOverlay extends Table {
             for (int i = 0; i < SaveStore.SLOTS; i++) {
                 final int idx = i;
                 SaveStore.Saved sv = host.slot(i);
-                String label = armedSlot == i ? "저장 " + (i + 1) + ": 덮어쓸까요? 한 번 더 누르세요"
+                String label = armedSlot == i ? "저장 " + (i + 1) + ": 덮어쓸까요? 다시 누르면 확정"
                         : "저장 " + (i + 1) + ": " + (sv == null ? "빈 칸 (눌러서 저장)" : sv.info + (sv.time.isEmpty() ? "" : " · " + sv.time));
                 com.badlogic.gdx.scenes.scene2d.ui.TextButton b = Ui.button(theme, label, armedSlot == i ? "recommended" : "choice", new Runnable() { public void run() {
                     if (host.slot(idx) != null && armedSlot != idx) { armedSlot = idx; fill(SETTINGS, null, 0, null, null, true); return; }

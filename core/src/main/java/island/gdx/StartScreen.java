@@ -22,10 +22,13 @@ class StartScreen extends Table {
         void start(GameSpec spec); void resume(); void settings();
         /** 수동 저장 슬롯 (빈 칸이면 null) / 불러오기 / 지우기 */
         SaveStore.Saved slot(int i); void load(int i); void deleteSlot(int i);
+        /** 캠페인 포기 (한 번 확인한 뒤 새 캠페인 화면으로) */
+        void giveUpCampaign();
     }
     private final Theme theme; private final Listener listener; private final Setup.Catalog cat; private final Profile profile;
     private final GameSpec spec = new GameSpec();
     private String resumeInfo;
+    void clearResume() { resumeInfo = null; }
 
     StartScreen(Theme theme, Setup.Catalog cat, Profile profile, Listener listener) {
         this.theme = theme; this.cat = cat; this.listener = listener; this.profile = profile;
@@ -367,7 +370,7 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 캠페인 (지역 지도)
-    private String campSpirit, campSel, campKeepSel; private int campDiff = 1; private boolean campGiveUpArmed, campKeepPick, keepCampScroll; private ScrollPane campScroll;
+    private String campSpirit, campSel, campKeepSel; private int campDiff = 1; private boolean campKeepPick, keepCampScroll; private ScrollPane campScroll;
 
     /** 고르기 한 줄 (제목 + 설명, 누르면 run) */
     private Table choiceRow(String title, String text, final Runnable run, float w) {
@@ -390,10 +393,13 @@ class StartScreen extends Table {
         Table body = new Table();
         body.top().left().pad(12);
         float w = Ui.VW - 24;
-        body.add(Ui.label(theme, c.name, "big", Theme.HIGHLIGHT)).left().row();
+        Table top = new Table();
+        top.add(Ui.label(theme, c.name, "big", Theme.HIGHLIGHT)).expandX().left();
+        if (c.spiritId != null && !c.isOver()) top.add(Ui.button(theme, "캠페인 포기", "skip", new Runnable() { public void run() { listener.giveUpCampaign(); } })).width(140).height(46);
+        body.add(top).width(w).row();
         Table bottom = new Table();
         bottom.setBackground(theme.tint(Theme.PANEL));
-        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { campGiveUpArmed = false; showMenu(resumeInfo); } })).width(140).height(52).pad(6);
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
         bottom.add().expandX();
 
         if (c.spiritId == null) {
@@ -469,7 +475,7 @@ class StartScreen extends Table {
                     for (final String card : new java.util.ArrayList<>(c.pendingCards)) {
                         if (c.cardView(card) == null) continue; // 카드 id 가 바뀐 예전 저장
                         final boolean on = card.equals(campKeepSel);
-                        CardView cv = new CardView(theme, c.cardView(card), cw, ch, on, false, on ? "한 번 더!" : null, Theme.PRIMARY);
+                        CardView cv = new CardView(theme, c.cardView(card), cw, ch, on, false, on ? "확정" : null, Theme.PRIMARY);
                         cv.setTouchable(Touchable.enabled);
                         cv.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
                             @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) {
@@ -509,7 +515,7 @@ class StartScreen extends Table {
             java.util.List<Campaign.Region> open = c.available();
             if (campSel == null || c.region(campSel) == null) campSel = !open.isEmpty() ? open.get(0).id : c.regions.get(c.regions.size() - 1).id;
             if (!open.isEmpty() && !open.contains(c.region(campSel)) && c.reclaimed.contains(campSel)) { /* 되찾은 지역도 볼 수 있게 둠 */ }
-            body.add(new WorldMap(theme, c, campSel, new WorldMap.Listener() { public void select(Campaign.Region r) { campSel = r.id; campGiveUpArmed = false; showCampaign(story); } })).width(w).padTop(10).row();
+            body.add(new WorldMap(theme, c, campSel, new WorldMap.Listener() { public void select(Campaign.Region r) { campSel = r.id; showCampaign(story); } })).width(w).padTop(10).row();
             Table legend = new Table();
             legend.add(Ui.chip(theme, "도전 가능", WorldMap.OPEN, Color.BLACK)).padRight(4);
             legend.add(Ui.chip(theme, "되찾음", Theme.terrainColor("정원"), Color.BLACK)).padRight(4);
@@ -540,12 +546,7 @@ class StartScreen extends Table {
             }
             if (!c.isOver()) {
                 body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 현실은 성벽 쪽 땅(경계)으로 스며들어요. 다섯 곳을 모두 되찾으면 성벽이 무너지고 토끼굴이 열려요. 판마다 계절 1이 지나가요. 지면 그 지역과 이웃 지역의 침식 수위가 올라요(▲).", "dim", null)).width(w).left().padTop(10).row();
-                // 캠페인 포기: 무거운 버튼이라 맨 아래 따로, 두 번 눌러야 함
-                body.add(Ui.wrap(theme, campGiveUpArmed ? "정말 포기할까요? 진행이 모두 사라져요. 한 번 더 누르면 포기." : "", "small", Color.valueOf("ffb4a8"))).width(w).left().padTop(24).row();
-                body.add(Ui.button(theme, campGiveUpArmed ? "캠페인 포기 (확인)" : "캠페인 포기", "skip", new Runnable() { public void run() {
-                    if (campGiveUpArmed) { campGiveUpArmed = false; CampaignStore.delete(); showCampaign(""); } else { campGiveUpArmed = true; showCampaign(story); }
-                } })).width(200).height(44).padTop(4).padBottom(16).left().row();
-                if (can) bottom.add(Ui.button(theme, "도전", "primary", new Runnable() { public void run() { campGiveUpArmed = false; listener.start(campaignSpec(c, sel)); } })).width(130).height(52).pad(6);
+                if (can) bottom.add(Ui.button(theme, "도전", "primary", new Runnable() { public void run() { listener.start(campaignSpec(c, sel)); } })).width(130).height(52).pad(6);
             }
             }
         }
