@@ -68,9 +68,11 @@ class FxPlayer extends Table {
     /** 창 닫기 (Enter·자동 진행) */
     void tap() { if (waiting) closeModal(); }
 
-    void play(List<GdxIo.Event> events, Runnable whenDone) {
-        queue = events; index = 0; timer = 0; done = whenDone; lastLand = -2;
+    /** flight: 지금 날아가는 카드 (없으면 null). 카드가 land 에 닿는 순간부터 사건을 보여 준다 */
+    void play(List<GdxIo.Event> events, CardFlight flight, int land, Runnable whenDone) {
+        queue = events; index = 0; timer = flight == null ? 0 : flight.remaining(); done = whenDone; lastLand = -2;
         map.cinemaStart();
+        if (flight != null && land >= 0) { map.aim(land); lastLand = land; } // 카메라는 카드와 함께 먼저 간다
         setVisible(true);
         toFront();
     }
@@ -130,8 +132,22 @@ class FxPlayer extends Table {
                 if (e.land >= 0 && e.land != lastLand) { d += 0.3f; lastLand = e.land; } // 다른 땅으로 카메라가 옮겨 가는 시간
                 map.flash(e.land, e.to, color(e.type), e.text, d + 0.5f);
             }
+            hits(e);
             host.onEvent(e);
             timer += d;
+        }
+    }
+
+    private static final String[] KINDS = {"침식Ⅲ", "piece_fort", "침식Ⅱ", "piece_town", "침식Ⅰ", "piece_explorer"};
+    /** 큰 연출은 뜻이 있을 때만: 침식이 없어지면 깨지고, 버티면 흔들리고, 공격·얼룩을 막으면 방패 */
+    private void hits(GdxIo.Event e) {
+        if (e.land < 0) return;
+        if ("prevented".equals(e.type)) { map.stamp(e.land, "token_defend"); return; }
+        if (!"destroy".equals(e.type) && !"hurt".equals(e.type)) return;
+        for (int i = 0; i < KINDS.length; i += 2) if (e.text.startsWith(KINDS[i])) {
+            if ("hurt".equals(e.type)) map.shake(e.land, KINDS[i + 1]);
+            else { String n = e.text.replaceAll("\\D", ""); map.shatter(e.land, KINDS[i + 1], n.isEmpty() ? 1 : Integer.parseInt(n)); }
+            return;
         }
     }
 

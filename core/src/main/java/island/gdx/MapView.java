@@ -190,7 +190,7 @@ public class MapView extends Actor {
     @Override public void act(float delta) {
         super.act(delta); time += delta;
         if (flashTime > 0) { flashTime -= delta; if (flashTime <= 0) flash.clear(); }
-        camStep(delta);
+        camStep(delta); actHits(delta);
         if (panAnim) {
             float k = Math.min(1, delta * 9);
             float ox = panX, oy = panY;
@@ -258,7 +258,66 @@ public class MapView extends Actor {
         float nx = getWidth() / 2 - (minX + maxX) / 2, ny = bottomInset + effH() / 2 - (minY + maxY) / 2;
         panX += (nx - panX) * k; panY += (ny - panY) * k; clampPan();
     }
-    public void clearFx() { fx.clear(); }
+    public void clearFx() { fx.clear(); shards.clear(); stamps.clear(); shake = null; }
+
+    // ---------------------------------------------------------------- 닿는 느낌: 침식이 깨져 흩어짐, 맞은 침식이 흔들림, 막아낸 땅에 방패
+    /** 지도 그림마다 마지막으로 그린 자리 {땅 가운데에서 x, y, 크기} (육각형 반지름 단위) */
+    private final Map<String, float[]> drawnAt = new HashMap<>();
+    private int drawing = -1;
+    private static final class Shard { int land; TextureRegion r; float x, y, vx, vy, turn, size, t, life; }
+    private final List<Shard> shards = new ArrayList<>();
+    /** 침식 그림을 조각내 흩뿌린다. 사건 직후 지도에서는 이미 사라졌으므로 마지막으로 그린 자리에서 */
+    void shatter(int land, String img, int count) {
+        TextureRegion whole = theme.image(img); float[] at = drawnAt.get(land + img);
+        if (whole == null) return;
+        if (at == null) at = new float[]{0, 0, 0.33f};
+        int cut = 3, pw = whole.getRegionWidth() / cut, ph = whole.getRegionHeight() / cut; float s = at[2] / cut;
+        for (int k = 0; k < Math.min(3, count); k++) for (int i = 0; i < cut * cut; i++) {
+            Shard d = new Shard(); d.land = land; d.size = s; d.life = 0.8f + (float) Math.random() * 0.25f;
+            int cx = i % cut, cy = i / cut;
+            d.r = new TextureRegion(whole, cx * pw, cy * ph, pw, ph);
+            d.x = at[0] + s * cx; d.y = at[1] + s * (cut - 1 - cy);
+            double dir = Math.atan2(1 - cy + 0.35, cx - 1 + (Math.random() - 0.5) * 0.8), v = 0.35 + Math.random() * 0.45;
+            d.vx = (float) (Math.cos(dir) * v); d.vy = (float) (Math.sin(dir) * v) + 0.35f; d.turn = (float) (Math.random() - 0.5) * 700;
+            shards.add(d);
+        }
+    }
+    /** 맞았지만 버틴 침식: 그 그림만 잠깐 흔든다 */
+    private String shake; private float shakeT;
+    void shake(int land, String img) { shake = land + img; shakeT = 0.35f; }
+    /** 땅 가운데에 도장처럼 찍히는 그림 (막아냄 = 방패) */
+    private static final class Stamp { int land; String img; float t; }
+    private final List<Stamp> stamps = new ArrayList<>();
+    private static final float STAMP = 0.7f;
+    void stamp(int land, String img) { Stamp e = new Stamp(); e.land = land; e.img = img; stamps.add(e); }
+    private void actHits(float delta) {
+        if (shake != null && (shakeT -= delta) <= 0) shake = null;
+        for (Iterator<Shard> it = shards.iterator(); it.hasNext(); ) {
+            Shard d = it.next(); d.t += delta; d.x += d.vx * delta; d.y += d.vy * delta; d.vy -= 1.5f * delta;
+            if (d.t >= d.life) it.remove();
+        }
+        for (Iterator<Stamp> it = stamps.iterator(); it.hasNext(); ) if ((it.next().t += delta) >= STAMP) it.remove();
+    }
+    private void drawHits(Batch batch, float ox, float oy) {
+        for (Shard d : shards) {
+            float[] c = centers.get(d.land); if (c == null) continue;
+            float s = d.size * R * 1.25f, k = d.t / d.life; batch.setColor(1, 1, 1, k < 0.5f ? 1 : 2 - 2 * k);
+            batch.draw(d.r, ox + c[0] + d.x * R, oy + c[1] + d.y * R, s / 2, s / 2, s, s, 1, 1, d.turn * d.t);
+        }
+        for (Stamp e : stamps) {
+            float[] c = centers.get(e.land); TextureRegion r = theme.image(e.img); if (c == null || r == null) continue;
+            float s = R * 0.75f * (e.t < 0.12f ? 1.7f - 0.7f * e.t / 0.12f : 1), a = e.t < STAMP * 0.6f ? 1 : 1 - (e.t / STAMP - 0.6f) / 0.4f;
+            batch.setColor(1, 1, 1, a); batch.draw(r, ox + c[0] - s / 2, oy + c[1] - s * 0.62f, s, s);
+        }
+        batch.setColor(Color.WHITE);
+    }
+    /** 땅 가운데의 화면 좌표 (카드가 날아갈 곳) */
+    Vector2 landPoint(int id) {
+        layout(); float[] c = centers.get(id);
+        return localToStageCoordinates(c == null ? new Vector2(getWidth() / 2, getHeight() / 2) : new Vector2(c[0] + panX, c[1] + panY));
+    }
+    /** 연출 카메라를 미리 그 땅으로 (카드가 날아가는 동안) */
+    void aim(int land) { if (cinema && centers.containsKey(land)) { camIds = Collections.singletonList(land); camZoom = FX_ZOOM; camRestore = false; panAnim = false; } }
 
     private void fxShapes(float ox, float oy) {
         for (Fx e : fx) {
@@ -300,7 +359,7 @@ public class MapView extends Actor {
             float k = e.t / e.life, a = k < 0.1f ? k / 0.1f : k > 0.7f ? 1 - (k - 0.7f) / 0.3f : 1;
             float[] c = e.land >= 0 ? centers.get(e.land) : null;
             float x, y;
-            if (c != null) { x = ox + c[0]; y = oy + c[1] + R * 0.15f + k * R * 0.5f; }
+            if (c != null) { x = ox + c[0]; y = oy + c[1] - R * 0.25f + k * R * 0.3f; } // 땅 위쪽의 말 그림을 가리지 않게 아래쪽에서
             else { x = getX() + getWidth() / 2; y = getY() + getHeight() - 30 - (stackTop++) * 40 - k * 10; }
             gl.setText(f, e.text);
             float w = gl.width + 16, h = gl.height + 14;
@@ -507,6 +566,7 @@ public class MapView extends Actor {
             if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) badges(l, ox + c[0], oy + c[1], false, batch);
         }
         if (chosen >= 0 && centers.containsKey(chosen)) again(batch, ox + centers.get(chosen)[0], oy + centers.get(chosen)[1]);
+        drawHits(batch, ox, oy);
         fxText(batch, ox, oy);
         f.setColor(Color.WHITE);
         batch.flush();
@@ -591,9 +651,9 @@ public class MapView extends Actor {
 
     /** shapes=true 이면 바탕 상자, false 이면 글자를 그린다 (같은 배치를 두 번 계산). */
     private void pieces(LandView l, float x, float y, Rectangle r, boolean shapes, Batch batch) {
-        expanded = zoomLabels || l.id == hover;
+        expanded = zoomLabels || l.id == hover; drawing = l.id;
         boolean hovered = l.id == hover && !zoomLabels;
-        float bottom = !hovered && (l.ravageNext || l.buildNext) ? y + r.height / 2 - R * 0.80f + 2 + badgeH() + 2 : y;
+        float bottom = !hovered && (l.ravageNext || l.buildNext) ? y + r.height / 2 - badgeDrop(badgesOf(l)) + badgeH() + 2 : y;
         for (float k : ICON_SIZES) { icon = Math.max(14, Math.min(ICON_MAX, R * 0.33f) * k); if (layoutBottom(l, x, y, r) >= bottom) break; }
         if (shapes && l.id == hover && !zoomLabels) { // 풀어 쓴 땅: 글이 지형 색에 묻히지 않게 어두운 바탕
             float top = y + r.height - lineH(font()) - 4, low = layoutBottom(l, x, y, r);
@@ -646,6 +706,9 @@ public class MapView extends Actor {
                 sr.setColor(SACRED); sr.circle(x + h / 2, y + h / 2, h / 2 + 2.5f, 20);
             }
             if (!shapes) {
+                float[] c = centers.get(drawing);
+                if (c != null) drawnAt.put(drawing + t.img, new float[]{(x - getX() - panX - c[0]) / R, (y - getY() - panY - c[1]) / R, h / R});
+                if ((drawing + t.img).equals(shake)) x += Math.sin(shakeT * 60) * h * 0.16f * shakeT / 0.35f;
                 batch.draw(img, x, y, h, h);
                 String label = expanded ? t.full() : t.brief();
                 if (label != null) { f.setColor(Theme.TEXT); f.draw(batch, label, x + h + (expanded ? 2 : 1), y + h / 2 + f.getCapHeight() / 2); }
@@ -662,30 +725,71 @@ public class MapView extends Actor {
         }
     }
 
-    /** 이번 라운드 약탈/건설 대상 표시판 (육각형 아래쪽 가운데). */
+    /** 땅 아래쪽 표시판 하나: "공격 5" + 생길 일 그림(얼룩, 잃을 꿈조각) */
+    private static final class Badge {
+        String text; Color bg, fg; float w;
+        /** 빗금 = 아예 일어나지 않음 / 체크 = 공격은 오지만 얼룩은 안 생김 */
+        boolean slash, check; final List<String> icons = new ArrayList<>();
+    }
+    private static final Color CHECK = Color.valueOf("8ff0a8");
+    /** 이 땅의 표시판들 (폭까지 계산). 그림까지 넣으면 땅보다 넓어질 때는 숫자만 */
+    private List<Badge> badgesOf(LandView l) {
+        List<Badge> out = new ArrayList<>();
+        BitmapFont f = compact ? theme.mapTagSmall : theme.mapBadge;
+        if (l.ravageNext) {
+            Badge b = new Badge(); b.bg = Theme.RAVAGE; b.fg = Color.WHITE;
+            b.text = l.ravageHit >= 0 ? "공격 " + l.ravageHit : "공격";
+            b.slash = l.ravageSafe && l.ravageHit < 0; b.check = l.ravageSafe && l.ravageHit >= 0;
+            if (l.ravageDream != null) { // 얼룩이 생김
+                b.icons.add("piece_blight");
+                for (int i = 0; i < l.ravageDream.length; i++) if (l.ravageDream[i] == 1) b.icons.add("presence_" + i);
+            }
+            out.add(b);
+        }
+        if (l.buildNext) { Badge b = new Badge(); b.bg = Theme.BUILD; b.fg = l.skipBuild || compact ? Color.WHITE : Theme.INK; b.text = "강화"; b.slash = l.skipBuild; out.add(b); }
+        for (int pass = 0; pass < 2; pass++) {
+            float total = -3;
+            for (Badge b : out) {
+                if (pass == 1) b.icons.clear();
+                gl.setText(f, b.text);
+                b.w = gl.width + badgePad() * 2 + b.icons.size() * (badgeIcon() + 2) + (b.check ? badgeIcon() * 0.8f : 0); total += b.w + 3;
+            }
+            if (total <= R * 1.4f) break;
+        }
+        return out;
+    }
+    private float badgePad() { return compact ? 4 : 6; }
+    private float badgeIcon() { return badgeH() - 3; }
+    /** 표시판 아래 끝 (땅 가운데에서 얼마나 아래인지). 넓은 표시판은 육각형이 넓은 쪽으로 올린다 */
+    private float badgeDrop(List<Badge> bs) {
+        float total = -3; for (Badge b : bs) total += b.w + 3;
+        return Math.min(R * 0.80f - 2, R - total / 2 / SQ3 + 3);
+    }
+
+    /** 이번 라운드 공격·강화 대상 표시판 (육각형 아래쪽 가운데). */
     private void badges(LandView l, float cx, float cy, boolean shapes, Batch batch) {
         BitmapFont f = compact ? theme.mapTagSmall : theme.mapBadge;
-        float h = badgeH(), pad = compact ? 4 : 6, gap = 3;
-        List<String> names = new ArrayList<>();
-        if (l.ravageNext) names.add("공격");
-        if (l.buildNext) names.add("강화");
-        float total = 0; float[] ws = new float[names.size()];
-        for (int i = 0; i < ws.length; i++) { gl.setText(f, names.get(i)); ws[i] = gl.width + pad * 2; total += ws[i] + (i > 0 ? gap : 0); }
-        float x = cx - total / 2, y = cy - R * 0.80f + 2;
-        for (int i = 0; i < ws.length; i++) {
-            Color c = names.get(i).equals("공격") ? Theme.RAVAGE : Theme.BUILD;
-            boolean rav = names.get(i).equals("공격");
-            boolean blocked = rav ? l.ravageSafe : l.skipBuild; // 막아낸 약탈·건설: 흐리게 + 빗금
+        List<Badge> bs = badgesOf(l);
+        float h = badgeH(), pad = badgePad(), gap = 3, total = -gap; for (Badge b : bs) total += b.w + gap;
+        float x = cx - total / 2, y = cy - badgeDrop(bs);
+        for (Badge b : bs) {
+            boolean dim = b.slash || b.check;
             if (shapes) {
-                sr.setColor(0, 0, 0, 0.6f); pill(x - 1.5f, y - 1.5f, ws[i] + 3, h + 3);
-                if (blocked) sr.setColor(c.r * 0.45f, c.g * 0.45f, c.b * 0.45f, 1); else sr.setColor(c);
-                pill(x, y, ws[i], h);
-                if (blocked) { sr.setColor(1, 1, 1, 0.95f); sr.rectLine(x + 2, y + 1, x + ws[i] - 2, y + h - 1, 3f); }
+                sr.setColor(0, 0, 0, 0.6f); pill(x - 1.5f, y - 1.5f, b.w + 3, h + 3);
+                if (dim) sr.setColor(b.bg.r * 0.45f, b.bg.g * 0.45f, b.bg.b * 0.45f, 1); else sr.setColor(b.bg);
+                pill(x, y, b.w, h);
+                if (b.slash) { sr.setColor(1, 1, 1, 0.95f); sr.rectLine(x + 2, y + 1, x + b.w - 2, y + h - 1, 3f); }
+                if (b.check) {
+                    float s = h * 0.5f, rx = x + b.w - pad - s, my = y + h * 0.28f;
+                    sr.setColor(CHECK); sr.rectLine(rx, my + s * 0.45f, rx + s * 0.4f, my, 2.6f); sr.rectLine(rx + s * 0.4f, my, rx + s, my + s * 0.95f, 2.6f);
+                }
             } else {
-                f.setColor(rav || blocked || compact ? Color.WHITE : Theme.INK); // 작은 글꼴은 어두운 테두리가 있어 흰 글자
-                f.draw(batch, names.get(i), x + pad, y + h / 2 + f.getCapHeight() / 2);
+                f.setColor(b.fg);
+                f.draw(batch, b.text, x + pad, y + h / 2 + f.getCapHeight() / 2);
+                float ic = badgeIcon(), ix = x + b.w - pad - b.icons.size() * (ic + 2) + 4;
+                for (String n : b.icons) { TextureRegion r = theme.image(n); if (r != null) batch.draw(r, ix, y + (h - ic) / 2, ic, ic); ix += ic + 2; }
             }
-            x += ws[i] + gap;
+            x += b.w + gap;
         }
         f.setColor(Color.WHITE);
     }

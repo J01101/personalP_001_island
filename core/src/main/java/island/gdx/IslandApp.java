@@ -18,6 +18,7 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -474,7 +475,7 @@ public class IslandApp extends ApplicationAdapter {
                 mapArea.map.setSelectable(null); mapArea.map.setRecommended(-1);
                 cardPopup.close(); pickPanel.setVisible(false);
                 final GdxIo.Request req = r;
-                fx.play(r.events, new Runnable() { public void run() { if (shown == req) show(req); } });
+                fx.play(r.events, flight, flightLand, new Runnable() { public void run() { if (shown == req) show(req); } });
             } else if (r != null) show(r);
             else panel.lock();
         }
@@ -514,7 +515,7 @@ public class IslandApp extends ApplicationAdapter {
         if (r.snap != null) { snap = r.snap; updateBoard(); if (pendingTitle != null) { mapArea.flashTitle(pendingTitle); pendingTitle = null; } }
         else if (snap != null) clearBoard();
         mapArea.map.setRecommended(-1);
-        cardPopup.close();
+        cardPopup.close(); if (snap != null) cardPopup.setSacredAt(snap.sacredAt);
         showNotice(r);
         if (r.tips != null) for (String[] t : r.tips) {
             if (t[0].startsWith("~")) tipQueue.add(t); // 단계별 설명: 매 판 보여 줌
@@ -599,7 +600,27 @@ public class IslandApp extends ApplicationAdapter {
     void hintLands(List<Integer> ids) { if (mapArea != null) mapArea.map.setHinted(ids); }
 
     // ================================================================ 조각들이 부르는 동작
-    void answer(GdxIo.Request r, int idx) { if (r != null) io.answer(r, idx); }
+    void answer(GdxIo.Request r, int idx) { if (r == null) return; if (r == shown) castCard(r, idx); io.answer(r, idx); }
+
+    /** 카드를 내거나 취소해서 손패와 낸 카드 더미 사이를 옮겨 갈 때의 소리 */
+    void cardMoved() { sfx.play("card_play", 0.8f); }
+
+    /** 지금 날아가는 카드와 닿을 땅 (수호자에게 쓰면 -1) */
+    private CardFlight flight; private int flightLand = -1;
+    /** 카드를 쓰기로 정한 순간: 카드가 대상 땅으로 날아가 꽂힌다 */
+    private void castCard(GdxIo.Request r, int idx) {
+        final CardView v = panel.cast(idx);
+        if (v == null || v.getStage() == null) return;
+        final int land = r.ask.keys != null ? r.ask.keys.get(idx) : -1;
+        Vector2 at = v.localToStageCoordinates(new Vector2(0, 0));
+        flightLand = land;
+        flight = new CardFlight(theme, v.card, at.x, at.y, v.getWidth(), v.getHeight(), new CardFlight.Target() {
+            @Override public Vector2 at() { return land >= 0 ? mapArea.map.landPoint(land) : new Vector2(Ui.VW * 0.2f, lay.panelH - 40); } // 땅이 없으면 수호자의 에너지 쪽으로
+            @Override public void hit() { flight = null; if (land >= 0) mapArea.map.flash(land, -1, CardView.speedColor(v.card), "", 0.3f); }
+        });
+        stage.addActor(flight);
+        sfx.play("card_use", 0.7f);
+    }
 
     /** 지도에서 땅을 누름. 언제나 먼저 고르기만 하고, 같은 땅을 한 번 더 누르면 결정. */
     void pickLand(int id) {
@@ -607,7 +628,7 @@ public class IslandApp extends ApplicationAdapter {
         if (r == null || r.ask.keys == null || !Io.KIND_LAND.equals(r.ask.kind) || panel.hasResult()) return;
         int i = r.ask.keys.indexOf(id);
         if (i < 0) return;
-        if (panel.selectLand(i)) { io.answer(r, i); return; }
+        if (panel.selectLand(i)) { answer(r, i); return; }
         mapArea.map.setChosen(id);
     }
 
@@ -743,6 +764,7 @@ public class IslandApp extends ApplicationAdapter {
             case "presence": case "heal": sfx.play("presence", 0.8f); break;
             case "move": sfx.play("move"); break;
             case "prevented": case "blocked": sfx.play("prevent"); break;
+            case "hurt": sfx.play("hit", 0.8f); break;
             case "defend": case "strike": sfx.play("destroy", 0.6f); break;
             default: break;
         }

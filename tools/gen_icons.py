@@ -1,5 +1,5 @@
 """지도 말 아이콘(PNG)을 만든다. 디자인 작업 전 임시 그림.
-python3 tools/gen_icons.py  ->  assets/images/piece_*.png, token_*.png, presence_0..2.png
+python3 tools/gen_icons.py  ->  assets/images/piece_*.png, token_*.png, act_*.png, presence_0..2.png
 같은 이름의 PNG 로 바꿔 끼우면 게임이 그 그림을 쓴다.
 """
 import math, os
@@ -115,6 +115,56 @@ def act_energy(d, f):   # 에너지: 해 (원 + 빛살)
         a = k * math.pi / 4
         cx, cy = S * .5 + math.cos(a) * S * .36, S * .5 + math.sin(a) * S * .36
         d.ellipse([cx - S * .07, cy - S * .07, cx + S * .07, cy + S * .07], fill=f)
+
+
+def act_damage(d, f):   # 피해: 발톱 자국 세 줄
+    for x in (.10, .36, .62):
+        d.polygon([(S * (x + .22), S * .06), (S * (x + .30), S * .16), (S * (x + .12), S * .94), (S * (x + .02), S * .70)], fill=f)
+
+
+def act_fear(d, f):     # 혼란: 소용돌이
+    pts = []
+    for i in range(0, 61):
+        a = i / 60 * math.pi * 4.2
+        r = .05 + .36 * i / 60
+        pts.append((S * (.5 + r * math.cos(a)), S * (.5 + r * math.sin(a))))
+    d.line(pts, fill=f, width=int(S * .11), joint="curve")
+    for x, y in (pts[0], pts[-1]):
+        d.ellipse([x - S * .055, y - S * .055, x + S * .055, y + S * .055], fill=f)
+
+
+def act_push(d, f):     # 밀어내기: 벽에서 멀어지는 화살표
+    d.rectangle([S * .08, S * .16, S * .20, S * .84], fill=f)
+    d.rectangle([S * .28, S * .40, S * .62, S * .60], fill=f)
+    d.polygon([(S * .58, S * .20), (S * .94, S * .50), (S * .58, S * .80)], fill=f)
+
+
+def act_pull(d, f):     # 끌어오기: 벽으로 다가오는 화살표
+    d.rectangle([S * .08, S * .16, S * .20, S * .84], fill=f)
+    d.rectangle([S * .58, S * .40, S * .94, S * .60], fill=f)
+    d.polygon([(S * .62, S * .20), (S * .26, S * .50), (S * .62, S * .80)], fill=f)
+
+
+def act_down(d, f):     # 격하: 아래 화살표 두 개
+    for y in (.08, .46):
+        d.polygon([(S * .12, S * y), (S * .5, S * (y + .26)), (S * .88, S * y), (S * .88, S * (y + .20)), (S * .5, S * (y + .46)), (S * .12, S * (y + .20))], fill=f)
+
+
+def act_fast(d, f):     # 빠르게: 오른쪽 화살표 두 개
+    for x in (.08, .46):
+        d.polygon([(S * x, S * .12), (S * (x + .26), S * .5), (S * x, S * .88), (S * (x + .20), S * .88), (S * (x + .46), S * .5), (S * (x + .20), S * .12)], fill=f)
+
+
+def slash(d):           # 막기: 흰 빗금
+    d.line([S * .12, S * .88, S * .88, S * .12], fill=(14, 17, 22, 255), width=int(S * .17))
+    d.line([S * .14, S * .86, S * .86, S * .14], fill=(255, 255, 255, 255), width=int(S * .09))
+
+
+def cross(d):           # 없애기: 흰 가위표
+    for a, b in (((.18, .18), (.82, .82)), ((.18, .82), (.82, .18))):
+        d.line([S * a[0], S * a[1], S * b[0], S * b[1]], fill=(14, 17, 22, 255), width=int(S * .17))
+    for a, b in (((.20, .20), (.80, .80)), ((.20, .80), (.80, .20))):
+        d.line([S * a[0], S * a[1], S * b[0], S * b[1]], fill=(255, 255, 255, 255), width=int(S * .09))
 
 
 # ---------------------------------------------------------------- 땅 배경 (육각형, 바깥은 투명)
@@ -279,6 +329,16 @@ if __name__ == "__main__":
     save("act_reclaim", (120, 200, 255, 255), act_reclaim)
     save("act_card", (245, 225, 170, 255), act_card)
     save("act_energy", (255, 210, 70, 255), act_energy)
+    # 카드 그림칸의 효과 그림
+    save("act_damage", (255, 96, 84, 255), act_damage)
+    save("act_fear", (190, 150, 250, 255), act_fear)
+    save("act_push", (150, 220, 190, 255), act_push)
+    save("act_pull", (150, 220, 190, 255), act_pull)
+    save("act_down", (150, 200, 255, 255), act_down)
+    save("act_fast", (255, 176, 96, 255), act_fast)
+    save("act_remove", FOE, explorer, FOE_EDGE, cross)
+    save("act_nobuild", (242, 163, 60, 255), town, DARK, slash)
+    save("act_noattack", (216, 48, 63, 255), act_damage, DARK, slash)
     GOLD = (208, 174, 118, 255)
     card_bg()
     save("card_art_queen", (207, 70, 104, 255), m_heart, GOLD, over_crown)

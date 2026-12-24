@@ -1,5 +1,7 @@
 package island.gdx;
 
+import java.util.List;
+
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -8,12 +10,13 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
+import island.engine.Guide;
 import island.engine.Snapshot;
 
-/** 카드 크게 보기 창. 손패 카드를 눌렀을 때, 추천 카드를 보여 줄 때, 카드 고르기 창에서 쓴다. */
+/** 카드 크게 보기 창. 손패 카드를 눌렀을 때, 추천 카드를 보여 줄 때, 카드 고르기 창에서 쓴다. 카드 아래에 그 카드에 나온 용어의 뜻을 붙인다. */
 class CardPopup extends Table {
     private final Theme theme;
-    private final Table slot = new Table(), noteBox = new Table();
+    private final Table slot = new Table(), noteBox = new Table(), terms = new Table();
     private final Label note;
     private final TextButton action;
     private Runnable onAction, onClose;
@@ -31,6 +34,8 @@ class CardPopup extends Table {
         noteBox.add(note).width(484).pad(8);
         add(noteBox).width(500).padBottom(8).row();
         add(slot).width(380).minHeight(460).row();
+        terms.setBackground(theme.box(Theme.POPUP, Theme.LINE, 10)); terms.pad(8, 12, 8, 12); terms.left();
+        add(terms).width(500).padTop(10).row();
         Table pb = new Table();
         action = Ui.button(theme, "", "primary", new Runnable() { public void run() { Runnable a = onAction; close(); if (a != null) a.run(); } });
         pb.add(action).width(230).height(60).padRight(8);
@@ -44,6 +49,7 @@ class CardPopup extends Table {
     void open(Snapshot.CardView card, boolean highlight, String actionLabel, Runnable act, String noteText, Runnable closed) {
         slot.clear();
         slot.add(new CardView(theme, card, 380, 460, highlight, true, null, null)).grow();
+        fillTerms(card, getStage() == null ? Ui.VH : getStage().getHeight(), noteText != null);
         noteBox.setVisible(noteText != null);
         note.setText(noteText != null ? noteText : "");
         action.setVisible(actionLabel != null);
@@ -52,6 +58,24 @@ class CardPopup extends Table {
         setVisible(true);
         toFront();
     }
+
+    private static final float TERM_H = 26;
+    /** 화면에 남는 높이만큼만. 넘치면 뒤쪽(덜 헷갈리는 말)부터 뺀다 */
+    private void fillTerms(Snapshot.CardView card, float screenH, boolean note) {
+        terms.clearChildren();
+        List<String[]> list = Guide.terms(card, sacredAt);
+        int room = (int) ((screenH - 460 - 74 - 26 - 20 - (note ? 100 : 40)) / TERM_H), n = Math.min(list.size(), Math.max(0, room));
+        for (int i = 0; i < n; i++) {
+            Label name = Ui.label(theme, list.get(i)[0], "smallBold", Theme.HIGHLIGHT), mean = Ui.label(theme, list.get(i)[1], "small", null);
+            mean.setEllipsis(true);
+            terms.add(name).left().height(TERM_H).padRight(12);
+            terms.add(mean).left().growX().minWidth(0).row();
+        }
+        terms.setVisible(n > 0);
+    }
+    /** 거점이 되는 꿈조각 수 (판 설정) */
+    private int sacredAt = 3;
+    void setSacredAt(int n) { sacredAt = n; }
 
     void close() {
         if (!isVisible()) return;

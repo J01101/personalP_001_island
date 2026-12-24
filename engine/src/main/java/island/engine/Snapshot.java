@@ -18,8 +18,12 @@ public final class Snapshot {
         public int fearHere;
         public int[] presence;
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
-        /** 이번 약탈이 방어로 다 막힘 (피해 - 방어 < 황폐 기준) */
+        /** 다가올 공격에 얼룩이 안 생김 (공격이 막혔거나, 침식이 없거나, 방어 뺀 피해가 얼룩 기준보다 작음) */
         public boolean ravageSafe;
+        /** 다가올 공격의 피해 예고: 방어를 뺀 피해 (-1 = 공격 없음·이미 끝남), 잃을 주민, 얼룩이 옆 땅으로 번짐 */
+        public int ravageHit = -1, ravageNatives; public boolean ravageSpread;
+        /** 얼룩이 생길 때 수호자마다 이 땅의 꿈조각: 0 = 그대로, 1 = 1개 파괴, 2 = 1개가 옆 땅으로 옮겨 감. 얼룩이 안 생기면 null */
+        public int[] ravageDream;
     }
     public static final class CardView {
         public String id, name, text, elements; public int cost; public boolean fast;
@@ -104,7 +108,13 @@ public final class Snapshot {
             v.buildNext = g.buildSlot != null && g.matchesCard(l, g.buildSlot);
             v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
-            v.ravageSafe = l.skipRavage || l.invaders() == 0 || g.ravageDamage(l, 0) - g.guard(l) < g.c("blight_damage");
+            int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;
+            if (ahead != null) { v.ravageHit = ahead[0]; v.ravageNatives = ahead[2]; v.ravageSpread = ahead[1] > 0 && l.blight > 0 && g.cascades(); }
+            if (ahead != null && ahead[1] > 0) {
+                v.ravageDream = new int[l.presence.length];
+                for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.special(sp, "relight") && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
+            }
+            v.ravageSafe = l.skipRavage || l.invaders() == 0 || ahead != null && ahead[1] == 0;
             s.lands.add(v);
         }
         for (Spirit sp : g.spirits) {

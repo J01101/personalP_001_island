@@ -1,5 +1,8 @@
 package island.gdx;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -39,10 +42,14 @@ class LandPopup extends Table {
         head.add(Ui.close(theme, new Runnable() { public void run() { setVisible(false); } })).size(Ui.CLOSE);
         win.add(head).growX().row();
         win.add(Ui.label(theme, l.terrain + (l.coastal ? " · 경계" : "") + (l.grove ? " · 성소" : ""), "dim", null)).left().padBottom(6).row();
-        if (l.ravageNext) win.add(Ui.chip(theme, "이번 라운드 공격 대상", Theme.RAVAGE, Color.WHITE)).left().padTop(2).row();
-        if (l.buildNext) win.add(Ui.chip(theme, "이번 라운드 강화 대상", Theme.BUILD, Color.BLACK)).left().padTop(2).row();
+        String when = "slow".equals(s.phase) ? "다음 라운드 " : "이번 라운드 "; // 느린 단계에서는 표시가 이미 다음 차례
+        if (l.ravageNext) {
+            win.add(Ui.chip(theme, when + (l.ravageHit >= 0 ? "공격 · 피해 " + l.ravageHit : "공격 대상"), Theme.RAVAGE, Color.WHITE)).left().padTop(2).row();
+            String after = ravageText(l, s);
+            if (after != null) win.add(Ui.wrap(theme, after, "small", l.ravageSafe ? Theme.GOOD : LOSS)).width(W).left().padTop(4).padBottom(4).row();
+        }
+        if (l.buildNext) win.add(Ui.chip(theme, when + "강화 대상", Theme.BUILD, Color.BLACK)).left().padTop(2).row();
         if (l.skipBuild) win.add(Ui.label(theme, "이번 강화는 막혀 있음", "small", Theme.EXPLORE)).left().row();
-        if (l.skipRavage) win.add(Ui.label(theme, "이번 공격은 막혀 있음", "small", Theme.EXPLORE)).left().row();
         Table grid = new Table();
         int n = 0;
         n += item(grid, n, "piece_explorer", "침식Ⅰ", l.explorers);
@@ -64,6 +71,23 @@ class LandPopup extends Table {
         win.add(Ui.label(theme, "화면을 누르면 닫혀요", "dim", null)).right().expandX().padTop(8);
         setVisible(true);
         toFront();
+    }
+
+    private static final Color LOSS = Color.valueOf("ff9a94");
+    /** 지금 그대로면 공격이 이 땅에 할 일 한 줄. 공격이 이미 끝났으면 null */
+    static String ravageText(LandView l, Snapshot s) {
+        if (l.skipRavage) return "공격이 막혀 있어요";
+        if (l.explorers + l.towns + l.forts == 0) return "침식이 없어 공격도 없어요";
+        if (l.ravageHit < 0) return null;
+        List<String> p = new ArrayList<>();
+        if (l.ravageDream == null) p.add("얼룩 안 생김");
+        else {
+            p.add(l.ravageSpread ? "얼룩 +1, 옆 땅으로 번짐" : "얼룩 +1");
+            for (int i = 0; i < l.ravageDream.length; i++) if (l.ravageDream[i] > 0)
+                p.add((s.spirits.size() > 1 ? s.spirits.get(i).name.split(" ")[0] + " " : "") + (l.ravageDream[i] == 1 ? "꿈조각 1개 파괴" : "꿈조각 1개가 옆 땅으로"));
+        }
+        if (l.ravageNatives > 0) p.add("주민 " + l.ravageNatives + "명 희생");
+        return "지금 그대로면: " + String.join(", ", p);
     }
 
     /** 아이콘 + 이름 + 개수 한 칸 (2열) */
