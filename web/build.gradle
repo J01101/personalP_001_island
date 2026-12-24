@@ -13,7 +13,7 @@ dependencies {
 }
 
 def webAssets = tasks.register('webAssets', Sync) {
-    from(rootProject.file('assets')) { exclude 'logs/**', 'fonts/NotoSansKR-Regular.ttf' }  // Regular 글꼴은 안 씀
+    from(rootProject.file('assets')) { exclude 'logs/**' }
     into layout.buildDirectory.dir('web-assets')
 }
 

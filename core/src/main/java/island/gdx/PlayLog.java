@@ -1,7 +1,9 @@
 package island.gdx;
 
-import java.util.ArrayList;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 import island.engine.PlayRecord;
 
@@ -34,11 +36,9 @@ final class PlayLog {
         return sb.toString();
     }
 
-    static synchronized void clear() { LocalStore.delete(NAME); }
-
     /** "2026-12-22 14:03" (실패하면 빈 글) */
     static String now() {
-        try { return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT).format(new java.util.Date()); }
+        try { return new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT).format(new Date()); }
         catch (Throwable e) { return ""; }
     }
 }

@@ -1,12 +1,16 @@
 package island.gdx;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.scenes.scene2d.ui.Container;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 
 import island.engine.Snapshot;
@@ -65,8 +69,8 @@ class MapArea extends Table {
         legendPanel.pad(12, 14, 12, 14);
         int col = 0;
         for (String[] e : LEGEND) {
-            com.badlogic.gdx.graphics.g2d.TextureRegion r = theme.image(e[0]);
-            if (r != null) legendPanel.add(new com.badlogic.gdx.scenes.scene2d.ui.Image(r)).size(20).padRight(6);
+            TextureRegion r = theme.image(e[0]);
+            if (r != null) legendPanel.add(new Image(r)).size(20).padRight(6);
             else legendPanel.add().size(20);
             if (compact) { // 짧은 화면: 이름만 3열
                 legendPanel.add(Ui.label(theme, e[1], "small", null)).left().padRight(10);
@@ -85,8 +89,8 @@ class MapArea extends Table {
         legendPanel.add(badges).colspan(span).left().padTop(4).row();
         legendPanel.add(Ui.label(theme, compact ? "땅을 누르고 있거나 크게 확대하면 이름 표시" : "땅에 마우스를 올리거나 누르고 있으면, 또는 크게 확대하면 이름 표시", "small", Theme.TEXT_DIM)).colspan(span).left().padTop(2);
         legendPanel.setTouchable(Touchable.enabled);
-        legendPanel.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
-            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent ev, float x, float y) { legendPanel.setVisible(false); }
+        legendPanel.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent ev, float x, float y) { legendPanel.setVisible(false); }
         });
         legendPanel.setVisible(false);
         layer.add(legendPanel);
@@ -99,10 +103,10 @@ class MapArea extends Table {
     void flashTitle(String text) {
         title.setText(text);
         title.clearActions(); title.getColor().a = 0; title.setVisible(true);
-        title.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.sequence(
-                com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeIn(0.4f),
-                com.badlogic.gdx.scenes.scene2d.actions.Actions.delay(1.8f),
-                com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeOut(0.6f),
-                com.badlogic.gdx.scenes.scene2d.actions.Actions.visible(false)));
+        title.addAction(Actions.sequence(
+                Actions.fadeIn(0.4f),
+                Actions.delay(1.8f),
+                Actions.fadeOut(0.6f),
+                Actions.visible(false)));
     }
 }

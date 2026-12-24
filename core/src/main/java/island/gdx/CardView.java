@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
@@ -153,9 +154,9 @@ class CardView extends Table {
     private boolean gray;
     /** 버린 카드: 색을 빼고 어둡게 */
     void gray() { gray = true; }
-    private static com.badlogic.gdx.graphics.glutils.ShaderProgram grayShader;
-    private static com.badlogic.gdx.graphics.glutils.ShaderProgram grayShader() {
-        if (grayShader == null) grayShader = new com.badlogic.gdx.graphics.glutils.ShaderProgram(
+    private static ShaderProgram grayShader;
+    private static ShaderProgram grayShader() {
+        if (grayShader == null) grayShader = new ShaderProgram(
                 "attribute vec4 a_position;\nattribute vec4 a_color;\nattribute vec2 a_texCoord0;\nuniform mat4 u_projTrans;\nvarying vec4 v_color;\nvarying vec2 v_uv;\n"
                 + "void main() { v_color = a_color; v_color.a = v_color.a * (255.0/254.0); v_uv = a_texCoord0; gl_Position = u_projTrans * a_position; }",
                 "#ifdef GL_ES\nprecision mediump float;\n#endif\nvarying vec4 v_color;\nvarying vec2 v_uv;\nuniform sampler2D u_texture;\n"
@@ -180,12 +181,12 @@ class CardView extends Table {
     }
 
     private static final String[] ELS = {"불꽃", "el_fire", "눈물", "el_tear", "체스", "el_chess", "시간", "el_time", "별", "el_star", "그림자", "el_shadow", "버섯", "el_mushroom"};
-    /** 원소: 그림 + 이름 (2개부터 숫자). 자리가 모자라면 이름을 뺀다 */
     /** 원소 그림 (없으면 null) */
     static TextureRegion elementImage(Theme theme, String name) {
         for (int i = 0; i < ELS.length; i += 2) if (ELS[i].equals(name)) return theme.image(ELS[i + 1]);
         return null;
     }
+    /** 원소: 그림 + 이름 (2개부터 숫자). 자리가 모자라면 이름을 뺀다 */
     private Table elements(float tw) {
         String[] parts = card.elements.split(" ");
         Table t = new Table(); t.left();

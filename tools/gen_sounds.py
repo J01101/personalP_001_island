@@ -36,7 +36,6 @@ def seq(*parts):
     return o
 def silence(d): return [0.0] * int(SR * d)
 write("click", tone([900], 0.05, a=0.001, r=0.04))
-write("card", tone([300], 0.12, noise=0.7, glide=1.5, r=0.1))
 write("explore", tone([520, 780], 0.18, kind="tri", glide=0.3, r=0.15))
 write("build", seq(tone([140], 0.09, kind="square", r=0.07), tone([110], 0.12, kind="square", r=0.1)))
 write("ravage", tone([90, 97], 0.45, kind="square", noise=0.45, glide=-0.4, r=0.35))

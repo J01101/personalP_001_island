@@ -79,7 +79,7 @@ token=all:beasts&버섯숲:beast_strike|버섯숲의 병정들이 습격
 [event]
 name=타 버린 페이지
 choice=top:invaders:blight:1|침식 가장 센 땅에 얼룩 1 (그대로 태움)|0
-choice=energy_all:-1;fear_lose:2|에너지 1씩, 혼란 -2 (불을 끔)|1
+choice=energy_all:-1;fear_lose:2|에너지 1씩 내기, 혼란 -2 (불을 끔)|1
 
 [event]
 name=들쥐 사냥꾼

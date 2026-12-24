@@ -85,7 +85,7 @@ class TrackSlot {
         t.element = p.length > 1 ? p[1].trim() : null;
         return t;
     }
-    public String toString() { return (reclaim ? "회수" : String.valueOf(value)) + (element != null ? "+" + element : ""); }
+    @Override public String toString() { return (reclaim ? "회수" : String.valueOf(value)) + (element != null ? "+" + element : ""); }
     static void fill(List<TrackSlot> track) { for (int i = 0; i < track.size(); i++) if (track.get(i).value < 0) track.get(i).value = i > 0 ? track.get(i - 1).value : 0; }
 }
 

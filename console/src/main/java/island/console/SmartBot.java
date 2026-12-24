@@ -3,6 +3,7 @@ package island.console;
 import island.engine.DataSource;
 import island.engine.Game;
 import island.engine.Io;
+import island.engine.Lookahead;
 import island.engine.Setup;
 
 import java.util.*;
@@ -29,15 +30,6 @@ final class SmartBot {
         Game g = Setup.newGame(data, io, new Random(gameSeed), opts);
         g.run();
         return g;
-    }
-
-    /** 이 선택을 시뮬레이션할 가치가 있는지 (피해 나누기·해결 순서 같은 사소한 선택은 기본 봇에 맡김) */
-    static boolean worthSearching(Io.Ask a) {
-        int n = a.labels.size() + (a.skipLabel != null ? 1 : 0);
-        if (n < 2 || a.scores == null) return false;
-        String p = a.prompt;
-        if (p.contains("줄 침식") || p.contains("순서")) return false;
-        return true;
     }
 
     /** 후보 목록: 점수 상위 maxCandidates 개 (+건너뛰기). -1 = 건너뛰기 */
@@ -68,7 +60,7 @@ final class SmartBot {
         @Override public int ask(Ask a) {
             int pick;
             if (a.labels.isEmpty()) pick = -1;
-            else if (worthSearching(a)) {
+            else if (Lookahead.worth(a)) {
                 double bestV = -1e18; pick = Io.best(a, null);
                 for (int c : candidates(a)) {
                     List<Integer> tryAns = new ArrayList<>(answers); tryAns.add(c);

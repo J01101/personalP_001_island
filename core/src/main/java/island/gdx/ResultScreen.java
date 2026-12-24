@@ -1,5 +1,7 @@
 package island.gdx;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Random;
 
 import com.badlogic.gdx.graphics.Color;
@@ -14,6 +16,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.utils.Align;
+
+import island.engine.Game;
 
 /**
  * 판이 끝났을 때의 승패 장면: 큰 제목이 튀어나오고, 별이 하나씩 켜지고, 점수가 올라가고,
@@ -141,11 +145,11 @@ class ResultScreen extends Table {
     }
 
     /** 패배 원인 상자: 마지막 라운드에 어느 땅에서 무엇을 잃었는지. 잃은 것 없이 졌으면 남은 침식 */
-    private Table cause(island.engine.Game.Summary m) {
+    private Table cause(Game.Summary m) {
         Table t = new Table(); t.setBackground(theme.box(Color.valueOf("321015"), Color.valueOf("a8323f"), 12, 2)); t.pad(16, 18, 14, 18);
         boolean presence = m.result != null && m.result.contains("꿈조각");
         String kind = presence ? "presence" : "blight", what = presence ? "잃은 꿈조각" : "얼룩";
-        java.util.LinkedHashMap<String, int[]> per = new java.util.LinkedHashMap<>(); // 땅 이름 -> {개수, 번진 것}
+        LinkedHashMap<String, int[]> per = new LinkedHashMap<>(); // 땅 이름 -> {개수, 번진 것}
         int total = 0; boolean attack = true;
         if (presence || m.result != null && m.result.contains("얼룩")) for (String[] l : m.lastRound) {
             if (!l[0].equals(kind)) continue;
@@ -156,7 +160,7 @@ class ResultScreen extends Table {
         String head = total > 0 ? m.rounds + "라운드 " + (attack ? "앨리스의 차례에 " : "") + what + " " + total + "개" : "땅에 남은 침식 " + (m.left[0] + m.left[1] + m.left[2]) + "개";
         t.add(Ui.wrap(theme, head, "head", Color.WHITE)).width(W - 36).left().padBottom(4).row();
         Color pink = Color.valueOf("f3b9be");
-        if (total > 0) for (java.util.Map.Entry<String, int[]> e : per.entrySet())
+        if (total > 0) for (Map.Entry<String, int[]> e : per.entrySet())
             causeLine(t, e.getKey(), what + " " + e.getValue()[0] + (e.getValue()[1] > 0 ? " · 옆 땅에서 번짐" : ""), pink);
         else for (int i = 0; i < 3; i++) causeLine(t, "침식" + "ⅠⅡⅢ".charAt(i), m.left[i] + "개", pink);
         return t;

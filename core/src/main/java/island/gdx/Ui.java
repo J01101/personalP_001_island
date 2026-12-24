@@ -1,6 +1,7 @@
 package island.gdx;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -17,8 +18,6 @@ final class Ui {
 
     /** 세로 화면의 기준 폭(논리 픽셀). 높이는 기기 비율에 따라 늘어난다 (S21 = 1200). */
     static final float VW = 540, VH = 960;
-    /** 줄바꿈 글자의 폭 (좌우 여백 8씩) */
-    static final float CW = VW - 16;
     /** 덮개 창 안쪽 폭 */
     static final float OW = VW - 36 - 24 - 12;
 
@@ -47,7 +46,7 @@ final class Ui {
         return b;
     }
     /** 버튼 글꼴만 바꾸기 (TextButton 은 라벨 스타일의 색을 고쳐 쓰므로 skin 의 스타일을 그대로 넣으면 안 됨) */
-    static void font(TextButton b, com.badlogic.gdx.graphics.g2d.BitmapFont f) { b.getLabel().setStyle(new Label.LabelStyle(f, b.getStyle().fontColor)); }
+    static void font(TextButton b, BitmapFont f) { b.getLabel().setStyle(new Label.LabelStyle(f, b.getStyle().fontColor)); }
     /** 창 오른쪽 위 닫기 버튼 */
     static final float CLOSE = 46;
     static TextButton close(Theme t, Runnable r) { TextButton b = button(t, "×", "choice", r); font(b, t.big); return b; }

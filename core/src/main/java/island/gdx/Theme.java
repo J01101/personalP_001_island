@@ -8,13 +8,17 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Skin;
+import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Disposable;
 
@@ -34,7 +38,6 @@ public final class Theme implements Disposable {
     /** 뜨는 창 바탕 / 고른 칸 바탕 / 비어 있는 막대 칸·꺼진 별 */
     public static final Color POPUP = Color.valueOf("171025fa"), SELECTED = Color.valueOf("40297a"), OFF = Color.valueOf("362a50");
     public static final Color SEA = Color.valueOf("0e0a18");
-    public static final Color COAST = Color.valueOf("9cc4e8");
     public static final Color SHALLOW = Color.valueOf("6b57a0");
     public static final Color WILD = Color.valueOf("1b1528");
     public static final Color TEXT = Color.valueOf("efe7d8");
@@ -53,8 +56,6 @@ public final class Theme implements Disposable {
     public static final Color BUILD = Color.valueOf("f2a33c");
     public static final Color EXPLORE = Color.valueOf("9cc4e8");
     public static final Color FEAR = Color.valueOf("b794f6");
-    public static final Color BLIGHT = Color.valueOf("4a3b2f");
-    public static final Color INVADER = Color.valueOf("d8d2c4");
     public static final Color NATIVE = Color.valueOf("f2c94c");
     /** 카드 속도: 빠름 = 주황, 느림 = 파랑 (테두리·비용·그림칸·종이 색에 모두 씀. 보라는 버튼·침식과 겹쳐서 쓰지 않음) */
     public static final Color CARD_FAST = Color.valueOf("c2561a");
@@ -92,7 +93,7 @@ public final class Theme implements Disposable {
     public final BitmapFont mapTitle, mapTag, mapTagSmall, mapBadge, mapFx;
     public final Skin skin = new Skin();
     private final FreeTypeFontGenerator generator, bold, serif;
-    /** 글자 크기 배율 (설정: 보통 1.0 / 크게 1.15) */
+    /** 글자 크기 배율 (설정: 보통 1 / 크게 1.12 / 아주 크게 1.25) */
     private final float textScale;
     private final Texture white;
     private final Map<String, TextureRegion> images = new HashMap<>();
@@ -100,10 +101,9 @@ public final class Theme implements Disposable {
     private final float scale;
 
     /** scale: 실제 화면 픽셀 / 논리 픽셀. 글꼴을 scale 배 크기로 만들고 1/scale 로 줄여 그려 선명하게 한다. */
-    public Theme(float scale) { this(scale, 1f); }
     public Theme(float scale, float textScale) {
         this.scale = scale; this.textScale = textScale;
-        // 본문은 Medium(가는 Regular 보다 작은 화면에서 또렷함), 제목·지도는 Bold
+        // 본문은 Medium(Regular 는 가늘어 작은 화면에서 흐림), 제목·지도는 Bold
         generator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/NotoSansKR-Medium.ttf"));
         bold = new FreeTypeFontGenerator(Gdx.files.internal("fonts/NotoSansKR-Bold.ttf"));
         serif = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Hahmlet-Bold.ttf"));
@@ -145,7 +145,7 @@ public final class Theme implements Disposable {
         ScrollPane.ScrollPaneStyle bar = new ScrollPane.ScrollPaneStyle();
         bar.vScrollKnob = sized(tint(HIGHLIGHT), 10); bar.vScroll = sized(tint("080510"), 10);
         skin.add("bar", bar);
-        com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle sl = new com.badlogic.gdx.scenes.scene2d.ui.Slider.SliderStyle();
+        Slider.SliderStyle sl = new Slider.SliderStyle();
         sl.background = sized(tint("080510"), 8); sl.background.setMinHeight(8);
         sl.knobBefore = sized(tint(HIGHLIGHT), 8); sl.knobBefore.setMinHeight(8);
         sl.knob = sized(tint("efe7d8"), 22); sl.knob.setMinHeight(28);
@@ -182,7 +182,7 @@ public final class Theme implements Disposable {
     public Drawable tint(Color c) { return skin.newDrawable("white", c); }
     // ---- 둥근 상자: 흰 둥근 사각형 하나를 9조각으로 늘려 색을 입혀 쓴다
     private final Map<Integer, Texture> corners = new HashMap<>();
-    private com.badlogic.gdx.graphics.g2d.NinePatch patch(int radius) {
+    private NinePatch patch(int radius) {
         Texture t = corners.get(radius);
         int r = Math.max(1, Math.round(radius * scale));
         if (t == null) {
@@ -198,7 +198,7 @@ public final class Theme implements Disposable {
             t.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             corners.put(radius, t);
         }
-        com.badlogic.gdx.graphics.g2d.NinePatch np = new com.badlogic.gdx.graphics.g2d.NinePatch(t, r, r, r, r);
+        NinePatch np = new NinePatch(t, r, r, r, r);
         np.scale(1f / scale, 1f / scale);
         np.setPadding(0, 0, 0, 0);
         return np;
@@ -206,9 +206,9 @@ public final class Theme implements Disposable {
     /** 둥근 상자. line 이 null 이면 테두리 없음 */
     public Drawable box(Color fill, Color line, int radius) { return box(fill, line, radius, 1.5f); }
     public Drawable box(final Color fill, final Color line, int radius, final float width) {
-        final com.badlogic.gdx.graphics.g2d.NinePatch outer = patch(radius), inner = line == null ? outer : patch(Math.max(1, Math.round(radius - width)));
-        return new com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable() {
-            @Override public void draw(com.badlogic.gdx.graphics.g2d.Batch b, float x, float y, float w, float h) {
+        final NinePatch outer = patch(radius), inner = line == null ? outer : patch(Math.max(1, Math.round(radius - width)));
+        return new BaseDrawable() {
+            @Override public void draw(Batch b, float x, float y, float w, float h) {
                 float pc = b.getPackedColor(); Color c = b.getColor(); float r = c.r, g = c.g, bl = c.b, a = c.a;
                 if (line != null) {
                     b.setColor(line.r * r, line.g * g, line.b * bl, line.a * a); outer.draw(b, x, y, w, h);

@@ -12,7 +12,7 @@ import java.util.*;
  *   --games N : 봇으로 캠페인 N번을 돌려 클리어율, 지역별 승률, 남은 계절을 출력 (--bot smart 권장)
  */
 final class CampaignMain {
-    static final String SAVE = "campaign-save.txt";
+    private static final String SAVE = "campaign-save.txt";
 
     static void interactive(DataSource data, long seed, boolean auto, boolean fresh, int difficulty, List<String> spiritPick) throws Exception {
         Random rnd = new Random(seed);
@@ -45,7 +45,7 @@ final class CampaignMain {
             Game g = Setup.newGame(data, io, new Random(rnd.nextLong()), c.optionsFor(r));
             g.run();
             c.record(r, g.won, g.summary().gainedCards);
-            io.println(g.won ? "\n** " + eul(r.name) + " 되찾았어요! **\n" + r.story : "\n" + eul(r.name) + " 되찾지 못했어요. 이 지역과 이웃 지역의 침식 수위가 올라요.");
+            io.println(g.won ? "\n** " + Game.j(r.name, "을") + " 되찾았어요! **\n" + r.story : "\n" + Game.j(r.name, "을") + " 되찾지 못했어요. 이 지역과 이웃 지역의 침식 수위가 올라요.");
             Files.write(save, c.save().getBytes(StandardCharsets.UTF_8));
             if (!c.isOver()) io.pause("Enter를 누르면 지역 지도로 돌아갑니다.");
         }
@@ -67,13 +67,6 @@ final class CampaignMain {
             card = c.pendingCards.get(io.choose("가져갈 카드:", cn));
         }
         c.chooseReward(id, card);
-    }
-
-    /** 받침에 맞춰 을/를 */
-    static String eul(String w) {
-        char ch = w.charAt(w.length() - 1);
-        boolean b = ch >= 0xAC00 && ch <= 0xD7A3 && (ch - 0xAC00) % 28 != 0;
-        return w + (b ? "을" : "를");
     }
 
     static String status(Campaign c) {

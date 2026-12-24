@@ -5,13 +5,19 @@ import java.util.List;
 import java.util.Map;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.ui.Cell;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
+import com.badlogic.gdx.scenes.scene2d.ui.Slider;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.utils.Align;
 
 import island.engine.Guide;
 import island.engine.Snapshot;
@@ -50,7 +56,7 @@ class InfoOverlay extends Table {
     private String helpTopic;
 
     private final Table win = new Table();
-    private com.badlogic.gdx.scenes.scene2d.ui.Cell<ScrollPane> scrollCell;
+    private Cell<ScrollPane> scrollCell;
 
     InfoOverlay(Theme theme) {
         this.theme = theme;
@@ -109,7 +115,7 @@ class InfoOverlay extends Table {
 
     private void none() { body.add(Ui.wrap(theme, "아직 게임 전이에요.", "small", null)).width(Ui.OW).left(); }
 
-    private void row(com.badlogic.gdx.scenes.scene2d.Actor a, float padTop) { body.add(a).width(Ui.OW).left().padTop(padTop).row(); }
+    private void row(Actor a, float padTop) { body.add(a).width(Ui.OW).left().padTop(padTop).row(); }
 
     // ---------------------------------------------------------------- 정령
     private void spirit(Snapshot.SpiritView sv) {
@@ -220,15 +226,15 @@ class InfoOverlay extends Table {
         row(Ui.section(theme, "소리"), 14);
         Table snd = new Table();
         snd.add(Ui.button(theme, p.soundOn ? "켜짐" : "꺼짐", p.soundOn ? "recommended" : "choice", new Runnable() { public void run() { p.soundOn = !p.soundOn; changed(); } })).width(110).height(44);
-        final com.badlogic.gdx.scenes.scene2d.ui.Slider vol = new com.badlogic.gdx.scenes.scene2d.ui.Slider(0, 1, 0.05f, false, theme.skin);
+        final Slider vol = new Slider(0, 1, 0.05f, false, theme.skin);
         vol.setValue(p.volume);
         final Label vl = Ui.label(theme, Math.round(p.volume * 100) + "%", "small", null);
-        vol.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ChangeListener() {
-            @Override public void changed(ChangeEvent e, com.badlogic.gdx.scenes.scene2d.Actor a) { p.volume = vol.getValue(); vl.setText(Math.round(p.volume * 100) + "%"); }
+        vol.addListener(new ChangeListener() {
+            @Override public void changed(ChangeEvent e, Actor a) { p.volume = vol.getValue(); vl.setText(Math.round(p.volume * 100) + "%"); }
         });
-        vol.addListener(new com.badlogic.gdx.scenes.scene2d.InputListener() {
-            @Override public boolean touchDown(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y, int pt, int b) { return true; }
-            @Override public void touchUp(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y, int pt, int b) { p.save(); host.settingsChanged(); }
+        vol.addListener(new InputListener() {
+            @Override public boolean touchDown(InputEvent e, float x, float y, int pt, int b) { return true; }
+            @Override public void touchUp(InputEvent e, float x, float y, int pt, int b) { p.save(); host.settingsChanged(); }
         });
         snd.add(Ui.label(theme, "음량", "small", null)).padLeft(14);
         snd.add(vol).growX().height(36).padLeft(8);
@@ -258,14 +264,14 @@ class InfoOverlay extends Table {
                 SaveStore.Saved sv = host.slot(i);
                 String label = armedSlot == i ? "저장 " + (i + 1) + ": 덮어쓸까요? 다시 누르면 확정"
                         : "저장 " + (i + 1) + ": " + (sv == null ? "빈 칸 (눌러서 저장)" : sv.info + (sv.time.isEmpty() ? "" : " · " + sv.time));
-                com.badlogic.gdx.scenes.scene2d.ui.TextButton b = Ui.button(theme, label, armedSlot == i ? "recommended" : "choice", new Runnable() { public void run() {
+                TextButton b = Ui.button(theme, label, armedSlot == i ? "recommended" : "choice", new Runnable() { public void run() {
                     if (host.slot(idx) != null && armedSlot != idx) { armedSlot = idx; fill(SETTINGS, null, 0, null, null, true); return; }
                     armedSlot = -1;
                     boolean ok = host.saveSlot(idx);
                     fill(SETTINGS, null, 0, null, null, true);
                     title.setText(ok ? "설정 · 저장 " + (idx + 1) + "에 저장했어요" : "설정 · 첫 선택 뒤부터 저장할 수 있어요");
                 } });
-                b.getLabel().setWrap(true); b.getLabel().setAlignment(com.badlogic.gdx.utils.Align.left); b.getLabelCell().growX().pad(6, 8, 6, 8);
+                b.getLabel().setWrap(true); b.getLabel().setAlignment(Align.left); b.getLabelCell().growX().pad(6, 8, 6, 8);
                 row(b, 3);
             }
         }
@@ -294,7 +300,7 @@ class InfoOverlay extends Table {
     private List<String> lastLog;
     /** 지금 판의 기록 파일 위치 (게임 기록 창 맨 위에 보여 줌) */
     static volatile String logPath;
-    private com.badlogic.gdx.scenes.scene2d.Actor focus;
+    private Actor focus;
     private void log(List<String> log) {
         if (log != null) lastLog = log; else log = lastLog;
         focus = null;
@@ -319,7 +325,7 @@ class InfoOverlay extends Table {
             int lines = parts.get(g).toString().split("\n").length;
             TextButton h = Ui.button(theme, (g == open ? "- " : "+ ") + heads.get(g) + "  (" + lines + "줄)", g == open ? "recommended" : "choice",
                     new Runnable() { public void run() { openGroup = gi; fill(LOG, null, 0, null, null, false); } });
-            h.getLabel().setAlignment(com.badlogic.gdx.utils.Align.left);
+            h.getLabel().setAlignment(Align.left);
             body.add(h).width(Ui.OW).height(32).padTop(4).row();
             if (g == open && openGroup >= 0) focus = h;
             if (g == open) {

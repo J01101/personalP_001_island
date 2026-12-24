@@ -3,7 +3,11 @@ package island.gdx;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
+
 import island.engine.Io;
+import island.engine.PlayRecord;
 import island.engine.Snapshot;
 
 /**
@@ -59,14 +63,13 @@ public class GdxIo extends Io {
         final List<Integer> answers;
         Undo(List<Integer> a) { super(null, null, false, false); answers = a; }
     }
-    /** 기록에서 읽기 멈춤(계속)의 답 표시. 되돌리기는 이것을 건너뛰고 실제 선택을 하나 지운다. */
     /** 처음 화면으로: 저장은 그대로 두고 판을 멈춘다. */
     static final class Quit extends RuntimeException { Quit() { super(null, null, false, false); } }
     /** 테스트용: 지금 판을 승리로 끝냄 */
     static final class ForceWin extends RuntimeException { ForceWin() { super(null, null, false, false); } }
-    public static final int PAUSE_MARK = -100;
-    private boolean undoRequested, quitRequested, logReset;
-    private boolean winRequested;
+    /** 기록에서 읽기 멈춤(계속)의 답 표시. 되돌리기는 이것을 건너뛰고 실제 선택을 하나 지운다. */
+    private static final int PAUSE_MARK = PlayRecord.PAUSE_MARK;
+    private boolean undoRequested, quitRequested, logReset, winRequested;
     /** 재생(이어하기/되돌리기)이 끝난 뒤 진행 메시지 칸에 보여 줄 한 줄 */
     private volatile String replayNote;
     public void setReplayNote(String s) { replayNote = s; }
@@ -88,19 +91,19 @@ public class GdxIo extends Io {
 
     // ---- 판 기록 파일 (logs/game_날짜_seed번호.txt). 되돌리기·이어하기 때는 처음부터 다시 쓰므로 늘 한 판 전체가 들어 있다.
     private final StringBuilder logText = new StringBuilder();
-    private com.badlogic.gdx.files.FileHandle logFile;
-    void setLogFile(com.badlogic.gdx.files.FileHandle f) { synchronized (lock) { logFile = f; logText.setLength(0); } }
-    com.badlogic.gdx.files.FileHandle logFile() { return logFile; }
+    private FileHandle logFile;
+    void setLogFile(FileHandle f) { synchronized (lock) { logFile = f; logText.setLength(0); } }
+    FileHandle logFile() { return logFile; }
     /** 웹에서 최근 한 판 기록을 남겨 두는 이름 (로그 복사용) */
     static final String LAST_LOG = "island-lastlog.txt";
     /** 지금(또는 방금 끝난) 판의 기록 전체 */
     String logSnapshot() { synchronized (lock) { return logText.toString(); } }
     void flushLog() {
-        String text; com.badlogic.gdx.files.FileHandle f;
+        String text; FileHandle f;
         synchronized (lock) { f = logFile; text = logText.toString(); }
         if (LocalStore.web()) { if (text.length() > 0) LocalStore.write(LAST_LOG, text); return; } // 웹: 파일 대신 브라우저 저장소에 최근 한 판
         if (f == null) return;
-        try { f.writeString(text, false, "UTF-8"); } catch (Exception e) { com.badlogic.gdx.Gdx.app.error("island", "log write", e); }
+        try { f.writeString(text, false, "UTF-8"); } catch (Exception e) { Gdx.app.error("island", "log write", e); }
     }
 
     @Override public void println(String s) {
@@ -121,7 +124,6 @@ public class GdxIo extends Io {
         }
     }
 
-    /** 튜토리얼 안내: 상자 장식 없이 [튜토리얼] 머리말과 본문만 (침략자 결과 창에는 넣지 않음). */
     /** 단계별 설명: 답을 쓰지 않는 팝업 (설정에서 켜고 꺼도 이어하기·되돌리기 재생이 어긋나지 않게) */
     private int tutN;
     @Override public void tutorial(String text) {
@@ -184,8 +186,6 @@ public class GdxIo extends Io {
     /** 이 판의 지금까지 답 (미리 굴려 보는 추천용) */
     public List<Integer> recordSoFar() { synchronized (lock) { return new ArrayList<>(record); } }
     public void stopRecording() { synchronized (lock) { replay.clear(); recorder = null; } }
-    /** 이어하기로 답을 다시 넣는 중인지 */
-    public boolean replaying() { synchronized (lock) { return !replay.isEmpty(); } }
 
     private void mark(int v, String at) { record.add(v); steps.add(at); }
     /** 재생이 막 끝났을 때 */

@@ -65,8 +65,6 @@ class Profile {
     // ---------------------------------------------------------------- 해금
     /** 어려움 난이도: 한 번이라도 이기면 열림 */
     synchronized boolean difficultyUnlocked(int d) { return d < 2 || wins > 0; }
-    /** 적대 세력 단계: 1·2단계는 처음부터, 그 위는 바로 아래 단계에서 이겨야 열림 */
-    synchronized int maxAdvLevel(String id) { int[] a = adv.get(id); return Math.min(6, Math.max(2, (a != null ? a[2] : 0) + 1)); }
 
     // ---------------------------------------------------------------- 결과 반영
     synchronized Result record(GameSpec spec, Game.Summary m, Setup.Catalog cat) {
@@ -99,7 +97,6 @@ class Profile {
 
         // 해금 확인용 이전 상태
         boolean hardBefore = difficultyUnlocked(2);
-        int lvBefore = hasAdv ? maxAdvLevel(spec.advId) : 0;
 
         // 기록
         games++;
@@ -130,7 +127,6 @@ class Profile {
         unlock(r, "destroyer", m.invadersDestroyed >= 30);
         // 새로 열린 것
         if (!hardBefore && difficultyUnlocked(2)) r.unlocks.add("어려움 난이도");
-        if (hasAdv && maxAdvLevel(spec.advId) > lvBefore) r.unlocks.add(nameOf(cat.adversaries, spec.advId) + " " + maxAdvLevel(spec.advId) + "단계");
         save();
         return r;
     }

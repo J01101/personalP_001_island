@@ -1,9 +1,14 @@
 package island.gdx;
 
+import java.util.function.Consumer;
+
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
 import island.engine.Snapshot;
 
@@ -15,7 +20,7 @@ import island.engine.Snapshot;
 class TopBar extends Table {
     static final float H = 152;
     /** 앨리스의 행동 칸을 눌렀을 때 ("explore" / "build" / "ravage") */
-    java.util.function.Consumer<String> onTrack;
+    Consumer<String> onTrack;
     final Table threat = new Table(), alert = new Table();
     private final Label goalLabel, roundLabel, fearLabel, blightLabel, alertLabel, nextLabel;
     private final Table pips = new Table(); private final Theme theme;
@@ -63,15 +68,15 @@ class TopBar extends Table {
 
         alertLabel = Ui.label(theme, "", "small", Theme.HIGHLIGHT);
         alert.setBackground(theme.box(new Color(0.23f, 0.13f, 0.04f, 0.96f), Theme.BUILD, 8));
-        alert.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
+        alert.setTouchable(Touchable.disabled);
         alert.add(alertLabel).pad(3, 12, 3, 12);
         resetInfo();
     }
 
     private void trackClick(TrackBox b, final String kind) {
-        b.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
-        b.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
-            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) { if (onTrack != null) onTrack.accept(kind); }
+        b.setTouchable(Touchable.enabled);
+        b.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent e, float x, float y) { if (onTrack != null) onTrack.accept(kind); }
         });
     }
 
@@ -84,12 +89,6 @@ class TopBar extends Table {
     }
 
     private void showAlert(boolean on) { alert.setVisible(on); }
-
-    private static final String[] PHASES = {"setup", "준비", "board", "라운드 시작", "growth", "성장", "play", "카드 고르기", "fast", "빠른 능력", "invader", "앨리스의 차례", "slow", "느린 능력"};
-    static String phaseName(String p) {
-        for (int i = 0; i < PHASES.length; i += 2) if (PHASES[i].equals(p)) return PHASES[i + 1];
-        return p;
-    }
 
     /** 승리가 가까울 때 한 줄: 다음 공포 카드로 바로 이기거나, 남은 목표가 2개 이하 */
     static String winPreview(Snapshot s) {

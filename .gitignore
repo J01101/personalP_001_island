@@ -39,3 +39,8 @@ log.txt
 island-save.txt
 island-profile.txt
 island-slot-*.txt
+island-campaign.txt
+island-uses.txt
+island-lastlog.txt
+island-playlog.txt
+campaign-save.txt

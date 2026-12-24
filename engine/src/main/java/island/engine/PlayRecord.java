@@ -25,7 +25,7 @@ import java.util.Random;
  */
 public final class PlayRecord {
     public static final String HEAD = "#판기록 v1", TAIL = "#끝";
-    /** 화면판 기록에서 읽기 멈춤('계속')의 답 표시 (GdxIo.PAUSE_MARK 와 같아야 함) */
+    /** 화면판 기록에서 읽기 멈춤('계속')의 답 표시 */
     public static final int PAUSE_MARK = -100;
 
     public String when = "", spec = "", campaign = "", result = "";
@@ -133,7 +133,7 @@ public final class PlayRecord {
         int rules = Integer.parseInt(m.getOrDefault("rules", "1")); boolean pass = rules >= 2;
         if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) { Game t = Setup.tutorialGame(ds, io, rnd); t.passable = pass; return t; }
         Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));
-        g.tutorial = hints; g.passable = pass; g.startSwap = rules >= 3;
+        g.tutorial = hints; g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4;
         return g;
     }
 

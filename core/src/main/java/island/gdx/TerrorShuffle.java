@@ -44,7 +44,6 @@ class TerrorShuffle extends Actor {
     }
     float length() { return length; }
     void stop() { t = -1; }
-    boolean running() { return t >= 0; }
 
     @Override public void act(float delta) { super.act(delta); if (t >= 0) { t += delta; if (t > length) t = -1; } }
 
