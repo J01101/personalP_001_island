@@ -67,8 +67,10 @@ public final class Campaign {
     public final Map<String, Integer> regionPressure = new LinkedHashMap<>();
     public final List<String> reclaimed = new ArrayList<>();
     public final List<String> log = new ArrayList<>();
-    /** 고른 보상 id, 가져간 카드 id */
-    public final List<String> rewards = new ArrayList<>(), keptCards = new ArrayList<>();
+    /** 고른 보상 id */
+    public final List<String> rewards = new ArrayList<>();
+    /** 가져간 카드 id. 1장만 지닌다 (제한이 없던 예전 저장은 여러 장일 수 있고, 다음에 새로 고를 때 1장이 됨) */
+    public final List<String> keptCards = new ArrayList<>();
     /** 되찾은 직후 아직 보상을 안 고른 지역 (없으면 null), 그 판에서 얻은 카드 */
     public String pendingReward;
     public final List<String> pendingCards = new ArrayList<>();
@@ -376,10 +378,17 @@ public final class Campaign {
         return out;
     }
 
+    /** 카드 가져가기 설명. 이미 가져간 카드가 있으면 무엇과 바뀌는지 알려 준다 */
+    public String keepNote() {
+        if (keptCards.isEmpty()) return "이번 판에서 얻은 카드 1장이 다음 판부터 시작 손에 들어와요";
+        List<String> names = new ArrayList<>(); for (String id : keptCards) names.add(cardName(id));
+        return "카드는 1장만 가져갈 수 있어요. 지금 카드(" + String.join(", ", names) + ")와 바꿔요";
+    }
+
     /** 보상 고르기. id = 보상 id, 또는 KEEP_CARD 와 함께 card = 가져갈 카드 id */
     public void chooseReward(String id, String card) {
         if (pendingReward == null) return;
-        if (KEEP_CARD.equals(id)) { if (card != null && pendingCards.contains(card)) keptCards.add(card); }
+        if (KEEP_CARD.equals(id)) { if (card != null && pendingCards.contains(card)) { keptCards.clear(); keptCards.add(card); } } // 1장만 지님: 새로 고르면 교체
         else if (reward(id) != null) rewards.add(id);
         pendingReward = null; pendingCards.clear();
     }

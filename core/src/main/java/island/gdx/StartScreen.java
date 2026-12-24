@@ -451,7 +451,7 @@ class StartScreen extends Table {
                     for (final String id : c.rewardOptions()) {
                         boolean keep = Campaign.KEEP_CARD.equals(id);
                         String title = keep ? "카드 가져가기" : c.reward(id).name;
-                        String text = keep ? "이번 판에서 얻은 카드 1장이 다음 판부터 시작 손에 들어와요" : c.reward(id).text + " (남은 캠페인 내내)";
+                        String text = keep ? c.keepNote() : c.reward(id).text + " (남은 캠페인 내내)";
                         body.add(choiceRow(title, text, new Runnable() { public void run() {
                             if (Campaign.KEEP_CARD.equals(id)) { campKeepPick = true; showCampaign(story); }
                             else { c.chooseReward(id, null); CampaignStore.save(c); showCampaign(""); }
@@ -459,7 +459,7 @@ class StartScreen extends Table {
                     }
                 } else {
                     body.add(Ui.section(theme, "가져갈 카드 1장")).left().padTop(14).row();
-                    body.add(Ui.label(theme, "다음 판부터 시작 손에 들어와요", "small", Theme.TEXT_DIM)).left().padTop(2).row();
+                    body.add(Ui.wrap(theme, c.keepNote(), "small", Theme.TEXT_DIM)).width(w).left().padTop(2).row();
                     // 고른 카드의 효과 전문. 스크롤과 상관없이 보이게 버튼 줄 위에 두고, 자리는 가장 긴 글에 맞춘다
                     com.badlogic.gdx.scenes.scene2d.ui.Label full = Ui.wrap(theme, "카드를 누르면 효과를 자세히 볼 수 있어요", "small", Theme.TEXT_DIM); float fh = 0;
                     for (String card : c.pendingCards) {
