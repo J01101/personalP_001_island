@@ -1,7 +1,6 @@
 package island.engine;
 
 import java.util.*;
-import java.util.function.Predicate;
 
 class Land {
     final LandDef def; final int id;
@@ -45,6 +44,7 @@ class Land {
             case "fort": forts += n; break; case "native": natives += n; break;
             case "beast": beasts += n; break; case "wilds": wilds += n; break;
             case "disease": disease += n; break; case "strife": strife += n; break;
+            case "blight": blight += n; break;
             default: throw new IllegalArgumentException("알 수 없는 말 종류: " + kind);
         }
     }
@@ -79,6 +79,14 @@ class Spirit {
     }
 }
 
+/**
+ * 게임 규칙과 진행.
+ * 코드·주석은 테마를 입히기 전 이름을 쓴다 (테마가 바뀌어도 코드는 그대로 두려고). 화면 이름과의 짝:
+ *   정령 spirit = 수호자 / 존재 presence = 꿈조각 / 성지 sacred = 거점 / 섬 = 나라 / 해안 coastal = 경계
+ *   침략자 invader = 침식 (정찰대 explorer Ⅰ, 마을 town Ⅱ, 요새 fort Ⅲ) / 원주민 native = 주민 / 황폐 blight = 얼룩 / 공포 fear, terror = 혼란
+ *   탐험 explore = 등장 / 건설 build = 강화 / 약탈 ravage = 공격 / 침략자 단계 = 앨리스의 차례
+ *   짐승 beast = 병정 / 덤불 wilds = 미로 / 열병 disease = 다과회 / 분열 strife = 말다툼
+ */
 public class Game {
     final Io io; Random rnd; final Map<String, Integer> cfg;
     final List<Land> lands = new ArrayList<>(); final Map<Integer, Land> byId = new HashMap<>();
@@ -121,11 +129,11 @@ public class Game {
     final List<Integer> deckStage = new ArrayList<>();
     final List<EventDef> eventDeck = new ArrayList<>(), allEvents = new ArrayList<>();
     // 적대 세력 / 시나리오 규칙
-    RuleDef adversary, scenarioDef, variantDef; int adversaryLevel;
+    RuleDef adversary, scenarioDef; int adversaryLevel;
     final Map<String, Integer> rules = new HashMap<>();
     /** 캠페인: 첫 수호자 시작 손에 더 넣을 카드 id */
     final List<String> extraStartCards = new ArrayList<>();
-    /** 캠페인: 판 밖의 나머지 지도 {이름, 지형, 행, 열, 되찾음} (화면에 흐리게) */
+    /** 캠페인: 판 밖의 나머지 지도 {지형, 행, 열} (화면에 흐리게) */
     final List<String[]> ghosts = new ArrayList<>();
     /** 캠페인 지역 판: 이름과 시작 장면 (빈 문자열 = 캠페인 아님) */
     String regionName = "", regionScene = "";
@@ -333,6 +341,7 @@ public class Game {
             if (dmg >= c("blight_damage")) blightThreat.add(l);
         }
     }
+    /** 없앤 침식 수 (파괴·제거 모두). 라운드 결과의 "처치"와 판 전체 합계에 함께 쓴다 */
     void countKill(String kind) {
         invadersDestroyed++;
         for (int i = 0; i < 3; i++) if (KINDS[i].equals(kind)) rDestroyed[i]++;
@@ -340,8 +349,7 @@ public class Game {
 
     void roundSummary() {
         // 한 줄에 하나, 짧게 (2026-12-17 "구구절절 설명 줄이기")
-        int inv = 0, bld = 0, forts = 0;
-        for (Land l : lands) { inv += l.invaders(); bld += l.towns + l.forts; forts += l.forts; }
+        int inv = winGoalLeft(1); // 남은 침식 전체
         StringBuilder sb = new StringBuilder();
         sb.append("\n######## 라운드 ").append(round).append(" 결과 ########\n");
         int killed = rDestroyed[0] + rDestroyed[1] + rDestroyed[2];
@@ -356,8 +364,7 @@ public class Game {
             sb.append("  잃음: ").append(String.join(", ", lp)).append("\n");
         }
         sb.append("  혼란 +").append(rFear).append(rTerror > 0 ? " · 혼란 카드 " + rTerror + "장!" : "").append(" · 다음 카드까지 ").append(fearCap - fear).append("\n");
-        String goal = terrorLevel() == 1 ? "침식" : terrorLevel() == 2 ? "침식Ⅱ·침식Ⅲ" : "침식Ⅲ";
-        int remain = terrorLevel() == 1 ? inv : terrorLevel() == 2 ? bld : forts;
+        String goal = winGoalName(); int remain = winGoalLeft();
         sb.append("  승리까지: ").append(goal).append(" ").append(remain).append("개 (혼란 단계 ").append(terrorLevel()).append(")\n");
         sb.append("  남은 라운드 약 ").append(invaderDeck.size()).append("\n");
         sb.append("##################################");
@@ -371,12 +378,6 @@ public class Game {
     }
     /** 라운드 결과 창용 값 ("키=값;..."), 결과를 보여 주는 동안만 */
     String summaryData;
-    static String bar(int v, int max) {
-        StringBuilder b = new StringBuilder("[");
-        for (int i = 0; i < max; i++) b.append(i < v ? "#" : ".");
-        return b.append("]").toString();
-    }
-
     void showBoard() {
         io.println("");
         if (io.visual()) { io.println("===== 라운드 " + round + " ====="); return; }
@@ -397,9 +398,7 @@ public class Game {
     /** 적대 세력(단계 포함) 또는 시나리오 규칙을 등록. cfg 증감은 Main 에서 미리 적용된다. */
     void addRules(RuleDef r, int level) {
         if (r.kind.equals("adversary")) { adversary = r; adversaryLevel = level; if (r.escalation != null) escalations.add(r.escalation); }
-        else if (r.kind.equals("variant")) variantDef = r;
-        else if (r.kind.equals("campaign")) { /* 캠페인 혜택·침식 수위: 규칙만 붙임 */ }
-        else scenarioDef = r;
+        else if (!r.kind.equals("variant") && !r.kind.equals("campaign")) scenarioDef = r; // 판 변주·캠페인 강화·침식 수위는 규칙만 붙임
         for (int i : r.active(level)) {
             String sp = r.spec.get(i); int c = sp.indexOf(':');
             String type = sp.substring(0, c), rest = sp.substring(c + 1);
@@ -527,13 +526,6 @@ public class Game {
     }
 
     /**
-     * 시작 말 자리 섞기 (보정된 랜덤). 섬판별 총량은 그대로.
-     *  - 정령 존재가 있는 땅에는 침략자를 두지 않음
-     *  - 마을·요새는 서로 다른 땅, 그중 하나 이상은 해안
-     *  - 정령 존재가 있는 땅과 그 옆에는 마을·요새가 1개까지 (시작부터 몰리지 않게)
-     *  - 원주민·토큰(짐승·덤불·열병·분열)·황폐는 땅별 개수를 섬판 안에서 섞음
-     */
-    /**
      * 판마다 다른 섬: 섬판 안에서 땅의 (이름, 지형)을 섞는다. 해안은 해안끼리, 내륙은 내륙끼리 (이름이 해변·포구인 땅이 내륙으로 가지 않게).
      * 지형 수는 그대로라 침략자 카드·정령 시작 위치는 똑같이 작동. 같은 지형이 붙는 쌍이 가장 적은 배치를 고른다.
      */
@@ -559,6 +551,13 @@ public class Game {
         return out;
     }
 
+    /**
+     * 시작 말 자리 섞기 (보정된 랜덤). 섬판별 총량은 그대로.
+     *  - 정령 존재가 있는 땅에는 침략자를 두지 않음
+     *  - 마을·요새는 서로 다른 땅, 그중 하나 이상은 해안
+     *  - 정령 존재가 있는 땅과 그 옆에는 마을·요새가 1개까지 (시작부터 몰리지 않게)
+     *  - 원주민·토큰(짐승·덤불·열병·분열)·황폐는 땅별 개수를 섬판 안에서 섞음
+     */
     void randomizeStart(int board) {
         List<Land> bl = new ArrayList<>(); for (Land l : lands) if (l.def.board == board) bl.add(l);
         if (bl.size() < 3) return;
@@ -580,26 +579,17 @@ public class Game {
             for (int i = 0; i < explorers; i++) free.get(rnd.nextInt(free.size())).explorers++;
             if (coast && nearB <= 1) break;
         }
-        shuffleCounts(bl, "natives"); shuffleCounts(bl, "beasts"); shuffleCounts(bl, "wilds");
+        shuffleCounts(bl, "native"); shuffleCounts(bl, "beast"); shuffleCounts(bl, "wilds");
         shuffleCounts(bl, "disease"); shuffleCounts(bl, "strife"); shuffleCounts(bl, "blight");
     }
     private void shuffleCounts(List<Land> bl, String kind) {
         List<Integer> v = new ArrayList<>();
-        for (Land l : bl) v.add(kindCount(l, kind));
+        for (Land l : bl) v.add(l.count(kind));
         boolean any = false; for (int x : v) if (x > 0) any = true;
         if (!any) return;
         Collections.shuffle(v, rnd);
-        for (int i = 0; i < bl.size(); i++) setKindCount(bl.get(i), kind, v.get(i));
+        for (int i = 0; i < bl.size(); i++) { Land l = bl.get(i); l.add(kind, v.get(i) - l.count(kind)); }
     }
-    private static int kindCount(Land l, String k) {
-        switch (k) { case "natives": return l.natives; case "beasts": return l.beasts; case "wilds": return l.wilds;
-            case "disease": return l.disease; case "strife": return l.strife; default: return l.blight; }
-    }
-    private static void setKindCount(Land l, String k, int n) {
-        switch (k) { case "natives": l.natives = n; break; case "beasts": l.beasts = n; break; case "wilds": l.wilds = n; break;
-            case "disease": l.disease = n; break; case "strife": l.strife = n; break; default: l.blight = n; }
-    }
-
     /** 시작 카드 교체를 하는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
     boolean startSwap = true;
     /**
@@ -634,10 +624,10 @@ public class Game {
 
     /** 판이 끝난 뒤 점수·업적 계산용 요약 */
     public static final class Summary {
-        public boolean won, fearVictory, scenario;
+        public boolean won, fearVictory;
         /** 이번 판에 얻은 카드 id (첫 수호자) */
         public final List<String> gainedCards = new ArrayList<>();
-        public int rounds, deckLeft, blightAdded, blightPoolLeft, presenceLost, nativesLost, invadersDestroyed, fearGained, terrorCards, players;
+        public int rounds, deckLeft, blightAdded, presenceLost, nativesLost, invadersDestroyed, fearGained, terrorCards, players;
         public String result;
         /** 마지막 라운드에 잃은 것 (패배 원인 보여 주기): {종류 blight/presence, 땅 이름, 단계, 번짐 "1"/""} */
         public final List<String[]> lastRound = new ArrayList<>();
@@ -652,11 +642,11 @@ public class Game {
     }
     public Summary summary() {
         Summary m = new Summary();
-        m.won = won; m.result = result; m.scenario = scenario;
+        m.won = won; m.result = result;
         if (lossRound == round) m.lastRound.addAll(losses);
         for (Land l : lands) { m.left[0] += l.explorers; m.left[1] += l.towns; m.left[2] += l.forts; }
         m.fearVictory = won && terrorDeck.isEmpty();
-        m.rounds = round; m.deckLeft = invaderDeck.size(); m.blightAdded = totalBlight; m.blightPoolLeft = blightPool;
+        m.rounds = round; m.deckLeft = invaderDeck.size(); m.blightAdded = totalBlight;
         m.presenceLost = totalPresenceLost; m.nativesLost = totalNativesLost; m.invadersDestroyed = invadersDestroyed;
         m.fearGained = totalFearGained; m.terrorCards = terrorEarned; m.players = spirits.size();
         if (!spirits.isEmpty()) { // 이번 판에 얻은 카드 (첫 수호자, 시작 카드 제외)
@@ -767,7 +757,7 @@ public class Game {
         io.println("  진행 라운드: " + round);
         io.println("  얻은 혼란 합계: " + totalFearGained + " / 획득한 혼란 카드: " + terrorEarned + " / 최종 혼란 단계: " + terrorLevel());
         io.println("  남은 얼룩 더미: " + blightPool + " / 나라 위 얼룩: " + lands.stream().mapToInt(l -> l.blight).sum());
-        io.println("  파괴한 침식: " + invadersDestroyed);
+        io.println("  쓰러뜨린 침식: " + invadersDestroyed);
         for (Spirit s : spirits) io.println("  " + s.def.name + ": 나라 위 꿈조각 " + lands.stream().mapToInt(l -> l.presence[s.idx]).sum()
                 + ", 카드 " + (s.hand.size() + s.discard.size() + s.played.size()) + "장");
     }
@@ -828,7 +818,7 @@ public class Game {
             int left = s.energy - cost, cheapest = 99;
             for (CardDef cd : s.hand) cheapest = Math.min(cheapest, cd.cost);
             boolean good = left >= cheapest + Math.min(2, plays);
-            ba.scores = new double[] { good ? 2 : 0.5, good ? 1 : 1 };
+            ba.scores = new double[] { good ? 2 : 0.5, 1 };
             ba.reasons = new String[] { good ? "남는 에너지로 카드를 더 낼 수 있음" : "에너지가 빠듯함", "에너지를 아껴 비싼 카드에" };
             if (io.ask(ba) == 0) { s.energy -= cost; plays++; io.println(s.def.name + ": 무르익음, 에너지 -" + cost + ", 이번 턴 카드 +1"); }
         }
@@ -926,12 +916,6 @@ public class Game {
         for (int i = 0; i < t.size(); i++) sb.append(i <= revealed ? "[" + t.get(i) + "]" : " (" + t.get(i) + ")").append(" ");
         return sb.toString() + "  ([ ]=공개, ( )=꿈조각으로 덮임)";
     }
-    String innateLevelText(Spirit s, InnateDef in) {
-        int n = 0; for (Map<String, Integer> r : in.req) if (s.meets(r)) n++;
-        n = innateLevels(s, in);
-        return n == 0 ? "발동 불가" : n + "단계까지 발동 (" + (in.fast ? "빠름" : "느림") + ")";
-    }
-
     static String growthText(String g) {
         List<String> out = new ArrayList<>();
         for (String a : g.split(",")) {
@@ -1040,7 +1024,6 @@ public class Game {
     }
 
     /** 카드 중 하나 고르기. 콘솔은 labels 목록, 그래픽 화면은 cards 로 카드 그림을 보여 준다. */
-    int chooseCard(String prompt, List<CardDef> cards, List<String> labels) { return chooseCard(prompt, cards, labels, null, null); }
     int chooseCard(String prompt, List<CardDef> cards, List<String> labels, double[] scores, String[] reasons) {
         Io.Ask a = new Io.Ask(prompt); a.scores = scores; a.reasons = reasons;
         a.labels.addAll(labels); a.kind = Io.KIND_PICK;
@@ -1049,10 +1032,8 @@ public class Game {
     }
 
     /** 트랙 칸이 열리면 얻는 것: "3" 또는 "3 + 불 원소" */
-    static String trackGain(Object slot) {
-        if (slot instanceof TrackSlot && ((TrackSlot) slot).reclaim) return ((TrackSlot) slot).value + " (그대로) + 매 성장 뒤 카드 1장 회수" + (((TrackSlot) slot).element != null ? " + " + ((TrackSlot) slot).element + " 원소" : "");
-        String t = String.valueOf(slot); int p = t.indexOf('+');
-        return p < 0 ? t : t.substring(0, p) + " + " + t.substring(p + 1) + " 원소";
+    static String trackGain(TrackSlot t) {
+        return t.value + (t.reclaim ? " (그대로) + 매 성장 뒤 카드 1장 회수" : "") + (t.element != null ? " + " + t.element + " 원소" : "");
     }
 
     /** 존재 놓을 땅 점수 (자동 플레이/추천): 위협 + 성지를 새로 만들면 가산, 황폐 위험이면 감산 */
@@ -1112,18 +1093,17 @@ public class Game {
     boolean sacred(Spirit s, Land l) { return l.presence[s.idx] >= c("sacred_at"); }
     boolean anySacred(Land l) { for (Spirit s : spirits) if (sacred(s, l)) return true; return false; }
     /** 성지 보너스를 받는 땅 = 내 성지 */
-    boolean nearSacred(Spirit s, Land l) {
-        if (s == null) return false;
-        return sacred(s, l); // 2026-12-17: 성지 땅에서만 (옆 땅은 보너스 없음)
-    }
+    boolean onSacred(Spirit s, Land l) { return s != null && sacred(s, l); } // 2026-12-17: 성지 땅에서만 (옆 땅은 보너스 없음)
     /** 성지가 지켜 주는 방어 (매 약탈마다, 카드 방어와 합산) */
     int sacredGuard(Land l) { return anySacred(l) ? c("sacred_defend") : 0; }
     /** 약탈 피해에서 빼는 전체 방어 = 카드 방어 + 성지 방어 */
     int guard(Land l) { return l.defend + sacredGuard(l); }
 
     // ---------------------------------------------------------------- 범위와 대상
+    /** 거점에서 재는 카드가 거점 기준(sacred_at)을 따르는지. 예전 규칙(꿈조각 2개)으로 저장한 판만 false */
+    boolean sacredSource = true;
     Set<Land> inRange(Spirit s, int range, String source) {
-        int min = source.equals("sacred") ? 2 : 1;
+        int min = source.equals("sacred") ? (sacredSource ? c("sacred_at") : 2) : 1;
         Map<Land, Integer> dist = new HashMap<>(); Deque<Land> q = new ArrayDeque<>();
         for (Land l : lands) if (l.presence[s.idx] >= min) { dist.put(l, 0); q.add(l); }
         while (!q.isEmpty()) {
@@ -1194,7 +1174,7 @@ public class Game {
             a.previews = new ArrayList<>(); a.previewTitle = previewTitle;
             for (Land l : cand) {
                 List<String> pe = previewEffects;
-                if (previewSacred != null && nearSacred(previewSpirit, l)) { pe = new ArrayList<>(pe); pe.add(previewSacred); }
+                if (previewSacred != null && onSacred(previewSpirit, l)) { pe = new ArrayList<>(pe); pe.add(previewSacred); }
                 String pv = preview(pe, l);
                 a.previews.add(pe != previewEffects ? "거점 보너스: " + effectText(previewSacred) + " 추가 · " + pv : pv);
             }
@@ -1223,16 +1203,7 @@ public class Game {
     /** 아직 이번 라운드 침략자 단계가 오지 않았는지 (슬롯이 '이번 턴'을 뜻하는지). */
     boolean beforeInvaders() { return !phase.equals("slow"); }
     /** 약탈 피해: 분열 토큰 수만큼 가장 센 침략자가 빠지고, 규칙에 따라 추가 피해. */
-    int ravageDamage(Land l, int extraTowns) {
-        List<Integer> d = new ArrayList<>();
-        for (int i = 0; i < l.forts; i++) d.add(c("fort_dmg"));
-        for (int i = 0; i < l.towns + extraTowns; i++) d.add(c("town_dmg"));
-        for (int i = 0; i < l.explorers; i++) d.add(c("explorer_dmg"));
-        int skip = Math.min(l.strife, d.size()), sum = 0;
-        for (int i = skip; i < d.size(); i++) sum += d.get(i);
-        if (sum > 0 && l.blight > 0) sum += rule("ravage_blighted");
-        return sum;
-    }
+    int ravageDamage(Land l, int extraTowns) { return ravageDamageOf(l.explorers, l.towns + extraTowns, l.forts, l.strife, l.blight); }
     boolean isGrove(Land l) { return rule("grove") > 0 && l.id % 10 == rule("grove"); }
     boolean buildBlocked(Land l) { return l.skipBuild || l.disease > 0; }
 
@@ -1274,7 +1245,7 @@ public class Game {
     }
     /** 미리보기 효과 + 이 땅이 거점이면 거점 보너스 */
     List<String> previewEffectsAt(Land l) {
-        if (previewSacred == null || previewSpirit == null || !nearSacred(previewSpirit, l)) return previewEffects;
+        if (previewSacred == null || previewSpirit == null || !onSacred(previewSpirit, l)) return previewEffects;
         List<String> pe = new ArrayList<>(previewEffects); pe.add(previewSacred); return pe;
     }
 
@@ -1311,7 +1282,7 @@ public class Game {
                 case "native_strike": case "native_first": {
                     if (x.natives == 0 || x.invaders() == 0) break;
                     int hit = Math.max(0, ravageDamageOf(x.explorers, x.towns, x.forts, 0, 0) - guard(x) - defend);
-                    if (specialHere(x, "rootguard") != null) hit = Math.max(0, hit - 2);
+                    hit = nativeHit(x, hit);
                     int lost = x.shelter ? 0 : Math.min(x.natives, hit / c("native_hp"));
                     int doomed = ravSoon && !x.shelter ? Math.min(x.natives, Math.max(0, ravageDamage(x, 0) - guard(x) - defend) / c("native_hp")) : 0; // 어차피 공격에 쓰러질 주민
                     if (lost >= x.natives && doomed < x.natives) { v -= 3; if (why != null) why.add("주민이 먼저 다 쓰러짐"); }
@@ -1395,7 +1366,6 @@ public class Game {
                         v = new Snapshot.CardView();
                         v.id = "innate:" + in.name; v.name = in.name; v.fast = in.fast; v.cost = -1; v.elements = "";
                         v.text = "선천 능력 " + innateLevels(s, in) + "단계: " + innateEffects(s, in) + "\n범위 " + in.range + ", 대상 " + targetText(in.target);
-                        v.desc = "";
                     }
                     oa.ids.add(v.id); oa.cards.add(v);
                 }
@@ -1442,7 +1412,7 @@ public class Game {
             if (bn[2].equals("replace")) { base = bn[1]; io.println("  원소 조건 " + bn[0] + " 충족! 효과가 강해집니다: " + effectText(bn[1])); }
             else { extra.add(bn[1]); io.println("  " + (bn[0].equals("동료") ? "동료 도움! " : "원소 " + bn[0] + " 충족! ") + "추가: " + effectText(bn[1])); }
         }
-        if (cd.sacred != null && l != null && nearSacred(s, l)) {
+        if (cd.sacred != null && l != null && onSacred(s, l)) {
             extra.add(cd.sacred); io.println("  거점에서 썼어요! 추가 효과: " + effectText(cd.sacred));
             ev("sacred", l, "거점: " + briefText(cd.sacred).replace("\n", ", "));
         }
@@ -1613,7 +1583,6 @@ public class Game {
     /** 고르는 중인 카드의 성지 보너스 (땅마다 성지인지 따져 미리보기에 더함) */
     String previewSacred; Spirit previewSpirit;
 
-    /** 효과들을 땅 l 에 썼을 때 일어날 일을 짧은 글로. 실제 상태는 바꾸지 않는다. 선택이 필요한 부분은 가장 센 말 기준. */
     /** "A|B" 효과: 둘 중 하나를 고른다. 이번 라운드 약탈될 땅이면 막는 쪽(방어/약탈 무효)을 추천. */
     String chooseAlt(String effect, Land l) {
         String[] alts = effect.split("\\|");
@@ -1630,6 +1599,7 @@ public class Game {
         return alts[k];
     }
 
+    /** 효과들을 땅 l 에 썼을 때 일어날 일을 짧은 글로. 실제 상태는 바꾸지 않는다. 선택이 필요한 부분은 가장 센 말 기준. */
     String preview(List<String> effects, Land l) { return preview(effects, l, null); }
     /** 추천용: 효과를 이 땅에 썼을 때의 가치 (0 이하 = 효과 없음/손해). 미리보기와 같은 모의 계산 */
     double outcome(List<String> effects, Land l) { double[] v = {0}; preview(effects, l, v); return v[0]; }
@@ -1726,7 +1696,7 @@ public class Game {
         // 이번 라운드 약탈/건설에 미치는 영향
         boolean before = beforeInvaders();
         if (before && ravageSlot != null && matchesCard(l, ravageSlot) && l.invaders() > 0) {
-            int was = Math.max(0, ravageDamageOf(l.explorers, l.towns, l.forts, l.strife, l.blight) - guard(l));
+            int was = Math.max(0, ravageDamage(l, 0) - guard(l));
             int now = skipR ? 0 : Math.max(0, ravageDamageOf(inv[0], inv[1], inv[2], strife, blight) - def);
             int th = c("blight_damage");
             String t = "공격 피해 " + was + (now != was ? " -> " + now : " (그대로)");
@@ -1747,7 +1717,7 @@ public class Game {
         int th = c("blight_damage");
         int natHp = c("native_hp");
         if (ravageSlot != null && matchesCard(l, ravageSlot) && l.invaders() > 0 && !l.skipRavage) { // 다가오는 공격
-            int was = Math.max(0, ravageDamageOf(l.explorers, l.towns, l.forts, l.strife, l.blight) - guard(l));
+            int was = Math.max(0, ravageDamage(l, 0) - guard(l));
             int now = skipR ? 0 : Math.max(0, ravageDamageOf(inv[0], inv[1], inv[2], strife, blight) - def);
             if (was >= th && now < th) v += 4 + (l.blight > 0 && cascades() ? 2 : 0);
             v += Math.min(was - now, 4) * 0.3;
@@ -1761,7 +1731,7 @@ public class Game {
         if (nat < natStart) { // 반격하다 쓰러진 주민 (어차피 이번 공격에 쓰러질 주민은 빼고)
             int doomed = 0;
             if (ravageSlot != null && matchesCard(l, ravageSlot) && !l.skipRavage && !l.shelter)
-                doomed = Math.min(natStart, Math.max(0, ravageDamageOf(l.explorers, l.towns, l.forts, l.strife, l.blight) - guard(l)) / natHp);
+                doomed = Math.min(natStart, Math.max(0, ravageDamage(l, 0) - guard(l)) / natHp);
             v -= Math.max(0, natStart - nat - doomed) * 1.5;
         }
         return v;
@@ -1776,6 +1746,7 @@ public class Game {
     }
     private int fearOf(int kindIdx) { return kindIdx == 1 ? c("fear_town") : kindIdx == 2 ? c("fear_fort") : 0; }
     private static int parseIntOr(String s, int d) { try { return Integer.parseInt(s.trim()); } catch (Exception e) { return d; } }
+    /** 침식 수로 계산한 공격 피해 (앞날 계산에도 씀): 말다툼 수만큼 센 것부터 빠지고, 얼룩진 땅 규칙만큼 더함 */
     int ravageDamageOf(int e, int t, int f, int strife, int blight) {
         List<Integer> d = new ArrayList<>();
         for (int i = 0; i < f; i++) d.add(c("fort_dmg"));
@@ -1860,7 +1831,8 @@ public class Game {
             l.add(k, -1);
             io.println("  [" + l.id + "] " + kindName(k) + (destroy ? " 파괴" : " 제거"));
             ev("destroy", l, kindName(k) + (destroy ? " 파괴" : " 제거"));
-            if (destroy) { fearFor(k); if (Arrays.asList(KINDS).contains(k)) countKill(k); }
+            if (Arrays.asList(KINDS).contains(k)) countKill(k);
+            if (destroy) fearFor(k); // 제거는 혼란을 주지 않음
         }
     }
     static List<String> namesOf(List<String> kinds) { List<String> o = new ArrayList<>(); for (String k : kinds) o.add(kindName(k)); return o; }
@@ -1929,7 +1901,7 @@ public class Game {
         if (rule("beast_defend") > 0 && l.beasts > 0) simKill(cnt, hurt, l.beasts * rule("beast_defend"));
         if (cnt[0] + cnt[1] + cnt[2] == 0) return cnt;
         int real = Math.max(0, ravageDamageOf(cnt[0], cnt[1], cnt[2], l.strife, l.blight) - guard(l));
-        int toNat = specialHere(l, "rootguard") != null && nat > 0 && real > 0 ? Math.max(0, real - 2) : real;
+        int toNat = nativeHit(l, real);
         if (!l.shelter) nat -= Math.min(nat, toNat / c("native_hp"));
         if (nat > 0) simKill(cnt, hurt, nat * nd);
         return cnt;
@@ -1990,7 +1962,7 @@ public class Game {
             Land fl = fearLand; int before = fl.fearHere; fl.fearHere += n;
             if (before < c("fear_scare") && fl.fearHere >= c("fear_scare") && !fl.skipBuild && fl.invaders() > 0) {
                 fl.skipBuild = true;
-                io.tip("scared", "겁먹은 땅", Tips.SCARED);
+                io.tip("scared", "겁먹은 땅", Tips.scared(c("fear_scare")));
                 io.println("  [" + fl.id + "] " + fl.def.name + ": 혼란 " + fl.fearHere + ", 침식이 겁먹어 다음 강화를 건너뜀");
                 ev("blocked", fl, "겁먹음: 다음 강화 건너뜀");
             }
@@ -2001,7 +1973,7 @@ public class Game {
             pendingTerror.add(terrorDeck.remove(0));
             int lvBefore = terrorLevel();
             terrorEarned++; rTerror++;
-            io.tip("terror_card", "혼란 카드 획득", Tips.TERROR_CARD);
+            io.tip("terror_card", "혼란 카드 획득", Tips.terrorCard(this));
             if (terrorLevel() > lvBefore) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", Tips.level(terrorLevel(), this));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
             io.event("terror", -1, -1, "혼란 카드 획득!");
@@ -2173,7 +2145,7 @@ public class Game {
         if (over) return;
         int toNatives = real;
         Spirit guard = specialHere(l, "rootguard");
-        if (guard != null && l.natives > 0 && real > 0) { toNatives = Math.max(0, real - 2); io.println("    " + guard.def.specialName + ": 주민이 받는 피해 -2"); }
+        if (guard != null && l.natives > 0 && real > 0) { toNatives = nativeHit(l, real); io.println("    " + guard.def.specialName + ": 주민이 받는 피해 -" + ROOTGUARD); }
         int killed = l.shelter ? 0 : Math.min(l.natives, toNatives / c("native_hp"));
         if (l.shelter && l.natives > 0) io.println("    주민은 피난처에 숨어 무사");
         if (killed > 0) { l.natives -= killed; rNativesLost += killed; totalNativesLost += killed; io.println("    주민 " + killed + "명 희생"); ev("native_lost", l, "주민 " + killed + "명 희생"); }
@@ -2200,15 +2172,20 @@ public class Game {
         }
     }
 
-    /** 원주민이 맞서 싸움: 침략자가 먼저 원주민을 공격하고(방어만큼 줄고, 황폐는 생기지 않음), 살아남은 원주민이 1명당 피해를 준다. */
+    /** 고유 규칙 rootguard: 그 수호자의 꿈조각이 있는 땅은 주민이 받는 피해가 이만큼 줄어든다 */
+    private static final int ROOTGUARD = 2;
+    /** 침식의 피해 dmg 중 주민이 받는 피해 */
+    int nativeHit(Land l, int dmg) { return specialHere(l, "rootguard") != null ? Math.max(0, dmg - ROOTGUARD) : dmg; }
+
     /** 능력으로 부른 반격에 나서는 원주민 수 (settings native_strike_max, 0 = 제한 없음) */
     int strikers(int nat) { int m = c("native_strike_max"); return m > 0 ? Math.min(nat, m) : nat; }
 
+    /** 원주민이 맞서 싸움: 침략자가 먼저 원주민을 공격하고(방어만큼 줄고, 황폐는 생기지 않음), 살아남은 원주민이 1명당 피해를 준다. */
     void nativeFight(Land l) {
         if (l.natives == 0) { io.println("  [" + l.id + "] 주민 없음"); return; }
         if (l.invaders() == 0) { io.println("  [" + l.id + "] 싸울 침식 없음"); return; }
         int hit = Math.max(0, ravageDamageOf(l.explorers, l.towns, l.forts, 0, 0) - guard(l));
-        if (specialHere(l, "rootguard") != null) hit = Math.max(0, hit - 2);
+        hit = nativeHit(l, hit);
         int lost = l.shelter ? 0 : Math.min(l.natives, hit / c("native_hp"));
         io.println("  [" + l.id + "] 주민 " + l.natives + "명이 침식에 맞서 싸웁니다. (침식 피해 " + hit + (l.shelter ? ", 피난처라 주민 무사" : "") + ")");
         if (lost > 0) { l.natives -= lost; rNativesLost += lost; totalNativesLost += lost; io.println("    주민 " + lost + "명 희생"); ev("native_lost", l, "주민 " + lost + "명 희생"); }
@@ -2317,9 +2294,8 @@ public class Game {
         List<String> r = new ArrayList<>();
         if (!spiritCard) {
             double best = -1e9, bestOut = 0; List<String> eff = new ArrayList<>(); eff.add(cd.effect);
-            if (cd.sacred != null) { /* 거점 보너스는 땅마다 다름: 아래에서 */ }
             for (Land l : inRange(s, cd.range, cd.source)) if (matchesTarget(l, cd.target)) {
-                List<String> e2 = eff; if (cd.sacred != null && nearSacred(s, l)) { e2 = new ArrayList<>(eff); e2.add(cd.sacred); }
+                List<String> e2 = eff; if (cd.sacred != null && onSacred(s, l)) { e2 = new ArrayList<>(eff); e2.add(cd.sacred); }
                 double u = effectValue(e2, l, null);
                 if (u > best) best = u;
                 if (u > 0) bestOut = Math.max(bestOut, outcome(e2, l));
@@ -2529,7 +2505,7 @@ public class Game {
                 if (l.blight > 0 && cascades()) sb.append(", 이미 얼룩이 있어 인접 땅 ").append(l.adj).append(" 중 하나로 번짐!");
                 if (sumPresence(l) > 0) sb.append(", 이 땅의 꿈조각 1개 파괴");
             } else sb.append(" -> 얼룩 없음");
-            int killed = l.shelter ? 0 : Math.min(l.natives, (specialHere(l, "rootguard") != null ? Math.max(0, real - 2) : real) / c("native_hp"));
+            int killed = l.shelter ? 0 : Math.min(l.natives, nativeHit(l, real) / c("native_hp"));
             if (l.natives > 0) sb.append(" | 주민 ").append(killed).append("명 희생, ").append(l.natives - killed).append("명 반격");
             if (!l.skipRavage) { int[] a = afterRavage(l); sb.append(a[0] + a[1] + a[2] == 0 ? " | 침식 전멸 예상" : ""); }
             sb.append("\n");
@@ -2559,7 +2535,7 @@ public class Game {
     }
     static boolean rieul(String w) { char c = w.isEmpty() ? 0 : w.charAt(w.length() - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 == 8; }
     /** 단어 + 조사. p = "을" "이" "은" "로" "과" 중 하나 (받침 없는 꼴은 자동) */
-    static String j(String w, String p) {
+    public static String j(String w, String p) {
         boolean b = batchim(w);
         switch (p) {
             case "을": return w + (b ? "을" : "를");
@@ -2645,14 +2621,13 @@ public class Game {
 
     boolean checkEnd() {
         if (over) return true;
-        int inv = 0, bld = 0, forts = 0;
-        for (Land l : lands) { inv += l.invaders(); bld += l.towns + l.forts; forts += l.forts; }
         String loss = specialLoss();
         if (loss != null) { end(false, loss); return true; }
-        int tl = terrorLevel();
-        if (tl == 1 && inv == 0) end(true, "침식을 모두 몰아냈어요!");
-        else if (tl == 2 && bld == 0) end(true, "침식Ⅱ·침식Ⅲ이 모두 사라졌어요. 침식들이 떠나요!");
-        else if (tl == 3 && forts == 0) end(true, "침식Ⅲ이 모두 사라졌어요. 침식들이 떠나요!");
+        if (winGoalLeft() == 0) switch (terrorLevel()) {
+            case 1: end(true, "침식을 모두 몰아냈어요!"); break;
+            case 2: end(true, "침식Ⅱ·침식Ⅲ이 모두 사라졌어요. 침식들이 떠나요!"); break;
+            default: end(true, "침식Ⅲ이 모두 사라졌어요. 침식들이 떠나요!");
+        }
         return over;
     }
 }

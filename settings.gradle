@@ -5,7 +5,7 @@ pluginManagement {
     }
 }
 
-// 섬의 수호령 - 멀티 모듈 프로젝트
+// Wonder Land - 멀티 모듈 프로젝트
 //   engine  : 게임 로직 (화면과 무관, Java 8 문법 - 안드로이드/iOS(MobiVM) 호환)
 //   console : 콘솔 버전 (기존 텍스트 게임)
 //   core    : libGDX 공용 화면 코드 (PC/안드로이드/나중에 iOS 가 같이 씀)

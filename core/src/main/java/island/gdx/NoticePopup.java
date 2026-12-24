@@ -1,9 +1,14 @@
 package island.gdx;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -91,7 +96,7 @@ class NoticePopup extends Table {
 
     /** 라운드 결과: 칸 네 개 (처치 / 침략자 수 / 황폐 / 공포) + 잃은 것 + 승리까지 남은 것 */
     void showSummary(String data, Runnable onClose) {
-        java.util.Map<String, String> d = new java.util.HashMap<>();
+        Map<String, String> d = new HashMap<>();
         for (String kv : data.split(";")) { int i = kv.indexOf('='); if (i > 0) d.put(kv.substring(0, i), kv.substring(i + 1)); }
         this.onClose = onClose;
         title.setText("라운드 " + d.get("round") + " 결과");
@@ -125,7 +130,7 @@ class NoticePopup extends Table {
         scroll.setScrollPercentY(0);
         scroll.updateVisualScroll();
     }
-    private static int num(java.util.Map<String, String> d, String k) { try { return Integer.parseInt(d.get(k).trim()); } catch (Exception e) { return 0; } }
+    private static int num(Map<String, String> d, String k) { try { return Integer.parseInt(d.get(k).trim()); } catch (Exception e) { return 0; } }
     private Table tile(String head, String big, String sub, Color c) { return tile(head, big, sub, c, -1, null); }
     /** 결과 칸 하나: 작은 제목, 큰 숫자, 한 줄 설명 (+ bar 0~1 이면 아래 막대) */
     private Table tile(String head, String big, String sub, Color c, float bar, Color barColor) {
@@ -176,14 +181,14 @@ class NoticePopup extends Table {
     /** 땅 번호만 다르고 내용이 같은 줄이 이어지면 한 줄로 묶는다: "[3] 다음 약탈 무효" x3 -> "[3] [5] [7] 다음 약탈 무효" */
     static List<String> compress(List<String> lines) {
         List<String> out = new ArrayList<>();
-        java.util.regex.Pattern p = java.util.regex.Pattern.compile("^(\\s*)\\[(\\d+)\\] (.+)$");
-        String curText = null, curIndent = null; StringBuilder ids = null; int n = 0;
+        Pattern p = Pattern.compile("^(\\s*)\\[(\\d+)\\] (.+)$");
+        String curText = null, curIndent = null; StringBuilder ids = null;
         for (String raw : lines) {
-            java.util.regex.Matcher m = p.matcher(raw);
-            if (m.matches() && m.group(3).equals(curText) && m.group(1).equals(curIndent)) { ids.append(" [").append(m.group(2)).append("]"); n++; continue; }
+            Matcher m = p.matcher(raw);
+            if (m.matches() && m.group(3).equals(curText) && m.group(1).equals(curIndent)) { ids.append(" [").append(m.group(2)).append("]"); continue; }
             if (curText != null) out.add(curIndent + ids + " " + curText);
             curText = null;
-            if (m.matches()) { curText = m.group(3); curIndent = m.group(1); ids = new StringBuilder("[" + m.group(2) + "]"); n = 1; }
+            if (m.matches()) { curText = m.group(3); curIndent = m.group(1); ids = new StringBuilder("[" + m.group(2) + "]"); }
             else out.add(raw);
         }
         if (curText != null) out.add(curIndent + ids + " " + curText);
@@ -219,7 +224,7 @@ class NoticePopup extends Table {
 
     /** 색 꼬리표. 글이 길면 폭 안에서 줄바꿈. */
     private static Table chip(Theme theme, String text, Color bg, float width) {
-        com.badlogic.gdx.graphics.g2d.GlyphLayout gl = new com.badlogic.gdx.graphics.g2d.GlyphLayout(theme.small, text);
+        GlyphLayout gl = new GlyphLayout(theme.small, text);
         if (gl.width + 12 <= width) return Ui.chip(theme, text, bg, Color.WHITE);
         Table c = new Table(); c.setBackground(theme.box(bg, null, 6));
         c.add(Ui.wrap(theme, text, "small", Color.WHITE)).width(width - 12).pad(1, 6, 1, 6);

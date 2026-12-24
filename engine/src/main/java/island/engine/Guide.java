@@ -25,16 +25,4 @@ public final class Guide {
     }
     /** 에너지·카드 수 트랙 설명 (트랙 이름을 누르면 보여 줌) */
     public static String tracks() { return Tips.TRACKS_LONG; }
-    /** 게임 단계(Snapshot.phase)에 맞는 주제 이름 */
-    public static String topicFor(String phase) {
-        if (phase == null) return "기본 규칙";
-        switch (phase) {
-            case "growth": return "성장";
-            case "play": return "카드";
-            case "fast": case "slow": return "능력 해결";
-            case "invader": return "침식";
-            case "board": return "지도";
-            default: return "기본 규칙";
-        }
-    }
 }

@@ -1,10 +1,15 @@
 package island.gdx;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 
 import island.engine.Snapshot;
@@ -14,7 +19,7 @@ class PickPanel extends Table {
     private final Theme theme; private final IslandApp app;
     private final Label prompt;
     private final Table cards = new Table(), mine = new Table();
-    private final com.badlogic.gdx.scenes.scene2d.ui.TextButton hint;
+    private final TextButton hint;
     private final HandRow hand;
 
     PickPanel(Theme theme, final IslandApp app) {
@@ -28,7 +33,7 @@ class PickPanel extends Table {
         prompt = Ui.wrap(theme, "", "default", Theme.HIGHLIGHT);
         win.add(prompt).width(Ui.VW - 44).left().row();
         win.add(Ui.label(theme, "카드를 누르면 크게 보고 골라요.", "dim", null)).left().padTop(2).row();
-        com.badlogic.gdx.scenes.scene2d.ui.ScrollPane sp = new com.badlogic.gdx.scenes.scene2d.ui.ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
+        ScrollPane sp = new ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
         win.add(sp).maxHeight(Ui.VH * 0.72f).padTop(10).row();
         hint = Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } });
         win.add(hint).width(200).height(48).right().padTop(6).row();
@@ -42,7 +47,7 @@ class PickPanel extends Table {
         setVisible(false);
     }
 
-    private final java.util.List<Table> frames = new java.util.ArrayList<>();
+    private final List<Table> frames = new ArrayList<>();
     /** 추천 카드에 노란 테두리 */
     void recommend(int idx) {
         if (idx < 0 || idx >= frames.size()) return;
@@ -61,7 +66,7 @@ class PickPanel extends Table {
             for (Snapshot.CardView x : sv.discard) own |= x.id.equals(c.id);
         }
         boolean tall = getHeight() > 1080;
-        java.util.List<HandRow.Item> have = own ? new java.util.ArrayList<HandRow.Item>() : ActionPanel.peekItems(sv);
+        List<HandRow.Item> have = own ? new ArrayList<HandRow.Item>() : ActionPanel.peekItems(sv);
         if (!have.isEmpty()) {
             float ph = tall ? 150 : 96;
             hand.peek(have, Ui.VW - 44, ph);

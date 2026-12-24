@@ -1,6 +1,7 @@
 package island.gdx;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -30,7 +31,7 @@ final class Confirm extends Table {
 
     /** 떠 있는 확인 창을 닫는다. 없으면 false */
     static boolean dismiss(Stage stage) {
-        for (com.badlogic.gdx.scenes.scene2d.Actor a : stage.getActors()) if (a instanceof Confirm) return a.remove();
+        for (Actor a : stage.getActors()) if (a instanceof Confirm) return a.remove();
         return false;
     }
 

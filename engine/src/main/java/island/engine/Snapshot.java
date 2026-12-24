@@ -17,53 +17,48 @@ public final class Snapshot {
         /** 이번 라운드 이 땅에서 생긴 공포 (fearScare 이상이면 겁먹음) */
         public int fearHere;
         public int[] presence;
-        /** 이번 라운드에 피해를 받고 살아남은 침략자 수 (정찰대, 마을, 요새) */
-        public int[] hurt = new int[3];
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
         /** 이번 약탈이 방어로 다 막힘 (피해 - 방어 < 황폐 기준) */
         public boolean ravageSafe;
-        public String detail;
     }
     public static final class CardView {
-        public String id, name, text, elements; public int cost; public boolean fast; public String desc;
+        public String id, name, text, elements; public int cost; public boolean fast;
         /** 손패용 짧은 효과 요약 (한 줄에 하나) */
         public String brief = "";
-        /** 범위 ("범위 1", "범위 0 (성지)", "정령") · 대상 짧게 ("침략자 땅") · 길게 */
+        /** 범위 ("범위 1", "범위 0 (거점)", "정령") · 대상 짧게 ("침략자 땅") · 길게 */
         public String range = "", target = "", targetLong = "";
         /** 추가 조건 (원소 강화 등) 한 줄씩. 없으면 빈 목록 */
         public List<String> conds = new ArrayList<>();
     }
     /** 캠페인: 판 밖의 나머지 지도 (흐리게 그림). 좌표는 LandView 와 같은 지도판 1 기준 */
-    public static final class GhostView { public String name, terrain; public int row, col; public boolean reclaimed; }
+    public static final class GhostView { public String terrain; public int row, col; }
     public final List<GhostView> ghosts = new ArrayList<>();
     /** 라운드 결과 ("키=값;...") - 결과 창이 뜰 때만, 아니면 null */
     public String roundSummary;
     /** 한 라운드에 한 땅 공포가 이만큼이면 겁먹음 (0 = 규칙 없음) */
     public int fearScare;
     public static final class SpiritView {
-        public int idx; public String name, desc;
+        public int idx; public String name;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
         public String special = "";
         public int energy, income, plays, presenceOnIsland, discardCount;
-        public String energyTrack, playsTrack, elements;
+        public String elements;
         /** 트랙 칸 글자("3", "3+불")와 공개된 마지막 칸 번호. 그래픽 트랙 표시용. */
         public List<String> energySlots = new ArrayList<>(), playsSlots = new ArrayList<>();
         public int energyRevealed, playsRevealed;
         public List<CardView> hand = new ArrayList<>(), played = new ArrayList<>(), discard = new ArrayList<>();
-        public List<String> innates = new ArrayList<>();
         public List<InnateView> innateViews = new ArrayList<>();
-        public List<String> discardNames = new ArrayList<>();
     }
     /** 선천 능력 하나: 단계별 원소 조건, 효과, 충족 여부, 부족한 원소. */
     public static final class InnateView {
-        public String name, target; public int range; public boolean fast; public int levels;
+        public String name; public boolean fast; public int levels;
         public List<String> req = new ArrayList<>(), effect = new ArrayList<>(), lack = new ArrayList<>();
     }
 
     public int round; public String phase;
     public int fear, fearCap, terrorEarned, terrorLevel, blightPool, blightCap;
     /** 황폐 카드가 병든 섬 면으로 뒤집혔는지, 그 카드 이름·설명 */
-    public boolean blightFlipped; public String blightName = "", blightText = "";
+    public boolean blightFlipped; public String blightName = "";
     /** 아직 얻지 않은 공포 카드 수 */
     public int terrorLeft;
     public String ravageSlot, buildSlot, nextStage; public int deckLeft;
@@ -73,7 +68,7 @@ public final class Snapshot {
     public int[] stageGoal = new int[3], stageAt = new int[3];
     /** 성지가 되는 존재 개수 */
     public int sacredAt = 3;
-    public String winStages, winText, difficulty, adversary, scenario, forecast;
+    public String forecast;
     public boolean over, won; public String result;
     public int current = -1;
     public List<LandView> lands = new ArrayList<>();
@@ -82,21 +77,18 @@ public final class Snapshot {
     static Snapshot of(Game g) {
         Snapshot s = new Snapshot();
         for (String[] gh : g.ghosts) {
-            GhostView v = new GhostView(); v.name = gh[0]; v.terrain = gh[1]; v.row = Integer.parseInt(gh[2]); v.col = Integer.parseInt(gh[3]); v.reclaimed = "1".equals(gh[4]);
+            GhostView v = new GhostView(); v.terrain = gh[0]; v.row = Integer.parseInt(gh[1]); v.col = Integer.parseInt(gh[2]);
             s.ghosts.add(v);
         }
         s.round = g.round; s.phase = g.phase; s.roundSummary = g.summaryData;
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
-        if (g.blightCard != null && g.blightFlipped) { s.blightName = g.blightCard.name; s.blightText = g.blightCard.text; }
+        if (g.blightCard != null && g.blightFlipped) s.blightName = g.blightCard.name;
         s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
-        s.winText = g.winText(); s.winStages = Tips.stages(g); s.difficulty = g.difficultyName;
-        s.adversary = g.adversary != null ? g.adversary.name + " " + g.adversaryLevel + "단계" : "없음";
-        s.scenario = g.scenarioDef != null ? g.scenarioDef.name : "없음";
         s.forecast = g.forecast();
         s.over = g.over; s.won = g.won; s.result = g.result;
         s.current = g.current != null ? g.current.idx : -1;
@@ -108,24 +100,20 @@ public final class Snapshot {
             v.explorers = l.explorers; v.towns = l.towns; v.forts = l.forts; v.natives = l.natives; v.blight = l.blight; v.defend = l.defend;
             v.wilds = l.wilds; v.disease = l.disease; v.strife = l.strife; v.beasts = l.beasts;
             v.presence = l.presence.clone();
-            l.trimHurt(); for (int i = 0; i < 3; i++) v.hurt[i] = l.hurt.get(i).size();
             v.ravageNext = g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
             v.buildNext = g.buildSlot != null && g.matchesCard(l, g.buildSlot);
             v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
             v.ravageSafe = l.skipRavage || l.invaders() == 0 || g.ravageDamage(l, 0) - g.guard(l) < g.c("blight_damage");
-            v.detail = g.landLine(l).replace("\n      ", "\n");
             s.lands.add(v);
         }
         for (Spirit sp : g.spirits) {
             SpiritView v = new SpiritView();
             v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + sp.def.specialText;
-            v.idx = sp.idx; v.name = sp.def.name; v.desc = sp.def.desc + (sp.def.specialName.isEmpty() ? "" : "\n고유 규칙 [" + sp.def.specialName + "] " + sp.def.specialText);
+            v.idx = sp.idx; v.name = sp.def.name;
             v.energy = sp.energy; v.income = sp.income(); v.plays = sp.plays();
             int on = 0; for (Land l : g.lands) on += l.presence[sp.idx];
             v.presenceOnIsland = on; v.discardCount = sp.discard.size();
-            v.energyTrack = Game.trackText(sp.def.energyTrack, sp.energyRevealed);
-            v.playsTrack = Game.trackText(sp.def.playsTrack, sp.playsRevealed);
             for (TrackSlot t : sp.def.energyTrack) v.energySlots.add(t.toString());
             for (TrackSlot t : sp.def.playsTrack) v.playsSlots.add(t.toString());
             v.energyRevealed = sp.energyRevealed; v.playsRevealed = sp.playsRevealed;
@@ -133,9 +121,8 @@ public final class Snapshot {
             for (CardDef c : sp.hand) v.hand.add(card(c));
             for (CardDef c : sp.played) v.played.add(card(c));
             for (InnateDef in : sp.def.innates) {
-                v.innates.add(g.innateDetail(sp, in, ""));
                 InnateView iv = new InnateView();
-                iv.name = in.name; iv.target = Game.targetText(in.target); iv.range = in.range; iv.fast = in.fast; iv.levels = g.innateLevels(sp, in);
+                iv.name = in.name; iv.fast = in.fast; iv.levels = g.innateLevels(sp, in);
                 for (int i = 0; i < in.req.size(); i++) {
                     iv.req.add(Data.elemText(in.req.get(i))); iv.effect.add(in.text.get(i));
                     List<String> lack = new ArrayList<>();
@@ -144,7 +131,7 @@ public final class Snapshot {
                 }
                 v.innateViews.add(iv);
             }
-            for (CardDef c : sp.discard) { v.discardNames.add(c.name); v.discard.add(card(c)); }
+            for (CardDef c : sp.discard) v.discard.add(card(c));
             s.spirits.add(v);
         }
         return s;
@@ -152,7 +139,7 @@ public final class Snapshot {
     static CardView card(CardDef c) {
         CardView v = new CardView();
         v.id = c.id; v.name = c.name; v.text = c.text; v.cost = c.cost; v.fast = c.fast;
-        v.elements = Data.elemText(c.elements); v.desc = c.describe(); v.brief = Game.briefText(c.effect);
+        v.elements = Data.elemText(c.elements); v.brief = Game.briefText(c.effect);
         if (c.sacred != null) { // 성지 보너스는 카드 글과 요약 맨 아래 한 줄
             v.text += "\n거점에 쓰면: " + Game.effectText(c.sacred) + " 추가";
             v.brief += "\n거점: " + Game.briefText(c.sacred).replace("\n", ", ");

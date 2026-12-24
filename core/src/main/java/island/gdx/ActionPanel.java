@@ -2,6 +2,8 @@ package island.gdx;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -14,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.TimeUtils;
 
 import island.engine.Game;
 import island.engine.Io;
@@ -92,7 +95,7 @@ class ActionPanel extends Table {
 
     /** 새 질문이 뜬 직후의 누르기는 무시한다: 두 번 연달아 누른 손가락이 다음 질문까지 답하지 않게 */
     private long shownAt; private static final long SETTLE_MS = 350;
-    private boolean settled() { return com.badlogic.gdx.utils.TimeUtils.millis() - shownAt >= SETTLE_MS; }
+    private boolean settled() { return TimeUtils.millis() - shownAt >= SETTLE_MS; }
     private Runnable quick(final int i) { return new Runnable() { public void run() { if (settled()) app.answer(req, i); } }; }
     /** 성장·트랙·목록: 처음 누르면 고르기, 고른 것을 다시 누르면 결정 */
     private void pick(int i) {
@@ -102,7 +105,7 @@ class ActionPanel extends Table {
     }
     /** 건너뛰기·턴 넘기기: 한 번 더 눌러야 넘어간다 */
     private Runnable twice() {
-        return endAsked ? quick(-1) : new Runnable() { public void run() { selCard = null; sel = -1; endAsked = true; shownAt = com.badlogic.gdx.utils.TimeUtils.millis(); rebuild(); } };
+        return endAsked ? quick(-1) : new Runnable() { public void run() { selCard = null; sel = -1; endAsked = true; shownAt = TimeUtils.millis(); rebuild(); } };
     }
     private String twiceText(String t, String armed) { return endAsked ? armed : t; }
 
@@ -111,7 +114,7 @@ class ActionPanel extends Table {
 
     /** 새 질문 */
     void show(Snapshot s, GdxIo.Request r, int view) {
-        snap = s; req = r; this.view = view; locked = false; endAsked = false; sel = -1; rec = -2; listAt = 0; feed.clear(); shownAt = com.badlogic.gdx.utils.TimeUtils.millis();
+        snap = s; req = r; this.view = view; locked = false; endAsked = false; sel = -1; rec = -2; listAt = 0; feed.clear(); shownAt = TimeUtils.millis();
         selCard = null; // 새 질문은 아무 카드도 올리지 않은 채로 시작한다
         rebuild();
     }
@@ -134,7 +137,7 @@ class ActionPanel extends Table {
     }
 
     /** 앨리스의 차례 결과를 본문에 보여 준다. 계속을 누르면 next */
-    void showResult(String title, List<String> lines, Runnable next) { resultTitle = title; result = lines; afterResult = next; shownAt = com.badlogic.gdx.utils.TimeUtils.millis(); rebuild(); }
+    void showResult(String title, List<String> lines, Runnable next) { resultTitle = title; result = lines; afterResult = next; shownAt = TimeUtils.millis(); rebuild(); }
     boolean hasResult() { return result != null; }
     void clearResult() { result = null; afterResult = null; }
     void continueResult() {
@@ -219,7 +222,7 @@ class ActionPanel extends Table {
         t.add(Ui.label(theme, String.valueOf(sv.energy), "headBig", Theme.GOLD)).padRight(4);
         t.add(Ui.label(theme, "+" + sv.income, "small", Theme.TEXT_DIM)).padRight(14);
         // 카드를 고르는 중이면 더 낼 수 있는 장수, 아니면 이번 턴에 낸 장수
-        java.util.regex.Matcher m = req != null && !locked && mine() && Io.KIND_CARD.equals(req.ask.kind) ? LEFT.matcher(req.ask.prompt) : null;
+        Matcher m = req != null && !locked && mine() && Io.KIND_CARD.equals(req.ask.kind) ? LEFT.matcher(req.ask.prompt) : null;
         boolean left = m != null && m.find();
         t.add(Ui.label(theme, left ? "낼 카드" : "낸 카드", "small", Theme.TEXT_DIM)).padRight(5);
         t.add(Ui.label(theme, left ? m.group(1) : String.valueOf(sv.played.size()), "headBig", Theme.GOLD));
@@ -227,7 +230,7 @@ class ActionPanel extends Table {
         t.add(in).growX().minWidth(0).padLeft(12);
         res.add(t).growX().height(RES).pad(0, 6, 0, 6);
     }
-    private static final java.util.regex.Pattern LEFT = java.util.regex.Pattern.compile("남은 사용 횟수 (\\d+)");
+    private static final Pattern LEFT = Pattern.compile("남은 사용 횟수 (\\d+)");
     /** "여왕의 분노 · 체스1 버섯1 부족" / "여왕의 분노 1단계 · 다음 체스1" */
     static String innateLine(Snapshot.SpiritView sv) {
         if (sv.innateViews.isEmpty()) return "";

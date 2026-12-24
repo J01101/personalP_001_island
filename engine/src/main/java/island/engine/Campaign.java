@@ -34,7 +34,6 @@ public final class Campaign {
     public final List<int[]> walls = new ArrayList<>();
     /** 호수 칸 {행, 열}. 땅이 아님. 지도 모양·길 끊기용 (경계와 상관없음) */
     public final List<int[]> lakes = new ArrayList<>();
-    public boolean isLake(int row, int col) { for (int[] w : lakes) if (w[0] == row && w[1] == col) return true; return false; }
     public boolean isWall(int row, int col) { for (int[] w : walls) if (w[0] == row && w[1] == col) return true; return false; }
     /** 마지막 지역(토끼굴)만 남아 성벽이 무너졌나 */
     public boolean wallDown() {
@@ -163,11 +162,9 @@ public final class Campaign {
     public List<Region> available() {
         List<Region> out = new ArrayList<>();
         if (isOver() || pendingReward != null) return out;
-        boolean middleDone = true;
-        for (Region r : regions) if (r.order != lastOrder() && !reclaimed.contains(r.id)) middleDone = false;
         for (Region r : regions) {
             if (reclaimed.contains(r.id)) continue;
-            if (r.order == lastOrder()) { if (middleDone) out.add(r); continue; }
+            if (r.order == lastOrder()) { if (wallDown()) out.add(r); continue; }
             // 첫 지역, 또는 되찾은 지역과 맞닿은 지역
             if (r.order == firstOrder() || touchesReclaimed(r)) out.add(r);
         }
@@ -176,10 +173,7 @@ public final class Campaign {
 
     /** 되찾은 지역과 맞닿았나 */
     public boolean touchesReclaimed(Region r) {
-        for (WorldLand w : r.lands) for (int[] n : neighbors(w.row, w.col)) {
-            WorldLand o = landAt(n[0], n[1]);
-            if (o != null && !o.region.equals(r.id) && reclaimed.contains(o.region)) return true;
-        }
+        for (Region x : regions) if (x != r && reclaimed.contains(x.id) && touches(r, x)) return true;
         return false;
     }
 
@@ -218,11 +212,6 @@ public final class Campaign {
         for (Region r : regions) for (WorldLand w : r.lands) if (w.row == row && w.col == col) return w;
         return null;
     }
-    /** 땅이 나라 가장자리(지도 바깥과 맞닿음)인가. 현실은 바깥에서 밀려온다 */
-    public boolean isEdge(WorldLand w) {
-        for (int[] n : neighbors(w.row, w.col)) if (landAt(n[0], n[1]) == null) return true;
-        return false;
-    }
     /** 성벽과 맞닿았나 */
     boolean touchesWall(WorldLand w) {
         for (int[] n : neighbors(w.row, w.col)) if (isWall(n[0], n[1])) return true;
@@ -237,21 +226,21 @@ public final class Campaign {
         }
         return false;
     }
-    /** 판 화면에 흐리게 보여 줄 나머지 지도 (지역 판 좌표로 옮김). {이름, 지형, 행, 열, 되찾음 1/0} */
+    /** 판 화면에 흐리게 보여 줄 나머지 지도 (지역 판 좌표로 옮김). {지형, 행, 열} */
     List<String[]> ghostsFor(Region r) {
         List<String[]> out = new ArrayList<>();
         int minR = Integer.MAX_VALUE, minQ = Integer.MAX_VALUE;
         for (WorldLand w : r.lands) { minR = Math.min(minR, w.row); minQ = Math.min(minQ, axialQ(w)); }
         for (Region o : regions) if (o != r) for (WorldLand w : o.lands)
-            out.add(new String[]{w.name, w.terrain, String.valueOf(w.row - minR), String.valueOf(axialQ(w) - minQ), reclaimed.contains(o.id) ? "1" : "0"});
+            out.add(new String[]{w.terrain, String.valueOf(w.row - minR), String.valueOf(axialQ(w) - minQ)});
         boolean down = wallDown();
         for (int[] wl : walls) { // 성벽: 지형 "성벽" (무너졌으면 "무너진 성벽")
             int q = wl[1] - (wl[0] - (wl[0] & 1)) / 2;
-            out.add(new String[]{down ? "무너진 성벽" : "성벽", down ? WALL_DOWN : WALL, String.valueOf(wl[0] - minR), String.valueOf(q - minQ), "0"});
+            out.add(new String[]{down ? WALL_DOWN : WALL, String.valueOf(wl[0] - minR), String.valueOf(q - minQ)});
         }
         for (int[] lk : lakes) {
             int q = lk[1] - (lk[0] - (lk[0] & 1)) / 2;
-            out.add(new String[]{"호수", LAKE, String.valueOf(lk[0] - minR), String.valueOf(q - minQ), "0"});
+            out.add(new String[]{LAKE, String.valueOf(lk[0] - minR), String.valueOf(q - minQ)});
         }
         return out;
     }
@@ -353,8 +342,8 @@ public final class Campaign {
             }
         } else {
             losses++;
-            if (r.order != firstOrder()) // 첫 지역(재판정)은 연습 판이라 져도 수위가 오르지 않음
-            for (Region x : regions)
+            // 첫 지역(재판정)은 연습 판이라 져도 수위가 오르지 않음
+            if (r.order != firstOrder()) for (Region x : regions)
                 if (!reclaimed.contains(x.id) && (x == r || touches(r, x))) regionPressure.merge(x.id, 1, Integer::sum);
         }
         log.add((won ? "되찾음 " : "실패 ") + r.id);
@@ -395,11 +384,7 @@ public final class Campaign {
 
     /** 이 지역의 침식 수위에서 붙는 규칙 설명들 */
     public List<String> pressureNotes(Region r) {
-        List<String> o = new ArrayList<>();
-        int lv = pressureLevel(r);
-        if (pressure == null || lv <= 0) return o;
-        for (int i : pressure.active(lv)) o.add(pressure.text.get(i));
-        return o;
+        return pressureNotes(pressureLevel(r));
     }
 
     /** 고른 보상 설명들 (수호자 강화 + 가져간 카드) */

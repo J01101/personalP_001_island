@@ -106,11 +106,10 @@ class WorldMap extends Widget {
             sr.setColor(down ? Theme.RUBBLE : Theme.WALL); hex(x, y, R * 0.95f);
             if (!down) { sr.setColor(Theme.WALL_LINE); MapView.bricks(sr, x, y, R); }
         }
-        // 지역 경계 (진한 선), 도전 가능 지역 (흰 선), 고른 지역 (노란 선)
+        // 지역 경계 (진한 선), 고른 지역 (흰 선)
         for (Map.Entry<Campaign.WorldLand, float[]> m : centers.entrySet()) {
             Campaign.WorldLand w = m.getKey(); float[] p = m.getValue();
-            boolean sel = w.region.equals(selected), can = false;
-            for (Campaign.Region r : open) if (r.id.equals(w.region)) can = true;
+            boolean sel = w.region.equals(selected);
             for (int k = 0; k < 6; k++) {
                 double a = Math.toRadians(60 * k);
                 float nx = p[0] + (float) Math.cos(a) * R * SQ3, ny = p[1] + (float) Math.sin(a) * R * SQ3;

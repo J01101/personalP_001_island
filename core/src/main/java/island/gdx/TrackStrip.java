@@ -8,7 +8,10 @@ import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.Align;
 
 /**
@@ -27,8 +30,8 @@ public class TrackStrip extends Widget {
 
     public TrackStrip(Theme theme, String title, Color color) {
         this.theme = theme; this.title = title; this.color = color;
-        addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
-            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) {
+        addListener(new ClickListener() {
+            @Override public void clicked(InputEvent e, float x, float y) {
                 if (x < TITLE_W && onInfo != null) onInfo.run(); // 이름 칸: 설명 보기
                 else if (onPick != null) onPick.run();
             }
@@ -37,7 +40,7 @@ public class TrackStrip extends Widget {
 
     public void setPick(Runnable r) { onPick = r; }
     /** 이름(에너지/카드 수)을 누르면 */
-    public void setInfo(Runnable r) { onInfo = r; setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled); }
+    public void setInfo(Runnable r) { onInfo = r; setTouchable(Touchable.enabled); }
     @Override public void act(float delta) { super.act(delta); time += delta; }
 
     /** 칸 너비를 정하는 칸 수: 두 트랙 가운데 긴 쪽에 맞춰 칸 크기를 똑같이 한다 (짧은 트랙은 짧은 채로) */

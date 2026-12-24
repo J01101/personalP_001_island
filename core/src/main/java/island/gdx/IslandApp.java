@@ -1,26 +1,41 @@
 package island.gdx;
 
+import java.text.SimpleDateFormat;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Stack;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ExtendViewport;
 
 import island.engine.Campaign;
+import island.engine.DataSource;
 import island.engine.Game;
+import island.engine.Guide;
+import island.engine.Io;
 import island.engine.Lookahead;
 import island.engine.PlayRecord;
-import island.engine.Io;
 import island.engine.Setup;
 import island.engine.Snapshot;
 
@@ -33,7 +48,7 @@ import island.engine.Snapshot;
  *  └ ActionPanel 단계 · 자원 · 고르기(성장, 손패, 땅 결과, 앨리스의 차례 결과) · 버튼 (높이 고정)
  *  덮개: MenuPopup(예보·수호자·아이콘·도움말·설정), InfoOverlay, CardPopup, PickPanel, NoticePopup, StartScreen
  *
- * 색·글꼴은 Theme, 크기는 Ui, 그림 교체는 assets/images (README 참고).
+ * 색·글꼴은 Theme, 크기는 Ui, 그림 교체는 assets/images (목록은 Theme).
  */
 public class IslandApp extends ApplicationAdapter {
     /** 0 이면 매번 다른 판. */
@@ -70,12 +85,12 @@ public class IslandApp extends ApplicationAdapter {
     private NoticePopup tipPopup;
     private LandPopup landPopup;
     private volatile GameSpec curSpec;
-    private final java.util.ArrayDeque<String[]> tipQueue = new java.util.ArrayDeque<>();
+    private final ArrayDeque<String[]> tipQueue = new ArrayDeque<>();
     private FxPlayer fx;
     private ResultScreen resultScreen;
-    /** 캠페인 판이 끝나면 처음 화면 대신 지역 지도로. 되찾은 지역의 장면 글 */
     /** 판 시작 때 띄울 지역 이름 (첫 화면 상태가 오면 띄우고 비움) */
     private volatile String pendingTitle;
+    /** 캠페인 판이 끝나면 처음 화면 대신 지역 지도로. 되찾은 지역의 장면 글 */
     private volatile boolean backToCampaign; private volatile String campaignStory = "";
     /** 결과 화면에서 "다시 하기"를 눌렀을 때 바로 시작할 판 */
     private GameSpec retry;
@@ -126,7 +141,7 @@ public class IslandApp extends ApplicationAdapter {
                 String[] p = autoSpec.split(",");
                 if (p.length > 0) g.difficulty = Integer.parseInt(p[0]);
                 if (p.length > 2) { g.advId = p[1]; g.advLevel = Integer.parseInt(p[2]); }
-                if (p.length > 3) g.spiritIds = new ArrayList<>(java.util.Arrays.asList(p[3].split("\\+")));
+                if (p.length > 3) g.spiritIds = new ArrayList<>(Arrays.asList(p[3].split("\\+")));
             }
             begin(g);
         } else showStartMenu();
@@ -264,11 +279,11 @@ public class IslandApp extends ApplicationAdapter {
     }
 
     /** 판 기록 파일: 같은 판(같은 seed)을 이어 하면 같은 파일을 다시 쓴다 */
-    private static com.badlogic.gdx.files.FileHandle logFileFor(GameSpec spec) {
+    private static FileHandle logFileFor(GameSpec spec) {
         String tail = "_seed" + spec.seed + ".txt";
-        com.badlogic.gdx.files.FileHandle dir = Gdx.files.local("logs");
-        if (dir.isDirectory()) for (com.badlogic.gdx.files.FileHandle f : dir.list()) if (f.name().startsWith("game_") && f.name().endsWith(tail)) return f;
-        return dir.child("game_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.ROOT).format(new java.util.Date()) + tail);
+        FileHandle dir = Gdx.files.local("logs");
+        if (dir.isDirectory()) for (FileHandle f : dir.list()) if (f.name().startsWith("game_") && f.name().endsWith(tail)) return f;
+        return dir.child("game_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(new Date()) + tail);
     }
 
     /** 판 시작 때 지도 위에 잠깐 띄울 이름 */
@@ -315,18 +330,18 @@ public class IslandApp extends ApplicationAdapter {
 
         topBar = new TopBar(theme, new Runnable() { public void run() { if (snap != null) openMenu(); } });
         // 위쪽 막대를 누르면 "이기는 방법" 창 (혼란 단계별 승리 조건)
-        topBar.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.enabled);
-        topBar.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
+        topBar.setTouchable(Touchable.enabled);
+        topBar.addListener(new ClickListener() {
             @Override public void clicked(InputEvent e, float x, float y) {
                 if (snap != null && e.getTarget().firstAscendant(TextButton.class) == null) goalPopup.show(snap); // 메뉴 버튼은 따로
             }
         });
-        topBar.onTrack = new java.util.function.Consumer<String>() { public void accept(String k) { flashTrack(k); } };
+        topBar.onTrack = new Consumer<String>() { public void accept(String k) { flashTrack(k); } };
         root.add(topBar).growX().height(TopBar.H).row();
         mapArea = new MapArea(theme, sr, this, lay, topBar);
-        com.badlogic.gdx.scenes.scene2d.ui.Stack mapStack = new com.badlogic.gdx.scenes.scene2d.ui.Stack();
+        Stack mapStack = new Stack();
         bubble = new HintBubble(theme);
-        Table bubbleLayer = new Table(); bubbleLayer.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.childrenOnly); bubbleLayer.addActor(bubble);
+        Table bubbleLayer = new Table(); bubbleLayer.setTouchable(Touchable.childrenOnly); bubbleLayer.addActor(bubble);
         mapStack.add(mapArea); mapStack.add(bubbleLayer);
         root.add(mapStack).grow().minHeight(0).minWidth(0).row();
         panel = new ActionPanel(theme, this, lay);
@@ -345,11 +360,11 @@ public class IslandApp extends ApplicationAdapter {
             @Override public boolean inGame() { return !start.isVisible() && shown != null && !GdxIo.KIND_END.equals(shown.ask.kind); }
             @Override public SaveStore.Saved slot(int i) { SaveStore s = SaveStore.slot(i); return s.exists() ? s.load() : null; }
             @Override public boolean saveSlot(int i) {
-                String time = new java.text.SimpleDateFormat("M월 d일 HH:mm", java.util.Locale.KOREA).format(new java.util.Date());
+                String time = new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date());
                 return SaveStore.slot(i).copyFrom(save, time);
             }
             @Override public boolean hints() { GameSpec c = curSpec; return c != null && c.hints; }
-            @Override public void setHints(boolean on) { GameSpec c = curSpec; if (c != null) c.hints = on; island.engine.Game g = io.game; if (g != null) g.tutorial = on; }
+            @Override public void setHints(boolean on) { GameSpec c = curSpec; if (c != null) c.hints = on; Game g = io.game; if (g != null) g.tutorial = on; }
             @Override public void forceWin() { cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.forceWin(); }
             @Override public void quitToMenu() { giveUp = false; cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.quit(); }
         };
@@ -385,23 +400,23 @@ public class IslandApp extends ApplicationAdapter {
         // ---- 키보드 (PC): 숫자 = 선택, 0 = 건너뛰기, Enter/Space = 계속, Esc/뒤로 = 창 닫기
         stage.addListener(new InputListener() {
             @Override public boolean keyDown(InputEvent event, int keycode) {
-                boolean back = keycode == Input.Keys.ESCAPE || keycode == Input.Keys.BACK;
-                if (fx.playing()) { if (back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) { if (fx.waitingTap()) fx.tap(); else fx.skip(); } return true; }
-                if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && tipPopup.isVisible()) { tipPopup.dismiss(); return true; }
+                boolean back = keycode == Input.Keys.ESCAPE || keycode == Input.Keys.BACK, enter = keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE;
+                if (fx.playing()) { if (back || enter) { if (fx.waitingTap()) fx.tap(); else fx.skip(); } return true; }
+                if ((back || enter) && tipPopup.isVisible()) { tipPopup.dismiss(); return true; }
                 if (back && Confirm.dismiss(stage)) return true;
                 if (back && menu.isVisible()) { menu.setVisible(false); return true; }
                 if (back && cardPopup.isVisible()) { cardPopup.close(); return true; }
-                if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && landPopup.isVisible()) { landPopup.setVisible(false); return true; }
-                if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && goalPopup.isVisible()) { goalPopup.setVisible(false); return true; }
-                if ((back || keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && notice.isVisible()) { notice.dismiss(); return true; }
+                if ((back || enter) && landPopup.isVisible()) { landPopup.setVisible(false); return true; }
+                if ((back || enter) && goalPopup.isVisible()) { goalPopup.setVisible(false); return true; }
+                if ((back || enter) && notice.isVisible()) { notice.dismiss(); return true; }
                 if (resultScreen.isVisible()) return back; // 결과 화면은 버튼으로만 닫음
                 if (back && info.isVisible()) { info.setVisible(false); return true; }
                 if (back) return true; // 안드로이드 뒤로 버튼으로 앱이 바로 꺼지지 않게
                 if (start.isVisible()) return false;
                 GdxIo.Request r = shown;
                 if (r == null) return false;
-                if ((keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && panel.hasResult()) { panel.continueResult(); return true; }
-                if ((keycode == Input.Keys.ENTER || keycode == Input.Keys.SPACE) && (r.pause || GdxIo.KIND_END.equals(r.ask.kind))) { io.answer(r, 0); return true; }
+                if (enter && panel.hasResult()) { panel.continueResult(); return true; }
+                if (enter && (r.pause || GdxIo.KIND_END.equals(r.ask.kind))) { io.answer(r, 0); return true; }
                 int n = -1;
                 if (keycode >= Input.Keys.NUM_0 && keycode <= Input.Keys.NUM_9) n = keycode - Input.Keys.NUM_0;
                 if (keycode >= Input.Keys.NUMPAD_0 && keycode <= Input.Keys.NUMPAD_9) n = keycode - Input.Keys.NUMPAD_0;
@@ -545,11 +560,11 @@ public class IslandApp extends ApplicationAdapter {
     }
 
     /** 땅 정보 창 */
-    void showLand(island.engine.Snapshot.LandView l) { if (snap != null) landPopup.show(l, snap); }
+    void showLand(Snapshot.LandView l) { if (snap != null) landPopup.show(l, snap); }
 
     /** 에너지·카드 수 트랙 설명 (트랙 이름을 눌렀을 때) */
     void showTracksHelp() {
-        tipQueue.addFirst(new String[] { "tracks", "에너지와 카드 수", island.engine.Guide.tracks() });
+        tipQueue.addFirst(new String[] { "tracks", "에너지와 카드 수", Guide.tracks() });
         if (!tipPopup.isVisible()) nextTip();
     }
 
@@ -557,9 +572,9 @@ public class IslandApp extends ApplicationAdapter {
     private void nextTip() {
         String[] t = tipQueue.poll();
         if (t == null) return;
-        java.util.List<String> lines = new java.util.ArrayList<>();
+        List<String> lines = new ArrayList<>();
         for (String s : t[2].split("\n")) lines.add(s);
-        tipPopup.show(t[1], Theme.FEAR.cpy().lerp(com.badlogic.gdx.graphics.Color.WHITE, 0.45f), lines, new Runnable() { public void run() { nextTip(); } });
+        tipPopup.show(t[1], Theme.FEAR.cpy().lerp(Color.WHITE, 0.45f), lines, new Runnable() { public void run() { nextTip(); } });
     }
 
     private void updateBoard() {
@@ -649,9 +664,9 @@ public class IslandApp extends ApplicationAdapter {
         if (sp == null) b = Io.recommended(r.ask);
         else {
             final String specText = sp.write(), camp = sp.campaignSave();
-            final java.util.Map<String, String> cache = new java.util.HashMap<>();
+            final Map<String, String> cache = new HashMap<>();
             final GdxData raw = new GdxData();
-            final island.engine.DataSource ds = new island.engine.DataSource() {
+            final DataSource ds = new DataSource() {
                 @Override public String read(String path) {
                     if (cache.containsKey(path)) return cache.get(path);
                     String v = raw.read(path); cache.put(path, v); return v;
@@ -659,7 +674,7 @@ public class IslandApp extends ApplicationAdapter {
             };
             long t0 = System.currentTimeMillis();
             b = Lookahead.recommend(new Lookahead.Factory() {
-                @Override public island.engine.Game build(Io x) { return PlayRecord.build(ds, x, specText, camp); }
+                @Override public Game build(Io x) { return PlayRecord.build(ds, x, specText, camp); }
             }, io.recordSoFar(), r.ask);
             Gdx.app.log("island", "lookahead " + (System.currentTimeMillis() - t0) + "ms");
         }
@@ -678,7 +693,8 @@ public class IslandApp extends ApplicationAdapter {
             hinted = r; uses().useHint();
             updateHints();
         }
-        String reason = b == -1 ? r.ask.skipReason : (r.ask.reasons != null ? r.ask.reasons[b] : null);
+        // 선택지에 붙은 이유는 점수로 고른 추천의 것. 미리 굴려 보고 다른 것을 골랐으면 그 이유를 말한다
+        String reason = b != Io.recommended(r.ask) ? "이번 라운드를 미리 굴려 보니 결과가 가장 좋았어요." : b == -1 ? r.ask.skipReason : r.ask.reasons != null ? r.ask.reasons[b] : null;
         String what = b == -1 ? r.ask.skipLabel : Io.KIND_LAND.equals(r.ask.kind) && r.ask.names != null ? r.ask.names.get(b) : Ui.noAdj(r.ask.labels.get(b));
         // 추천은 고른 상태로 보여 주기만 한다. 확정은 플레이어가 주 버튼으로. 이유는 말풍선으로.
         if (snap != null && snap.current >= 0 && viewSpirit != snap.current) selectSpirit(snap.current);
@@ -712,7 +728,7 @@ public class IslandApp extends ApplicationAdapter {
         sfx.vibrate(res.won ? 120 : 500);
     }
 
-    /** 사건 하나가 지도에 나올 때의 소리·진동 (5단계에서 채움) */
+    /** 사건 하나가 지도에 나올 때의 소리·진동 */
     private void eventFeedback(GdxIo.Event e) {
         switch (e.type) {
             case "explore": sfx.play("explore", 0.7f); break;
@@ -740,11 +756,9 @@ public class IslandApp extends ApplicationAdapter {
     static String named(String t, Snapshot s) {
         if (t == null || s == null || t.indexOf('[') < 0) return t;
         for (Snapshot.LandView l : s.lands) {
-            char e = l.name.charAt(l.name.length() - 1);
-            int fin = e >= 0xAC00 && e <= 0xD7A3 ? (e - 0xAC00) % 28 : 0; // 받침 (8 = ㄹ)
             String id = "[" + l.id + "]";
             t = t.replace(id + " " + l.name, l.name).replace(id + " 에서", l.name + "에서")
-                    .replace(id + " 로 ", l.name + (fin == 0 || fin == 8 ? "로 " : "으로 ")).replace(id, l.name);
+                    .replace(id + " 로 ", Game.j(l.name, "로") + " ").replace(id, l.name);
         }
         return t;
     }
@@ -762,7 +776,7 @@ public class IslandApp extends ApplicationAdapter {
         Runnable cont = r.pause ? new Runnable() { public void run() { io.answer(r, 0); } } : null;
         if (r.invader != null) {
             String t = r.title != null ? r.title : "앨리스의 차례 결과";
-            com.badlogic.gdx.graphics.Color c = t.startsWith("혼란 카드") ? Theme.FEAR : t.startsWith("이벤트") ? Theme.EVENT : Theme.ENEMY;
+            Color c = t.startsWith("혼란 카드") ? Theme.FEAR : t.startsWith("이벤트") ? Theme.EVENT : Theme.ENEMY;
             List<String> lines = named(NoticePopup.compress(r.invader), r.snap);
             String kind = t.startsWith("이벤트: ") ? "이벤트" : t.startsWith("혼란 카드: ") ? "혼란 카드" : t.startsWith("얼룩 카드") ? "얼룩 카드" : null;
             if (kind != null) { // 방금 뽑은 카드를 그대로 보여 주고 옆에 설명
@@ -775,7 +789,7 @@ public class IslandApp extends ApplicationAdapter {
                     clean.add(ln);
                 }
                 notice.showCard(kind.equals("얼룩 카드") ? "나라가 바랬어요" : kind, c, kind, name, clean, cont);
-            } else if (GdxIo.KIND_END.equals(r.ask.kind)) notice.show(t, c.cpy().lerp(com.badlogic.gdx.graphics.Color.WHITE, 0.35f), lines, cont);
+            } else if (GdxIo.KIND_END.equals(r.ask.kind)) notice.show(t, c.cpy().lerp(Color.WHITE, 0.35f), lines, cont);
             else panel.showResult(t, lines, cont != null ? cont : new Runnable() { public void run() { if (shown == r) showLands(r); } });
         } else if (r.pause && r.snap != null && r.snap.roundSummary != null) {
             notice.showSummary(r.snap.roundSummary, cont);

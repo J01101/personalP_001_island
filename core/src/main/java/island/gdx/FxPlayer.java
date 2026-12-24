@@ -5,6 +5,7 @@ import java.util.List;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
@@ -172,7 +173,7 @@ class FxPlayer extends Table {
         modal.setPosition((getWidth() - modal.getWidth()) / 2, getHeight() * 0.55f - modal.getHeight() / 2);
         modal.setTouchable(Touchable.disabled); // 누르면 FxPlayer 가 받아서 닫음
         modal.getColor().a = 0;
-        modal.addAction(com.badlogic.gdx.scenes.scene2d.actions.Actions.fadeIn(0.2f));
+        modal.addAction(Actions.fadeIn(0.2f));
         addActor(modal);
     }
     private void closeModal() {

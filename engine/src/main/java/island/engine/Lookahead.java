@@ -33,7 +33,7 @@ public final class Lookahead {
     }
 
     /**
-     * answers: 이 판의 지금까지 답 (읽기 멈춤은 Io.PAUSE_MARK, 하나뿐인 선택은 기록하지 않음 = 화면 기록과 같은 규칙).
+     * answers: 이 판의 지금까지 답 (읽기 멈춤은 PlayRecord.PAUSE_MARK, 하나뿐인 선택은 기록하지 않음 = 화면 기록과 같은 규칙).
      * 반환: Io.recommended 와 같은 규칙 (선택지 번호, 건너뛰기 -1, 추천 없음 -2).
      */
     public static int recommend(Factory f, List<Integer> answers, Io.Ask a) {

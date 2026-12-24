@@ -1,20 +1,29 @@
 package island.gdx;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Scaling;
 
 import island.engine.Campaign;
 import island.engine.PlayRecord;
 import island.engine.Setup;
+import island.engine.Snapshot;
 
 /** 시작 화면: 처음 메뉴(이어하기 / 캠페인 / 단판 대전)와 단판 대전 설정(수호자·난이도·지역 특수 룰·제약). */
 class StartScreen extends Table {
@@ -35,8 +44,8 @@ class StartScreen extends Table {
         setFillParent(true);
         setBackground(theme.tint(Theme.BG));
         setTouchable(Touchable.enabled);
-        // 기본: 첫 두 정령, 보통 난이도
-        for (int i = 0; i < Math.min(1, cat.spirits.size()); i++) spec.spiritIds.add(cat.spirits.get(i).id);
+        // 기본: 첫 수호자, 보통 난이도
+        if (!cat.spirits.isEmpty()) spec.spiritIds.add(cat.spirits.get(0).id);
         spec.difficulty = Math.min(1, cat.difficulties.size() - 1);
         setVisible(false);
     }
@@ -48,10 +57,10 @@ class StartScreen extends Table {
         // 배경 그림 위에 이름은 위쪽, 버튼은 아래쪽 (배경: tools/art/title_bg.svg)
         TextureRegion bg = theme.image("title_bg");
         if (bg != null) {
-            com.badlogic.gdx.scenes.scene2d.ui.Image im = new com.badlogic.gdx.scenes.scene2d.ui.Image(new com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable(bg), com.badlogic.gdx.utils.Scaling.fill);
+            Image im = new Image(new TextureRegionDrawable(bg), Scaling.fill);
             im.setFillParent(true); im.setTouchable(Touchable.disabled); addActor(im);
         }
-        add(Ui.label(theme, "Wonder", "title", null)).height(84).padTop((float) com.badlogic.gdx.Gdx.graphics.getHeight() / com.badlogic.gdx.Gdx.graphics.getWidth() < 2f ? 40 : 134).row();
+        add(Ui.label(theme, "Wonder", "title", null)).height(84).padTop((float) Gdx.graphics.getHeight() / Gdx.graphics.getWidth() < 2f ? 40 : 134).row();
         add(Ui.label(theme, "Land", "title", null)).height(84).row();
         add().expandY().row();
         final float W = 420;
@@ -102,8 +111,8 @@ class StartScreen extends Table {
             t.add(Ui.wrap(theme, it.desc, "small", Theme.TEXT_DIM)).width(w - 60).left();
             card.add(t).growX().left();
             card.setTouchable(Touchable.enabled);
-            card.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
-                @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) {
+            card.addListener(new ClickListener() {
+                @Override public void clicked(InputEvent e, float x, float y) {
                     if (spec.spiritIds.contains(it.id)) { if (spec.spiritIds.size() > 1) spec.spiritIds.remove(it.id); }
                     else if (spec.spiritIds.size() < 3) spec.spiritIds.add(it.id);
                     showSetup();
@@ -158,9 +167,8 @@ class StartScreen extends Table {
         final Campaign wc = Campaign.load(new GdxData());
         body.add(Ui.section(theme, "지역 특수 룰 (선택)")).left().padTop(12).row();
         Table regs = new Table();
-        int n = 0;
+        int n = 1; // 칸 수 ("없음" 포함)
         regs.add(Ui.button(theme, "없음", spec.region.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.region = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        n++;
         for (final Campaign.Region r : wc.regions) {
             regs.add(Ui.button(theme, r.name, spec.region.equals(r.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.region = r.id; showSetup(); } })).growX().uniformX().height(40).pad(2);
             if (++n % 3 == 0) regs.row();
@@ -237,14 +245,12 @@ class StartScreen extends Table {
         return out;
     }
 
-    private int bestWon(String advId) { int[] a = profile.adv.get(advId); return a != null ? a[2] : 0; }
-
     // ---------------------------------------------------------------- 기록 · 업적
     /** 판 요약: 최근 판들의 설정·시드·선택 기록. 복사해서 대화창에 붙여 넣으면 같은 판을 봇과 비교할 수 있음 (기기 안에만 저장) */
     private String playLogNote;
     private void playLogSection(Table body, float w) {
         final List<PlayRecord> logs = PlayLog.all();
-        java.util.Map<String, String> names = new java.util.HashMap<>();
+        Map<String, String> names = new HashMap<>();
         for (Setup.Catalog.Item it : cat.spirits) names.put(it.id, it.name);
         try { for (Campaign.Region r : Campaign.load(new GdxData()).regions) names.put(r.id, r.name); } catch (Throwable ignored) { }
         body.add(Ui.section(theme, "판 요약 " + logs.size() + "판")).left().padTop(14).row();
@@ -378,8 +384,8 @@ class StartScreen extends Table {
         r.add(Ui.label(theme, title, "default", Theme.HIGHLIGHT)).left().row();
         r.add(Ui.wrap(theme, text, "small", null)).width(w - 16).left().padTop(2);
         r.setTouchable(Touchable.enabled);
-        r.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
-            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) { run.run(); }
+        r.addListener(new ClickListener() {
+            @Override public void clicked(InputEvent e, float x, float y) { run.run(); }
         });
         return r;
     }
@@ -419,8 +425,8 @@ class StartScreen extends Table {
                 t.add(Ui.wrap(theme, it.desc, "small", Theme.TEXT_DIM)).width(w - 24).left();
                 card.add(t).growX().left();
                 card.setTouchable(Touchable.enabled);
-                card.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
-                    @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) { campSpirit = it.id; showCampaign(story); }
+                card.addListener(new ClickListener() {
+                    @Override public void clicked(InputEvent e, float x, float y) { campSpirit = it.id; showCampaign(story); }
                 });
                 body.add(card).width(w).padTop(4).row();
             }
@@ -461,24 +467,24 @@ class StartScreen extends Table {
                     body.add(Ui.section(theme, "가져갈 카드 1장")).left().padTop(14).row();
                     body.add(Ui.wrap(theme, c.keepNote(), "small", Theme.TEXT_DIM)).width(w).left().padTop(2).row();
                     // 고른 카드의 효과 전문. 스크롤과 상관없이 보이게 버튼 줄 위에 두고, 자리는 가장 긴 글에 맞춘다
-                    com.badlogic.gdx.scenes.scene2d.ui.Label full = Ui.wrap(theme, "카드를 누르면 효과를 자세히 볼 수 있어요", "small", Theme.TEXT_DIM); float fh = 0;
+                    Label full = Ui.wrap(theme, "카드를 누르면 효과를 자세히 볼 수 있어요", "small", Theme.TEXT_DIM); float fh = 0;
                     for (String card : c.pendingCards) {
-                        island.engine.Snapshot.CardView v = c.cardView(card); if (v == null) continue;
+                        Snapshot.CardView v = c.cardView(card); if (v == null) continue;
                         String t = v.name + ": " + v.text; for (String x : v.conds) t += "\n★ " + x;
-                        com.badlogic.gdx.scenes.scene2d.ui.Label l = Ui.wrap(theme, t, "small", null); l.setWidth(w); fh = Math.max(fh, l.getPrefHeight());
+                        Label l = Ui.wrap(theme, t, "small", null); l.setWidth(w); fh = Math.max(fh, l.getPrefHeight());
                         if (card.equals(campKeepSel)) full = l;
                     }
-                    full.setAlignment(com.badlogic.gdx.utils.Align.topLeft);
+                    full.setAlignment(Align.topLeft);
                     detail = new Table(); detail.setBackground(theme.tint(Theme.PANEL)); detail.add(full).width(w).height(fh).pad(8, 12, 4, 12);
                     // 능력이 보이는 카드로 두 장씩. 누르면 고르기, 한 번 더 누르면 결정
                     Table grid = new Table(); int n = 0; float cw = (w - 8) / 2 - 10, ch = 330;
-                    for (final String card : new java.util.ArrayList<>(c.pendingCards)) {
+                    for (final String card : new ArrayList<>(c.pendingCards)) {
                         if (c.cardView(card) == null) continue; // 카드 id 가 바뀐 예전 저장
                         final boolean on = card.equals(campKeepSel);
                         CardView cv = new CardView(theme, c.cardView(card), cw, ch, on, false, on ? "확정" : null, Theme.PRIMARY);
                         cv.setTouchable(Touchable.enabled);
-                        cv.addListener(new com.badlogic.gdx.scenes.scene2d.utils.ClickListener() {
-                            @Override public void clicked(com.badlogic.gdx.scenes.scene2d.InputEvent e, float x, float y) {
+                        cv.addListener(new ClickListener() {
+                            @Override public void clicked(InputEvent e, float x, float y) {
                                 if (Ui.clickSound != null) Ui.clickSound.run();
                                 if (!on) { campKeepSel = card; keepCampScroll = true; showCampaign(story); return; }
                                 campKeepPick = false; campKeepSel = null; c.chooseReward(Campaign.KEEP_CARD, card); CampaignStore.save(c); showCampaign("");
@@ -512,9 +518,8 @@ class StartScreen extends Table {
             }
 
             // 전체 지도 + 고른 지역
-            java.util.List<Campaign.Region> open = c.available();
+            List<Campaign.Region> open = c.available();
             if (campSel == null || c.region(campSel) == null) campSel = !open.isEmpty() ? open.get(0).id : c.regions.get(c.regions.size() - 1).id;
-            if (!open.isEmpty() && !open.contains(c.region(campSel)) && c.reclaimed.contains(campSel)) { /* 되찾은 지역도 볼 수 있게 둠 */ }
             body.add(new WorldMap(theme, c, campSel, new WorldMap.Listener() { public void select(Campaign.Region r) { campSel = r.id; showCampaign(story); } })).width(w).padTop(10).row();
             Table legend = new Table();
             legend.add(Ui.chip(theme, "도전 가능", WorldMap.OPEN, Color.BLACK)).padRight(4);
@@ -532,14 +537,14 @@ class StartScreen extends Table {
             if (sel.ruleTexts.isEmpty()) rp.add(Ui.wrap(theme, "특별한 규칙 없음", "small", null)).width(w - 16).left().padTop(4).row();
             else for (String t : sel.ruleTexts) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
             if (!done) rp.add(Ui.wrap(theme, "되찾으면\n· 수호자 강화 1개" + (sel.unlockNames.isEmpty() ? "" : "\n· 새 카드: " + String.join(", ", sel.unlockNames)), "small", Theme.TEXT_DIM)).width(w - 16).left().padTop(4).row();
-            java.util.List<String> press = done ? new java.util.ArrayList<String>() : c.pressureNotes(sel);
+            List<String> press = done ? new ArrayList<String>() : c.pressureNotes(sel);
             if (!press.isEmpty()) {
                 rp.add(Ui.label(theme, "침식 수위 " + c.pressureLevel(sel) + " (이 지역에 붙음)", "small", Color.valueOf("ffb4a8"))).left().padTop(6).row();
                 for (String t : press) rp.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w - 16).left().padTop(2).row();
             }
             body.add(rp).width(w).padTop(6).row();
 
-            java.util.List<String> gains = c.rewardNotes();
+            List<String> gains = c.rewardNotes();
             if (!gains.isEmpty()) {
                 body.add(Ui.section(theme, nameOf(cat.spirits, c.spiritId) + " 강화 (모든 판에 붙음)")).left().padTop(12).row();
                 for (String t : gains) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("b4f0c8"))).width(w).left().row();
@@ -570,15 +575,16 @@ class StartScreen extends Table {
         // 맨 처음 하는 판만 단계별 설명을 켬 (그 뒤로는 설정에서 켜거나 "게임 배우기")
         g.difficulty = c.difficulty; g.hints = profile.games == 0;
         g.advId = r.advId; g.advLevel = Math.max(1, r.advLevel); g.scenId = r.scenId;
+        g.pressure = c.pressureLevel(r); // 업적 판정용. 규칙은 캠페인 저장의 침식 수위로 붙음
         g.spiritIds.add(c.spiritId);
         return g;
     }
 
-    private static String nameOf(java.util.List<Setup.Catalog.Item> items, String id) {
+    private static String nameOf(List<Setup.Catalog.Item> items, String id) {
         for (Setup.Catalog.Item it : items) if (it.id.equals(id)) return it.name;
         return id == null ? "" : id;
     }
 
     /** 자동 시연용 기본 설정 */
-    GameSpec defaultSpec() { GameSpec g = GameSpec.read(spec.write()); return g; }
+    GameSpec defaultSpec() { return GameSpec.read(spec.write()); }
 }

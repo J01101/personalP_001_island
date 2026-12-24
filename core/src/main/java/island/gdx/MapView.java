@@ -1,7 +1,11 @@
 package island.gdx;
 
 import java.util.*;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 
+import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -19,8 +23,9 @@ import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener;
 import com.badlogic.gdx.utils.Align;
 
-import island.engine.Snapshot;
+import island.engine.Campaign;
 import island.engine.Snapshot.LandView;
+import island.engine.Snapshot;
 
 /**
  * 섬 지도. 땅 = 육각형, 맞닿은 땅 = 인접, 침략자/원주민/황폐/존재 = 글자 이름표(그림 PNG 가 있으면 그림 + 개수).
@@ -68,7 +73,7 @@ public class MapView extends Actor {
             // 손가락을 대고 있는 동안 그 땅을 풀어 쓴다 (모바일에는 마우스 올리기가 없음)
             @Override public boolean touchDown(InputEvent e, float x, float y, int pointer, int button) { if (pointer == 0) setHover(hit(x, y)); return true; }
             @Override public void touchUp(InputEvent e, float x, float y, int pointer, int button) {
-                if (pointer == 0) setHover(Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Desktop ? hit(x, y) : -1);
+                if (pointer == 0) setHover(Gdx.app.getType() == Application.ApplicationType.Desktop ? hit(x, y) : -1);
             }
             @Override public boolean scrolled(InputEvent e, float x, float y, float amountX, float amountY) {
                 zoomAt(zoom * (amountY > 0 ? 0.85f : 1.18f), x, y); return true;
@@ -87,12 +92,12 @@ public class MapView extends Actor {
                 if (selectable.contains(id)) listener.landTapped(id);
                 else listener.landInfo(byId.get(id));
             }
-            @Override public boolean longPress(com.badlogic.gdx.scenes.scene2d.Actor a, float x, float y) {
+            @Override public boolean longPress(Actor a, float x, float y) {
                 return hit(x, y) >= 0; // 길게 누르기 = 누르고 있는 동안 풀어 쓴 표시만 (손을 떼도 고르지 않음)
             }
             @Override public void pan(InputEvent e, float x, float y, float dx, float dy) {
                 panAnim = false;
-                if (Gdx.app.getType() != com.badlogic.gdx.Application.ApplicationType.Desktop) hover = -1; // 끌어서 옮기는 중엔 풀어 쓰지 않음
+                if (Gdx.app.getType() != Application.ApplicationType.Desktop) hover = -1; // 끌어서 옮기는 중엔 풀어 쓰지 않음
                 panX += dx; panY += dy; clampPan();
             }
             @Override public void zoom(InputEvent e, float initialDistance, float distance) {
@@ -134,7 +139,6 @@ public class MapView extends Actor {
         clampPan();
     }
     private float tgtX, tgtY; private boolean panAnim;
-    public float getZoom() { return zoom; }
 
     public void setListener(Listener l) { listener = l; }
     public void setSnapshot(Snapshot s) {
@@ -152,8 +156,6 @@ public class MapView extends Actor {
     /** 카드·성장을 고르는 동안 쓸 수 있는 땅 (누르지는 못하고 밝게만) */
     private final Set<Integer> hinted = new HashSet<>();
     public void setHinted(Collection<Integer> ids) { hinted.clear(); if (ids != null) hinted.addAll(ids); }
-    /** 땅 이름 (없으면 "") */
-    String landName(int id) { LandView l = byId.get(id); return l == null ? "" : l.name; }
     public void setSelectable(Collection<Integer> ids) { selectable.clear(); if (ids != null) selectable.addAll(ids); recommended = -1; chosen = -1; }
     /** 추천 버튼: 추천 땅을 흰 테두리로 강조 (-1 이면 없음). */
     private int recommended = -1;
@@ -161,26 +163,21 @@ public class MapView extends Actor {
     private int chosen = -1;
     public void setChosen(int id) { chosen = recommended = id; }
     /** 계속 빨갛게 깜빡일 땅 (카드 고를 때 이번 라운드 약탈 땅) */
-    private final java.util.Set<Integer> alert = new java.util.HashSet<>();
+    private final Set<Integer> alert = new HashSet<>();
     public void setAlert(Collection<Integer> ids) { alert.clear(); if (ids != null) alert.addAll(ids); }
     /** 잠깐 깜빡일 땅 (침략 안내바를 눌렀을 때) */
-    private final java.util.Set<Integer> flash = new java.util.HashSet<>(); private float flashTime;
+    private final Set<Integer> flash = new HashSet<>(); private float flashTime;
     public void flash(Collection<Integer> ids, float seconds) {
         flash.clear(); flash.addAll(ids); flashTime = seconds;
         if (!ids.isEmpty()) focus(new ArrayList<>(ids));
     }
-    public void setRecommended(int id) { recommended = chosen = id; if (id >= 0) focus(java.util.Collections.singletonList(id)); }
+    public void setRecommended(int id) { recommended = chosen = id; if (id >= 0) focus(Collections.singletonList(id)); }
 
     private void setHover(int id) {
         if (id == hover) return;
         hover = id; // 마우스: 테두리만 (설명은 누르면 창으로)
     }
 
-    /** 화면(스테이지) 좌표에 있는 땅 번호, 없으면 -1 */
-    public int landAtStage(float sx, float sy) {
-        com.badlogic.gdx.math.Vector2 v = stageToLocalCoordinates(new com.badlogic.gdx.math.Vector2(sx, sy));
-        return hit(v.x, v.y);
-    }
     private int hit(float x, float y) {
         float px = x - panX, py = y - panY; int best = -1; float bd = Float.MAX_VALUE;
         for (Map.Entry<Integer, float[]> e : centers.entrySet()) {
@@ -283,7 +280,7 @@ public class MapView extends Actor {
         }
     }
 
-/** 고른 땅 위에: 다시 누르면 확정된다는 표시 */
+    /** 고른 땅 위에: 다시 누르면 확정된다는 표시 */
     private void again(Batch batch, float x, float y) {
         BitmapFont f = theme.mapTag;
         gl.setText(f, "확정");
@@ -295,7 +292,7 @@ public class MapView extends Actor {
         f.draw(batch, "확정", cx - gl.width / 2, cy + gl.height / 2);
     }
 
-        private void fxText(Batch batch, float ox, float oy) {
+    private void fxText(Batch batch, float ox, float oy) {
         BitmapFont f = theme.mapFx;
         int stackTop = 0;
         for (Fx e : fx) {
@@ -371,9 +368,9 @@ public class MapView extends Actor {
         for (Snapshot.GhostView gv : snap.ghosts) {
             // 지금 판이 아닌 지역은 한 색으로 흐리게 (게임에 방해 안 되게). 호수는 물색, 성벽은 보라 (경계가 성벽 쪽이라)
             String tr = gv.terrain;
-            Color c = island.engine.Campaign.LAKE.equals(tr) ? Theme.LAKE
-                    : island.engine.Campaign.WALL.equals(tr) ? Theme.WALL : island.engine.Campaign.WALL_DOWN.equals(tr) ? Theme.RUBBLE : GHOST;
-            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, island.engine.Campaign.WALL.equals(tr) ? 1 : 0});
+            Color c = Campaign.LAKE.equals(tr) ? Theme.LAKE
+                    : Campaign.WALL.equals(tr) ? Theme.WALL : Campaign.WALL_DOWN.equals(tr) ? Theme.RUBBLE : GHOST;
+            ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, Campaign.WALL.equals(tr) ? 1 : 0});
         }
         for (long k : wildCells) {
             int q = (int) (k >> 32), r = (int) k;
@@ -479,9 +476,7 @@ public class MapView extends Actor {
             if (alert.contains(l.id)) { sr.setColor(Theme.RAVAGE.r, Theme.RAVAGE.g, Theme.RAVAGE.b, 0.3f + 0.7f * pulse); hexOutline(x, y, R * 0.97f, Math.max(3, R * 0.08f)); }
             if (flash.contains(l.id)) { sr.setColor(1, 1, 1, 0.35f + 0.65f * pulse); hexOutline(x, y, R * 0.86f, Math.max(4, R * 0.12f)); }
             if (l.id == recommended) { sr.setColor(1, 1, 1, 0.6f + 0.4f * pulse); hexOutline(x, y, R * 0.80f, Math.max(4, R * 0.11f)); }
-            if (selectable.contains(l.id)) { }
-            else if (l.id == hover) { sr.setColor(1, 1, 1, 0.7f); hexOutline(x, y, R * 0.94f, Math.max(2, R * 0.05f)); }
-            Rectangle r = rects.get(l.id);
+            if (l.id == hover && !selectable.contains(l.id)) { sr.setColor(1, 1, 1, 0.7f); hexOutline(x, y, R * 0.94f, Math.max(2, R * 0.05f)); }
             // 약탈/건설 대상: 땅 아래쪽에 글자 표시판
             if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) { // 풀어 쓴 땅은 표시판을 잠시 숨김 (테두리 색은 남김)
                 badges(l, x, y, true, batch);
@@ -514,7 +509,6 @@ public class MapView extends Actor {
         if (chosen >= 0 && centers.containsKey(chosen)) again(batch, ox + centers.get(chosen)[0], oy + centers.get(chosen)[1]);
         fxText(batch, ox, oy);
         f.setColor(Color.WHITE);
-        // (확대 안내는 지도 아래 설명 칸으로 옮김: 땅 이름과 겹치지 않게)
         batch.flush();
         clipEnd();
     }
@@ -579,7 +573,6 @@ public class MapView extends Actor {
     private float icon = 22;
     private static final float ICON_MAX = 28;
     private BitmapFont tagFont() { return icon < 22 ? theme.mapTagSmall : theme.mapTag; }
-    private float tagH() { return iconH(); }
     /** 아이콘 한 변 */
     private float iconH() { return icon; }
     private float padX() { return 4; }
@@ -623,7 +616,7 @@ public class MapView extends Actor {
     private static final float[] ICON_SIZES = { 1f, 0.85f, 0.7f };
     private void placeTags(LandView l, float x, float y, Rectangle r, boolean shapes, Batch batch) {
         float titleH = lineH(font()) + 4;
-        float h = tagH(), gap = compact ? 2 : 4;
+        float h = iconH(), gap = compact ? 2 : 4;
         List<Tag> items = tags(l);
         float left = x, right = x + r.width;
         // 줄마다 가운데 정렬: 먼저 줄을 나눈 뒤 그린다
@@ -695,13 +688,6 @@ public class MapView extends Actor {
             x += ws[i] + gap;
         }
         f.setColor(Color.WHITE);
-    }
-
-    /** 화면 좌표 -> 이 액터 좌표 변환용 (테스트에서 사용). */
-    public Vector2 landCenter(int id) {
-        layout();
-        Rectangle r = rects.get(id);
-        return r == null ? null : new Vector2(r.x + r.width / 2, r.y + r.height / 2);
     }
 
     /** 성벽 칸에 벽돌 줄 (가로 두 줄 + 엇갈린 세로 줄) */

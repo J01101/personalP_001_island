@@ -68,21 +68,15 @@ public final class Setup {
     }
 
     /** 처음 시작 화면: 튜토리얼 / 설명 있는 본 게임 / 본 게임 중 하나를 묻고 게임을 만든다. */
-    public static Game interactive(DataSource ds, Io io, Random rnd) { return interactive(ds, io, rnd, new Options()); }
     /** main: 본 게임을 고를 때 쓸 옵션 (명령줄에서 미리 정한 값). */
     public static Game interactive(DataSource ds, Io io, Random rnd, Options main) {
         int mode = io.choose("어떻게 시작할까요?", Arrays.asList(
                 "튜토리얼 시나리오 - 침식Ⅰ 몇 개를 몰아내는 짧은 연습 판 (처음이면 추천)",
                 "본 게임 + 단계별 설명",
                 "본 게임"));
-        Game game;
-        if (mode == 0) {
-            Options o = new Options();
-            o.difficulty = 0; o.players = 1; o.scenario = true; o.advId = "none"; o.scenId = "none"; o.advLevel = 0;
-            game = newGame(ds, io, rnd, o);
-            game.scenario = true;
-        } else game = newGame(ds, io, rnd, main);
-        game.tutorial = mode <= 1;
+        if (mode == 0) return tutorialGame(ds, io, rnd);
+        Game game = newGame(ds, io, rnd, main);
+        game.tutorial = mode == 1;
         return game;
     }
 

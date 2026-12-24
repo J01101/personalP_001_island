@@ -20,7 +20,7 @@ import island.engine.Setup;
 class Profile {
     static final String FILE = "island-profile.txt";
 
-    /** 업적 정의: id, 이름, 조건 설명 */
+    /** 업적 정의: id, 이름, 조건 설명. adv_lv3 는 옛 조건(적대 세력 3단계) 때의 id 로, 이미 얻은 기록이 남도록 그대로 둠 */
     static final String[][] ACHIEVEMENTS = {
         {"first_game", "첫걸음", "한 판을 끝까지 마치기"},
         {"first_win", "나라의 수호자", "처음으로 승리하기"},
@@ -28,10 +28,11 @@ class Profile {
         {"win_ember", "불타는 눈의 길", "재버워크와 함께 승리하기"},
         {"win_mist", "웃음의 길", "체셔 고양이와 함께 승리하기"},
         {"win_root", "여왕의 길", "하트 여왕과 함께 승리하기"},
+        {"win_seed", "탈바꿈의 길", "애벌레와 함께 승리하기"},
         {"team3", "셋이 하나로", "수호자 3명으로 승리하기"},
         {"win_hard", "험난한 나라", "어려움 난이도로 승리하기"},
         {"win_adv", "맞서는 자", "적대 세력을 상대로 승리하기"},
-        {"adv_lv3", "꺾이지 않는 나라", "적대 세력 3단계 이상에서 승리하기"},
+        {"adv_lv3", "꺾이지 않는 나라", "제약(침식 수위) 3단계 이상에서 승리하기"},
         {"fear_win", "혼란의 수호자", "혼란 카드를 모두 모아 승리하기"},
         {"flawless", "선명한 땅", "얼룩이 하나도 생기지 않고 승리하기"},
         {"three_stars", "완벽한 수호", "별 3개로 승리하기"},
@@ -65,8 +66,6 @@ class Profile {
     // ---------------------------------------------------------------- 해금
     /** 어려움 난이도: 한 번이라도 이기면 열림 */
     synchronized boolean difficultyUnlocked(int d) { return d < 2 || wins > 0; }
-    /** 적대 세력 단계: 1·2단계는 처음부터, 그 위는 바로 아래 단계에서 이겨야 열림 */
-    synchronized int maxAdvLevel(String id) { int[] a = adv.get(id); return Math.min(6, Math.max(2, (a != null ? a[2] : 0) + 1)); }
 
     // ---------------------------------------------------------------- 결과 반영
     synchronized Result record(GameSpec spec, Game.Summary m, Setup.Catalog cat) {
@@ -99,7 +98,6 @@ class Profile {
 
         // 해금 확인용 이전 상태
         boolean hardBefore = difficultyUnlocked(2);
-        int lvBefore = hasAdv ? maxAdvLevel(spec.advId) : 0;
 
         // 기록
         games++;
@@ -118,11 +116,11 @@ class Profile {
         unlock(r, "first_game", true);
         unlock(r, "first_win", m.won);
         unlock(r, "tutorial", m.won && spec.tutorialScenario);
-        for (String id : new String[]{"ember", "mist", "root"}) unlock(r, "win_" + id, m.won && !spec.tutorialScenario && spec.spiritIds.contains(id));
+        for (String id : new String[]{"ember", "mist", "root", "seed"}) unlock(r, "win_" + id, m.won && !spec.tutorialScenario && spec.spiritIds.contains(id));
         unlock(r, "team3", m.won && m.players >= 3);
         unlock(r, "win_hard", m.won && diff >= 2);
         unlock(r, "win_adv", m.won && hasAdv);
-        unlock(r, "adv_lv3", m.won && hasAdv && spec.advLevel >= 3);
+        unlock(r, "adv_lv3", m.won && !spec.tutorialScenario && spec.pressure >= 3);
         unlock(r, "fear_win", m.fearVictory);
         unlock(r, "flawless", m.won && m.blightAdded == 0);
         unlock(r, "three_stars", r.stars >= 3);
@@ -130,7 +128,6 @@ class Profile {
         unlock(r, "destroyer", m.invadersDestroyed >= 30);
         // 새로 열린 것
         if (!hardBefore && difficultyUnlocked(2)) r.unlocks.add("어려움 난이도");
-        if (hasAdv && maxAdvLevel(spec.advId) > lvBefore) r.unlocks.add(nameOf(cat.adversaries, spec.advId) + " " + maxAdvLevel(spec.advId) + "단계");
         save();
         return r;
     }

@@ -3,6 +3,7 @@ package island.gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Widget;
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Align;
@@ -20,7 +21,7 @@ class StepLine extends Widget {
         done = theme.box(Theme.GOLD, null, 7);
         cur = theme.box(Theme.PRIMARY, Theme.HIGHLIGHT, 11, 3);
         later = theme.box(Theme.PANEL, LATER, 7, 3);
-        setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
+        setTouchable(Touchable.disabled);
     }
 
     @Override public void draw(Batch batch, float a) {
