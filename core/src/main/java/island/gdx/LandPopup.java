@@ -50,6 +50,8 @@ class LandPopup extends Table {
         }
         if (l.buildNext) win.add(Ui.chip(theme, when + "강화 대상", Theme.BUILD, Color.BLACK)).left().padTop(2).row();
         if (l.skipBuild) win.add(Ui.label(theme, "이번 강화는 막혀 있음", "small", Theme.EXPLORE)).left().row();
+        int stack = l.towns + l.forts;
+        if (s.stackLimit > 0 && stack > 0) win.add(Ui.label(theme, "침식Ⅱ·Ⅲ " + stack + "/" + s.stackLimit + " · " + s.stackLimit + "개면 패배", "small", stack >= s.stackLimit - 3 ? LOSS : Theme.TEXT_DIM)).left().padTop(4).row();
         Table grid = new Table();
         int n = 0;
         n += item(grid, n, "piece_explorer", "침식Ⅰ", l.explorers);

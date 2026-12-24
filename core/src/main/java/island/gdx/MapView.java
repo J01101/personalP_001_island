@@ -610,6 +610,8 @@ public class MapView extends Actor {
         if (l.explorers > 0) t.add(new Tag(named("침식Ⅰ", l.explorers), C_EXPLORER, Color.WHITE, "piece_explorer", l.explorers));
         if (l.towns > 0) t.add(new Tag(named("침식Ⅱ", l.towns), C_TOWN, Color.WHITE, "piece_town", l.towns));
         if (l.forts > 0) t.add(new Tag(named("침식Ⅲ", l.forts), C_FORT, Color.WHITE, "piece_fort", l.forts));
+        int stack = l.towns + l.forts; // 한 땅에 쌓이면 지는 규칙: 3개 이하로 남으면 늘 보임
+        if (snap.stackLimit > 0 && stack >= snap.stackLimit - 3) t.add(new Tag("쌓임 " + stack + "/" + snap.stackLimit, Theme.RAVAGE, Color.WHITE, null, stack));
         t.add(null);
         if (l.natives > 0) t.add(new Tag(named("주민", l.natives), C_NATIVE, Color.BLACK, "piece_native", l.natives));
         if (l.blight > 0) t.add(new Tag(named("얼룩", l.blight), C_BLIGHT, Color.valueOf("d9b38c"), "piece_blight", l.blight));

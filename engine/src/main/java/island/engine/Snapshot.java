@@ -41,6 +41,8 @@ public final class Snapshot {
     public String roundSummary;
     /** 한 라운드에 한 땅 공포가 이만큼이면 겁먹음 (0 = 규칙 없음) */
     public int fearScare;
+    /** 한 땅에 침식Ⅱ·Ⅲ이 이만큼이면 패배 (0 = 규칙 없음) */
+    public int stackLimit;
     public static final class SpiritView {
         public int idx; public String name;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
@@ -92,7 +94,7 @@ public final class Snapshot {
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
-        s.fearScare = g.c("fear_scare"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
+        s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
         s.forecast = g.forecast();
         s.over = g.over; s.won = g.won; s.result = g.result;
         s.current = g.current != null ? g.current.idx : -1;

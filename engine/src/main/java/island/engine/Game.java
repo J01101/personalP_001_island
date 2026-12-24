@@ -592,6 +592,8 @@ public class Game {
     }
     /** 시작 카드 교체를 하는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
     boolean startSwap = true;
+    /** 피해 나누기 추천이 "한 땅에 침식Ⅱ·Ⅲ n개면 패배" 규칙을 봄 (예전 저장 게임은 false) */
+    boolean stackSplit = true;
     /**
      * 시작 카드 교체: 수호자마다 소형 능력 start_pick 장 중 1장을 받고, 기본 카드 1장을 뺀다 (손패 수는 그대로).
      * 받은 카드를 도로 빼면 원래 손패로 시작한다. 캠페인에서 가져온 카드는 빼지 않는다.
@@ -1847,7 +1849,7 @@ public class Game {
         if (dmg <= 0 || l.invaders() == 0) { if (dmg > 0) io.println("  (남은 피해 " + dmg + ": 맞을 침식 없음)"); return; }
         io.println("  [" + l.id + "] 침식에 피해 " + dmg);
         int[] hp = hpArr();
-        boolean auto = false;
+        boolean auto = false, tight = stackTight(l);
         while (dmg > 0 && l.invaders() > 0) {
             l.trimHurt();
             int total = 0; List<Integer> kinds = new ArrayList<>();
@@ -1855,7 +1857,7 @@ public class Game {
                 int n = l.count(KINDS[i]); if (n == 0) continue;
                 kinds.add(i); total += n * hp[i]; for (int w : l.hurt.get(i)) total -= w;
             }
-            int rec = recommendTarget(l, dmg, hp);
+            int rec = recommendTarget(l, dmg, hp, tight);
             int k = rec;
             if (!auto && dmg < total && kinds.size() > 1) {
                 io.tip("damage", "피해 나누기", Tips.DAMAGE);
@@ -1866,7 +1868,7 @@ public class Game {
                     a.labels.add(kindName(KINDS[i]) + " (남은 체력 " + r + "/" + hp[i] + (r <= dmg ? ", 쓰러뜨림" : "") + ")");
                 }
                 a.scores = new double[a.labels.size()]; a.reasons = new String[a.labels.size()];
-                a.scores[0] = 10; a.reasons[0] = "쓰러뜨릴 수 있는 가장 큰 것부터";
+                a.scores[0] = 10; a.reasons[0] = tight && stackPick(l, dmg, hp) >= 0 ? "침식Ⅱ·Ⅲ " + rule("loss_buildings") + "개면 패배: 개수부터 줄이기" : "쓰러뜨릴 수 있는 가장 큰 것부터";
                 for (int j = 0; j < kinds.size(); j++) if (kinds.get(j) == rec) { a.scores[j + 1] = 5; a.reasons[j + 1] = a.reasons[0]; }
                 int pick = io.ask(a);
                 if (pick <= 0) auto = true; else k = kinds.get(pick - 1);
@@ -1949,11 +1951,35 @@ public class Game {
         int[] a = afterRavage(l); return a[0] + a[1] + a[2] == 0;
     }
     /** 추천 대상: 쓰러뜨릴 수 있는 가장 큰 침략자, 없으면 가장 덜 남은 침략자(같으면 큰 쪽) */
-    int recommendTarget(Land l, int dmg, int[] hp) {
-        int best = -1, bestR = 99;
+    int recommendTarget(Land l, int dmg, int[] hp, boolean tight) {
+        int best = tight ? stackPick(l, dmg, hp) : -1, bestR = 99;
+        if (best >= 0) return best;
         for (int i = 2; i >= 0; i--) if (l.count(KINDS[i]) > 0 && hp[i] - l.worstHurt(i) <= dmg) return i;
         for (int i = 2; i >= 0; i--) if (l.count(KINDS[i]) > 0) { int r = hp[i] - l.worstHurt(i); if (r < bestR) { bestR = r; best = i; } }
         return best;
+    }
+
+    /** "한 땅에 침식Ⅱ·Ⅲ n개면 패배" 규칙에서 그 수까지 3개 이하로 남은 땅 (피해를 나누기 시작할 때 한 번 판단) */
+    private boolean stackTight(Land l) { return stackSplit && rule("loss_buildings") > 0 && l.towns + l.forts >= rule("loss_buildings") - 3; }
+    /** 침식Ⅱ·Ⅲ을 가장 많이 줄이는 대상 (같으면 큰 것). 쓰러뜨릴 수 있는 것이 없으면 -1 */
+    private int stackPick(Land l, int dmg, int[] hp) {
+        List<Integer> left = new ArrayList<>();
+        for (int i = 1; i <= 2; i++) for (int n = 0; n < l.count(KINDS[i]); n++) left.add(hp[i] - (n < l.hurt.get(i).size() ? l.hurt.get(i).get(n) : 0));
+        int most = killsWith(left, dmg);
+        for (int i = 2; i >= 1 && most > 0; i--) {
+            if (l.count(KINDS[i]) == 0) continue;
+            int r = hp[i] - l.worstHurt(i);
+            if (r > dmg) continue;
+            List<Integer> rest = new ArrayList<>(left); rest.remove(Integer.valueOf(r));
+            if (1 + killsWith(rest, dmg - r) == most) return i;
+        }
+        return -1;
+    }
+    /** 피해 dmg 로 쓰러뜨릴 수 있는 최대 개수 (남은 체력이 적은 것부터) */
+    private static int killsWith(List<Integer> left, int dmg) {
+        List<Integer> s = new ArrayList<>(left); Collections.sort(s);
+        int n = 0; for (int r : s) if ((dmg -= r) >= 0) n++; else break;
+        return n;
     }
 
     /** 모든 침략자에게 각각 피해 (받은 피해와 합쳐짐) */
