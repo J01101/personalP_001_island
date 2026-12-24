@@ -335,7 +335,7 @@ public class Game {
         for (Land l : lands) l.fearHere = 0;
         Arrays.fill(rDestroyed, 0); rFear = rBlight = rNativesLost = rPresenceLost = rPrevented = rTerror = 0;
         rInvadersStart = lands.stream().mapToInt(Land::invaders).sum();
-        blightThreat.clear(); ravageDone = false;
+        blightThreat.clear(); ravaged.clear(); ravageDone = false;
         if (ravageSlot != null) for (Land l : lands) if (matchesCard(l, ravageSlot) && l.invaders() > 0 && !l.skipRavage) {
             int dmg = ravageDamage(l, 0) - guard(l);
             if (dmg >= c("blight_damage")) blightThreat.add(l);
@@ -1893,7 +1893,7 @@ public class Game {
     /** 예보용: 이번 침략자 단계의 약탈(+원주민 반격) 뒤 남을 침략자 {정찰대, 마을, 요새}. 받은 피해는 반영, 이벤트는 모름. */
     int[] afterRavage(Land l) {
         int[] cnt = {l.explorers, l.towns, l.forts};
-        int[][] hurt = new int[3][]; for (int i = 0; i < 3; i++) { l.trimHurt(); hurt[i] = new int[cnt[i]]; int j = 0; for (int w : l.hurt.get(i)) if (j < cnt[i]) hurt[i][j++] = w; }
+        int[][] hurt = hurtArr(l);
         boolean ravaged = !ravageDone && beforeInvaders() && ravageSlot != null && matchesCard(l, ravageSlot) && !l.skipRavage;
         if (!ravaged) return cnt;
         int nat = l.natives, nd = c("native_damage");
@@ -1919,6 +1919,33 @@ public class Game {
     }
     private static int maxOf(int[] a, int n) { int m = 0; for (int i = 0; i < n; i++) m = Math.max(m, a[i]); return m; }
     private static int idxMax(int[] a, int n) { int b = 0; for (int i = 1; i < n; i++) if (a[i] > a[b]) b = i; return b; }
+    /** 이번 라운드에 이미 공격이 끝난 땅 (피해 예고를 더 보여 주지 않음) */
+    private final Set<Land> ravaged = new HashSet<>();
+    /**
+     * 지금 그대로면 다가올 공격이 이 땅에 할 일 {방어 뺀 피해, 얼룩 생김 0/1, 잃을 주민}. 공격이 없거나 이미 끝났으면 null.
+     * 느린 능력 단계에서는 다음 라운드의 공격이다 (방어·피난처·매복은 라운드 끝에 사라지므로 빼고 센다).
+     */
+    int[] ravageAhead(Land l) {
+        if (ravageSlot == null || !matchesCard(l, ravageSlot) || l.invaders() == 0 || l.skipRavage) return null;
+        boolean now = beforeInvaders();
+        if (now && ravaged.contains(l)) return null;
+        int[] cnt = {l.explorers, l.towns, l.forts};
+        if (now) {
+            int[][] hurt = hurtArr(l);
+            if (l.ambush && l.natives > 0) simKill(cnt, hurt, l.natives * c("native_damage"));
+            if (rule("beast_defend") > 0 && l.beasts > 0) simKill(cnt, hurt, l.beasts * rule("beast_defend"));
+        }
+        int real = Math.max(0, ravageDamageOf(cnt[0], cnt[1], cnt[2], l.strife, l.blight) - (now ? guard(l) : sacredGuard(l)));
+        int lost = now && l.shelter ? 0 : Math.min(l.natives, nativeHit(l, real) / c("native_hp"));
+        return new int[]{real, real >= c("blight_damage") ? 1 : 0, lost};
+    }
+    /** 종류마다 침식 하나하나가 이번 라운드에 받은 피해 */
+    private int[][] hurtArr(Land l) {
+        int[] cnt = {l.explorers, l.towns, l.forts}; int[][] hurt = new int[3][];
+        l.trimHurt();
+        for (int i = 0; i < 3; i++) { hurt[i] = new int[cnt[i]]; int j = 0; for (int w : l.hurt.get(i)) if (j < cnt[i]) hurt[i][j++] = w; }
+        return hurt;
+    }
     /** 예보: 이 땅은 건설 차례지만 약탈·반격 뒤 침략자가 남지 않아 건설이 없을 것 */
     boolean buildFizzles(Land l) {
         if (ravageDone || !beforeInvaders() || buildSlot == null || !matchesCard(l, buildSlot) || l.invaders() == 0) return false;
@@ -2139,6 +2166,7 @@ public class Game {
         boolean makesBlight = real >= c("blight_damage");
         io.println("  [" + l.id + "] " + l.def.name + " 공격! 피해 " + dmg + (g > 0 ? " - 방어 " + g + (sacredGuard(l) > 0 ? "(거점 " + sacredGuard(l) + " 포함)" : "") + " = " + real : "")
                 + (makesBlight ? "" : " → 얼룩 없음" + (blightThreat.contains(l) ? " (막음!)" : "")));
+        ravaged.add(l);
         ev("ravage", l, "공격! 피해 " + real);
         if (makesBlight) addBlight(l, true);
         else if (blightThreat.contains(l)) { rPrevented++; ev("prevented", l, "얼룩 막음!"); }
@@ -2503,7 +2531,8 @@ public class Game {
             else if (real >= th) {
                 sb.append(" -> 얼룩 발생");
                 if (l.blight > 0 && cascades()) sb.append(", 이미 얼룩이 있어 인접 땅 ").append(l.adj).append(" 중 하나로 번짐!");
-                if (sumPresence(l) > 0) sb.append(", 이 땅의 꿈조각 1개 파괴");
+                for (Spirit s : spirits) if (l.presence[s.idx] > 0)
+                    sb.append(special(s, "relight") && !relightTargets(l, s).isEmpty() ? ", 꿈조각 1개가 옆 땅으로 옮겨 감" : ", 이 땅의 꿈조각 1개 파괴");
             } else sb.append(" -> 얼룩 없음");
             int killed = l.shelter ? 0 : Math.min(l.natives, nativeHit(l, real) / c("native_hp"));
             if (l.natives > 0) sb.append(" | 주민 ").append(killed).append("명 희생, ").append(l.natives - killed).append("명 반격");

@@ -11,7 +11,7 @@ import com.badlogic.gdx.utils.Disposable;
 /**
  * 효과음과 진동. assets/sounds/이름.wav (또는 .ogg/.mp3) 가 있으면 그 소리를 낸다.
  * 지금 들어 있는 소리는 tools/gen_sounds.py 로 만든 임시 소리이므로, 같은 이름의 파일로 바꾸면 된다.
- * 이름: click card explore build ravage blight destroy fear terror presence move prevent warn win lose
+ * 이름: click card_play card_use hit explore build ravage blight destroy fear terror presence move prevent warn win lose
  * 소리 장치가 없는 환경에서도 게임이 멈추지 않도록 실패는 조용히 넘긴다.
  */
 class Sfx implements Disposable {

@@ -87,6 +87,12 @@ class MapArea extends Table {
         badges.add(Ui.chip(theme, "강화", Theme.BUILD, Color.BLACK)).padRight(8);
         badges.add(Ui.label(theme, "이번 라운드 대상 땅", "small", Theme.TEXT_DIM));
         legendPanel.add(badges).colspan(span).left().padTop(4).row();
+        Table hit = new Table(); // 공격 숫자와 그림
+        hit.add(Ui.chip(theme, "공격 5", Theme.RAVAGE, Color.WHITE)).padRight(6);
+        hit.add(Ui.label(theme, "피해 5.", "small", Theme.TEXT_DIM)).padRight(8);
+        for (String n : new String[]{"piece_blight", "presence_0"}) { TextureRegion r = theme.image(n); if (r != null) hit.add(new Image(r)).size(20).padRight(4); }
+        hit.add(Ui.label(theme, "얼룩 생김, 꿈조각 잃음", "small", Theme.TEXT_DIM)).padLeft(2);
+        legendPanel.add(hit).colspan(span).left().padTop(4).row();
         legendPanel.add(Ui.label(theme, compact ? "땅을 누르고 있거나 크게 확대하면 이름 표시" : "땅에 마우스를 올리거나 누르고 있으면, 또는 크게 확대하면 이름 표시", "small", Theme.TEXT_DIM)).colspan(span).left().padTop(2);
         legendPanel.setTouchable(Touchable.enabled);
         legendPanel.addListener(new ClickListener() {

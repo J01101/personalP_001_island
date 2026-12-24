@@ -84,7 +84,7 @@ class ActionPanel extends Table {
             @Override public void act(HandRow.Item it) {
                 if (!settled()) return;
                 int i = cardIndex(it.card.id); if (i < 0) i = cardIndex(Game.CANCEL + it.card.id);
-                if (i >= 0) app.answer(req, i); else { selCard = it.card.id; rebuild(); }
+                if (i >= 0) { if (Io.KIND_CARD.equals(req.ask.kind)) app.cardMoved(); app.answer(req, i); } else { selCard = it.card.id; rebuild(); }
             }
         });
         // 앨리스의 차례 결과: 버튼까지 가지 않고 글 아무 데나 눌러도 계속
@@ -169,7 +169,19 @@ class ActionPanel extends Table {
     private boolean mine() { return snap != null && view == snap.current; }
     private int cardIndex(String id) { return req == null || locked || req.ask.ids == null || !mine() ? -1 : req.ask.ids.indexOf(id); }
 
+    /** 땅을 고르는 동안 왼쪽에 놓인, 지금 쓰는 카드 */
+    private CardView using;
+    /** 답 i 를 정하면 쓰이는 카드 그림: 땅을 골랐거나, 땅 없이 수호자에게 쓰는 카드를 골랐을 때. 아니면 null */
+    CardView cast(int i) {
+        if (req == null || locked || i < 0) return null;
+        if (Io.KIND_LAND.equals(req.ask.kind)) return using;
+        if (Io.KIND_ORDER.equals(req.ask.kind) && req.ask.cards != null && toSpirit(req.ask.cards.get(i))) return hand.view(req.ask.cards.get(i).id);
+        return null;
+    }
+    static boolean toSpirit(Snapshot.CardView c) { return "수호자 대상".equals(c.range); }
+
     private void rebuild() {
+        using = null;
         stepper.clear(); res.clear(); body.clearChildren(); /* clear() 는 누르기까지 지운다 */ bar.clear(); body.top(); resShown = false;
         app.hintLands(null);
         steps();
@@ -398,14 +410,14 @@ class ActionPanel extends Table {
             for (int i = 0; i < a.cards.size(); i++) { HandRow.Item it = new HandRow.Item(a.cards.get(i)); it.usable = true; it.action = "쓰기 확정"; tag(it, i); list.add(it); }
             return list;
         }
-        for (Snapshot.CardView c : sv.played) { HandRow.Item it = new HandRow.Item(c); it.played = true; it.mark = "낸 카드"; it.markColor = Color.valueOf("2c6b40"); if (live && cardIndex(Game.CANCEL + c.id) >= 0) it.action = "내기 취소"; list.add(it); }
+        for (Snapshot.CardView c : sv.played) { HandRow.Item it = new HandRow.Item(c); it.played = true; if (live && cardIndex(Game.CANCEL + c.id) >= 0) it.action = "내기 취소"; list.add(it); }
         boolean ask = a != null && Io.KIND_CARD.equals(a.kind);
         for (Snapshot.CardView c : sv.hand) {
             HandRow.Item it = new HandRow.Item(c);
             int i = ask ? a.ids.indexOf(c.id) : -1;
             it.usable = i >= 0 || !live;
             if (i >= 0) { it.action = "내기 확정"; if (a.notes != null) it.mark = a.notes.get(i); tag(it, i); }
-            else if (c.cost > sv.energy) { it.mark = "에너지\n" + (c.cost - sv.energy) + " 부족"; it.markColor = Theme.INK_DIM; }
+            else if (c.cost > sv.energy) { it.mark = (c.cost - sv.energy) + " 부족"; it.markColor = Theme.INK_DIM; }
             list.add(it);
         }
         return list;
@@ -448,6 +460,7 @@ class ActionPanel extends Table {
             cv.setTouchable(Touchable.enabled);
             cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.zoomCard(fc); } });
             row.add(cv).width(cw).height(h).padRight(16);
+            using = cv;
         }
         float rw = W - cw - (card != null ? 16 : 0) - 12;
         Table right = new Table(); right.top().left();

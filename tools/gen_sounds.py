@@ -49,3 +49,6 @@ write("prevent", seq(tone([523], 0.08), tone([659], 0.08), tone([784], 0.16, r=0
 write("warn", seq(tone([880], 0.12, kind="square", r=0.03), silence(0.06), tone([880], 0.12, kind="square", r=0.03)))
 write("win", seq(*[tone([f, f * 2], 0.14, kind="tri", r=0.08) for f in (523, 659, 784)], tone([1047, 1319], 0.6, kind="tri", r=0.45)))
 write("lose", seq(*[tone([f], 0.22, kind="tri", r=0.15) for f in (392, 349, 311)], tone([262, 196], 0.8, r=0.6)))
+write("card_play", seq(tone([300], 0.10, noise=0.85, glide=1.5, a=0.03, r=0.05), tone([150], 0.09, kind="tri", noise=0.2, glide=-0.4, a=0.001, r=0.08)))
+write("card_use", tone([420, 630], 0.32, kind="tri", glide=0.9, noise=0.35, a=0.04, r=0.2))
+write("hit", tone([190], 0.12, kind="square", noise=0.4, glide=-0.5, a=0.001, r=0.1))
