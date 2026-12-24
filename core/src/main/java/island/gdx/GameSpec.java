@@ -26,8 +26,8 @@ class GameSpec {
     String mapSize = "normal";
     List<String> spiritIds = new ArrayList<>();
     long seed;
-    /** 질문 흐름의 판: 2 = 낸 카드도 안 쓰고 넘길 수 있음. 저장에 없으면 1 (예전 저장이 그대로 이어지게) */
-    static final int RULES = 2;
+    /** 질문 흐름의 판: 2 = 낸 카드도 안 쓰고 넘길 수 있음, 3 = 시작 카드 교체. 저장에 없으면 1 (예전 저장이 그대로 이어지게) */
+    static final int RULES = 3;
     int rules = RULES;
     /** 캠페인 지역 id (빈 문자열 = 캠페인 아님). 판 설정은 저장된 캠페인 상태에서 다시 만든다 */
     String campaignRegion = "";
