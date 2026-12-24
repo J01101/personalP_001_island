@@ -83,7 +83,7 @@ public class GdxIo extends Io {
     private boolean quiet;
     /** 침략자 단계 동안 출력된 줄 모음 */
     private final List<String> invaderLines = new ArrayList<>();
-    private boolean inInvader, inTut;
+    private boolean inInvader;
     private int answer;
     private boolean answered, shutdown;
 
@@ -118,18 +118,9 @@ public class GdxIo extends Io {
                 String t = line.trim();
                 if (t.startsWith("====== 앨리스의 차례")) { inInvader = true; invaderLines.clear(); }
                 else if (t.startsWith("======") || t.startsWith("#####")) inInvader = false;
-                else if (inInvader && !inTut && !t.isEmpty() && !t.equals("[튜토리얼]")) invaderLines.add(line);
+                else if (inInvader && !t.isEmpty()) invaderLines.add(line);
             }
             while (recent.size() > RECENT_MAX) recent.remove(0);
-        }
-    }
-
-    /** 단계별 설명: 답을 쓰지 않는 팝업 (설정에서 켜고 꺼도 이어하기·되돌리기 재생이 어긋나지 않게) */
-    private int tutN;
-    @Override public void tutorial(String text) {
-        synchronized (lock) {
-            if (quiet || !replay.isEmpty()) return;
-            tips.add(new String[]{"~tut" + (tutN++), "도움말", text});
         }
     }
 

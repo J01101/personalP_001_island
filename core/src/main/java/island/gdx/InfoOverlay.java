@@ -27,7 +27,6 @@ class InfoOverlay extends Table {
     static final String FORECAST = "forecast", SPIRIT = "spirit", HELP = "help", LOG = "log", SETTINGS = "settings";
     /** 설정 창이 부르는 동작 */
     interface SettingsHost {
-        boolean hints(); void setHints(boolean on);
         Profile profile();
         void settingsChanged();
         void openHelp();
@@ -212,16 +211,13 @@ class InfoOverlay extends Table {
         open.add(Ui.button(theme, "게임 기록", new Runnable() { public void run() { host.openLog(); } })).growX().uniformX().height(52).pad(3);
         row(open, 0);
         copyRow();
-        // 단계별 설명 (게임 중)
-        if (host.inGame()) {
-            row(Ui.section(theme, "단계별 설명"), 14);
-            Table ht = new Table();
-            final boolean on = host.hints();
-            ht.add(Ui.button(theme, on ? "켜짐" : "꺼짐", on ? "recommended" : "choice", new Runnable() { public void run() { host.setHints(!on); fill(SETTINGS, null, 0, null, null, true); } })).width(110).height(44);
-            ht.add(Ui.label(theme, "처음 보는 단계마다 짧은 설명", "small", Theme.TEXT_DIM)).padLeft(10);
-            ht.add().expandX();
-            row(ht, 4);
-        }
+        // 설명 말풍선
+        row(Ui.section(theme, "설명 말풍선"), 14);
+        Table ht = new Table();
+        ht.add(Ui.button(theme, p.coachOn ? "켜짐" : "꺼짐", p.coachOn ? "recommended" : "choice", new Runnable() { public void run() { p.coachOn = !p.coachOn; changed(); } })).width(110).height(44);
+        ht.add(Ui.label(theme, "처음 보는 것을 짧게 알려 줘요", "small", Theme.TEXT_DIM)).padLeft(10);
+        ht.add().expandX();
+        row(ht, 4);
         // 소리
         row(Ui.section(theme, "소리"), 14);
         Table snd = new Table();

@@ -3,6 +3,7 @@ package island.gdx;
 import java.util.function.Consumer;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
@@ -71,6 +72,11 @@ class TopBar extends Table {
         alert.setTouchable(Touchable.disabled);
         alert.add(alertLabel).pad(3, 12, 3, 12);
         resetInfo();
+    }
+
+    /** 말풍선이 가리킬 자리: goal, fear, blight, explore, build, ravage */
+    Rectangle spot(String what) {
+        return Ui.spot("goal".equals(what) ? goalLabel : "fear".equals(what) ? fearBar : "blight".equals(what) ? blightBar : "explore".equals(what) ? exploreBox : "build".equals(what) ? buildBox : ravageBox, 5);
     }
 
     private void trackClick(TrackBox b, final String kind) {

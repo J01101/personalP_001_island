@@ -2,6 +2,9 @@ package island.gdx;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
@@ -44,6 +47,12 @@ final class Ui {
             r.run();
         } });
         return b;
+    }
+    /** 조각의 화면 자리 (둘레 pad 만큼 넓게). 화면에 없으면 null */
+    static Rectangle spot(Actor a, float pad) {
+        if (a == null || a.getStage() == null) return null;
+        Vector2 p = a.localToStageCoordinates(new Vector2(0, 0));
+        return new Rectangle(p.x - pad, p.y - pad, a.getWidth() + 2 * pad, a.getHeight() + 2 * pad);
     }
     /** 버튼 글꼴만 바꾸기 (TextButton 은 라벨 스타일의 색을 고쳐 쓰므로 skin 의 스타일을 그대로 넣으면 안 됨) */
     static void font(TextButton b, BitmapFont f) { b.getLabel().setStyle(new Label.LabelStyle(f, b.getStyle().fontColor)); }

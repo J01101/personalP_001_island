@@ -72,10 +72,9 @@ class StartScreen extends Table {
         }
         box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "primary" : "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();
         box.add(Ui.button(theme, "단판 대전", "menu", new Runnable() { public void run() { showSetup(); } })).width(W).height(66).padTop(11).row();
-        // 튜토리얼은 따로: 짧은 연습 판 + 단계별 설명 (캠페인·단판은 맨 처음 한 판만 설명을 켬)
+        // 배우기: 캠페인을 건드리지 않고 배우는 판만 (캠페인 첫 판과 맨 처음 단판은 시작할 때 묻는다)
         Table small = new Table(); small.defaults().growX().uniformX().height(60);
-        small.add(Ui.button(theme, "배우기", new Runnable() { public void run() {
-            GameSpec t = new GameSpec(); t.tutorialScenario = true; t.hints = true; listener.start(t); } })).padRight(8);
+        small.add(Ui.button(theme, "배우기", new Runnable() { public void run() { listener.start(GameSpec.lesson(cat.spirits.get(0).id)); } })).padRight(8);
         boolean anySlot = false;
         for (int i = 0; i < SaveStore.SLOTS; i++) if (listener.slot(i) != null) anySlot = true;
         if (anySlot) small.add(Ui.button(theme, "불러오기", new Runnable() { public void run() { showLoad(-1); } })).padRight(8);
@@ -219,7 +218,10 @@ class StartScreen extends Table {
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
         bottom.add().expandX();
         bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() {
-            GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks(); g.tutorialScenario = false; g.hints = profile.games == 0; listener.start(g); } })).width(200).height(52).pad(6);
+            final GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks();
+            if (profile.games > 0) { listener.start(g); return; }
+            Confirm.askLesson(getStage(), theme, new Runnable() { public void run() { listener.start(g); } },
+                    new Runnable() { public void run() { listener.start(GameSpec.lesson(g.spiritIds.get(0))); } }); } })).width(200).height(52).pad(6);
         add(bottom).growX();
         setVisible(true);
         toFront();
@@ -551,7 +553,7 @@ class StartScreen extends Table {
             }
             if (!c.isOver()) {
                 body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 현실은 성벽 쪽 땅(경계)으로 스며들어요. 다섯 곳을 모두 되찾으면 성벽이 무너지고 토끼굴이 열려요. 판마다 계절 1이 지나가요. 지면 그 지역과 이웃 지역의 침식 수위가 올라요(▲).", "dim", null)).width(w).left().padTop(10).row();
-                if (can) bottom.add(Ui.button(theme, "도전", "primary", new Runnable() { public void run() { listener.start(campaignSpec(c, sel)); } })).width(130).height(52).pad(6);
+                if (can) bottom.add(Ui.button(theme, "도전", "primary", new Runnable() { public void run() { startRegion(c, sel); } })).width(130).height(52).pad(6);
             }
             }
         }
@@ -568,12 +570,19 @@ class StartScreen extends Table {
         campScroll = sc;
     }
 
+    /** 도전. 새 캠페인의 첫 판이면 배우며 할지 먼저 묻는다 */
+    private void startRegion(Campaign c, Campaign.Region r) {
+        final GameSpec g = campaignSpec(c, r);
+        if (!r.id.equals(Setup.LESSON_REGION) || !c.reclaimed.isEmpty()) { listener.start(g); return; }
+        Confirm.askLesson(getStage(), theme, new Runnable() { public void run() { listener.start(g); } },
+                new Runnable() { public void run() { g.teach = true; g.difficulty = 0; listener.start(g); } });
+    }
+
     /** 캠페인 지역 한 판의 설정. 통계용으로 난이도·적대 세력 등도 채워 둔다 */
     private GameSpec campaignSpec(Campaign c, Campaign.Region r) {
         GameSpec g = new GameSpec();
         g.campaignRegion = r.id;
-        // 맨 처음 하는 판만 단계별 설명을 켬 (그 뒤로는 설정에서 켜거나 "게임 배우기")
-        g.difficulty = c.difficulty; g.hints = profile.games == 0;
+        g.difficulty = c.difficulty;
         g.advId = r.advId; g.advLevel = Math.max(1, r.advLevel); g.scenId = r.scenId;
         g.pressure = c.pressureLevel(r); // 업적 판정용. 규칙은 캠페인 저장의 침식 수위로 붙음
         g.spiritIds.add(c.spiritId);

@@ -316,6 +316,8 @@ public class MapView extends Actor {
         layout(); float[] c = centers.get(id);
         return localToStageCoordinates(c == null ? new Vector2(getWidth() / 2, getHeight() / 2) : new Vector2(c[0] + panX, c[1] + panY));
     }
+    /** 땅 하나가 차지하는 화면 자리 (말풍선이 가리킬 곳) */
+    Rectangle landSpot(int id) { Vector2 p = landPoint(id); return new Rectangle(p.x - R * 0.8f, p.y - R * 0.8f, R * 1.6f, R * 1.6f); }
     /** 연출 카메라를 미리 그 땅으로 (카드가 날아가는 동안) */
     void aim(int land) { if (cinema && centers.containsKey(land)) { camIds = Collections.singletonList(land); camZoom = FX_ZOOM; camRestore = false; panAnim = false; } }
 

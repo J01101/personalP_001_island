@@ -19,6 +19,7 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -82,10 +83,13 @@ public class IslandApp extends ApplicationAdapter {
     private PickPanel pickPanel;
     private GoalPopup goalPopup;
     private NoticePopup notice;
-    /** 처음 보는 규칙 안내 창 (게임 진행과 따로, 눌러서 닫음) */
+    /** 눌러서 여는 짧은 설명 창 (에너지·카드 수 트랙) */
     private NoticePopup tipPopup;
+    /** 누를 곳을 가리키는 말풍선 (배우는 판, 처음 보는 요소) */
+    private Coach coach;
     private LandPopup landPopup;
     private volatile GameSpec curSpec;
+    /** 처음 보는 요소 안내 {열쇠, 제목, 글}: 앞에서부터 하나씩 말풍선으로 */
     private final ArrayDeque<String[]> tipQueue = new ArrayDeque<>();
     private FxPlayer fx;
     private ResultScreen resultScreen;
@@ -137,7 +141,6 @@ public class IslandApp extends ApplicationAdapter {
             auto = true;
             GameSpec g = start.defaultSpec();
             if (catalog.spirits.size() > 1 && g.spiritIds.size() < 2) g.spiritIds.add(catalog.spirits.get(1).id);
-            g.hints = false;
             if (autoSpec != null) {
                 String[] p = autoSpec.split(",");
                 if (p.length > 0) g.difficulty = Integer.parseInt(p[0]);
@@ -289,12 +292,11 @@ public class IslandApp extends ApplicationAdapter {
 
     /** 판 시작 때 지도 위에 잠깐 띄울 이름 */
     private String titleFor(GameSpec spec) {
-        if (spec.tutorialScenario) return "튜토리얼";
         if (!spec.campaignRegion.isEmpty()) {
             Campaign.Region r = CampaignStore.load(new GdxData()).region(spec.campaignRegion);
             if (r != null) return r.name;
         }
-        return "단판 대전";
+        return spec.teach ? "배우는 판" : "단판 대전";
     }
 
     /** 시작 화면에서 판을 고르면 */
@@ -303,6 +305,7 @@ public class IslandApp extends ApplicationAdapter {
         save.delete();
         info.resetLog();
         start.setVisible(false);
+        coach.begin(spec.teach); tipQueue.clear();
         startQueue.offer(spec);
     }
 
@@ -312,6 +315,7 @@ public class IslandApp extends ApplicationAdapter {
         resumeAnswers = s.answers;
         info.resetLog();
         start.setVisible(false);
+        coach.begin(s.spec.teach); tipQueue.clear();
         startQueue.offer(s.spec);
     }
 
@@ -351,6 +355,7 @@ public class IslandApp extends ApplicationAdapter {
         tension = new TensionOverlay(theme); stage.addActor(tension);
         tension.listener = new TensionOverlay.Listener() { public void raised(int level) { sfx.play("warn"); sfx.vibrate(level == 2 ? 250 : 120); } };
 
+        coach = new Coach(theme, panel, mapArea.map, topBar); stage.addActor(coach);
         info = new InfoOverlay(theme); stage.addActor(info);
         info.host = new InfoOverlay.SettingsHost() {
             @Override public Profile profile() { return profile; }
@@ -364,8 +369,6 @@ public class IslandApp extends ApplicationAdapter {
                 String time = new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date());
                 return SaveStore.slot(i).copyFrom(save, time);
             }
-            @Override public boolean hints() { GameSpec c = curSpec; return c != null && c.hints; }
-            @Override public void setHints(boolean on) { GameSpec c = curSpec; if (c != null) c.hints = on; Game g = io.game; if (g != null) g.tutorial = on; }
             @Override public void forceWin() { cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.forceWin(); }
             @Override public void quitToMenu() { giveUp = false; cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.quit(); }
         };
@@ -484,7 +487,6 @@ public class IslandApp extends ApplicationAdapter {
             autoTimer = 0;
             if (fx.playing()) { if (fx.waitingTap()) fx.tap(); else if (autoDelay < 0.3f) fx.skip(); }
             else if (GdxIo.KIND_END.equals(shown.ask.kind)) auto = false;
-            else if (tipPopup.isVisible()) tipPopup.dismiss();
             else if (notice.isVisible()) notice.dismiss();
             else if (panel.hasResult()) panel.continueResult();
             else {
@@ -493,8 +495,7 @@ public class IslandApp extends ApplicationAdapter {
                 io.answer(shown, c);
             }
         }
-        // 규칙 안내는 안내 창·연출이 끝난 뒤에 하나씩
-        if (!tipQueue.isEmpty() && !tipPopup.isVisible() && !notice.isVisible() && !fx.playing() && !resultScreen.isVisible()) nextTip();
+        coach();
         int undos = undosLeft();
         panel.setUndo(undos, undos > 0 && !fx.playing() && !notice.isVisible() && io.canUndo());
         ScreenUtils.clear(Theme.BG);
@@ -517,11 +518,10 @@ public class IslandApp extends ApplicationAdapter {
         mapArea.map.setRecommended(-1);
         cardPopup.close(); if (snap != null) cardPopup.setSacredAt(snap.sacredAt);
         showNotice(r);
-        if (r.tips != null) for (String[] t : r.tips) {
-            if (t[0].startsWith("~")) tipQueue.add(t); // 단계별 설명: 매 판 보여 줌
-            else if (profile.seenTips.add(t[0])) { tipQueue.add(t); profile.save(); }
+        if (r.tips != null && profile.coachOn) for (String[] t : r.tips) {
+            if (coach.teaches(t[0])) profile.seenTips.add(t[0]); // 배우는 말풍선이 같은 것을 알려 준다
+            else if (!profile.seenTips.contains(t[0])) tipQueue.add(t);
         }
-        if (tipPopup.isVisible()) tipPopup.toFront();
         if (GdxIo.KIND_END.equals(r.ask.kind) && pendingResult != null) {
             // 승패 장면 (침략자 결과 창이 떠 있으면 그 창을 닫은 뒤)
             final Profile.Result res = pendingResult; pendingResult = null;
@@ -537,7 +537,7 @@ public class IslandApp extends ApplicationAdapter {
                         note = "다시 하면 계절 1개를 써요 · 남은 계절 " + c.seasonsLeft;
                     }
                     if (ok) again = new Runnable() { public void run() {
-                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.rules = GameSpec.RULES; g.hints = old.tutorialScenario && old.hints;
+                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.rules = GameSpec.RULES;
                         retry = g; io.answer(r, 0);
                     } };
                 }
@@ -565,17 +565,15 @@ public class IslandApp extends ApplicationAdapter {
 
     /** 에너지·카드 수 트랙 설명 (트랙 이름을 눌렀을 때) */
     void showTracksHelp() {
-        tipQueue.addFirst(new String[] { "tracks", "에너지와 카드 수", Guide.tracks() });
-        if (!tipPopup.isVisible()) nextTip();
+        tipPopup.show("에너지와 카드 수", Theme.FEAR.cpy().lerp(Color.WHITE, 0.45f), Arrays.asList(Guide.tracks().split("\n")), null);
     }
 
-    /** 규칙 안내를 하나씩 (닫으면 다음 것) */
-    private void nextTip() {
-        String[] t = tipQueue.poll();
-        if (t == null) return;
-        List<String> lines = new ArrayList<>();
-        for (String s : t[2].split("\n")) lines.add(s);
-        tipPopup.show(t[1], Theme.FEAR.cpy().lerp(Color.WHITE, 0.45f), lines, new Runnable() { public void run() { nextTip(); } });
+    /** 말풍선: 다른 창이나 연출이 없을 때만. 본 안내는 다시 나오지 않게 적어 둔다 */
+    private void coach() {
+        while (!tipQueue.isEmpty() && (profile.seenTips.contains(tipQueue.peek()[0]) || coach.seen(tipQueue.peek()[0]))) if (profile.seenTips.add(tipQueue.poll()[0])) profile.save();
+        boolean busy = shown == null || !profile.coachOn || fx.playing() || bubble.isVisible() || Confirm.open(stage);
+        for (Actor a : new Actor[] { start, notice, tipPopup, info, menu, pickPanel, cardPopup, landPopup, goalPopup, resultScreen }) busy |= a.isVisible();
+        coach.update(busy ? null : shown, tipQueue.peek());
     }
 
     private void updateBoard() {
@@ -668,7 +666,7 @@ public class IslandApp extends ApplicationAdapter {
         String msg = kind.equals("explore") ? "다음 등장 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드, 남은 " + snap.deckLeft + "장)"
                 : ids.isEmpty() ? (kind.equals("build") ? "이번 라운드 강화될 땅이 없어요" : "이번 라운드 공격될 땅이 없어요")
                 : (kind.equals("build") ? "이번 라운드 강화: " : "이번 라운드 공격: ") + ids.size() + "곳 (깜빡이는 땅)";
-        bubble.show(msg, null, 0);
+        bubble.flash(msg, 3);
     }
 
     /** 마지막으로 추천을 본 질문 */
@@ -790,7 +788,7 @@ public class IslandApp extends ApplicationAdapter {
         return out;
     }
     /**
-     * 큰 안내 창: 침략자 단계 결과, 읽기 멈춤(튜토리얼·라운드 성과 등), 게임 시작 안내.
+     * 큰 안내 창: 침략자 단계 결과, 읽기 멈춤(라운드 성과 등), 게임 시작 안내.
      * 읽기 멈춤이면 창을 눌러 닫을 때 게임이 넘어간다.
      */
     private void showNotice(final GdxIo.Request r) {

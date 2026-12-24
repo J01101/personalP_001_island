@@ -26,6 +26,7 @@ final class ReplayMain {
         if (recs.isEmpty()) { System.out.println("판 기록이 없어요 (" + PlayRecord.HEAD + " ... " + PlayRecord.TAIL + ")"); return; }
         for (PlayRecord r : recs) {
             System.out.println("== " + r.line());
+            if ("true".equals(r.specMap().get("tutorial"))) { System.out.println("  없어진 예전 연습 판이라 재생할 수 없어요"); continue; }
             System.out.println("  기록: " + r.result);
             System.out.println("  라운드: " + String.join(" ", r.rounds));
             PlayRecord.ReplayIo io = new PlayRecord.ReplayIo(r.answers);
@@ -35,7 +36,7 @@ final class ReplayMain {
             PlayRecord again = PlayRecord.of(r.when, r.spec.replace(';', '\n'), r.campaignSave(), null, g);
             boolean same = ended && again.result.equals(r.result) && again.rounds.equals(r.rounds);
             System.out.println("  재생: " + (ended ? again.result : "선택이 모자라 R" + g.round + "에서 멈춤") + " · 어긋남 " + io.mismatches + (same ? " · 기록과 같음" : " · 기록과 다름 (빌드·데이터가 바뀌었을 수 있음)"));
-            if (bot && !"true".equals(r.specMap().get("tutorial"))) {
+            if (bot) {
                 Setup.Options o = PlayRecord.options(data, r.spec.replace(';', '\n'), r.campaignSave());
                 long seed = Long.parseLong(r.specMap().getOrDefault("seed", "0"));
                 Game b = new SmartBot(data, o, seed).play();
