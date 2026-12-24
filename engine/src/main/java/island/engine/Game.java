@@ -341,6 +341,7 @@ public class Game {
             if (dmg >= c("blight_damage")) blightThreat.add(l);
         }
     }
+    /** 없앤 침식 수 (파괴·제거 모두). 라운드 결과의 "처치"와 판 전체 합계에 함께 쓴다 */
     void countKill(String kind) {
         invadersDestroyed++;
         for (int i = 0; i < 3; i++) if (KINDS[i].equals(kind)) rDestroyed[i]++;
@@ -756,7 +757,7 @@ public class Game {
         io.println("  진행 라운드: " + round);
         io.println("  얻은 혼란 합계: " + totalFearGained + " / 획득한 혼란 카드: " + terrorEarned + " / 최종 혼란 단계: " + terrorLevel());
         io.println("  남은 얼룩 더미: " + blightPool + " / 나라 위 얼룩: " + lands.stream().mapToInt(l -> l.blight).sum());
-        io.println("  파괴한 침식: " + invadersDestroyed);
+        io.println("  쓰러뜨린 침식: " + invadersDestroyed);
         for (Spirit s : spirits) io.println("  " + s.def.name + ": 나라 위 꿈조각 " + lands.stream().mapToInt(l -> l.presence[s.idx]).sum()
                 + ", 카드 " + (s.hand.size() + s.discard.size() + s.played.size()) + "장");
     }
@@ -1830,7 +1831,8 @@ public class Game {
             l.add(k, -1);
             io.println("  [" + l.id + "] " + kindName(k) + (destroy ? " 파괴" : " 제거"));
             ev("destroy", l, kindName(k) + (destroy ? " 파괴" : " 제거"));
-            if (destroy) { fearFor(k); if (Arrays.asList(KINDS).contains(k)) countKill(k); }
+            if (Arrays.asList(KINDS).contains(k)) countKill(k);
+            if (destroy) fearFor(k); // 제거는 혼란을 주지 않음
         }
     }
     static List<String> namesOf(List<String> kinds) { List<String> o = new ArrayList<>(); for (String k : kinds) o.add(kindName(k)); return o; }

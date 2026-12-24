@@ -575,6 +575,7 @@ class StartScreen extends Table {
         // 맨 처음 하는 판만 단계별 설명을 켬 (그 뒤로는 설정에서 켜거나 "게임 배우기")
         g.difficulty = c.difficulty; g.hints = profile.games == 0;
         g.advId = r.advId; g.advLevel = Math.max(1, r.advLevel); g.scenId = r.scenId;
+        g.pressure = c.pressureLevel(r); // 업적 판정용. 규칙은 캠페인 저장의 침식 수위로 붙음
         g.spiritIds.add(c.spiritId);
         return g;
     }
