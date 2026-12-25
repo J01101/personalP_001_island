@@ -592,11 +592,15 @@ public class Game {
     }
     /** 시작 카드 교체를 하는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
     boolean startSwap = true;
+    /** 시작 카드를 받지 않을 수 있고, 뺄 후보에 받은 카드가 없는 판인지. 이 규칙 전에 저장한 판은 받은 카드를 도로 빼는 방식 */
+    boolean startSkip = true;
+    /** 시작할 때 받은 카드 id (이번 판에서만 씀: 캠페인 '카드 가져가기' 후보가 아님) */
+    private final Set<String> startGained = new HashSet<>();
     /** 피해 나누기 추천이 "한 땅에 침식Ⅱ·Ⅲ n개면 패배" 규칙을 봄 (예전 저장 게임은 false) */
     boolean stackSplit = true;
     /**
      * 시작 카드 교체: 수호자마다 소형 능력 start_pick 장 중 1장을 받고, 기본 카드 1장을 뺀다 (손패 수는 그대로).
-     * 받은 카드를 도로 빼면 원래 손패로 시작한다. 캠페인에서 가져온 카드는 빼지 않는다.
+     * 받지 않으면 원래 손패로 시작한다. 캠페인에서 가져온 카드는 빼지 않는다.
      */
     void startPick() {
         for (Spirit s : spirits) {
@@ -604,16 +608,18 @@ public class Game {
             if (n == 0) return;
             current = s;
             String who = spirits.size() > 1 ? s.def.name + " · " : "";
-            CardDef pick = pickNew(s, drawFor(s, minorDeck, n), minorDeck, who + "시작 카드 1/2 · 받을 카드를 고르세요:");
+            CardDef pick = pickNew(s, drawFor(s, minorDeck, n), minorDeck, who + "시작 카드 1/2 · 받을 카드를 고르세요:", startSkip ? "받지 않기" : null);
+            if (pick == null) { io.println(s.def.name + ": 시작 카드를 받지 않음"); continue; }
+            startGained.add(pick.id);
             io.println(s.def.name + ": " + pick.name + " 받음");
-            List<CardDef> out = new ArrayList<>(); out.add(pick); // 받은 카드를 맨 앞에
+            List<CardDef> out = new ArrayList<>(); if (!startSkip) out.add(pick);
             for (CardDef cd : s.hand) if (cd != pick && s.def.startCards.contains(cd.id)) out.add(cd);
             List<String> names = new ArrayList<>(); double[] sc = new double[out.size()]; String[] why = new String[out.size()];
             for (int i = 0; i < out.size(); i++) {
                 String[] w = new String[1];
                 names.add(out.get(i).describe()); sc[i] = -pickScore(s, out.get(i), w); why[i] = "가장 덜 쓰일 카드";
             }
-            CardDef drop = out.get(chooseCard(who + "시작 카드 2/2 · 뺄 카드 (새 카드를 빼면 그대로):", out, names, sc, why));
+            CardDef drop = out.get(chooseCard(who + (startSkip ? "시작 카드 2/2 · 대신 뺄 카드를 고르세요:" : "시작 카드 2/2 · 뺄 카드 (새 카드를 빼면 그대로):"), out, names, sc, why));
             s.hand.remove(drop);
             if (drop == pick) minorDeck.add(drop);
             io.println(s.def.name + ": " + drop.name + " 뺌");
@@ -651,9 +657,9 @@ public class Game {
         m.rounds = round; m.deckLeft = invaderDeck.size(); m.blightAdded = totalBlight;
         m.presenceLost = totalPresenceLost; m.nativesLost = totalNativesLost; m.invadersDestroyed = invadersDestroyed;
         m.fearGained = totalFearGained; m.terrorCards = terrorEarned; m.players = spirits.size();
-        if (!spirits.isEmpty()) { // 이번 판에 얻은 카드 (첫 수호자, 시작 카드 제외)
+        if (!spirits.isEmpty()) { // 이번 판 도중에 얻은 카드 (첫 수호자, 기본 카드와 시작할 때 받은 카드 제외)
             Spirit s = spirits.get(0); List<CardDef> all = new ArrayList<>(s.hand); all.addAll(s.discard); all.addAll(s.played);
-            for (CardDef cd : all) if (!s.def.startCards.contains(cd.id) && !extraStartCards.contains(cd.id) && !m.gainedCards.contains(cd.id)) m.gainedCards.add(cd.id);
+            for (CardDef cd : all) if (!s.def.startCards.contains(cd.id) && !extraStartCards.contains(cd.id) && !startGained.contains(cd.id) && !m.gainedCards.contains(cd.id)) m.gainedCards.add(cd.id);
         }
         return m;
     }
@@ -983,7 +989,7 @@ public class Game {
         int n = Math.min(c("power_draw"), deck.size());
         if (n == 0) { io.println("능력 더미가 비었어요."); return; }
         io.event("draw_power", -1, -1, (major ? "대형 능력" : "소형 능력") + "|" + deck.size() + "|");
-        CardDef pick = pickNew(s, drawFor(s, deck, n), deck, "가져갈 카드를 고르세요:");
+        CardDef pick = pickNew(s, drawFor(s, deck, n), deck, "가져갈 카드를 고르세요:", null);
         if (major && firstMajorRound == 0) firstMajorRound = round;
         io.println(pick.name + " 획득!");
         if (major && c("major_forget") > 0) {
@@ -1011,20 +1017,22 @@ public class Game {
         }
         return drawn;
     }
-    /** 펼친 카드 중 1장을 골라 손에 넣고, 나머지는 덱 맨 아래로 */
-    private CardDef pickNew(Spirit s, List<CardDef> drawn, List<CardDef> deck, String prompt) {
+    /** 펼친 카드 중 1장을 골라 손에 넣고, 나머지는 덱 맨 아래로. skip = 받지 않기 글 (null 이면 꼭 골라야 함), 받지 않으면 null */
+    private CardDef pickNew(Spirit s, List<CardDef> drawn, List<CardDef> deck, String prompt, String skip) {
         List<String> l = new ArrayList<>(); for (CardDef cd : drawn) l.add(cd.describe());
         double[] sc = new double[drawn.size()]; String[] why = new String[drawn.size()];
         for (int i = 0; i < drawn.size(); i++) { String[] w = new String[1]; sc[i] = pickScore(s, drawn.get(i), w); why[i] = w[0]; }
-        CardDef pick = drawn.remove(chooseCard(prompt, drawn, l, sc, why));
-        s.hand.add(pick);
+        int k = chooseCard(prompt, drawn, l, sc, why, skip);
+        CardDef pick = k < 0 ? null : drawn.remove(k);
+        if (pick != null) s.hand.add(pick);
         deck.addAll(drawn);
         return pick;
     }
 
     /** 카드 중 하나 고르기. 콘솔은 labels 목록, 그래픽 화면은 cards 로 카드 그림을 보여 준다. */
-    int chooseCard(String prompt, List<CardDef> cards, List<String> labels, double[] scores, String[] reasons) {
-        Io.Ask a = new Io.Ask(prompt); a.scores = scores; a.reasons = reasons;
+    int chooseCard(String prompt, List<CardDef> cards, List<String> labels, double[] scores, String[] reasons) { return chooseCard(prompt, cards, labels, scores, reasons, null); }
+    private int chooseCard(String prompt, List<CardDef> cards, List<String> labels, double[] scores, String[] reasons, String skip) {
+        Io.Ask a = new Io.Ask(prompt); if (skip != null) { a.skipLabel = skip; a.skipReason = "지금 손패가 더 나을 때"; } a.scores = scores; a.reasons = reasons;
         a.labels.addAll(labels); a.kind = Io.KIND_PICK;
         a.cards = new ArrayList<>(); for (CardDef cd : cards) a.cards.add(Snapshot.card(cd));
         return io.ask(a);
