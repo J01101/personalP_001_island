@@ -12,6 +12,7 @@ import java.util.concurrent.*;
  *   --games N   : 자동으로 N판을 돌려 승률만 출력 (밸런스 확인용)
  *   --replay 파일 : 휴대폰 '판 요약'에서 복사한 기록을 다시 두어 확인 (--bot smart 와 함께 쓰면 같은 섬으로 봇 결과도)
  *   --campaign  : 캠페인 (지역 6곳). --games N 과 함께 쓰면 봇 캠페인 N번 (--new = 저장 무시하고 새로)
+ *   --run --games N : 회차 시험판 (지역 3곳 이어서) 봇 N번
  */
 public class Main {
     /** 봇으로 여러 판 (판마다 스레드 하나). 난이도·수호자별 승률을 출력 */
@@ -64,7 +65,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         String dataDir = "assets/data"; long seed = System.nanoTime(); boolean auto = false, smartBot = false; List<String> spiritPick = null; int games = 0;
-        int difficulty = -1, players = 0; boolean lesson = false, campaign = false, fresh = false;
+        int difficulty = -1, players = 0; boolean lesson = false, campaign = false, fresh = false, run = false;
         String advId = null, scenId = null, variantId = null, mapSize = null, replayFile = null; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -82,6 +83,7 @@ public class Main {
                 case "--map": mapSize = args[++i]; break;
                 case "--bot": smartBot = args[++i].equals("smart"); break;
                 case "--campaign": campaign = true; break;
+                case "--run": run = true; break;
                 case "--new": fresh = true; break;
                 case "--replay": replayFile = args[++i]; break;
                 case "--spirit": spiritPick = Arrays.asList(args[++i].split("\\+")); break;
@@ -90,6 +92,7 @@ public class Main {
         }
         DataSource dir = new FolderData(Paths.get(dataDir));
         if (replayFile != null) { ReplayMain.run(new CachedData(dir), replayFile, smartBot); return; }
+        if (run) { RunMain.simulate(dir, seed, Math.max(1, games), smartBot, spiritPick); return; }
         if (campaign) {
             if (games > 0) CampaignMain.simulate(dir, seed, games, smartBot, difficulty, spiritPick);
             else CampaignMain.interactive(dir, seed, auto, fresh, difficulty, spiritPick);

@@ -43,6 +43,8 @@ public final class Snapshot {
     public int fearScare;
     /** 한 땅에 침식Ⅱ·Ⅲ이 이만큼이면 패배 (0 = 규칙 없음) */
     public int stackLimit;
+    /** 회차 시험판: 이 지역의 라운드 수 (0 = 회차가 아닌 판), 지금 끝나면 얼룩이 생길 땅 수, 일찍 되찾으면 라운드마다 치우는 얼룩 */
+    public int runRounds, runUncleared, runHeal;
     public static final class SpiritView {
         public int idx; public String name;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
@@ -95,6 +97,7 @@ public final class Snapshot {
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
+        if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; }
         s.forecast = g.forecast();
         s.over = g.over; s.won = g.won; s.result = g.result;
         s.current = g.current != null ? g.current.idx : -1;

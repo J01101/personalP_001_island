@@ -41,6 +41,9 @@ final class Confirm extends Table {
         return false;
     }
 
+    static void giveUpRun(Stage stage, Theme theme, Runnable act) {
+        ask(stage, theme, "회차 포기", "이번 회차의 카드와 성장이 모두 사라지고 되돌릴 수 없어요. 정말 포기할까요?", "포기", act);
+    }
     static void giveUpCampaign(Stage stage, Theme theme, Runnable act) {
         ask(stage, theme, "캠페인 포기", "되찾은 지역과 강화가 모두 사라지고 되돌릴 수 없어요. 정말 포기할까요?", "포기", act);
     }

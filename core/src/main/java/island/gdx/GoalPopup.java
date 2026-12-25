@@ -36,7 +36,11 @@ class GoalPopup extends Table {
         }
         row("혼란 카드\n모두 모음", "바로 승리", s.terrorLeft + "장 남음", false);
         line("혼란 " + s.fearCap + "칸이 차면 혼란 카드 1장 (모은 카드 " + s.terrorEarned + "장)");
-        line(s.blightFlipped ? "바랜 얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배" : "얼룩 " + s.blightCap + "칸이 차고 더 생기면 나라가 바래요");
+        if (s.runRounds > 0) {
+            line("못 이겨도 " + s.runRounds + "라운드를 버티면 이 지역을 지나요. 끝날 때 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1 (지금 " + s.runUncleared + "곳)");
+            line("일찍 이기면 남은 라운드마다 얼룩 " + s.runHeal + "을 치워요");
+            line("얼룩 " + s.blightCap + "칸이 차고 더 생기면 회차 끝");
+        } else line(s.blightFlipped ? "바랜 얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배" : "얼룩 " + s.blightCap + "칸이 차고 더 생기면 나라가 바래요");
         win.add(Ui.label(theme, "화면을 누르면 닫혀요", "dim", null)).right().padTop(10);
         setVisible(true); toFront();
     }

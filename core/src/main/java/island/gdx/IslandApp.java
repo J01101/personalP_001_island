@@ -38,6 +38,7 @@ import island.engine.Guide;
 import island.engine.Io;
 import island.engine.Lookahead;
 import island.engine.PlayRecord;
+import island.engine.Run;
 import island.engine.Setup;
 import island.engine.Snapshot;
 
@@ -97,6 +98,8 @@ public class IslandApp extends ApplicationAdapter {
     private volatile String pendingTitle;
     /** 캠페인 판이 끝나면 처음 화면 대신 지역 지도로. 되찾은 지역의 장면 글 */
     private volatile boolean backToCampaign; private volatile String campaignStory = "";
+    /** 회차 시험판의 판이 끝나면 회차 화면으로 */
+    private volatile boolean backToRun;
     /** 결과 화면에서 "다시 하기"를 눌렀을 때 바로 시작할 판 */
     private GameSpec retry;
     private final Profile profile = new Profile();
@@ -163,10 +166,11 @@ public class IslandApp extends ApplicationAdapter {
                         runOne(spec, prev);
                         Gdx.app.postRunnable(new Runnable() { public void run() {
                             GameSpec again = retry; retry = null;
-                            if (giveUp && stopped) dropCampaign();
+                            if (giveUp && stopped) { if (isRun(curSpec)) dropRun(); else dropCampaign(); }
                             giveUp = false;
                             if (again != null) { backToCampaign = false; clearBoard(); begin(again); }
                             else if (backToCampaign) { backToCampaign = false; clearBoard(); start.showCampaign(campaignStory); campaignStory = ""; }
+                            else if (backToRun) { backToRun = false; clearBoard(); start.showRun(); }
                             else showStartMenu();
                         } });
                     }
@@ -218,7 +222,7 @@ public class IslandApp extends ApplicationAdapter {
             io.stopRecording();
             io.flushLog();
             save.delete();
-            pendingResult = forced ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
+            pendingResult = forced || isRun(spec) ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
             if (!forced) { // 판 요약 기록 (기기 안에만). 캠페인 상태는 아직 이 판 결과를 반영하기 전 = 판을 만든 상태
                 try { PlayLog.add(PlayRecord.of(PlayLog.now(), spec.write(), spec.campaignSave(), answersSoFar, g)); }
                 catch (Throwable t2) { io.println("(판 요약 저장 실패: " + t2 + ")"); }
@@ -236,9 +240,18 @@ public class IslandApp extends ApplicationAdapter {
                 }
                 backToCampaign = true;
             }
-            Io.Ask a = new Io.Ask((g.won ? "승리! " : "패배... ") + g.result + campaignLine + "\n(결과 요약: 설정 > 게임 기록)");
+            String head = g.won ? "승리! " : "패배... ";
+            if (isRun(spec)) { // 회차 시험판: 성장과 얼룩을 잇는다. 기록·업적에는 안 남김
+                Run run = Run.fromToken(new GdxData(), spec.run);
+                run.record(g);
+                RunStore.save(run);
+                head = run.isWon() ? "완주! " : g.won ? "지역 통과! " : "회차 끝. ";
+                campaignLine = "\n얼룩 " + run.blight + "/" + run.limit;
+                backToRun = true;
+            }
+            Io.Ask a = new Io.Ask(head + g.result + campaignLine + (isRun(spec) ? "" : "\n(결과 요약: 설정 > 게임 기록)"));
             a.kind = GdxIo.KIND_END;
-            a.labels.add(spec.campaignRegion.isEmpty() ? "처음 화면으로" : "지역 지도로");
+            a.labels.add(isRun(spec) ? "계속" : spec.campaignRegion.isEmpty() ? "처음 화면으로" : "지역 지도로");
             io.ask(a);
         } catch (GdxIo.Shutdown e) {
             throw e;
@@ -296,6 +309,7 @@ public class IslandApp extends ApplicationAdapter {
             Campaign.Region r = CampaignStore.load(new GdxData()).region(spec.campaignRegion);
             if (r != null) return r.name;
         }
+        if (isRun(spec)) return Run.fromToken(new GdxData(), spec.run).region().name;
         return spec.teach ? "배우는 판" : "단판 대전";
     }
 
@@ -397,6 +411,11 @@ public class IslandApp extends ApplicationAdapter {
             @Override public void giveUpCampaign() {
                 Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { dropCampaign(); if (!save.exists()) start.clearResume(); start.showCampaign(""); } });
             }
+            @Override public void giveUpRun() {
+                Confirm.giveUpRun(stage, theme, new Runnable() { public void run() { dropRun(); if (!save.exists()) start.clearResume(); start.showRun(); } });
+            }
+            @Override public boolean savedRun(String token) { SaveStore.Saved s = save.exists() ? save.load() : null; return s != null && s.spec != null && token.equals(s.spec.run); }
+            @Override public void zoom(Snapshot.CardView c) { zoomCard(c); }
             @Override public void deleteSlot(int i) { SaveStore.slot(i).delete(); }
         });
         stage.addActor(start);
@@ -441,6 +460,9 @@ public class IslandApp extends ApplicationAdapter {
         menu.item("설정 · 저장", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } });
         if (info.host.inGame()) {
             menu.item("처음 화면으로 (저장됨)", new Runnable() { public void run() { info.host.quitToMenu(); } });
+            if (isRun(curSpec)) menu.item("회차 포기", new Runnable() { public void run() {
+                Confirm.giveUpRun(stage, theme, new Runnable() { public void run() { info.host.quitToMenu(); giveUp = true; } });
+            } });
             if (curSpec != null && !curSpec.campaignRegion.isEmpty()) menu.item("캠페인 포기", new Runnable() { public void run() {
                 Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { info.host.quitToMenu(); giveUp = true; } });
             } });
@@ -451,6 +473,13 @@ public class IslandApp extends ApplicationAdapter {
     private boolean giveUp;
     /** 지난 판이 끝까지 가지 않고 처음 화면으로 멈췄는지 */
     private volatile boolean stopped;
+    private static boolean isRun(GameSpec s) { return s != null && !s.run.isEmpty(); }
+    /** 회차 진행과, 그 회차에서 하던 판의 이어하기 저장을 지운다 */
+    private void dropRun() {
+        RunStore.delete();
+        SaveStore.Saved s = save.exists() ? save.load() : null;
+        if (s != null && isRun(s.spec)) save.delete();
+    }
     /** 캠페인 진행과, 그 캠페인에서 하던 판의 이어하기 저장을 지운다 */
     private void dropCampaign() {
         CampaignStore.delete();

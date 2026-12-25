@@ -36,6 +36,8 @@ public final class Setup {
         final List<String[]> ghosts = new ArrayList<>();
         /** 캠페인: 시작 안내 창에 보여 줄 지역 이름과 짧은 장면 */
         String regionName = "", regionScene = "";
+        /** 회차 시험판: 이어 온 성장과 얼룩 (null = 회차가 아닌 판). 판은 읽기만 한다 */
+        Run run;
     }
 
     /** 시작 화면에 보여 줄 선택지 목록. */
@@ -173,8 +175,14 @@ public final class Setup {
             }
         }
 
+        if (o.run != null) {
+            cfg.putAll(o.run.settings);
+            if (!o.run.cards.isEmpty()) cfg.put("start_pick", 0); // 시작 카드 고르기는 첫 지역에서만
+        }
+
         List<CardDef> cards = new ArrayList<>();
         for (Data.Block b : Data.require(ds, "cards.txt")) if (b.type.equals("card")) cards.add(CardDef.from(b));
+        if (o.run != null) cards.addAll(o.run.variants);
 
         List<SpiritDef> spirits = new ArrayList<>(); List<InnateDef> innates = new ArrayList<>();
         for (Data.Block b : Data.require(ds, "spirits.txt")) {
@@ -192,7 +200,7 @@ public final class Setup {
             else if (b.type.equals("link")) for (String x : b.all("pair")) { String[] p = x.split("-"); links.add(new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())}); }
         }
         String mapSize = o.mapSize == null ? "normal" : o.mapSize;
-        if (o.regionMap != null) { map = new ArrayList<>(); for (LandDef d : o.regionMap) map.add(d.copy()); links.clear(); mapSize = map.size() >= 10 ? "large" : "normal"; } // 큰 지역(토끼굴)은 큰 섬 보정
+        if (o.regionMap != null) { map = new ArrayList<>(); for (LandDef d : o.regionMap) map.add(d.copy()); links.clear(); mapSize = map.size() >= 10 && o.run == null ? "large" : "normal"; } // 큰 지역(토끼굴)은 큰 섬 보정
         else resizeMap(map, links, mapSize);
         List<EventDef> events = new ArrayList<>();
         for (Data.Block b : Data.parse(ds, "events.txt")) if (b.type.equals("event")) events.add(EventDef.from(b));
@@ -202,6 +210,12 @@ public final class Setup {
         for (Data.Block b : Data.require(ds, "invaders.txt")) if (b.type.equals("stage")) stages.add(StageDef.from(b));
         if (o.lesson) for (Data.Block b : Data.require(ds, "lesson/invaders.txt")) if (b.type.equals("stage")) { // 같은 단계를 통째로 바꿈
             final StageDef st = StageDef.from(b); stages.removeIf(x -> x.stage == st.stage); stages.add(st);
+        }
+
+        if (o.run != null) { // 지역마다 현실 카드 한 단계만, 라운드 수만큼
+            final Run.Region rr = o.run.region();
+            stages.removeIf(x -> x.stage != rr.stage);
+            for (StageDef st : stages) st.draw = rr.rounds;
         }
 
         // 정령 선택
@@ -231,7 +245,12 @@ public final class Setup {
         }
         if (mapSize.equals("large") && o.regionMap == null) coastFromHexes(map, Math.max(1, chosen.size()));
         if (o.regionMap != null) cfg.put("fixed_map", 1); // 지역 지도: 지형을 섞지 않음 (시작 말만 섞음)
+        if (o.run != null) for (SpiritDef s : chosen) { // 거래로 얻은 수입·카드 수는 트랙 모든 칸에 더한다
+            for (TrackSlot t : s.energyTrack) t.value = Math.max(0, t.value + o.run.bonusIncome());
+            for (TrackSlot t : s.playsTrack) t.value += o.run.bonusPlays();
+        }
         Game g = new Game(io, rnd, cfg);
+        g.run = o.run;
         g.extraStartCards.addAll(o.extraStartCards);
         g.ghosts.addAll(o.ghosts);
         g.regionName = o.regionName; g.regionScene = o.regionScene;
@@ -240,7 +259,7 @@ public final class Setup {
         if (scen != null) g.addRules(scen, 0);
         if (variant != null) g.addRules(variant, 0);
         for (int k = 0; k < o.extraRules.size(); k++) g.addRules(o.extraRules.get(k), o.extraLevels.get(k));
-        for (Data.Block b : Data.parse(ds, "blight.txt")) if (b.type.equals("blight")) g.blightCards.add(BlightDef.from(b));
+        for (Data.Block b : Data.parse(ds, "blight.txt")) if (b.type.equals("blight") && o.run == null) g.blightCards.add(BlightDef.from(b));
         List<CardDef> deckCards = cards;
         if (!o.lockedCards.isEmpty()) {
             deckCards = new ArrayList<>();
