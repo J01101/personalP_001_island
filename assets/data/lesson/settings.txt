@@ -4,5 +4,7 @@
 random_setup=0
 # 시작 카드 교체 없음
 start_pick=0
+# 시작 손패 고정
+start_random=0
 # 이벤트는 4라운드부터
 events_from=4

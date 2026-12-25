@@ -140,6 +140,12 @@ public final class PlayRecord {
     public static Setup.Options options(DataSource ds, String specText, String campaignSave) { return options(ds, map(specText), campaignSave); }
 
     static Setup.Options options(DataSource ds, Map<String, String> m, String campaignSave) {
+        Setup.Options o = baseOptions(ds, m, campaignSave);
+        o.fixedHand = Integer.parseInt(m.getOrDefault("rules", "1")) < 7;
+        return o;
+    }
+
+    private static Setup.Options baseOptions(DataSource ds, Map<String, String> m, String campaignSave) {
         String campaignRegion = m.getOrDefault("campaign", ""); boolean lesson = Boolean.parseBoolean(m.getOrDefault("teach", "false"));
         if (!campaignRegion.isEmpty()) {
             Campaign c = Campaign.load(ds, campaignSave);

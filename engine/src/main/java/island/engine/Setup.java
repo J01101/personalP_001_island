@@ -18,6 +18,8 @@ public final class Setup {
         public String advId, scenId;
         /** 판 변주: 이 id 를 쓰거나 "random" 이면 무작위 1개 (null/"none" = 없음) */
         public String variantId;
+        /** 시작 손패를 섞지 않음 (예전 저장 게임) */
+        boolean fixedHand;
         /** 섬 크기: small(섬판당 6칸) / normal(8칸) / large(11칸). null = normal */
         public String mapSize;
         /** 정령 id 목록 (null 이면 물어봄). 시작 화면에서 미리 고른 경우 */
@@ -222,6 +224,7 @@ public final class Setup {
         }
         if (o.lesson) for (Data.Block b : Data.require(ds, "lesson/settings.txt"))
             for (Map.Entry<String, List<String>> e : b.values.entrySet()) cfg.put(e.getKey(), Integer.parseInt(e.getValue().get(0)));
+        if (o.fixedHand) cfg.put("start_random", 0);
         if (!mapSize.equals("normal")) { // 섬 크기에 맞춰 공포·황폐 조정 (settings.txt map_small_* / map_large_*)
             cfg.merge("fear_per_spirit", cfg.getOrDefault("map_" + mapSize + "_fear", 0), Integer::sum);
             cfg.merge("blight_healthy_per_spirit", cfg.getOrDefault("map_" + mapSize + "_blight", 0), Integer::sum);

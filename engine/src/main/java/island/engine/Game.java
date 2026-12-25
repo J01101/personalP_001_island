@@ -442,10 +442,10 @@ public class Game {
         for (CardDef cd : allCards) cards.put(cd.id, cd);
         for (int i = 0; i < chosen.size(); i++) {
             Spirit s = new Spirit(i, chosen.get(i));
-            for (String id : s.def.startCards) {
+            for (String id : basicHand(s.def, cards)) {
                 CardDef cd = cards.get(id);
                 if (cd == null) throw new IllegalStateException(s.def.name + " 의 시작 카드 '" + id + "' 가 cards.txt 에 없습니다.");
-                s.hand.add(cd);
+                s.hand.add(cd); basicCards.add(id);
             }
             if (i == 0) for (String id : extraStartCards) { CardDef cd = cards.get(id); if (cd != null) s.hand.add(cd); } // 캠페인: 가져간 카드
             spirits.add(s);
@@ -461,7 +461,7 @@ public class Game {
         }
         if (c("random_setup") > 0) for (int b : used) randomizeStart(b);
         for (CardDef cd : allCards) {
-            if (extraStartCards.contains(cd.id)) continue; // 이미 시작 손에 있는 카드는 덱에 넣지 않음
+            if (extraStartCards.contains(cd.id) || basicCards.contains(cd.id)) continue; // 이미 시작 손에 있는 카드는 덱에 넣지 않음
             if (cd.type.equals("minor")) minorDeck.add(cd); else if (cd.type.equals("major")) majorDeck.add(cd);
         }
         Collections.shuffle(minorDeck, rnd); Collections.shuffle(majorDeck, rnd);
@@ -598,6 +598,21 @@ public class Game {
     private final Set<String> startGained = new HashSet<>();
     /** 피해 나누기 추천이 "한 땅에 침식Ⅱ·Ⅲ n개면 패배" 규칙을 봄 (예전 저장 게임은 false) */
     boolean stackSplit = true;
+    /** 이 판의 기본 카드 id (모든 수호자) */
+    private final Set<String> basicCards = new HashSet<>();
+    /**
+     * 수호자의 기본 카드: 대표 카드는 늘 있고, start_random 장은 후보에서 무작위로 뽑는다. 0 이면 정해진 카드 그대로.
+     * 잠긴 카드, 캠페인에서 가져온 카드, 다른 수호자가 이미 뽑은 카드는 뽑지 않는다.
+     */
+    private List<String> basicHand(SpiritDef d, Map<String, CardDef> cards) {
+        int n = c("start_random");
+        if (n <= 0 || d.cardPool.isEmpty()) return d.startCards;
+        List<String> hand = new ArrayList<>(d.fixedCards), pool = new ArrayList<>();
+        for (String id : d.cardPool) if (cards.containsKey(id) && !extraStartCards.contains(id) && !basicCards.contains(id)) pool.add(id);
+        Collections.shuffle(pool, rnd);
+        hand.addAll(pool.subList(0, Math.min(n, pool.size())));
+        return hand;
+    }
     /**
      * 시작 카드 교체: 수호자마다 소형 능력 start_pick 장 중 1장을 받고, 기본 카드 1장을 뺀다 (손패 수는 그대로).
      * 받지 않으면 원래 손패로 시작한다. 캠페인에서 가져온 카드는 빼지 않는다.
@@ -613,7 +628,7 @@ public class Game {
             startGained.add(pick.id);
             io.println(s.def.name + ": " + pick.name + " 받음");
             List<CardDef> out = new ArrayList<>(); if (!startSkip) out.add(pick);
-            for (CardDef cd : s.hand) if (cd != pick && s.def.startCards.contains(cd.id)) out.add(cd);
+            for (CardDef cd : s.hand) if (cd != pick && basicCards.contains(cd.id)) out.add(cd);
             List<String> names = new ArrayList<>(); double[] sc = new double[out.size()]; String[] why = new String[out.size()];
             for (int i = 0; i < out.size(); i++) {
                 String[] w = new String[1];
@@ -659,7 +674,7 @@ public class Game {
         m.fearGained = totalFearGained; m.terrorCards = terrorEarned; m.players = spirits.size();
         if (!spirits.isEmpty()) { // 이번 판 도중에 얻은 카드 (첫 수호자, 기본 카드와 시작할 때 받은 카드 제외)
             Spirit s = spirits.get(0); List<CardDef> all = new ArrayList<>(s.hand); all.addAll(s.discard); all.addAll(s.played);
-            for (CardDef cd : all) if (!s.def.startCards.contains(cd.id) && !extraStartCards.contains(cd.id) && !startGained.contains(cd.id) && !m.gainedCards.contains(cd.id)) m.gainedCards.add(cd.id);
+            for (CardDef cd : all) if (!basicCards.contains(cd.id) && !extraStartCards.contains(cd.id) && !startGained.contains(cd.id) && !m.gainedCards.contains(cd.id)) m.gainedCards.add(cd.id);
         }
         return m;
     }

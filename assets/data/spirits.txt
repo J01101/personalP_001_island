@@ -7,7 +7,9 @@
 # affinity : 능력 카드를 뽑을 때 이 원소가 든 카드를 최소 1장 보여 줌 (settings power_affinity=1)
 # growth : 성장 선택지 1개당 한 줄. 쉼표로 동작을 나열.
 #   reclaim_all(버린 카드 전부 회수) reclaim1 gain_power gain_minor gain_major presence:범위 energy:수
-# cards : 시작 손패(cards.txt 의 id) / start : 시작 존재를 놓을 지형(해당 지형 중 번호가 가장 큰 땅)
+# cards : 정해진 시작 손패(cards.txt 의 id). 배우는 판과 예전 저장에서 씀
+# fixed / pool : 시작 손패를 섞는 판에서 늘 받는 대표 카드 / 나머지 자리 후보 (settings start_random 장을 무작위로). 후보를 바꾸면 수호자 세기가 달라짐
+# start : 시작 존재를 놓을 지형(해당 지형 중 번호가 가장 큰 땅)
 # 원소: 불 물 돌 바람 빛 어둠 생명
 
 [spirit]
@@ -23,6 +25,8 @@ growth=presence:2,energy:2
 growth=gain_power,energy:1
 special=relight|꺼지지 않는 눈|얼룩으로 꿈조각이 파괴되면 옆 땅으로 옮겨붙음
 cards=ember_ash,ember_scorch,ember_smoke,ember_wildfire
+fixed=ember_wildfire,ember_ash
+pool=ember_scorch,ember_smoke,m_flash,m_torch,m_sparks,m_crumble,m_ashrain,m_lure,m_mirage,m_omen,m_stillness
 start=체스판,체스판
 
 [innate]
@@ -57,6 +61,8 @@ growth=gain_power,presence:1
 growth=gain_power,reclaim1
 special=fog|남는 웃음|내 꿈조각이 있는 땅에 강화되면 혼란 1
 cards=mist_echo,mist_tide,mist_shade,mist_sunken
+fixed=mist_shade,mist_sunken
+pool=mist_echo,mist_tide,m_rain,m_spring,m_doubt,m_mistsnare,m_nighthunt,m_omen,m_refuge,m_falsetrail,m_mire
 start=웅덩이,웅덩이
 
 [innate]
@@ -92,6 +98,8 @@ growth=presence:2,energy:2
 growth=gain_power,reclaim1
 special=rootguard|내 백성|내 꿈조각이 있는 땅의 주민은 공격 피해 -2
 cards=root_roar,root_sprout,root_shield,root_return
+fixed=root_roar,root_return
+pool=root_sprout,root_shield,m_thorn,m_rockfall,m_landslide,m_roots,m_stillness,m_warcry,m_refuge,m_ancestor,m_kinship
 start=버섯숲,버섯숲
 
 [innate]
@@ -127,6 +135,8 @@ growth=gain_power,presence:2
 growth=presence:0,energy:2
 special=bloom|탈바꿈|턴마다 에너지 3을 내고 카드 1장 더 낼 수 있음
 cards=seed_scatter,seed_dew,seed_thicket,seed_flower
+fixed=seed_scatter,seed_flower
+pool=seed_dew,seed_thicket,m_flash,m_roots,m_thornwall,m_thorn,m_sparks,m_ashrain,m_mirage,m_refuge,m_beasts
 start=정원,정원
 
 [innate]
