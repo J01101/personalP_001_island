@@ -96,6 +96,8 @@ class SpiritDef {
     /** 능력 뽑기 때 최소 1장은 이 원소가 든 카드로 (spirits.txt affinity=불,바람) */
     List<String> affinity = new ArrayList<>();
     List<String> startCards = new ArrayList<>();
+    /** 시작 손패를 섞을 때: 늘 받는 대표 카드 / 나머지 자리를 채울 후보 (spirits.txt fixed, pool) */
+    List<String> fixedCards = new ArrayList<>(), cardPool = new ArrayList<>();
     List<String> start = new ArrayList<>();
     List<InnateDef> innates = new ArrayList<>();
     /** 정령 고유 규칙: 키 (Game 이 처리) 와 설명 */
@@ -112,6 +114,8 @@ class SpiritDef {
         s.growth.addAll(b.all("growth"));
         String af = b.get("affinity"); if (af != null) for (String x : af.split(",")) if (!x.trim().isEmpty()) s.affinity.add(x.trim());
         for (String x : b.req("cards").split(",")) s.startCards.add(x.trim());
+        if (b.get("fixed") != null) for (String x : b.get("fixed").split(",")) s.fixedCards.add(x.trim());
+        if (b.get("pool") != null) for (String x : b.get("pool").split(",")) s.cardPool.add(x.trim());
         for (String x : b.req("start").split(",")) s.start.add(x.trim());
         return s;
     }

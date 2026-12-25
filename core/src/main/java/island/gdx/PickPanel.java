@@ -19,7 +19,9 @@ class PickPanel extends Table {
     private final Theme theme; private final IslandApp app;
     private final Label prompt;
     private final Table cards = new Table(), mine = new Table();
-    private final TextButton hint;
+    private final TextButton hint, skip;
+    /** 받지 않기를 한 번 눌러 둠 (한 번 더 누르면 확정) */
+    private boolean skipArmed; private GdxIo.Request req;
     private final HandRow hand;
 
     PickPanel(Theme theme, final IslandApp app) {
@@ -36,7 +38,12 @@ class PickPanel extends Table {
         ScrollPane sp = new ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
         win.add(sp).maxHeight(Ui.VH * 0.72f).padTop(10).row();
         hint = Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } });
-        win.add(hint).width(200).height(48).right().padTop(6).row();
+        skip = Ui.button(theme, "", "skip", new Runnable() { public void run() {
+            if (!skipArmed) { skipArmed = true; skipText(); return; }
+            setVisible(false); app.answer(req, -1);
+        } });
+        Table low = new Table(); low.add(skip).width(170).height(48).left(); low.add().growX(); low.add(hint).width(170).height(48);
+        win.add(low).growX().padTop(6).row();
         win.add(mine).growX().row();
         add(win).width(Ui.VW - 16).expand().bottom(); // 엄지가 닿는 아래쪽에
         hand = new HandRow(theme, new HandRow.Listener() {
@@ -56,7 +63,12 @@ class PickPanel extends Table {
 
     void setHints(int left) { hint.setText("추천 보기 (" + left + "번)"); hint.setDisabled(left <= 0); }
 
+    private void skipText() { skip.setText(req.ask.skipLabel + (skipArmed ? " 확정" : "")); }
+
     void show(final GdxIo.Request r) {
+        req = r; skipArmed = false;
+        skip.setVisible(r.ask.skipLabel != null);
+        if (r.ask.skipLabel != null) skipText();
         // 새 카드를 고를 때는 지금 가진 카드도 같이 (잊기·회수는 후보가 곧 내 카드라 필요 없음)
         mine.clear();
         Snapshot.SpiritView sv = r.snap == null || r.snap.current < 0 || r.snap.current >= r.snap.spirits.size() ? null : r.snap.spirits.get(r.snap.current);
