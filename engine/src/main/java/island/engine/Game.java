@@ -58,6 +58,8 @@ class Spirit {
     /** 다른 정령이 준 이번 턴 원소, 다음 턴 추가 카드 사용, 이번 턴 느린 능력을 빠르게 */
     final Map<String, Integer> giftElems = new LinkedHashMap<>();
     int extraPlays, nextExtraPlays; boolean haste;
+    /** 이번 라운드에 낸 카드가 라운드 끝에 버려지지 않고 손으로 돌아옴 (혼란 보상 회수) */
+    boolean keepPlayed;
     final Set<Object> resolved = Collections.newSetFromMap(new IdentityHashMap<>());
     Spirit(int idx, SpiritDef d) { this.idx = idx; def = d; }
     int income() { return def.energyTrack.get(energyRevealed).value; }
@@ -496,9 +498,10 @@ public class Game {
         blightPool = c("blight_healthy_base") + c("blight_healthy_per_spirit") * spirits.size(); blightCap = blightPool;
         if (run != null) {
             blightCap = run.limit; blightPool = run.limit - run.blight; curStage = run.region().stage;
-            ruleNotes.add(run.region().rounds + "라운드를 버티면 다음 지역으로. 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1");
+            boolean lastRegion = run.stage + 1 >= run.regions.size();
+            ruleNotes.add(run.region().rounds + "라운드를 버티면 " + (lastRegion ? "회차 완주. " : "다음 지역으로. ") + "침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1");
             ruleNotes.add("침식을 다 없애면 바로 되찾고, 남은 라운드마다 얼룩 " + run.earlyHeal + " 치움");
-            ruleNotes.add("얼룩은 다음 지역까지 남아요. " + run.limit + "칸을 넘으면 회차 끝");
+            ruleNotes.add((lastRegion ? "앞 지역의 얼룩이 그대로 남아 있어요. " : "얼룩은 다음 지역까지 남아요. ") + run.limit + "칸을 넘으면 회차 끝");
             if (curStage >= c("late_explore_stage")) ruleNotes.add("등장마다 침식Ⅰ +" + c("late_explore_extra"));
             if (run.enemyExtra() > 0) { setupEffects.add("all:coastal:add:explorer:" + run.enemyExtra()); ruleNotes.add("거래의 대가: 시작 때 경계마다 침식Ⅰ " + run.enemyExtra()); }
         }
@@ -619,6 +622,8 @@ public class Game {
     boolean startSwap = true;
     /** 시작 카드를 받지 않을 수 있고, 뺄 후보에 받은 카드가 없는 판인지. 이 규칙 전에 저장한 판은 받은 카드를 도로 빼는 방식 */
     boolean startSkip = true;
+    /** 혼란 보상 회수가 이번 라운드에 낸 카드까지 돌려줌 (예전 저장은 버린 카드만) */
+    boolean reclaimPlayed = true;
     /** 시작할 때 받은 카드 id (이번 판에서만 씀: 캠페인 '카드 가져가기' 후보가 아님) */
     private final Set<String> startGained = new HashSet<>();
     /** 피해 나누기 추천이 "한 땅에 침식Ⅱ·Ⅲ n개면 패배" 규칙을 봄 (예전 저장 게임은 false) */
@@ -831,7 +836,8 @@ public class Game {
 
     void cleanup() {
         for (Spirit s : spirits) {
-            s.discard.addAll(s.played); s.played.clear(); s.elems.clear();
+            if (s.keepPlayed && !s.played.isEmpty()) io.println(s.def.name + ": 낸 카드 " + s.played.size() + "장이 손으로 돌아옴");
+            (s.keepPlayed ? s.hand : s.discard).addAll(s.played); s.keepPlayed = false; s.played.clear(); s.elems.clear();
             s.giftElems.clear(); s.haste = false; s.resolved.clear();
         }
         for (Land l : lands) { for (List<Integer> h : l.hurt) h.clear(); l.defend = 0; l.shelter = false; l.ambush = false; l.strife = Math.min(l.strife, l.invaders()); }
@@ -1595,7 +1601,7 @@ public class Game {
                 case "blight": for (int i = 0; i < Integer.parseInt(p[1]) && !over; i++) addBlight(l, true); break;
                 case "plays_all": { for (Spirit x : spirits) x.nextExtraPlays += Integer.parseInt(p[1]); io.println("  다음 턴 카드 사용 +" + p[1]); break; }
                 case "gain_minor_all": { for (Spirit x : spirits) { if (spirits.size() > 1) io.println("  " + x.def.name + ":"); gainPower(x, false); } break; }
-                case "reclaim_all_spirits": { for (Spirit x : spirits) { x.hand.addAll(x.discard); x.discard.clear(); } io.println("  버린 카드 모두 회수"); break; }
+                case "reclaim_all_spirits": { for (Spirit x : spirits) { x.hand.addAll(x.discard); x.discard.clear(); x.keepPlayed = reclaimPlayed; } io.println(reclaimPlayed ? "  버린 카드 모두 회수. 이번 라운드에 낸 카드도 라운드가 끝나면 손으로" : "  버린 카드 모두 회수"); break; }
                 case "energy_all": {
                     int n = Integer.parseInt(p[1]);
                     for (Spirit x : spirits) { x.energy = Math.max(0, x.energy + n); }
