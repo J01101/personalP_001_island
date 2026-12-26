@@ -508,7 +508,7 @@ public class Game {
                 for (int i = 0; i < run.crossing; i++) border.get(i % border.size()).towns++;
                 ruleNotes.add("앞 지역에서 못 없앤 침식Ⅱ " + run.crossing + "개가 경계로 넘어왔어요");
             }
-            if (curStage >= c("late_explore_stage")) ruleNotes.add("등장마다 침식Ⅰ +" + c("late_explore_extra"));
+            if (curStage >= c("late_explore_stage") && c("late_explore_extra") > 0) ruleNotes.add((lateFrom() > 1 ? lateFrom() + "라운드부터 " : "") + "등장마다 침식Ⅰ +" + c("late_explore_extra"));
             if (run.enemyExtra() > 0) { setupEffects.add("all:coastal:add:explorer:" + run.enemyExtra()); ruleNotes.add("거래의 대가: 시작 때 경계마다 침식Ⅰ " + run.enemyExtra()); }
         }
         if (!blightCards.isEmpty()) blightCard = blightCards.get(rnd.nextInt(blightCards.size()));
@@ -2187,7 +2187,7 @@ public class Game {
         current = null;
         phase = "invader";
         phaseFx(true, "앨리스의 차례", (round >= c("events_from") && c("events") > 0 ? "이벤트, " : "") + "혼란 카드, 공격, 강화, 등장 순서\n공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
-                + (!deckStage.isEmpty() && c("late_explore_extra") > 0 && deckStage.get(0) >= c("late_explore_stage") ? "\n후반 몰아치기: 등장마다 침식Ⅰ +" + c("late_explore_extra") : ""));
+                + (!deckStage.isEmpty() && lateExtra(deckStage.get(0)) > 0 ? "\n후반 몰아치기: 등장마다 침식Ⅰ +" + lateExtra(deckStage.get(0)) : ""));
         io.println("\n====== 앨리스의 차례 ======");
         tut("invader", Tutorial.INVADER);
         if (!io.visual()) { io.println(forecast()); io.pause(); }
@@ -2217,7 +2217,7 @@ public class Game {
         }
         String card = invaderDeck.remove(0);
         curStage = deckStage.remove(0);
-        if (curStage >= c("late_explore_stage") && c("late_explore_extra") > 0) io.tip("late", "현실 " + curStage + "단계", Tips.LATE);
+        if (lateExtra(curStage) > 0) io.tip("late", "현실 " + curStage + "단계", Tips.LATE);
         io.event("draw_invader", -1, -1, slotText(card) + " 지형에 침식이 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(card));
         explore(card);
         if (curStage == 2 && !escalations.isEmpty()) {
@@ -2237,6 +2237,12 @@ public class Game {
         return false;
     }
 
+    /** 후반 압박이 켜지는 라운드. 옛 기록은 처음부터 (lateDelay 끔) */
+    int lateFrom() { return lateDelay ? c("late_explore_from_round") : 0; }
+
+    /** 지금 라운드에 stage 단계 현실 카드로 등장할 때 땅마다 더 오는 침식Ⅰ */
+    int lateExtra(int stage) { return stage >= c("late_explore_stage") && round >= lateFrom() ? c("late_explore_extra") : 0; }
+
     void explore(String card) {
         io.println("\n-- 등장: " + slotText(card));
         List<Land> targets = new ArrayList<>();
@@ -2248,7 +2254,7 @@ public class Game {
         }
         for (Land l : targets) {
             if (l.wilds > 0) { io.tip("wilds", "미로", Tips.WILDS); l.wilds--; io.println("  [" + l.id + "] " + l.def.name + " : 미로에 막혀 등장 실패 (미로 1 제거)"); ev("blocked", l, "미로가 등장을 막음"); continue; }
-            int n = 1 + (l.def.coastal ? rule("explore_coastal_extra") : 0) + (curStage >= c("late_explore_stage") ? c("late_explore_extra") : 0); // 후반 압박 (기본 침략 3단계부터)
+            int n = 1 + (l.def.coastal ? rule("explore_coastal_extra") : 0) + lateExtra(curStage); // 후반 압박 (기본 침략 3단계부터)
             if (l.beasts > 0 && c("beast_scare") > 0) { // 짐승이 정찰대 1개를 쫓아내고 함께 사라짐
                 io.tip("beasts", "병정이란?", Tips.BEASTS);
                 l.beasts--; n--;
@@ -2330,6 +2336,8 @@ public class Game {
     private static final int ROOTGUARD = 2;
     /** "내 백성"을 꿈조각이 부서지기 전에 재는지 (예전 저장은 부서진 뒤에 재서 예보와 달랐음) */
     boolean wardFirst = true;
+    /** 옛 기록 재생용: 끄면 후반 압박이 late_explore_from_round 를 기다리지 않음 */
+    boolean lateDelay = true;
     /** 침식의 피해 dmg 중 주민이 받는 피해 */
     int nativeHit(Land l, int dmg) { return specialHere(l, "rootguard") != null ? Math.max(0, dmg - ROOTGUARD) : dmg; }
 

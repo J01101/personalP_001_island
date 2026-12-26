@@ -28,6 +28,8 @@ close=1
 fear_base=4
 terror_level2_at=5
 terror_level3_at=9
+# 토끼굴의 등장 +1은 2라운드부터 (첫 등장과 1라운드에는 없음)
+late_explore_from_round=2
 
 [region]
 id=court
