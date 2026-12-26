@@ -1729,7 +1729,7 @@ public class Game {
                 case "beast_if_none": if (beasts == 0) beasts = 1; break;
                 case "damage": case "native_strike": case "damage_per_native": case "beast_strike": {
                     if (p[0].equals("native_strike") && !shelter) { // 먼저 맞고 살아남은 원주민만 싸움
-                        int hit = Math.max(0, ravageDamageOf(inv[0], inv[1], inv[2], 0, 0) - def);
+                        int hit = nativeHit(l, Math.max(0, ravageDamageOf(inv[0], inv[1], inv[2], 0, 0) - def));
                         int lost = Math.min(nat, hit / c("native_hp"));
                         if (lost > 0) { nat -= lost; other.add("주민 " + lost + "명 희생"); }
                     }
@@ -1772,7 +1772,7 @@ public class Game {
                 }
                 case "downgrade": for (int k = 0; k < n; k++) { if (inv[2] > 0) { inv[2]--; inv[1]++; other.add("침식Ⅲ을 침식Ⅱ로"); } else if (inv[1] > 0) { inv[1]--; inv[0]++; other.add("침식Ⅱ를 침식Ⅰ로"); } } break;
                 case "skip_build": skipB = true; other.add("다음 강화 무효"); break;
-                case "skip_ravage": skipR = true; other.add("다음 공격 무효"); break;
+                case "skip_ravage": skipR = true; other.add("다음 공격 무효" + (l.ambush && l.natives > 0 && beforeInvaders() && ravageSlot != null && matchesCard(l, ravageSlot) ? " (공격이 없어 주민의 먼저 반격도 없음)" : "")); break;
                 case "shelter": shelter = true; other.add("주민 보호"); break;
                 case "add_native": nat += n; other.add("주민 +" + n); break;
                 case "remove_blight": { int r = Math.min(blight, n); blight -= r; if (r > 0) other.add("얼룩 -" + r); break; }
@@ -2293,12 +2293,13 @@ public class Game {
                 + (makesBlight ? "" : " → 얼룩 없음" + (blightThreat.contains(l) ? " (막음!)" : "")));
         ravaged.add(l);
         ev("ravage", l, "공격! 피해 " + real);
+        Spirit guard = specialHere(l, "rootguard"); // 공격이 시작될 때 꿈조각이 있었으면, 이 공격으로 꿈조각이 부서져도 주민을 지킨다 (예보와 같게)
         if (makesBlight) addBlight(l, true);
+        if (!wardFirst) guard = specialHere(l, "rootguard");
         else if (blightThreat.contains(l)) { rPrevented++; ev("prevented", l, "얼룩 막음!"); }
         if (over) return;
         int toNatives = real;
-        Spirit guard = specialHere(l, "rootguard");
-        if (guard != null && l.natives > 0 && real > 0) { toNatives = nativeHit(l, real); io.println("    " + guard.def.specialName + ": 주민이 받는 피해 -" + ROOTGUARD); }
+        if (guard != null && l.natives > 0 && real > 0) { toNatives = Math.max(0, real - ROOTGUARD); io.println("    " + guard.def.specialName + ": 주민이 받는 피해 -" + ROOTGUARD); }
         int killed = l.shelter ? 0 : Math.min(l.natives, toNatives / c("native_hp"));
         if (l.shelter && l.natives > 0) io.println("    주민은 피난처에 숨어 무사");
         if (killed > 0) { l.natives -= killed; rNativesLost += killed; totalNativesLost += killed; io.println("    주민 " + killed + "명 희생"); ev("native_lost", l, "주민 " + killed + "명 희생"); }
@@ -2327,6 +2328,8 @@ public class Game {
 
     /** 고유 규칙 rootguard: 그 수호자의 꿈조각이 있는 땅은 주민이 받는 피해가 이만큼 줄어든다 */
     private static final int ROOTGUARD = 2;
+    /** "내 백성"을 꿈조각이 부서지기 전에 재는지 (예전 저장은 부서진 뒤에 재서 예보와 달랐음) */
+    boolean wardFirst = true;
     /** 침식의 피해 dmg 중 주민이 받는 피해 */
     int nativeHit(Land l, int dmg) { return specialHere(l, "rootguard") != null ? Math.max(0, dmg - ROOTGUARD) : dmg; }
 
