@@ -92,8 +92,15 @@ class PickPanel extends Table {
         float w = (Ui.VW - 44) / perRow - 10, h = n > 6 ? 200 : getHeight() > 1080 ? 290 : 244;
         if (perRow == 1) w = 260;
         for (int i = 0; i < n; i++) {
-            final int idx = i;
-            CardView cv = new CardView(theme, r.ask.cards.get(i), w, h, false, false, null, null);
+            final int idx = i; final Snapshot.CardView card = r.ask.cards.get(i);
+            if (card.was != null) { // 지금 카드 → 바뀐 카드를 한 줄에 하나씩
+                Table f = new Table(); f.setBackground(theme.box(Theme.PANEL, Theme.LINE, 15)); f.pad(8); f.setTouchable(Touchable.enabled);
+                f.add(new CardChange(theme, card.was, card, Ui.VW - 76, 222, false));
+                f.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx, null); } });
+                cards.add(f).width(Ui.VW - 56).padBottom(8).row(); frames.add(f);
+                continue;
+            }
+            CardView cv = new CardView(theme, card, w, h, false, false, null, null);
             cv.setTouchable(Touchable.enabled);
             cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx, null); } });
             Table f = new Table(); f.add(cv).size(w, h).pad(5);

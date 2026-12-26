@@ -33,6 +33,8 @@ public final class Snapshot {
         public String range = "", target = "", targetLong = "";
         /** 추가 조건 (원소 강화 등) 한 줄씩. 없으면 빈 목록 */
         public List<String> conds = new ArrayList<>();
+        /** 이 카드로 바뀌기 전의 카드 (강화, 대표 카드 바꾸기를 고를 때만) */
+        public CardView was;
     }
     /** 캠페인: 판 밖의 나머지 지도 (흐리게 그림). 좌표는 LandView 와 같은 지도판 1 기준 */
     public static final class GhostView { public String terrain; public int row, col; /** 회차에서 이미 되찾은 지역의 이름 (아니면 null) */ public String kept; }

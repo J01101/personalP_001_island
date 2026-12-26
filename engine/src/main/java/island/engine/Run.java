@@ -156,7 +156,7 @@ public final class Run {
 
     public Snapshot.CardView cardView(String id) { CardDef c = cardDefs.get(id); return c == null ? null : Snapshot.card(upped(c) ? c.up() : c); }
     /** 강화하면 이렇게 됨 (고르는 화면) */
-    public Snapshot.CardView upgradedView(String id) { return Snapshot.card(cardDefs.get(id).up()); }
+    public Snapshot.CardView upgradedView(String id) { Snapshot.CardView v = Snapshot.card(cardDefs.get(id).up()); v.was = cardView(id); return v; }
     /** 강화한 카드인지. 대표 카드는 갈래로 바뀌어도 강화가 따라간다 */
     boolean upped(CardDef c) { return ups.contains(c.id) || c.base != null && ups.contains(c.base); }
 

@@ -2860,8 +2860,8 @@ public class Game {
             Snapshot.CardView v = Snapshot.card(c);
             String label = c.describe();
             if (c.base != null) {
-                String old = owned(s, c.base).name;
-                v.text += "\n바뀌는 카드: " + old; label += " (바뀌는 카드: " + old + ")";
+                CardDef old = owned(s, c.base);
+                v.was = Snapshot.card(old); label += " (바뀌는 카드: " + old.name + ")";
             }
             a.cards.add(v); a.labels.add(label);
         }
