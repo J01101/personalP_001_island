@@ -57,6 +57,11 @@ class StartScreen extends Table {
         setVisible(false);
     }
 
+    private Label wonder;
+    private static float titleTop() { return (float) Gdx.graphics.getHeight() / Gdx.graphics.getWidth() < 2f ? 40 : 134; }
+    /** 화면 높이가 바뀌면 제목 자리를 다시 맞춘다 */
+    void fitTitle() { if (wonder != null && wonder.getParent() == this) { getCell(wonder).padTop(titleTop()); invalidate(); } }
+
     /** 처음 메뉴. resume 이 null 이 아니면 이어하기 버튼을 보여 준다. */
     void showMenu(String resume) {
         resumeInfo = resume;
@@ -67,7 +72,8 @@ class StartScreen extends Table {
             Image im = new Image(new TextureRegionDrawable(bg), Scaling.fill);
             im.setFillParent(true); im.setTouchable(Touchable.disabled); addActor(im);
         }
-        add(Ui.label(theme, "Wonder", "title", null)).height(84).padTop((float) Gdx.graphics.getHeight() / Gdx.graphics.getWidth() < 2f ? 40 : 134).row();
+        wonder = Ui.label(theme, "Wonder", "title", null);
+        add(wonder).height(84).padTop(titleTop()).row();
         add(Ui.label(theme, "Land", "title", null)).height(84).row();
         add().expandY().row();
         final float W = 420;
@@ -91,6 +97,13 @@ class StartScreen extends Table {
         box.add(small).width(W).padTop(11).row();
         box.add(Ui.label(theme, profile.games == 0 ? "" : profile.games + "판 " + profile.wins + "승 · 최고 점수 " + profile.bestScore + " · 업적 " + profile.achieved.size() + "/" + Profile.ACHIEVEMENTS.length, "small", Theme.TEXT_DIM)).height(26).padTop(10).row();
         add(box).padBottom(26);
+        if (IslandApp.fullscreen != null) { // 오른쪽 위 전체화면 버튼 (켜져 있으면 숨김. 끄기는 게임 메뉴나 뒤로 가기)
+            final TextButton full = Ui.button(theme, "전체화면", new Runnable() { public void run() { IslandApp.fullscreen.toggle(); } });
+            Table corner = new Table() { @Override public void act(float dt) { super.act(dt); full.setVisible(IslandApp.canFullscreen() && !IslandApp.fullscreen.on()); } };
+            corner.setFillParent(true); corner.setTouchable(Touchable.childrenOnly);
+            corner.top().right().add(full).size(124, 50).pad(10);
+            addActor(corner);
+        }
         setVisible(true);
         toFront();
     }

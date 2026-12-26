@@ -68,6 +68,8 @@ public class IslandApp extends ApplicationAdapter {
     private ShapeRenderer sr;
     private GdxIo io;
     private Ui.Layout lay;
+    /** 게임 화면 전체 (위 막대 · 지도 · 아래 칸) */
+    private Table root;
     private Setup.Catalog catalog;
     private final SaveStore save = new SaveStore();
     private final StartQueue<GameSpec> startQueue = new StartQueue<>();
@@ -277,6 +279,16 @@ public class IslandApp extends ApplicationAdapter {
     public interface Copier { boolean copy(String text); }
     public static Copier copier;
 
+    /** 전체화면 켜고 끄기. 바꿀 수 있는 곳(전체화면을 지원하는 브라우저)에서만 실행기가 끼운다 */
+    public interface Fullscreen {
+        /** 지금 켜거나 끌 수 있는지. 홈 화면 아이콘으로 열어 이미 전체화면이면 false */
+        boolean available();
+        boolean on();
+        void toggle();
+    }
+    public static Fullscreen fullscreen;
+    static boolean canFullscreen() { return fullscreen != null && fullscreen.available(); }
+
     /** 클립보드로 복사 (웹은 브라우저용 copier). 성공하면 true */
     static boolean copyText(String t) {
         try {
@@ -342,7 +354,7 @@ public class IslandApp extends ApplicationAdapter {
 
     // ================================================================ 화면 구성
     private void buildUi() {
-        Table root = new Table();
+        root = new Table();
         root.setFillParent(true);
         root.setBackground(theme.tint(Theme.BG));
         stage.addActor(root);
@@ -458,6 +470,7 @@ public class IslandApp extends ApplicationAdapter {
         menu.item("아이콘 설명", new Runnable() { public void run() { mapArea.toggleLegend(); } });
         menu.item("도움말", new Runnable() { public void run() { toggleInfo(InfoOverlay.HELP); } });
         menu.item("설정 · 저장", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } });
+        if (canFullscreen()) menu.item(fullscreen.on() ? "전체화면 끄기" : "전체화면", new Runnable() { public void run() { fullscreen.toggle(); } });
         if (info.host.inGame()) {
             menu.item("처음 화면으로 (저장됨)", new Runnable() { public void run() { info.host.quitToMenu(); } });
             if (isRun(curSpec)) menu.item("회차 포기", new Runnable() { public void run() {
@@ -849,7 +862,17 @@ public class IslandApp extends ApplicationAdapter {
         }
     }
 
-    @Override public void resize(int width, int height) { stage.getViewport().update(width, height, true); }
+    @Override public void resize(int width, int height) {
+        stage.getViewport().update(width, height, true);
+        // 전체화면을 켜고 끄면 화면 높이가 달라진다: 아래 칸 높이와 처음 화면의 제목 자리를 다시 맞춘다
+        float h = new Ui.Layout(stage.getHeight()).panelH;
+        if (h != lay.panelH) {
+            lay = new Ui.Layout(stage.getHeight());
+            root.getCell(panel).height(h); root.invalidateHierarchy();
+            panel.setPanelHeight(h);
+        }
+        start.fitTitle();
+    }
 
     @Override public void dispose() {
         if (io != null) io.shutdown();

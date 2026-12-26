@@ -41,7 +41,7 @@ JDK 17 이상이 필요합니다.
 
 - **PC**: `play.bat` 더블클릭 또는 `./gradlew desktop:run` (창은 갤럭시 S21 크기 360x800으로 열림)
   - 옵션: `--seed=42` 같은 판 재현, `--size=WxH` 창 크기, `--auto` 개발 점검용 자동 진행
-- **웹(폰 브라우저)**: master 에 푸시하면 GitHub Actions 가 빌드해 GitHub Pages 에 올립니다. 로컬 빌드는 `./gradlew web:dist`
+- **웹(폰 브라우저)**: master 에 푸시하면 GitHub Actions 가 빌드해 GitHub Pages 에 올립니다. 로컬 빌드는 `./gradlew web:dist`. 폰에서 홈 화면에 추가하면 전체화면으로 열립니다
 - **안드로이드**: Android Studio 로 폴더를 열고 Run, 또는 `./gradlew android:assembleDebug`
 - **콘솔**: `run.bat` / `./run.sh`
   - 밸런스 확인: `--games 300 --seed 7 --players 1 --difficulty 2` (승률, 패배 원인, 이긴 판 평균 라운드)
