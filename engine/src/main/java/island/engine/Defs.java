@@ -160,6 +160,8 @@ class LandDef {
 
 class BlightDef {
     String name, flip = "", round = "none", text; int perSpirit; boolean cascadeNative;
+    /** 뒤집힐 때 한 번만 일어나고 끝나는 카드 (그 뒤에는 예보에 효과를 다시 적지 않음) */
+    boolean once() { return !flip.isEmpty() && round.equals("none") && !cascadeNative; }
     static BlightDef from(Data.Block b) {
         BlightDef d = new BlightDef();
         d.name = b.req("name"); d.perSpirit = b.getInt("per_spirit", 4);

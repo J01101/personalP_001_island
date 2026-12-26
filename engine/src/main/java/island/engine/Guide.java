@@ -6,7 +6,8 @@ import java.util.*;
 public final class Guide {
     private Guide() { }
     /** 주제 이름 -> 설명. 순서대로 탭이 된다. */
-    public static LinkedHashMap<String, String> topics() {
+    public static LinkedHashMap<String, String> topics(Snapshot s) {
+        int at2 = s != null ? s.stageAt[1] : 4, at3 = s != null ? s.stageAt[2] : 7; // 회차 시험판은 더 적은 장수로 오름
         LinkedHashMap<String, String> m = new LinkedHashMap<>();
         m.put("기본 규칙", Tutorial.forScreen("intro", Tutorial.INTRO));
         m.put("지도", Tutorial.BOARD_VISUAL);
@@ -16,7 +17,7 @@ public final class Guide {
         m.put("능력 해결", Tutorial.FAST + "\n\n" + Tutorial.SLOW);
         m.put("침식", Tutorial.INVADER);
         m.put("혼란·승리", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n\n"
-                + "1단계: 침식 0이면 승리\n2단계 (혼란 카드 4장): 침식Ⅱ·침식Ⅲ 0이면 승리\n3단계 (혼란 카드 7장): 침식Ⅲ 0이면 승리");
+                + "1단계: 침식 0이면 승리\n2단계 (혼란 카드 " + at2 + "장): 침식Ⅱ·침식Ⅲ 0이면 승리\n3단계 (혼란 카드 " + at3 + "장): 침식Ⅲ 0이면 승리");
         m.put("병정", Tips.BEASTS_LONG);
         m.put("토큰", Tutorial.TOKENS);
         m.put("거점", "내 꿈조각이 3개 이상인 땅 = 거점\n'거점:' 줄이 있는 카드를 거점에 쓰면 효과 추가");

@@ -1,7 +1,7 @@
 # 공포 보상. 공포 카드가 발동할 때마다 아래에서 무작위 3개를 보여 주고 하나를 고른다 (settings.txt rewards=1, 튜토리얼 판은 없음).
 #  name   = 고를 때 보이는 짧은 이름
 #  effect = 효과 (카드·이벤트와 같은 문법. pick:조건:효과 = 땅 하나 고르기, energy_all:N, fear:N,
-#           plays_all:N = 다음 턴 모든 정령 카드 사용 +N, reclaim_all_spirits = 모든 정령 버린 카드 전부 회수)
+#           plays_all:N = 다음 턴 모든 정령 카드 사용 +N, reclaim_all_spirits = 모든 정령 버린 카드 전부 회수, 이번 라운드에 낸 카드도 라운드가 끝나면 손으로)
 #  score  = 자동 플레이·추천이 고르는 점수 (높을수록 먼저)
 
 [reward]
@@ -50,7 +50,7 @@ effect=plays_all:1
 score=2
 
 [reward]
-name=버린 카드 전부 회수
+name=낸 카드까지 전부 회수
 effect=reclaim_all_spirits
 score=1
 

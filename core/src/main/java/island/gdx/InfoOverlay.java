@@ -178,7 +178,7 @@ class InfoOverlay extends Table {
 
     // ---------------------------------------------------------------- 도움말 (주제 탭)
     private void help(final Snapshot snap, final String phaseHelp) {
-        final Map<String, String> topics = Guide.topics();
+        final Map<String, String> topics = Guide.topics(snap);
         List<String> names = new ArrayList<>();
         names.add("지금 단계"); names.addAll(topics.keySet());
         if (helpTopic == null || !names.contains(helpTopic)) helpTopic = "지금 단계";

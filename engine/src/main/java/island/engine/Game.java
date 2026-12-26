@@ -58,6 +58,8 @@ class Spirit {
     /** 다른 정령이 준 이번 턴 원소, 다음 턴 추가 카드 사용, 이번 턴 느린 능력을 빠르게 */
     final Map<String, Integer> giftElems = new LinkedHashMap<>();
     int extraPlays, nextExtraPlays; boolean haste;
+    /** 이번 라운드에 낸 카드가 라운드 끝에 버려지지 않고 손으로 돌아옴 (혼란 보상 회수) */
+    boolean keepPlayed;
     final Set<Object> resolved = Collections.newSetFromMap(new IdentityHashMap<>());
     Spirit(int idx, SpiritDef d) { this.idx = idx; def = d; }
     int income() { return def.energyTrack.get(energyRevealed).value; }
@@ -378,17 +380,20 @@ public class Game {
         sb.append("  혼란 +").append(rFear).append(rTerror > 0 ? " · 혼란 카드 " + rTerror + "장!" : "").append(" · 다음 카드까지 ").append(fearCap - fear).append("\n");
         String goal = winGoalName(); int remain = winGoalLeft();
         sb.append("  승리까지: ").append(goal).append(" ").append(remain).append("개 (혼란 단계 ").append(terrorLevel()).append(")\n");
-        int roundsLeft = run != null ? run.region().rounds - round : invaderDeck.size();
-        sb.append("  남은 라운드 약 ").append(roundsLeft).append("\n");
+        int roundsLeft = run != null ? run.region().rounds - round : invaderDeck.size() + 1; // 덱이 0이어도 다음 등장 차례까지 한 라운드가 더 있음
+        if (holdRounds > 0) sb.append("  ").append(roundsLeft).append("라운드 더 버티면 승리\n");
+        else sb.append("  남은 라운드 약 ").append(roundsLeft).append("\n");
         sb.append("##################################");
         io.println(sb.toString());
         // 화면용 정리 (라운드 결과 창이 칸으로 그림)
         summaryData = "round=" + round + ";killed=" + killed + ";kp=" + String.join(", ", kp) + ";invFrom=" + rInvadersStart + ";invTo=" + inv
                 + ";blight=" + rBlight + ";prevented=" + rPrevented + ";bUsed=" + (blightCap - blightPool) + ";bCap=" + blightCap
                 + ";natLost=" + rNativesLost + ";preLost=" + rPresenceLost + ";fear=" + rFear + ";terror=" + rTerror + ";fearLeft=" + (fearCap - fear)
-                + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + ";rounds=" + roundsLeft + (run != null ? ";run=1" : "");
+                + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + ";rounds=" + roundsLeft + (run != null ? ";run=1" : "") + (holdRounds > 0 ? ";hold=1" : "");
         try { io.pause(); } finally { summaryData = null; }
     }
+    /** 덱 끝까지 버티면 이기는 판(win_deck_out)에서 버텨야 하는 라운드. 0 = 그런 규칙 없음 */
+    int holdRounds;
     /** 라운드 결과 창용 값 ("키=값;..."), 결과를 보여 주는 동안만 */
     String summaryData;
     void showBoard() {
@@ -399,7 +404,7 @@ public class Game {
                 fear, fearCap, terrorLevel(), terrorEarned, terrorDeck.size(), blightPool));
         io.println(String.format("현실 트랙 - 공격: %s | 강화: %s | 다음 등장 단계 %s (남은 카드 %d)",
                 slotText(ravageSlot), slotText(buildSlot), invaderDeck.isEmpty() ? "-" : nextStage(), invaderDeck.size()));
-        io.println("승리 조건(현재): " + winText());
+        io.println("승리 조건(현재): " + winText() + (holdRounds > 0 ? " / " + holdRounds + "라운드까지 버텨도 승리" : ""));
         if (adversary != null || scenarioDef != null)
             io.println("적대 세력: " + (adversary != null ? adversary.name + " " + adversaryLevel + "단계" : "없음") + " | 시나리오: " + (scenarioDef != null ? scenarioDef.name : "없음")
                     + (lossText().isEmpty() ? "" : " | 특수 패배: " + lossText()));
@@ -493,9 +498,10 @@ public class Game {
         blightPool = c("blight_healthy_base") + c("blight_healthy_per_spirit") * spirits.size(); blightCap = blightPool;
         if (run != null) {
             blightCap = run.limit; blightPool = run.limit - run.blight; curStage = run.region().stage;
-            ruleNotes.add(run.region().rounds + "라운드를 버티면 다음 지역으로. 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1");
+            boolean lastRegion = run.stage + 1 >= run.regions.size();
+            ruleNotes.add(run.region().rounds + "라운드를 버티면 " + (lastRegion ? "회차 완주. " : "다음 지역으로. ") + "침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1");
             ruleNotes.add("침식을 다 없애면 바로 되찾고, 남은 라운드마다 얼룩 " + run.earlyHeal + " 치움");
-            ruleNotes.add("얼룩은 다음 지역까지 남아요. " + run.limit + "칸을 넘으면 회차 끝");
+            ruleNotes.add((lastRegion ? "앞 지역의 얼룩이 그대로 남아 있어요. " : "얼룩은 다음 지역까지 남아요. ") + run.limit + "칸을 넘으면 회차 끝");
             if (curStage >= c("late_explore_stage")) ruleNotes.add("등장마다 침식Ⅰ +" + c("late_explore_extra"));
             if (run.enemyExtra() > 0) { setupEffects.add("all:coastal:add:explorer:" + run.enemyExtra()); ruleNotes.add("거래의 대가: 시작 때 경계마다 침식Ⅰ " + run.enemyExtra()); }
         }
@@ -616,6 +622,8 @@ public class Game {
     boolean startSwap = true;
     /** 시작 카드를 받지 않을 수 있고, 뺄 후보에 받은 카드가 없는 판인지. 이 규칙 전에 저장한 판은 받은 카드를 도로 빼는 방식 */
     boolean startSkip = true;
+    /** 혼란 보상 회수가 이번 라운드에 낸 카드까지 돌려줌 (예전 저장은 버린 카드만) */
+    boolean reclaimPlayed = true;
     /** 시작할 때 받은 카드 id (이번 판에서만 씀: 캠페인 '카드 가져가기' 후보가 아님) */
     private final Set<String> startGained = new HashSet<>();
     /** 피해 나누기 추천이 "한 땅에 침식Ⅱ·Ⅲ n개면 패배" 규칙을 봄 (예전 저장 게임은 false) */
@@ -783,6 +791,7 @@ public class Game {
         io.tip("win", "어떻게 이기나요?", Tips.WIN);
         for (Land x : lands) if (x.beasts > 0) { io.tip("beasts", "병정이란?", Tips.BEASTS); break; }
         String first = invaderDeck.remove(0); deckStage.remove(0);
+        if (rule("win_deck_out") > 0 && run == null) holdRounds = invaderDeck.size() + 1;
         io.event("draw_invader", -1, -1, slotText(first) + " 지형에 침식이 처음 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(first));
         explore(first);
         buildSlot = first;
@@ -827,7 +836,8 @@ public class Game {
 
     void cleanup() {
         for (Spirit s : spirits) {
-            s.discard.addAll(s.played); s.played.clear(); s.elems.clear();
+            if (s.keepPlayed && !s.played.isEmpty()) io.println(s.def.name + ": 낸 카드 " + s.played.size() + "장이 손으로 돌아옴");
+            (s.keepPlayed ? s.hand : s.discard).addAll(s.played); s.keepPlayed = false; s.played.clear(); s.elems.clear();
             s.giftElems.clear(); s.haste = false; s.resolved.clear();
         }
         for (Land l : lands) { for (List<Integer> h : l.hurt) h.clear(); l.defend = 0; l.shelter = false; l.ambush = false; l.strife = Math.min(l.strife, l.invaders()); }
@@ -875,7 +885,7 @@ public class Game {
         if (s.extraPlays > 0) io.println("동료의 도움으로 이번 턴 카드 사용 +" + s.extraPlays);
         if (special(s, "bloom") && s.energy >= c("bloom_cost") && s.hand.size() > plays) {
             int cost = c("bloom_cost");
-            Io.Ask ba = new Io.Ask(s.def.name.split(" ")[0] + " 무르익음: 에너지 " + cost + " 내고 이번 턴 카드 1장 더 낼까요?");
+            Io.Ask ba = new Io.Ask(s.def.name.split(" ")[0] + " 탈바꿈: 에너지 " + cost + " 내고 이번 턴 카드 1장 더 낼까요?");
             ba.labels.add("카드 +1 (에너지 " + s.energy + " → " + (s.energy - cost) + ")"); ba.labels.add("그대로");
             // 남는 에너지로 손패의 카드를 하나 더 낼 수 있을 때만 이득
             int left = s.energy - cost, cheapest = 99;
@@ -883,7 +893,7 @@ public class Game {
             boolean good = left >= cheapest + Math.min(2, plays);
             ba.scores = new double[] { good ? 2 : 0.5, 1 };
             ba.reasons = new String[] { good ? "남는 에너지로 카드를 더 낼 수 있음" : "에너지가 빠듯함", "에너지를 아껴 비싼 카드에" };
-            if (io.ask(ba) == 0) { s.energy -= cost; plays++; io.println(s.def.name + ": 무르익음, 에너지 -" + cost + ", 이번 턴 카드 +1"); }
+            if (io.ask(ba) == 0) { s.energy -= cost; plays++; io.println(s.def.name + ": 탈바꿈, 에너지 -" + cost + ", 이번 턴 카드 +1"); }
         }
         s.recomputeElements(); // 고르는 동안에도 원소 합계와 선천 능력 단계가 보이게
         while (true) {
@@ -1420,7 +1430,7 @@ public class Game {
                     os[i] = mv ? 2 : 1;
                     orr[i] = mv ? "먼저 옮겨 두면 피해를 한곳에 모음" : "순서 상관없음";
                 }
-                Io.Ask oa = new Io.Ask(s.def.name + (pending.size() == 1 ? (mayPass() ? " - 남은 능력 1장: 쓰거나 넘기세요" : " - 남은 능력 1장: 눌러서 쓰세요") : " - 해결할 능력 순서를 고르세요:"));
+                Io.Ask oa = new Io.Ask(s.def.name + (pending.size() == 1 ? (mayPass() ? " - 남은 능력 1장: 쓰거나 넘기세요" : io.visual() ? " - 남은 능력 1장: 눌러서 쓰세요" : " - 남은 능력 1장: 번호로 쓰세요") : " - 해결할 능력 순서를 고르세요:"));
                 oa.labels.addAll(names); oa.scores = os; oa.reasons = orr;
                 oa.kind = Io.KIND_ORDER; oa.ids = new ArrayList<>(); oa.cards = new ArrayList<>();
                 for (Object x : pending) {
@@ -1591,7 +1601,7 @@ public class Game {
                 case "blight": for (int i = 0; i < Integer.parseInt(p[1]) && !over; i++) addBlight(l, true); break;
                 case "plays_all": { for (Spirit x : spirits) x.nextExtraPlays += Integer.parseInt(p[1]); io.println("  다음 턴 카드 사용 +" + p[1]); break; }
                 case "gain_minor_all": { for (Spirit x : spirits) { if (spirits.size() > 1) io.println("  " + x.def.name + ":"); gainPower(x, false); } break; }
-                case "reclaim_all_spirits": { for (Spirit x : spirits) { x.hand.addAll(x.discard); x.discard.clear(); } io.println("  버린 카드 모두 회수"); break; }
+                case "reclaim_all_spirits": { for (Spirit x : spirits) { x.hand.addAll(x.discard); x.discard.clear(); x.keepPlayed = reclaimPlayed; } io.println(reclaimPlayed ? "  버린 카드 모두 회수. 이번 라운드에 낸 카드도 라운드가 끝나면 손으로" : "  버린 카드 모두 회수"); break; }
                 case "energy_all": {
                     int n = Integer.parseInt(p[1]);
                     for (Spirit x : spirits) { x.energy = Math.max(0, x.energy + n); }
@@ -2619,7 +2629,7 @@ public class Game {
     String forecast() {
         StringBuilder sb = new StringBuilder("-- 현실 예보 (이번 라운드 앨리스의 차례) --\n");
         if (!pendingTerror.isEmpty()) sb.append("  혼란 카드 ").append(pendingTerror.size()).append("장이 먼저 해결됩니다.\n");
-        if (blightFlipped) sb.append("  바랜 나라 [").append(blightCard.name).append("]: ").append(blightCard.text).append("\n");
+        if (blightFlipped) sb.append("  바랜 나라 [").append(blightCard.name).append("]: ").append(blightCard.once() ? "효과는 뒤집힐 때 한 번으로 끝남" : blightCard.text).append("\n");
         else if (blightCard != null) sb.append("  선명한 나라: 얼룩 ").append(blightPool).append("개가 더 생기면 얼룩 카드가 뒤집혀요.\n");
         int th = c("blight_damage");
         boolean any = false;
@@ -2650,7 +2660,7 @@ public class Game {
                       + (rule("build_twice_at") > 0 && l.towns + l.forts >= rule("build_twice_at") ? " x2 (적대 세력 규칙)" : "")).append("\n");
         }
         if (!any) sb.append("  공격/강화 대상 없음\n");
-        sb.append("  다음 등장: 아직 모름 (").append(invaderDeck.isEmpty() ? run != null ? "마지막 라운드라 없음" : "덱 없음 - 다음 등장 때 패배" : "단계 " + nextStage() + " 카드").append(")");
+        sb.append("  다음 등장: 아직 모름 (").append(invaderDeck.isEmpty() ? run != null ? "마지막 라운드라 없음" : holdRounds > 0 ? "덱 없음 - 다음 등장 차례까지 버티면 승리" : "덱 없음 - 다음 등장 때 패배" : "단계 " + nextStage() + " 카드").append(")");
         sb.append("\n  * 등장 규칙: 뒤집힌 지형 중 경계이거나 침식Ⅱ/침식Ⅲ이 있거나 그 옆인 땅에 침식Ⅰ 1 (미로가 있으면 미로 1을 없애고 막힘)");
         if (c("events") > 0 && round >= 2) sb.append("\n  * 앨리스의 차례 시작 때 이벤트 카드 1장 (남은 ").append(eventDeck.size()).append("장)");
         String loss = lossText(); if (!loss.isEmpty()) sb.append("\n  * 특수 패배 조건: ").append(loss);
