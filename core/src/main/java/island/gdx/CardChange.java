@@ -19,7 +19,7 @@ final class CardChange extends Table {
     /** w: 전체 폭, h: 카드 높이 */
     CardChange(Theme theme, Snapshot.CardView before, Snapshot.CardView after, float w, float h, boolean chosen) {
         float cw = (w - ARROW) / 2;
-        CardView old = new CardView(theme, before, cw, h, false, false, "지금", Theme.INK_DIM);
+        CardView old = new CardView(theme, before, cw, h, false, false, null, null);
         old.shade(0.35f);
         add(old).size(cw, h);
         Label to = Ui.label(theme, "→", "headBig", Theme.HIGHLIGHT); to.setAlignment(Align.center);
@@ -31,11 +31,12 @@ final class CardChange extends Table {
     /** 달라진 점 목록: 숫자가 바뀜 = 노랑, 생김 = 초록, 없어짐 = 분홍 */
     static Table lines(Theme theme, Snapshot.CardView before, Snapshot.CardView after, float w) {
         Table t = new Table(); t.left();
-        for (String s : diff(before, after)) t.add(Ui.wrap(theme, s, "smallBold", s.startsWith("+ ") ? ADD : s.startsWith("- ") ? CUT : Theme.HIGHLIGHT)).width(w).left().row();
+        for (String s : diff(before, after)) t.add(Ui.wrap(theme, s, "smallBold", s.startsWith(NEW) ? ADD : s.startsWith(GONE) ? CUT : Theme.HIGHLIGHT)).width(w).left().row();
         return t;
     }
 
-    /** "피해 2 → 3" (바뀜), "+ 방어 +2" (생김), "- 혼란 1" (없어짐) */
+    private static final String NEW = "생김: ", GONE = "빠짐: ";
+    /** "피해 2 → 3" (숫자가 바뀜), "생김: 방어 +2", "빠짐: 혼란 1" */
     static List<String> diff(Snapshot.CardView a, Snapshot.CardView b) {
         List<String> out = new ArrayList<>();
         if (a.cost != b.cost) out.add("비용 " + a.cost + " → " + b.cost);
@@ -49,8 +50,8 @@ final class CardChange extends Table {
             out.add(p.length == 2 && q.length == 2 && p[0].equals(q[0]) ? x + " → " + q[1] : x + " → " + y);
             old.remove(i--); now.remove(k); break;
         }
-        for (String x : old) out.add("- " + x);
-        for (String y : now) out.add("+ " + y);
+        for (String x : old) out.add(GONE + x);
+        for (String y : now) out.add(NEW + y);
         if (!a.range.equals(b.range)) out.add(a.range + " → " + b.range);
         if (!a.targetLong.equals(b.targetLong)) out.add("대상 " + a.targetLong + " → " + b.targetLong);
         if (!a.elements.equals(b.elements)) out.add("원소 " + a.elements + " → " + b.elements);

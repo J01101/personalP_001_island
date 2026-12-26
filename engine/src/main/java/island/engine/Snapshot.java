@@ -81,6 +81,8 @@ public final class Snapshot {
     /** 성지가 되는 존재 개수 */
     public int sacredAt = 3;
     public String forecast;
+    /** 지금 그대로면 다가올 공격에서 생길 얼룩 수 (번짐 포함) */
+    public int ravageBlights;
     public boolean over, won; public String result;
     public int current = -1;
     public List<LandView> lands = new ArrayList<>();
@@ -121,6 +123,7 @@ public final class Snapshot {
             int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;
             if (ahead != null) { v.ravageHit = ahead[0]; v.ravageNatives = ahead[2]; v.ravageSpread = ahead[1] > 0 && l.blight > 0 && g.cascades(); }
             if (ahead != null && ahead[1] > 0) {
+                s.ravageBlights += v.ravageSpread ? 2 : 1;
                 v.ravageDream = new int[l.presence.length];
                 for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.special(sp, "relight") && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
             }

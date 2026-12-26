@@ -50,7 +50,7 @@ class CardPopup extends Table {
         slot.clear();
         slot.add(new CardView(theme, card, 380, 460, highlight, true, null, null)).grow();
         fillTerms(card, getStage() == null ? Ui.VH : getStage().getHeight(), noteText != null || card.was != null);
-        String change = card.was == null ? "" : card.was.name + "에서 바뀜: " + String.join(", ", CardChange.diff(card.was, card));
+        String change = card.was == null ? "" : card.was.name + "에서 바뀜\n" + String.join(" · ", CardChange.diff(card.was, card));
         String t = noteText == null ? change : change.isEmpty() ? noteText : change + "\n" + noteText;
         noteBox.setVisible(!t.isEmpty());
         note.setText(t);
