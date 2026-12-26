@@ -19,8 +19,31 @@ public class WebLauncher {
         config.preloadListener = assetLoader -> assetLoader.loadScript("freetype.js");
         // 로그 복사: libGDX 클립보드 내용을 먼저 맞춘 뒤(복사 이벤트가 그 내용을 씀) 브라우저 복사 실행
         IslandApp.copier = t -> { try { com.badlogic.gdx.Gdx.app.getClipboard().setContents(t); } catch (Throwable e) { } return copyText(t); };
+        IslandApp.fullscreen = new IslandApp.Fullscreen() {
+            @Override public boolean available() { return canFullscreen(); }
+            @Override public boolean on() { return isFullscreen(); }
+            @Override public void toggle() { toggleFullscreen(); }
+        };
         new WebApplication(new IslandApp(), config);
     }
+
+    /** 전체화면 API 가 있고(아이폰 브라우저는 없음), 홈 화면 아이콘으로 열어 이미 전체화면인 경우가 아닐 때 */
+    @JSBody(script =
+            "var d = document;"
+          + "if (!d.fullscreenEnabled || !d.documentElement.requestFullscreen) return false;"
+          + "return !!d.fullscreenElement || !window.matchMedia('(display-mode: fullscreen)').matches;")
+    private static native boolean canFullscreen();
+
+    @JSBody(script = "return !!document.fullscreenElement;")
+    private static native boolean isFullscreen();
+
+    /** 누르기 이벤트 안에서 불러야 브라우저가 허락한다 (libGDX 는 touchend 안에서 바로 clicked 를 부름) */
+    @JSBody(script =
+            "try {"
+          + "  var p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' });"
+          + "  if (p && p.catch) p.catch(function (e) { console.log('fullscreen: ' + e); });"
+          + "} catch (e) { console.log('fullscreen: ' + e); }")
+    private static native void toggleFullscreen();
 
     /** 숨은 글상자로 복사(execCommand) 시도, 안 되면 navigator.clipboard 로 */
     @JSBody(params = {"t"}, script =

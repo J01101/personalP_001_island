@@ -40,7 +40,7 @@ tasks.register('dist', Sync) {
         exclude 'WEB-INF/**', 'index.html'
     }
     from('webapp') {
-        filter { it.replace('BUILD_STAMP', stamp) }
+        filesMatching('index.html') { filter { it.replace('BUILD_STAMP', stamp) } } // 아이콘(png)은 글자 바꾸기를 거치면 깨진다
         filteringCharset = 'UTF-8'
     }
     into layout.buildDirectory.dir('site')
