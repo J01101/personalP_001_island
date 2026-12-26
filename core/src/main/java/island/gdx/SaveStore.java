@@ -30,6 +30,7 @@ class SaveStore {
             if (text == null || text.contains("tutorial=true")) return null; // 없어진 예전 연습 판은 이어갈 수 없음
             Saved s = new Saved();
             s.spec = GameSpec.read(text);
+            if (!s.spec.run.isEmpty() && s.spec.rules < 9) return null; // 회차 규칙이 바뀌기 전의 판은 이어지지 않음: 그 지역을 처음부터
             for (String line : text.split("\n")) {
                 if (line.startsWith("answers=")) {
                     String v = line.substring(8).trim();

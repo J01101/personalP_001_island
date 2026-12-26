@@ -35,7 +35,7 @@ public final class Snapshot {
         public List<String> conds = new ArrayList<>();
     }
     /** 캠페인: 판 밖의 나머지 지도 (흐리게 그림). 좌표는 LandView 와 같은 지도판 1 기준 */
-    public static final class GhostView { public String terrain; public int row, col; }
+    public static final class GhostView { public String terrain; public int row, col; /** 회차에서 이미 되찾은 지역의 이름 (아니면 null) */ public String kept; }
     public final List<GhostView> ghosts = new ArrayList<>();
     /** 라운드 결과 ("키=값;...") - 결과 창이 뜰 때만, 아니면 null */
     public String roundSummary;
@@ -43,8 +43,8 @@ public final class Snapshot {
     public int fearScare;
     /** 한 땅에 침식Ⅱ·Ⅲ이 이만큼이면 패배 (0 = 규칙 없음) */
     public int stackLimit;
-    /** 회차 시험판: 이 지역의 라운드 수 (0 = 회차가 아닌 판), 지금 끝나면 얼룩이 생길 땅 수, 일찍 되찾으면 라운드마다 치우는 얼룩 */
-    public int runRounds, runUncleared, runHeal;
+    /** 회차 시험판: 이 지역의 라운드 수 (0 = 회차가 아닌 판), 지금 끝나면 얼룩이 생길 땅 수, 일찍 되찾으면 라운드마다 치우는 얼룩, 지금 끝나면 다음 지역으로 넘어갈 침식Ⅱ·Ⅲ 수 (마지막 지역이면 -1) */
+    public int runRounds, runUncleared, runHeal, runCross;
     public static final class SpiritView {
         public int idx; public String name;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
@@ -88,6 +88,7 @@ public final class Snapshot {
         Snapshot s = new Snapshot();
         for (String[] gh : g.ghosts) {
             GhostView v = new GhostView(); v.terrain = gh[0]; v.row = Integer.parseInt(gh[1]); v.col = Integer.parseInt(gh[2]);
+            if (gh.length > 3) v.kept = gh[3];
             s.ghosts.add(v);
         }
         s.round = g.round; s.phase = g.phase; s.roundSummary = g.summaryData;
@@ -99,7 +100,7 @@ public final class Snapshot {
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
-        if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; }
+        if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; s.runCross = g.run.lastRegion() ? -1 : g.winGoalLeft(2); }
         s.forecast = g.forecast();
         s.over = g.over; s.won = g.won; s.result = g.result;
         s.current = g.current != null ? g.current.idx : -1;

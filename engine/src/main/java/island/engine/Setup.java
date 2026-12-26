@@ -182,7 +182,10 @@ public final class Setup {
 
         List<CardDef> cards = new ArrayList<>();
         for (Data.Block b : Data.require(ds, "cards.txt")) if (b.type.equals("card")) cards.add(CardDef.from(b));
-        if (o.run != null) cards.addAll(o.run.variants);
+        if (o.run != null) {
+            cards.addAll(o.run.variants);
+            for (int i = 0; i < cards.size(); i++) if (o.run.upped(cards.get(i))) cards.set(i, cards.get(i).up());
+        }
 
         List<SpiritDef> spirits = new ArrayList<>(); List<InnateDef> innates = new ArrayList<>();
         for (Data.Block b : Data.require(ds, "spirits.txt")) {

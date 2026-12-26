@@ -3,7 +3,8 @@ package island.engine;
 import java.util.*;
 
 /**
- * 회차 시험판: 지역 3곳을 이어서 하는 모드 (data/run.txt). 카드·성장·얼룩이 다음 지역으로 이어지고, 얼룩이 한도를 넘으면 회차가 끝난다.
+ * 회차 시험판: 지역 3곳을 이어서 하는 모드 (data/run.txt). 카드·얼룩·혼란이 다음 지역으로 이어지고, 얼룩이 한도를 넘으면 회차가 끝난다.
+ * 지역을 넘을 때: 못 없앤 침식Ⅱ·Ⅲ은 다음 지역 경계로 넘어오고, 꿈조각 일부가 남아 성장 칸이 조금 닫히고, 에너지는 사라지고, 카드 1장을 강화한다.
  * 지역 한 판은 Game 이 그대로 진행하고, 이 클래스는 판과 판 사이의 상태(성장, 얼룩, 고를 것)만 맡는다. 캠페인(Campaign)과는 따로다.
  * 무작위는 모두 회차 씨앗에서 나오므로, 같은 저장 글이면 늘 같은 판과 같은 선택지가 나온다.
  * 판이 도는 동안 Game 은 이 객체를 읽기만 한다.
@@ -22,12 +23,12 @@ public final class Run {
     /** 거래를 제안하는 인물 */
     public static final class Person { public String id, name, line; public final List<Deal> deals = new ArrayList<>(); }
 
-    /** pending 의 값: 지역 보상 카드, 인물 거래, 대형·소형 카드 받기, 카드 버리기 */
-    public static final String REWARD = "reward", DEAL = "deal", MAJOR = "major", MINOR = "minor", LOSE = "lose";
+    /** pending 의 값: 지역 보상 카드, 인물 거래, 대형·소형 카드 받기, 카드 버리기, 카드 강화 */
+    public static final String REWARD = "reward", DEAL = "deal", MAJOR = "major", MINOR = "minor", LOSE = "lose", UPGRADE = "upgrade";
 
     public final List<Region> regions = new ArrayList<>();
     private final List<Person> persons = new ArrayList<>();
-    public int limit = 12; int earlyHeal = 1;
+    public int limit = 12; int earlyHeal, close;
     final Map<String, Integer> settings = new LinkedHashMap<>();
     /** 대표 카드의 갈래 (CardDef.base 가 있음) */
     final List<CardDef> variants = new ArrayList<>();
@@ -43,8 +44,16 @@ public final class Run {
     public int blight;
     /** 가진 카드 (첫 지역 전에는 비어 있음: 판이 시작될 때 기본 카드를 받음) */
     public final List<String> cards = new ArrayList<>();
-    /** 에너지·카드 수 트랙에서 열린 칸, 남은 에너지 */
-    int energyRevealed, playsRevealed; public int energy;
+    /** 에너지·카드 수 트랙에서 열린 칸 */
+    int energyRevealed, playsRevealed;
+    /** 지난 지역을 지키러 남은 꿈조각 때문에 닫힌 칸 (화면 설명용) */
+    private int energyClosed, playsClosed;
+    /** 앞 지역에서 못 없애 이번 지역 경계로 넘어오는 침식Ⅱ·Ⅲ 수 */
+    public int crossing;
+    /** 회차 내내 쌓이는 혼란: 다음 카드까지 모은 칸, 모은 혼란 카드 */
+    public int fear, terror;
+    /** 강화한 카드 id */
+    public final List<String> ups = new ArrayList<>();
     /** 받은 거래 id */
     public final List<String> deals = new ArrayList<>();
     /** 다음 지역에 가기 전에 고를 것 (앞에서부터) */
@@ -62,7 +71,7 @@ public final class Run {
         for (Data.Block b : Data.require(ds, "cards.txt")) if (b.type.equals("card")) { CardDef c = CardDef.from(b); r.cardDefs.put(c.id, c); }
         for (Data.Block b : Data.require(ds, "spirits.txt")) if (b.type.equals("spirit")) { SpiritDef s = SpiritDef.from(b); r.spiritDefs.put(s.id, s); }
         for (Data.Block b : Data.require(ds, "run.txt")) switch (b.type) {
-            case "run": r.limit = b.getInt("limit", 12); r.earlyHeal = b.getInt("early_heal", 1); break;
+            case "run": r.limit = b.getInt("limit", 12); r.earlyHeal = b.getInt("early_heal", 0); r.close = b.getInt("close", 0); break;
             case "settings": for (Map.Entry<String, List<String>> e : b.values.entrySet()) r.settings.put(e.getKey(), Integer.parseInt(e.getValue().get(0))); break;
             case "region": {
                 Region g = new Region();
@@ -119,24 +128,44 @@ public final class Run {
     int bonusIncome() { return perm("income"); }
     int bonusPlays() { return perm("plays"); }
     int extraPresence() { return region().presence + perm("presence"); }
-    int startEnergy() { return energy + perm("energy"); }
+    int startEnergy() { return perm("energy"); }
     int enemyExtra() { return perm("enemy"); }
 
     /** 매 라운드 받는 에너지 / 낼 수 있는 카드 수 */
     public int income() { return Math.max(0, spiritDefs.get(spiritId).energyTrack.get(energyRevealed).value + bonusIncome()); }
     public int plays() { return spiritDefs.get(spiritId).playsTrack.get(playsRevealed).value + bonusPlays(); }
+    /** 지난 지역 끝에서의 값 (꿈조각을 남기기 전) */
+    public int incomeBefore() { return Math.max(0, spiritDefs.get(spiritId).energyTrack.get(energyRevealed + energyClosed).value + bonusIncome()); }
+    public int playsBefore() { return spiritDefs.get(spiritId).playsTrack.get(playsRevealed + playsClosed).value + bonusPlays(); }
+    /** 지난 지역에 남아 지키는 꿈조각 수 */
+    public int guards() { return energyClosed + playsClosed; }
+    /** 되찾은(지나온) 지역 id */
+    private List<String> cleared() { List<String> l = new ArrayList<>(); for (int i = 0; i < (isWon() ? regions.size() : stage); i++) l.add(regions.get(i).id); return l; }
+    /** 지역 사이 화면의 지도: 지나온 지역을 되찾은 것으로 칠한 전체 지도 */
+    public Campaign worldMap() { world.reclaimed.clear(); world.reclaimed.addAll(cleared()); return world; }
+    public boolean lastRegion() { return stage + 1 >= regions.size(); }
+
+    /** cycle 번째로 섞은 혼란 카드 순서. 회차 씨앗으로 정해져, 지역이 바뀌어도 한 덱처럼 이어진다 */
+    List<TerrorDef> terrorOrder(List<TerrorDef> all, int cycle) {
+        List<TerrorDef> l = new ArrayList<>(all); Collections.shuffle(l, new Random(mix(5000 + cycle))); return l;
+    }
 
     public Deal deal(String id) { for (Person p : persons) for (Deal d : p.deals) if (d.id.equals(id)) return d; return null; }
     /** 이번 회차에서 거래를 제안하는 인물 */
     public Person person() { return persons.get(new Random(mix(2000)).nextInt(persons.size())); }
 
-    public Snapshot.CardView cardView(String id) { CardDef c = cardDefs.get(id); return c == null ? null : Snapshot.card(c); }
+    public Snapshot.CardView cardView(String id) { CardDef c = cardDefs.get(id); return c == null ? null : Snapshot.card(upped(c) ? c.up() : c); }
+    /** 강화하면 이렇게 됨 (고르는 화면) */
+    public Snapshot.CardView upgradedView(String id) { return Snapshot.card(cardDefs.get(id).up()); }
+    /** 강화한 카드인지. 대표 카드는 갈래로 바뀌어도 강화가 따라간다 */
+    boolean upped(CardDef c) { return ups.contains(c.id) || c.base != null && ups.contains(c.base); }
 
-    /** 카드 고르기의 선택지 (지역 보상, 대형·소형 받기, 버리기). 인물 거래면 빈 목록 */
+    /** 카드 고르기의 선택지 (지역 보상, 대형·소형 받기, 버리기, 강화). 인물 거래면 빈 목록 */
     public List<String> cardChoices() {
         String k = choice(); List<String> out = new ArrayList<>();
         if (k == null || k.equals(DEAL)) return out;
         if (k.equals(LOSE)) { out.addAll(cards); return out; }
+        if (k.equals(UPGRADE)) { for (String id : cards) { CardDef c = cardDefs.get(id); if (!upped(c) && c.canUp()) out.add(id); } return out; }
         Random rnd = new Random(mix(3000 + stage * 100 + picks));
         int majors = k.equals(MAJOR) ? 3 : k.equals(REWARD) ? 1 : 0;
         draw(out, "major", majors, rnd); draw(out, "minor", 3 - majors, rnd);
@@ -159,7 +188,9 @@ public final class Run {
         if (k == null || k.equals(DEAL) || id == null && k.equals(LOSE) || id != null && !cardChoices().contains(id)) return;
         pending.remove(0); picks++;
         if (id == null) return;
-        if (k.equals(LOSE)) cards.remove(id); else cards.add(id);
+        if (k.equals(UPGRADE)) ups.add(id);
+        else if (k.equals(LOSE)) { cards.remove(id); ups.remove(id); }
+        else cards.add(id);
     }
 
     /** 이 거래를 받을 수 있는지: 얼룩 한도를 넘기는 거래는 안 됨 */
@@ -185,7 +216,7 @@ public final class Run {
         Setup.Options o = new Setup.Options();
         o.autoPick = true; o.difficulty = 1; o.players = 1; o.spiritIds = Collections.singletonList(spiritId);
         o.scenId = "none"; o.advId = "none";
-        o.regionMap = world.regionMap(w); o.ghosts.addAll(world.ghostsFor(w));
+        o.regionMap = world.regionMap(w); o.ghosts.addAll(world.ghostsFor(w, cleared(), lastRegion()));
         o.regionName = r.name; o.regionScene = r.scene;
         if (r.rules != null) { o.extraRules.add(r.rules); o.extraLevels.add(0); }
         o.run = this;
@@ -200,21 +231,30 @@ public final class Run {
         log.add(r.name + ":" + g.round + ":" + (blight - before));
         cards.clear();
         for (List<CardDef> l : Arrays.asList(s.hand, s.discard, s.played)) for (CardDef c : l) cards.add(c.id);
-        energyRevealed = s.energyRevealed; playsRevealed = s.playsRevealed; energy = s.energy;
+        energyRevealed = s.energyRevealed; playsRevealed = s.playsRevealed;
+        List<String> kept = new ArrayList<>();
+        for (String id : cards) if (upped(cardDefs.get(id))) kept.add(id);
+        ups.clear(); ups.addAll(kept);
+        fear = g.fear; terror = g.terrorEarned;
+        energyClosed = playsClosed = crossing = 0;
         pending.clear();
         reason = clean(g.result);
         if (!g.won) { status = "lost"; return; }
         if (stage + 1 >= regions.size()) { status = "won"; return; }
         stage++;
+        for (Land l : g.lands) crossing += l.towns + l.forts;
+        energyClosed = Math.min(close, energyRevealed); energyRevealed -= energyClosed;
+        playsClosed = Math.min(close, playsRevealed); playsRevealed -= playsClosed;
         pending.add(REWARD);
         if (region().deal) pending.add(DEAL);
+        pending.add(UPGRADE);
     }
     private static String clean(String t) { return t == null ? "" : t.replaceAll("[\\n;|=@^]", " "); }
 
     // ---------------------------------------------------------------- 저장
     public String save() {
         return "spirit=" + spiritId + "\nseed=" + seed + "\nstage=" + stage + "\nblight=" + blight + "\ncards=" + String.join(",", cards)
-                + "\ntracks=" + energyRevealed + "," + playsRevealed + "," + energy + "\ndeals=" + String.join(",", deals) + "\npending=" + String.join(",", pending)
+                + "\ntracks=" + energyRevealed + "," + playsRevealed + "," + energyClosed + "," + playsClosed + "\ncarry=" + crossing + "," + fear + "," + terror + "\nups=" + String.join(",", ups) + "\ndeals=" + String.join(",", deals) + "\npending=" + String.join(",", pending)
                 + "\nlog=" + String.join(",", log) + "\npicks=" + picks + "\nstatus=" + status + "\nreason=" + reason + "\n";
     }
     public static Run load(DataSource ds, String saved) {
@@ -228,7 +268,9 @@ public final class Run {
                 case "stage": r.stage = Integer.parseInt(v); break;
                 case "blight": r.blight = Integer.parseInt(v); break;
                 case "cards": addAll(r.cards, v); break;
-                case "tracks": { String[] p = v.split(","); r.energyRevealed = Integer.parseInt(p[0]); r.playsRevealed = Integer.parseInt(p[1]); r.energy = Integer.parseInt(p[2]); break; }
+                case "tracks": { String[] p = v.split(","); r.energyRevealed = Integer.parseInt(p[0]); r.playsRevealed = Integer.parseInt(p[1]); if (p.length > 3) { r.energyClosed = Integer.parseInt(p[2]); r.playsClosed = Integer.parseInt(p[3]); } break; } // 3칸짜리는 예전 저장 (셋째 = 남은 에너지, 이제 이어지지 않음)
+                case "carry": { String[] p = v.split(","); r.crossing = Integer.parseInt(p[0]); r.fear = Integer.parseInt(p[1]); r.terror = Integer.parseInt(p[2]); break; }
+                case "ups": addAll(r.ups, v); break;
                 case "deals": addAll(r.deals, v); break;
                 case "pending": addAll(r.pending, v); break;
                 case "log": addAll(r.log, v); break;

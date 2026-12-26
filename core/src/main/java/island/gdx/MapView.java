@@ -389,6 +389,8 @@ public class MapView extends Actor {
     private final List<float[]> wild = new ArrayList<>();           // 황무지 칸 중심
     /** 캠페인: 판 밖 나머지 지도 칸 {x, y, r, g, b} (흐리게) */
     private final List<float[]> ghostCells = new ArrayList<>();
+    /** 회차에서 되찾은 이웃 지역: 이름 -> 칸 중심들 */
+    private final Map<String, List<float[]>> keptCells = new LinkedHashMap<>();
     private static final Color GHOST = Color.valueOf("1b1528");
     private float R; // 육각형 반지름 (중심~꼭짓점)
     private String geomWarning;
@@ -402,7 +404,7 @@ public class MapView extends Actor {
         if (laidFor == snap && laidW == getWidth() && laidH == effH() && laidZoom == zoom) return;
         laidFor = snap; laidW = getWidth(); laidH = effH(); laidZoom = zoom;
         float aw = getWidth() * zoom, ah = effH() * zoom; // 확대된 내용 크기 (아래 질문 띠 높이는 빼고)
-        rects.clear(); centers.clear(); cellLand.clear(); wild.clear(); ghostCells.clear();
+        rects.clear(); centers.clear(); cellLand.clear(); wild.clear(); ghostCells.clear(); keptCells.clear();
         for (LandView l : snap.lands) cellLand.put(key(hq(l), hr(l)), l.id);
         Set<Long> ghostKeys = new HashSet<>();
         for (Snapshot.GhostView gv : snap.ghosts) ghostKeys.add(key(gv.col, gv.row));
@@ -429,9 +431,10 @@ public class MapView extends Actor {
         for (Snapshot.GhostView gv : snap.ghosts) {
             // 지금 판이 아닌 지역은 한 색으로 흐리게 (게임에 방해 안 되게). 호수는 물색, 성벽은 보라 (경계가 성벽 쪽이라)
             String tr = gv.terrain;
-            Color c = Campaign.LAKE.equals(tr) ? Theme.LAKE
+            Color c = gv.kept != null ? Theme.terrainColor(tr).cpy().lerp(GHOST, 0.45f) : Campaign.LAKE.equals(tr) ? Theme.LAKE
                     : Campaign.WALL.equals(tr) ? Theme.WALL : Campaign.WALL_DOWN.equals(tr) ? Theme.RUBBLE : GHOST;
             ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, Campaign.WALL.equals(tr) ? 1 : 0});
+            if (gv.kept != null) keptCells.computeIfAbsent(gv.kept, k -> new ArrayList<>()).add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row});
         }
         for (long k : wildCells) {
             int q = (int) (k >> 32), r = (int) k;
@@ -567,12 +570,29 @@ public class MapView extends Actor {
             float[] c = centers.get(l.id);
             if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) badges(l, ox + c[0], oy + c[1], false, batch);
         }
+        keptNames(batch, ox, oy);
         if (chosen >= 0 && centers.containsKey(chosen)) again(batch, ox + centers.get(chosen)[0], oy + centers.get(chosen)[1]);
         drawHits(batch, ox, oy);
         fxText(batch, ox, oy);
         f.setColor(Color.WHITE);
         batch.flush();
         clipEnd();
+    }
+
+    /** 되찾은 이웃 지역의 이름표: 화면에 가장 많이 보이는 칸 위에, 화면 밖으로 나가지 않게 */
+    private void keptNames(Batch batch, float ox, float oy) {
+        BitmapFont f = theme.mapTagSmall;
+        float midX = getX() + getWidth() / 2, midY = getY() + bottomInset + effH() / 2;
+        for (Map.Entry<String, List<float[]>> e : keptCells.entrySet()) {
+            float[] best = null; float bd = Float.MAX_VALUE;
+            for (float[] c : e.getValue()) { float dx = ox + c[0] - midX, dy = oy + c[1] - midY, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = c; } }
+            gl.setText(f, "★ " + e.getKey(), Theme.HIGHLIGHT, 0, Align.left, false);
+            float w = gl.width + 12, h = gl.height + 10;
+            float x = Math.max(getX() + 4, Math.min(getX() + getWidth() - w - 4, ox + best[0] - w / 2));
+            float y = Math.max(getY() + bottomInset + 4, Math.min(getY() + bottomInset + effH() - h, oy + best[1] - h / 2));
+            batch.setColor(0, 0, 0, 0.7f); batch.draw(theme.whiteRegion(), x, y, w, h); batch.setColor(Color.WHITE);
+            f.draw(batch, gl, x + 6, y + h - 5);
+        }
     }
 
     /** 칸이 작으면 작은 글꼴. */

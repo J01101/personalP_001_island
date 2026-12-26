@@ -498,10 +498,16 @@ public class Game {
         blightPool = c("blight_healthy_base") + c("blight_healthy_per_spirit") * spirits.size(); blightCap = blightPool;
         if (run != null) {
             blightCap = run.limit; blightPool = run.limit - run.blight; curStage = run.region().stage;
-            boolean lastRegion = run.stage + 1 >= run.regions.size();
-            ruleNotes.add(run.region().rounds + "라운드를 버티면 " + (lastRegion ? "회차 완주. " : "다음 지역으로. ") + "침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1");
-            ruleNotes.add("침식을 다 없애면 바로 되찾고, 남은 라운드마다 얼룩 " + run.earlyHeal + " 치움");
-            ruleNotes.add((lastRegion ? "앞 지역의 얼룩이 그대로 남아 있어요. " : "얼룩은 다음 지역까지 남아요. ") + run.limit + "칸을 넘으면 회차 끝");
+            boolean lastRegion = run.lastRegion();
+            ruleNotes.add(run.region().rounds + "라운드를 버티면 " + (lastRegion ? "회차 완주. 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1" : "다음 지역으로. 남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어가요"));
+            ruleNotes.add("얼룩과 혼란은 회차 내내 이어져요. 얼룩이 " + run.limit + "칸을 넘으면 회차 끝");
+            runTerrors = terrors; fear = run.fear; terrorEarned = run.terror; refillTerror();
+            for (int i = 0; i < run.terror % terrors.size(); i++) terrorDeck.remove(0);
+            if (run.crossing > 0) {
+                List<Land> border = new ArrayList<>(); for (Land l : lands) if (l.def.coastal) border.add(l);
+                for (int i = 0; i < run.crossing; i++) border.get(i % border.size()).towns++;
+                ruleNotes.add("앞 지역에서 못 없앤 침식Ⅱ " + run.crossing + "개가 경계로 넘어왔어요");
+            }
             if (curStage >= c("late_explore_stage")) ruleNotes.add("등장마다 침식Ⅰ +" + c("late_explore_extra"));
             if (run.enemyExtra() > 0) { setupEffects.add("all:coastal:add:explorer:" + run.enemyExtra()); ruleNotes.add("거래의 대가: 시작 때 경계마다 침식Ⅰ " + run.enemyExtra()); }
         }
@@ -698,7 +704,7 @@ public class Game {
         m.won = won; m.result = result;
         if (lossRound == round) m.lastRound.addAll(losses);
         for (Land l : lands) { m.left[0] += l.explorers; m.left[1] += l.towns; m.left[2] += l.forts; }
-        m.fearVictory = won && terrorDeck.isEmpty();
+        m.fearVictory = won && terrorDeck.isEmpty() && run == null;
         m.rounds = round; m.deckLeft = invaderDeck.size(); m.blightAdded = totalBlight;
         m.presenceLost = totalPresenceLost; m.nativesLost = totalNativesLost; m.invadersDestroyed = invadersDestroyed;
         m.fearGained = totalFearGained; m.terrorCards = terrorEarned; m.players = spirits.size();
@@ -755,11 +761,14 @@ public class Game {
         boolean last = run.stage + 1 >= run.regions.size();
         double grow = 0;
         for (List<CardDef> l : Arrays.asList(s.hand, s.discard, s.played)) for (CardDef c : l) grow += 0.6 + c.cost * 0.15;
-        grow += s.income() * 1.5 + s.plays() * 2.5 + s.energy * 0.2;
-        if (over) return v + (last ? 40 : grow + 20);
+        grow += s.income() * 1.5 + s.plays() * 2.5 + (last ? 0 : terrorEarned * 4 + 4.0 * fear / Math.max(1, fearCap));
+        if (over) {
+            double cross = 0; if (!last) for (Land l : lands) cross += (l.towns + l.forts) * 3; // 다음 지역으로 넘어감
+            return v + (last ? 40 : grow + 20 - cross);
+        }
         int left = run.region().rounds - round;
         for (Land l : lands) v -= l.explorers + l.towns * 2.5 + l.forts * 4.0 + (l.hasBuilding() && left <= 2 ? 2.5 : 0);
-        v += terrorEarned * 4 + 4.0 * fear / Math.max(1, fearCap) + pres * 1.5;
+        v += pres * 1.5 + s.energy * 0.1 * left + (last ? terrorEarned * 4 + 4.0 * fear / Math.max(1, fearCap) : 0);
         if (pres <= 1) v -= 15;
         return v + (last && left <= 1 ? 0 : grow);
     }
@@ -1037,8 +1046,10 @@ public class Game {
                 Land l;
                 presStep++;
                 String step = presTotal > 1 ? "꿈조각 놓기 " + presStep + "/" + presTotal + " · " : "";
-                try { l = pickLand(cand, step + "꿈조각을 놓을 땅 (범위 " + r + "):", x -> presenceScore(s, x)); }
-                finally { landNote = null; landNoteTitle = null; }
+                boolean full = tracksFull(s);
+                if (full && mayStay()) landSkip = "그대로 두기";
+                try { l = pickLand(cand, step + (full && mayStay() ? "꿈조각을 옮겨 갈 땅 (범위 " : "꿈조각을 놓을 땅 (범위 ") + r + "):", x -> presenceScore(s, x)); }
+                finally { landNote = null; landNoteTitle = null; landSkip = null; }
                 if (l != null) placePresence(s, l);
                 break;
             }
@@ -1136,7 +1147,11 @@ public class Game {
             List<Land> from = new ArrayList<>(); List<String> names = new ArrayList<>();
             for (Land x : lands) if (x.presence[s.idx] > 0 && x != l) { from.add(x); names.add(x.id + " " + x.def.name); }
             if (from.isEmpty()) return;
-            Land f = from.get(io.choose("트랙이 비었어요. 꿈조각을 옮겨 올 땅:", names));
+            Io.Ask fa = new Io.Ask("성장 칸을 다 열었어요. 꿈조각을 옮겨 올 땅:"); fa.labels.addAll(names);
+            if (mayStay()) { fa.skipLabel = "그대로 두기"; fa.skipReason = "지금 자리가 더 나을 때"; }
+            int fi = io.ask(fa);
+            if (fi < 0) { io.println("꿈조각을 그대로 둠"); return; }
+            Land f = from.get(fi);
             f.presence[s.idx]--; l.presence[s.idx]++;
             return;
         }
@@ -1272,6 +1287,10 @@ public class Game {
     /** 낸 카드도 안 쓰고 넘길 수 있는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
     boolean passable;
     /** 봇·콘솔에는 묻지 않는다 (측정 기준이 그대로이게) */
+    /** 성장 칸을 다 연 뒤 꿈조각을 옮기지 않고 그대로 둘 수 있는 판인지 (예전 저장은 꼭 옮겨야 함) */
+    boolean stayable;
+    private boolean mayStay() { return stayable && io.visual(); }
+    private static boolean tracksFull(Spirit s) { return s.energyRevealed >= s.def.energyTrack.size() - 1 && s.playsRevealed >= s.def.playsTrack.size() - 1; }
     private boolean mayPass() { return passable && io.visual(); }
     /** 땅 고르기에 '건너뛰기'를 넣을 때의 글 (능력을 쓰지 않고 넘기기) */
     String landSkip;
@@ -2105,9 +2124,13 @@ public class Game {
             if (terrorLevel() > lvBefore) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", Tips.level(winGoalName()));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
             io.event("terror", -1, -1, "혼란 카드 획득!");
-            if (terrorDeck.isEmpty()) { end(true, "혼란 카드를 모두 모았어요. 침식들이 나라를 떠나요!"); }
+            if (terrorDeck.isEmpty() && run != null) refillTerror(); // 회차 시험판: 덱이 비면 다시 섞고, 바로 이기지 않음
+            else if (terrorDeck.isEmpty()) { end(true, "혼란 카드를 모두 모았어요. 침식들이 나라를 떠나요!"); }
         }
     }
+    private List<TerrorDef> runTerrors;
+    /** 회차 시험판: 혼란 덱을 (다시) 채움. 몇 번째 섞기인지는 회차에서 모은 장수로 정해짐 */
+    private void refillTerror() { terrorDeck.clear(); terrorDeck.addAll(run.terrorOrder(runTerrors, terrorEarned / runTerrors.size())); }
     int terrorLevel() { return terrorEarned >= c("terror_level3_at") ? 3 : terrorEarned >= c("terror_level2_at") ? 2 : 1; }
     /** 지금 공포 단계의 승리 조건에서 남은 것: 이름과 개수 */
     String winGoalName() { int lv = terrorLevel(); return lv == 1 ? "침식" : lv == 2 ? "침식Ⅱ·침식Ⅲ" : "침식Ⅲ"; }
@@ -2775,10 +2798,14 @@ public class Game {
     /** 지금 끝나면 얼룩이 생길 땅 수: 침식Ⅱ·Ⅲ이 남은 땅 */
     int unclearedLands() { int n = 0; for (Land l : lands) if (l.hasBuilding()) n++; return n; }
 
-    /** 라운드를 다 씀: 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1. 한도를 넘으면 회차 끝, 아니면 다음 지역으로 */
+    /** 라운드를 다 씀: 남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어간다 (Run.record). 마지막 지역에서는 남은 땅마다 얼룩 1, 한도를 넘으면 회차 끝 */
     private void endOfTime() {
         timeUp = true;
         int n = unclearedLands();
+        if (!run.lastRegion()) {
+            int cross = 0; for (Land l : lands) cross += l.towns + l.forts;
+            end(true, run.region().rounds + "라운드를 버텼어요. " + (cross == 0 ? "남은 침식Ⅱ·Ⅲ 없음" : "침식Ⅱ·Ⅲ " + cross + "개가 다음 지역으로 넘어가요")); return;
+        }
         for (Land l : lands) if (l.hasBuilding()) ev("blight", l, "남은 침식: 얼룩 +1");
         if (n > blightPool) { blightPool = 0; end(false, "침식Ⅱ·Ⅲ이 남은 땅 " + n + "곳. 얼룩이 한도를 넘었어요."); return; }
         blightPool -= n; totalBlight += n;

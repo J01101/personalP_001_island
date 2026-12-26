@@ -227,13 +227,17 @@ public final class Campaign {
         return false;
     }
     /** 판 화면에 흐리게 보여 줄 나머지 지도 (지역 판 좌표로 옮김). {지형, 행, 열} */
-    List<String[]> ghostsFor(Region r) {
+    List<String[]> ghostsFor(Region r) { return ghostsFor(r, Collections.<String>emptyList(), wallDown()); }
+    /** cleared: 되찾은 지역 id (회차 시험판). 이 지역의 칸에는 지역 이름을 붙인다 */
+    List<String[]> ghostsFor(Region r, List<String> cleared, boolean down) {
         List<String[]> out = new ArrayList<>();
         int minR = Integer.MAX_VALUE, minQ = Integer.MAX_VALUE;
         for (WorldLand w : r.lands) { minR = Math.min(minR, w.row); minQ = Math.min(minQ, axialQ(w)); }
         for (Region o : regions) if (o != r) for (WorldLand w : o.lands)
-            out.add(new String[]{w.terrain, String.valueOf(w.row - minR), String.valueOf(axialQ(w) - minQ)});
-        boolean down = wallDown();
+        {
+            String row = String.valueOf(w.row - minR), col = String.valueOf(axialQ(w) - minQ);
+            out.add(cleared.contains(o.id) ? new String[]{w.terrain, row, col, o.name} : new String[]{w.terrain, row, col});
+        }
         for (int[] wl : walls) { // 성벽: 지형 "성벽" (무너졌으면 "무너진 성벽")
             int q = wl[1] - (wl[0] - (wl[0] & 1)) / 2;
             out.add(new String[]{down ? WALL_DOWN : WALL, String.valueOf(wl[0] - minR), String.valueOf(q - minQ)});

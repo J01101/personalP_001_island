@@ -1,5 +1,6 @@
 package island.gdx;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.badlogic.gdx.graphics.Color;
@@ -66,7 +67,7 @@ final class RunScreen {
     // ---------------------------------------------------------------- 새 회차
     private void fresh(Table body, Table bottom) {
         Run r = Run.load(new GdxData());
-        for (String t : new String[] {"지역 " + r.regions.size() + "곳을 쉬지 않고 이어서 해요.", "카드와 성장이 다음 지역으로 이어져요.",
+        for (String t : new String[] {"지역 " + r.regions.size() + "곳을 한 판처럼 이어서 해요.", "못 없앤 침식Ⅱ·Ⅲ은 다음 지역으로 넘어와요.", "카드와 혼란이 이어지고, 성장은 일부가 닫혀요.",
                 "얼룩도 이어져요. " + r.limit + "칸이 차고 더 생기면 회차가 끝나요.", "캠페인 진행과 기록은 바뀌지 않아요."})
             body.add(Ui.wrap(theme, "· " + t, "small", null)).width(W).left().padTop(4).row();
         body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(14).row();
@@ -105,9 +106,28 @@ final class RunScreen {
         Bar bar = new Bar(theme, near ? Theme.RAVAGE : Theme.PAPER); bar.set(r.blight, r.limit);
         bl.add(bar).growX().height(12);
         body.add(bl).width(W).padTop(8).row();
-        if (!r.cards.isEmpty()) body.add(Ui.label(theme, nameOf(r) + " · 에너지 +" + r.income() + " (남은 " + r.energy + ") · 카드 " + r.plays() + "장씩", "small", Theme.TEXT_DIM)).left().padTop(4).row();
+        if (!r.cards.isEmpty()) body.add(Ui.label(theme, nameOf(r) + " · 에너지 +" + r.income() + " · 카드 " + r.plays() + "장씩", "small", Theme.TEXT_DIM)).left().padTop(4).row();
+        // 고르는 화면에서는 카드가 먼저 보이게 지도와 설명을 줄인다
+        if (r.stage > 0 && !r.isOver() && r.choice() == null) follow(body, r);
+        if (r.choice() == null || r.choice().equals(Run.REWARD)) body.add(WorldMap.run(theme, r.worldMap(), r.isOver() ? null : r.region().id, r.lastRegion())).size(W, 250).padTop(8).row();
         for (String id : r.deals) { Run.Deal d = r.deal(id); if (d != null) body.add(Ui.wrap(theme, "거래: " + d.name + " · " + d.text, "small", Theme.EVENT)).width(W).left().padTop(4).row(); }
     }
+    /** 지난 지역에서 따라온 것 */
+    private void follow(Table body, Run r) {
+        Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); b.pad(10); b.left();
+        b.add(Ui.label(theme, r.regions.get(r.stage - 1).name + "에서 따라온 것", "default", Theme.HIGHLIGHT)).left().row();
+        line(b, r.crossing > 0 ? "못 없앤 침식 " + r.crossing + "개: " + r.region().name + " 경계에 침식Ⅱ로" : "넘어온 침식 없음", r.crossing > 0 ? BAD : GOOD);
+        line(b, "혼란 카드 " + r.terror + "장", null);
+        if (r.guards() > 0) {
+            line(b, "꿈조각 " + r.guards() + "개가 남아 지켜요. 성장 칸 " + r.guards() + "개는 다시 열어야 해요", null);
+            List<String> ch = new ArrayList<>();
+            if (r.incomeBefore() != r.income()) ch.add("에너지 +" + r.incomeBefore() + " → +" + r.income());
+            if (r.playsBefore() != r.plays()) ch.add("카드 " + r.playsBefore() + "장 → " + r.plays() + "장");
+            line(b, ch.isEmpty() ? "에너지와 카드 수는 그대로예요" : String.join(" · ", ch), Theme.TEXT_DIM);
+        }
+        body.add(b).width(W).padTop(8).row();
+    }
+    private void line(Table b, String t, Color c) { b.add(Ui.wrap(theme, t, "small", c)).width(W - 20).left().padTop(3).row(); }
     private String nameOf(Run r) { for (Setup.Catalog.Item it : cat.spirits) if (it.id.equals(r.spiritId)) return it.name; return r.spiritId; }
 
     // ---------------------------------------------------------------- 다음 지역
@@ -116,7 +136,7 @@ final class RunScreen {
         Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); b.pad(10); b.left();
         b.add(Ui.label(theme, (r.stage + 1) + "번째 지역 · " + g.name, "default", Theme.HIGHLIGHT)).left().row();
         if (!g.scene.isEmpty()) b.add(Ui.wrap(theme, g.scene.replace("|", "\n"), "small", NoticePopup.SCENE)).width(W - 20).left().padTop(4).row();
-        for (String t : new String[] {g.rounds + "라운드를 버티면 지나가요.", "끝날 때 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1.", "침식을 다 없애면 바로 되찾고, 남은 라운드만큼 얼룩을 치워요.", g.midRound + "라운드에 카드를 바꾸거나 새로 얻어요."})
+        for (String t : new String[] {g.rounds + "라운드를 버티면 지나가요.", r.lastRegion() ? "끝날 때 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1." : "남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어가요.", "침식을 다 없애면 바로 되찾아요.", g.midRound + "라운드에 카드를 바꾸거나 새로 얻어요."})
             b.add(Ui.wrap(theme, "· " + t, "small", null)).width(W - 20).left().padTop(3).row();
         body.add(b).width(W).padTop(10).row();
         myCards(body, r);
@@ -141,18 +161,18 @@ final class RunScreen {
 
     // ---------------------------------------------------------------- 카드 고르기 (지역 보상, 거래로 받기·버리기)
     private Table cardPick(Table body, Table bottom, final Run r) {
-        final boolean lose = r.choice().equals(Run.LOSE);
-        body.add(Ui.section(theme, lose ? "버릴 카드 1장" : r.choice().equals(Run.REWARD) ? "지역 보상 · 카드 1장" : r.choice().equals(Run.MAJOR) ? "대형 카드 1장" : "소형 카드 1장")).left().padTop(14).row();
+        final boolean lose = r.choice().equals(Run.LOSE), up = r.choice().equals(Run.UPGRADE);
+        body.add(Ui.section(theme, lose ? "버릴 카드 1장" : up ? "강화할 카드 1장 · 강화한 모습" : r.choice().equals(Run.REWARD) ? "지역 보상 · 카드 1장" : r.choice().equals(Run.MAJOR) ? "대형 카드 1장" : "소형 카드 1장")).left().padTop(14).row();
         body.add(Ui.label(theme, "누르면 고르고, 한 번 더 누르면 확정", "dim", null)).left().padTop(2).row();
         List<String> ids = r.cardChoices();
         int per = ids.size() > 4 ? 3 : 2; float cw = W / per - 8, ch = per == 3 ? 250 : 300;
         Table grid = new Table(); int n = 0; float fh = 0; Label full = Ui.wrap(theme, "", "small", null);
         for (final String id : ids) {
-            Snapshot.CardView v = r.cardView(id); if (v == null) continue;
+            Snapshot.CardView v = up ? r.upgradedView(id) : r.cardView(id); if (v == null) continue;
             final boolean on = id.equals(sel);
             StringBuilder t = new StringBuilder(v.name + ": " + v.text); for (String x : v.conds) t.append("\n★ ").append(x);
             Label l = Ui.wrap(theme, t.toString(), "small", null); l.setWidth(W); fh = Math.max(fh, l.getPrefHeight()); if (on) full = l;
-            CardView c = new CardView(theme, v, cw, ch, on, false, on ? lose ? "버리기" : "확정" : null, Theme.PRIMARY);
+            CardView c = new CardView(theme, v, cw, ch, on, false, on ? lose ? "버리기" : up ? "강화" : "확정" : null, Theme.PRIMARY);
             tap(c, new Runnable() { public void run() {
                 if (!on) { sel = id; draw(true); return; }
                 r.chooseCard(id); RunStore.save(r); show();
@@ -160,7 +180,7 @@ final class RunScreen {
             grid.add(c).size(cw, ch).pad(4); if (++n % per == 0) grid.row();
         }
         body.add(grid).left().padTop(6).row();
-        if (!lose) { myCards(body, r); skip(bottom, "받지 않기", new Runnable() { public void run() { r.chooseCard(null); RunStore.save(r); show(); } }); }
+        if (!lose) { if (!up) myCards(body, r); skip(bottom, up ? "강화 안 하기" : "받지 않기", new Runnable() { public void run() { r.chooseCard(null); RunStore.save(r); show(); } }); }
         full.setAlignment(Align.topLeft);
         Table detail = new Table(); detail.setBackground(theme.tint(Theme.PANEL)); detail.add(full).width(W).height(fh).pad(8, 12, 4, 12);
         return detail;
