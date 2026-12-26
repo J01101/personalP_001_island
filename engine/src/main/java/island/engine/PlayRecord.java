@@ -71,7 +71,8 @@ public final class PlayRecord {
     /** names: id → 보여 줄 이름 (지역·수호자, 없으면 id 그대로) */
     public String line(Map<String, String> names) {
         Map<String, String> m = specMap();
-        String where = !m.getOrDefault("campaign", "").isEmpty() ? "캠페인 " + name(names, m.get("campaign"))
+        String where = !m.getOrDefault("run", "").isEmpty() ? "회차 " + (1 + Integer.parseInt(map(m.get("run").replace('^', ';').replace('@', '=')).get("stage"))) + "번째 지역"
+                : !m.getOrDefault("campaign", "").isEmpty() ? "캠페인 " + name(names, m.get("campaign"))
                 : "true".equals(m.get("tutorial")) ? "튜토리얼"
                 : !"none".equals(m.getOrDefault("region", "none")) ? "단판 " + name(names, m.get("region")) : "단판";
         String[] r = result.split("\\|");
@@ -146,6 +147,7 @@ public final class PlayRecord {
     }
 
     private static Setup.Options baseOptions(DataSource ds, Map<String, String> m, String campaignSave) {
+        if (!m.getOrDefault("run", "").isEmpty()) return Run.fromToken(ds, m.get("run")).options();
         String campaignRegion = m.getOrDefault("campaign", ""); boolean lesson = Boolean.parseBoolean(m.getOrDefault("teach", "false"));
         if (!campaignRegion.isEmpty()) {
             Campaign c = Campaign.load(ds, campaignSave);

@@ -76,7 +76,7 @@ public final class Lookahead {
     /** 판 상태 점수: botEval + 남은 판 길이에 비례한 수입·카드 사용 수 가치 + 남은 에너지 */
     static double eval(Game g) {
         double v = g.botEval();
-        if (g.over) return v;
+        if (g.over || g.run != null) return v;
         double left = Math.max(0, g.invaderDeck.size());
         for (Spirit s : g.spirits) v += (s.income() * 1.0 + s.plays() * 1.5) * Math.min(left, 8) / 4.0 + Math.min(s.energy, 8) * 0.3;
         return v;

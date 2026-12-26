@@ -1,0 +1,291 @@
+# 회차 시험판: 지역 3곳을 한 번에 이어서 한다. 카드·성장·얼룩이 다음 지역으로 이어지고, 얼룩이 한도를 넘으면 회차가 끝난다.
+# 지금 캠페인(campaign.txt)과는 따로 도는 모드. 지역의 지도와 장면 글만 campaign.txt, campaign/world.txt 에서 가져다 쓴다.
+# [run]
+#   limit : 회차 전체 얼룩 한도 (지역이 바뀌어도 그대로)
+#   early_heal : 침식을 다 없애 일찍 되찾으면, 남은 라운드마다 치우는 얼룩 수
+#   라운드를 다 쓰면 지역이 끝나고, 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1
+# [settings] : 이 모드에서만 settings.txt 를 덮어쓰는 값
+# [region] : 순서대로 한 곳씩
+#   id : campaign.txt 의 지역, stage : 현실 카드 단계 (1~3), rounds : 라운드 수 (그 단계 현실 카드 장수보다 클 수 없음)
+#   presence : 시작 꿈조각 2개에 더 놓는 수, mid_round : 도중에 고르는 라운드
+#   mid : transform (대표 카드 바꾸기 3장 중 1장) / card (새 카드 3장 중 1장, 대형 1장 포함)
+#   rule : 규칙|설명 (campaign.txt 의 지역 rule 과 같은 형식)
+#   deal=yes : 들어가기 전에 인물 한 명이 거래를 제안
+# [person] : 거래하는 인물 (회차마다 한 명 무작위). line : 한 마디, option=id|이름|효과|설명
+#   효과 (; 로 여러 개): blight:N (얼룩 ±) / major (대형 3장 중 1장 받기) / minor (소형 3장 중 1장 받기) / lose (가진 카드 1장 버리기)
+#     남은 회차 내내: limit:N (얼룩 한도 ±) / income:N plays:N (매 라운드 에너지·카드 수) / energy:N (지역마다 시작 에너지) / presence:N (지역마다 시작 꿈조각)
+#                     enemy:N (지역마다 시작 때 경계에 침식Ⅰ N)
+# [card] : 대표 카드의 두 갈래. base = 바꿀 카드. 나머지는 cards.txt 와 같은 형식
+
+[run]
+limit=8
+early_heal=1
+
+[settings]
+fear_base=2
+terror_level2_at=3
+terror_level3_at=5
+
+[region]
+id=court
+stage=1
+rounds=4
+mid=transform
+mid_round=3
+
+[region]
+id=croquet
+stage=2
+rounds=5
+presence=1
+mid=transform
+mid_round=3
+deal=yes
+
+[region]
+id=hole
+stage=3
+rounds=5
+presence=2
+mid=card
+mid_round=3
+
+[person]
+id=hatter
+name=모자 장수
+line="시간이랑 싸웠거든. 너라도 좀 가져갈래?"
+option=hatter_tea|끝나지 않는 티타임|plays:1;blight:2|매 라운드 카드 1장 더 내기. 대신 얼룩 +2
+option=hatter_hour|남는 한 시간|energy:3;enemy:1|지역마다 시작 에너지 +3. 대신 지역마다 경계에 침식Ⅰ 1
+
+[person]
+id=duchess
+name=공작부인
+line="무슨 일에든 교훈은 있어. 찾기만 하면."
+option=duchess_pepper|후추 한 움큼|major;lose|대형 카드 1장 받기. 대신 가진 카드 1장 버리기
+option=duchess_moral|비싼 교훈|limit:3;income:-1|얼룩 한도 +3. 대신 매 라운드 에너지 -1
+
+[person]
+id=rabbit
+name=흰 토끼
+line="늦었어, 늦었어! 지름길을 알려 줄 테니 어서!"
+option=rabbit_path|토끼의 지름길|presence:2;blight:2|지역마다 꿈조각 2개 더 놓고 시작. 대신 얼룩 +2
+option=rabbit_watch|회중시계|income:2;lose|매 라운드 에너지 +2. 대신 가진 카드 1장 버리기
+
+[person]
+id=turtle
+name=가짜 거북
+line="나도 한때는 진짜 거북이었어. 흑흑."
+option=turtle_song|거북의 노래|minor;minor;enemy:1|소형 카드 2장 받기. 대신 지역마다 경계에 침식Ⅰ 1
+option=turtle_tears|눈물 한 양동이|limit:2;lose|얼룩 한도 +2. 대신 가진 카드 1장 버리기
+
+# ---------------- 재버워크: 모아서 태우기 / 흩어서 버티기
+[card]
+id=ember_wildfire_wide
+base=ember_wildfire
+name=번지는 포효
+type=unique
+cost=3
+speed=slow
+elements=불꽃,불꽃,별
+range=0
+target=invaders
+effect=damage:2;spread:2:2
+text=피해 2. 내 꿈조각이 있는 다른 땅 2곳까지 피해 2씩
+
+[card]
+id=ember_wildfire_deep
+base=ember_wildfire
+name=내리꽂는 포효
+type=unique
+cost=3
+speed=slow
+elements=불꽃,불꽃,별
+range=0
+target=invaders
+effect=damage:4
+text=피해 4
+
+[card]
+id=ember_ash_in
+base=ember_ash
+name=들이마시기
+type=unique
+cost=1
+speed=fast
+elements=불꽃,시간
+range=1
+target=any
+effect=gather:explorer:2;damage:1
+text=침식Ⅰ 2개 끌어오기, 피해 1
+
+[card]
+id=ember_ash_out
+base=ember_ash
+name=내뿜기
+type=unique
+cost=1
+speed=fast
+elements=불꽃,시간
+range=1
+target=invaders
+effect=push:town:1;fear:1
+text=침식Ⅱ 1개 밀어내기, 혼란 1
+
+# ---------------- 체셔 고양이: 홀려서 끌어오기 / 겁줘서 막기
+[card]
+id=mist_shade_lure
+base=mist_shade
+name=홀리는 웃음
+type=unique
+cost=1
+speed=fast
+elements=그림자,눈물
+range=2
+target=any
+effect=gather:town:1;fear:1
+text=침식Ⅱ 1개 끌어오기, 혼란 1
+
+[card]
+id=mist_shade_near
+base=mist_shade
+name=코앞의 웃음
+type=unique
+cost=2
+speed=fast
+elements=그림자,눈물
+range=0
+target=invaders
+effect=fear:3
+text=혼란 3 (한 땅에 혼란 3이면 다음 강화를 건너뜀)
+
+[card]
+id=mist_sunken_back
+base=mist_sunken
+name=돌아오는 꼬리
+type=unique
+cost=1
+speed=fast
+elements=눈물,체스
+range=1
+target=any
+effect=defend:2;reclaim:1
+text=방어 2, 버린 카드 1장 회수
+
+[card]
+id=mist_sunken_gone
+base=mist_sunken
+name=땅째로 사라지기
+type=unique
+cost=2
+speed=fast
+elements=눈물,체스
+range=1
+target=any
+effect=skip_build;add:wilds:1
+text=다음 강화 무효, 미로 1
+
+# ---------------- 하트 여왕: 신하를 아끼기 / 신하를 쓰기
+[card]
+id=root_roar_all
+base=root_roar
+name=모두 모여라!
+type=unique
+cost=2
+speed=fast
+elements=체스,버섯
+range=1
+target=any
+effect=gather:native:2;native_strike
+text=주민 2명 끌어온 뒤 주민이 맞서 싸움
+
+[card]
+id=root_roar_one
+base=root_roar
+name=본보기
+type=unique
+cost=1
+speed=fast
+elements=체스,버섯
+range=1
+target=natives&building
+effect=destroy:town:1;remove:native:1
+text=침식Ⅱ 1개 파괴. 주민 1명 희생
+
+[card]
+id=root_return_rose
+base=root_return
+name=장미 정원사
+type=unique
+cost=2
+speed=slow
+elements=버섯,체스
+range=1
+target=any
+effect=remove_blight:1;add_native:1
+text=얼룩 1개 제거, 주민 1명 추가
+
+[card]
+id=root_return_guard
+base=root_return
+name=카드 병사
+type=unique
+cost=2
+speed=slow
+elements=버섯,체스
+range=1
+target=any
+effect=add:beast:1;beast_strike
+text=병정 1, 이 땅의 병정 1마리당 피해 2
+
+# ---------------- 애벌레: 한 곳에서 크게 자라기 / 멀리 빨리 퍼지기
+[card]
+id=seed_scatter_big
+base=seed_scatter
+name=커지는 쪽
+type=unique
+cost=1
+speed=slow
+elements=버섯,시간
+range=0
+target=noblight
+effect=add_presence:1;energy:2
+text=내 꿈조각 1 놓기, 에너지 2
+
+[card]
+id=seed_scatter_small
+base=seed_scatter
+name=작아지는 쪽
+type=unique
+cost=2
+speed=slow
+elements=버섯,시간
+range=3
+target=noblight
+effect=add_presence:1;add:wilds:1
+text=내 꿈조각 1 놓기, 미로 1
+
+[card]
+id=seed_flower_big
+base=seed_flower
+name=큰 날개
+type=unique
+cost=4
+speed=slow
+elements=버섯,시간,별
+range=0
+target=invaders
+effect=damage_per_presence:2;fear:1
+text=이 땅의 내 꿈조각 1개당 피해 2, 혼란 1
+
+[card]
+id=seed_flower_early
+base=seed_flower
+name=이른 날개
+type=unique
+cost=3
+speed=fast
+elements=버섯,시간,별
+range=1
+target=invaders
+effect=damage:3
+text=피해 3

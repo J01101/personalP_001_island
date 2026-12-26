@@ -5,6 +5,8 @@ import java.util.*;
 /** 데이터 파일에서 읽어 온 정의들. */
 class CardDef {
     String id, name, type, text, target, source, effect;
+    /** 회차 시험판: 이 카드로 바뀌기 전의 대표 카드 id (보통 카드는 null) */
+    String base;
     /** 원소 강화: {조건, 효과, "replace" 또는 "add"}. 조건 "동료" = 다른 정령을 대상으로 함. */
     final List<String[]> bonuses = new ArrayList<>();
     String bonusText;
@@ -16,7 +18,7 @@ class CardDef {
 
     static CardDef from(Data.Block b) {
         CardDef c = new CardDef();
-        c.id = b.req("id"); c.name = b.req("name");
+        c.id = b.req("id"); c.name = b.req("name"); c.base = b.get("base");
         c.type = b.get("type", "minor");
         c.cost = b.getInt("cost", 0);
         c.fast = b.get("speed", "slow").equals("fast");

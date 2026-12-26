@@ -1,0 +1,82 @@
+package island.console;
+
+import island.engine.*;
+
+import java.util.*;
+import java.util.concurrent.*;
+
+/**
+ * 회차 시험판 봇 (--run --games N): 회차 N번을 돌려 완주율, 지역별 결과와 얼룩, 거래별 완주율을 출력. --bot smart 권장.
+ * 판 사이 선택: 보상은 원소가 맞고 낼 만한 카드, 거래는 무작위(거절 포함)로 골라 서로 비교한다.
+ */
+final class RunMain {
+    private static final class Stage { int games, passed, early, rounds, blight; }
+
+    static void simulate(DataSource dir, long seed, int runs, boolean smart, List<String> spiritPick) throws Exception {
+        final DataSource data = new CachedData(dir);
+        Random seeder = new Random(seed);
+        Setup.Catalog cat = Setup.catalog(data);
+        int n = Run.load(data).regions.size();
+        final Stage[] st = new Stage[n]; for (int i = 0; i < n; i++) st[i] = new Stage();
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
+        List<Future<Run>> results = new ArrayList<>();
+        for (int k = 0; k < runs; k++) {
+            final long rs = seeder.nextLong();
+            final String spirit = spiritPick != null && !spiritPick.isEmpty() ? spiritPick.get(0) : cat.spirits.get(k % cat.spirits.size()).id;
+            results.add(pool.submit(() -> {
+                Random rnd = new Random(rs);
+                Run r = Run.start(data, spirit, rs);
+                while (!r.isOver()) {
+                    if (r.choice() != null) { choose(r, rnd); continue; }
+                    Setup.Options o = r.options(); long gs = r.gameSeed(); Game g;
+                    if (smart) g = new SmartBot(data, o, gs).play();
+                    else { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; g = Setup.newGame(data, io, new Random(gs), o); g.run(); }
+                    int at = r.stage, before = r.blight;
+                    r.record(g);
+                    synchronized (st) {
+                        Stage s = st[at]; s.games++; s.rounds += g.round; s.blight += r.blight - before;
+                        if (g.won) s.passed++;
+                        if (g.won && !g.result.contains("라운드를 버텼어요")) s.early++;
+                    }
+                    if (!Run.load(data, r.save()).save().equals(r.save())) throw new IllegalStateException("저장이 그대로 돌아오지 않음");
+                }
+                return r;
+            }));
+        }
+        pool.shutdown();
+        int won = 0, left = 0; Map<String, int[]> bySpirit = new TreeMap<>(), byDeal = new TreeMap<>(), reasons = new TreeMap<>();
+        for (Future<Run> f : results) {
+            Run r = f.get();
+            if (r.isWon()) { won++; left += r.limit - r.blight; }
+            else reasons.computeIfAbsent(r.region().name + ": " + r.reason, x -> new int[2])[1]++;
+            count(bySpirit, r.spiritId, r.isWon());
+            if (r.stage > 0) count(byDeal, r.deals.isEmpty() ? "(거절)" : r.deal(r.deals.get(0)).name, r.isWon());
+        }
+        System.out.printf("회차 %d번 중 완주 %d번 (%.0f%%)%s%n", runs, won, 100.0 * won / runs, won == 0 ? "" : String.format(", 완주 때 남은 얼룩 여유 %.1f", (double) left / won));
+        for (int i = 0; i < n; i++) if (st[i].games > 0) {
+            Stage s = st[i];
+            System.out.printf("  %d지역: %d판 중 통과 %d (일찍 되찾음 %d), 평균 %.1f라운드, 얼룩 %+.1f%n", i + 1, s.games, s.passed, s.early, (double) s.rounds / s.games, (double) s.blight / s.games);
+        }
+        reasons.forEach((k, v) -> System.out.println("  끝난 이유 " + v[1] + " x " + k));
+        System.out.println("수호자별 완주:"); bySpirit.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+        System.out.println("거래별 완주 (첫 지역을 지난 회차만):"); byDeal.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+    }
+    private static void count(Map<String, int[]> m, String k, boolean won) { int[] w = m.computeIfAbsent(k, x -> new int[2]); w[1]++; if (won) w[0]++; }
+
+    private static void choose(Run r, Random rnd) {
+        if (r.choice().equals(Run.DEAL)) {
+            List<String> ids = new ArrayList<>(); ids.add(null);
+            for (Run.Deal d : r.person().deals) if (r.canTake(d)) ids.add(d.id);
+            r.chooseDeal(ids.get(rnd.nextInt(ids.size()))); return;
+        }
+        boolean lose = r.choice().equals(Run.LOSE);
+        String best = null; double bv = -1e9;
+        for (String id : r.cardChoices()) {
+            Snapshot.CardView c = r.cardView(id);
+            double v = c.cost - 2.5 * Math.max(0, c.cost - r.income() - 1) + rnd.nextDouble();
+            if (lose) v = -v;
+            if (v > bv) { bv = v; best = id; }
+        }
+        r.chooseCard(best);
+    }
+}

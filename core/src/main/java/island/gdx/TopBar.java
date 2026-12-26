@@ -111,7 +111,7 @@ class TopBar extends Table {
     void update(Snapshot s) {
         threat.setVisible(true);
         goalLabel.setText(s.winGoal.replace("·침식", "·") + " " + s.winLeft + "개 없애면 승리");
-        roundLabel.setText(s.round + "라운드");
+        roundLabel.setText(s.round + (s.runRounds > 0 ? "/" + s.runRounds : "") + "라운드");
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 혼란 카드 직전
         // 다음 단계가 되면 승리 조건이 쉬워진다: 몇 장 남았는지 (자세한 것은 눌러서)
@@ -125,29 +125,33 @@ class TopBar extends Table {
             }
             nextLabel.setText("혼란 카드 " + (need - got) + "장 더 모으면 승리가 쉬워져요");
         } else nextLabel.setText("혼란 카드 " + s.terrorLeft + "장 더 모으면 바로 승리");
-        int used = s.blightCap - s.blightPool; boolean near = s.blightFlipped ? s.blightPool <= 2 : s.blightPool <= 1;
+        int used = s.blightCap - s.blightPool; boolean run = s.runRounds > 0, danger = s.blightFlipped || run; // 회차 시험판: 한도를 넘으면 바로 끝
+        boolean near = danger ? s.blightPool <= 2 : s.blightPool <= 1;
         blightLabel.setText((s.blightFlipped ? "바랜 얼룩 " : "얼룩 ") + used + "/" + s.blightCap);
-        blightLabel.setColor(near ? s.blightFlipped ? Color.valueOf("ff9a94") : Theme.BUILD : Color.WHITE);
-        blightBar.setFill(near ? s.blightFlipped ? Theme.RAVAGE : Theme.BUILD : Theme.PAPER);
+        blightLabel.setColor(near ? danger ? Color.valueOf("ff9a94") : Theme.BUILD : Color.WHITE);
+        blightBar.setFill(near ? danger ? Theme.RAVAGE : Theme.BUILD : Theme.PAPER);
         blightBar.set(used, s.blightCap);
         // 전환점 알림
         String msg = null;
         if (prevLevel > 0 && s.terrorLevel > prevLevel) msg = "혼란 단계 " + s.terrorLevel + "! 이제 " + s.winGoal + "만 없애면 승리 (남은 " + s.winLeft + "개)";
         else if (prevLevel == s.terrorLevel && prevLeft > 1 && s.winLeft == 1) msg = "승리까지 " + s.winGoal + " 1개 남았어요";
-        else if (prevPool > 1 && s.blightPool == 1 && prevFlipped == s.blightFlipped)
+        else if (run && prevPool > 0 && s.blightPool == 0) msg = "얼룩이 꽉 찼어요. 하나만 더 생기면 회차 끝";
+        else if (!run && prevPool > 1 && s.blightPool == 1 && prevFlipped == s.blightFlipped)
             msg = s.blightFlipped ? "얼룩이 1개만 더 생기면 패배해요" : "얼룩이 1개 더 생기면 나라가 바래요";
         if (msg != null) { alertLabel.setText(msg); alertRound = s.round; alertBlight = msg.startsWith("얼룩"); }
-        boolean valid = !alertBlight || (s.blightPool == 1 && s.blightFlipped == prevFlipped); // 황폐 알림은 그 상황일 때만
+        boolean valid = !alertBlight || (s.blightPool == (run ? 0 : 1) && s.blightFlipped == prevFlipped); // 황폐 알림은 그 상황일 때만
         if (!valid) alertRound = -99;
         boolean turning = s.round <= alertRound + 1 && !s.over;
         // 승리 예고: 승리가 눈앞이면 늘 보여 줌 (2026-12-18 "흘러가다 이겼다" → 승리를 목표로 보이게)
         String preview = winPreview(s);
         if (!turning && preview != null) alertLabel.setText(preview);
-        showAlert(!s.over && (turning || preview != null));
+        boolean last = run && s.round >= s.runRounds && s.runUncleared > 0; // 마지막 라운드: 지금 끝나면 생길 얼룩
+        if (last && !turning) alertLabel.setText("마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")");
+        showAlert(!s.over && (turning || preview != null || last));
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
-        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계 · 덱 " + s.deckLeft : "덱 0: 등장 때 패배");
-        exploreBox.setWarn(s.deckLeft <= 2);
+        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계 · 덱 " + s.deckLeft : run ? "등장 없음" : "덱 0: 등장 때 패배");
+        exploreBox.setWarn(!run && s.deckLeft <= 2);
         buildBox.setText("강화 " + slot(s.buildSlot));
         ravageBox.setText("공격 " + slot(s.ravageSlot));
         buildBox.setActive(!"-".equals(s.buildSlot)); ravageBox.setActive(!"-".equals(s.ravageSlot));

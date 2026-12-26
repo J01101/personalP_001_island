@@ -28,7 +28,9 @@ class TensionOverlay extends Actor {
         int lv = 0; String msg = "";
         if (s != null && !s.over) {
             int players = Math.max(1, s.spirits.size());
-            if (!s.blightFlipped) { } // 건강한 섬일 때는 위쪽 막대의 알림 줄로 충분
+            if (s.runRounds > 0) { // 회차 시험판: 얼룩 한도 = 회차 끝
+                if (s.blightPool <= 2) { lv = s.blightPool == 0 ? 2 : 1; msg = (lv == 2 ? "위기! 얼룩 " : "주의: 얼룩 ") + (s.blightCap - s.blightPool) + "/" + s.blightCap + " (차고 더 생기면 회차 끝)"; }
+            } else if (!s.blightFlipped) { } // 건강한 섬일 때는 위쪽 막대의 알림 줄로 충분
             else if (s.blightPool <= Math.max(2, players)) { lv = 2; msg = "위기! 얼룩 " + (s.blightCap - s.blightPool) + "/" + s.blightCap + " (차면 패배)"; }
             else if (s.blightPool <= players * 2 + 1) { lv = 1; msg = "주의: 얼룩 " + (s.blightCap - s.blightPool) + "/" + s.blightCap; }
             for (int i = 0; i < s.spirits.size(); i++) {

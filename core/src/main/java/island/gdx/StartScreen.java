@@ -33,14 +33,21 @@ class StartScreen extends Table {
         SaveStore.Saved slot(int i); void load(int i); void deleteSlot(int i);
         /** 캠페인 포기 (한 번 확인한 뒤 새 캠페인 화면으로) */
         void giveUpCampaign();
+        /** 회차 포기 (한 번 확인) / 이어하기 저장이 이 회차 상태에서 시작한 판인지 / 카드 크게 보기 */
+        void giveUpRun(); boolean savedRun(String token); void zoom(Snapshot.CardView c);
     }
     private final Theme theme; private final Listener listener; private final Setup.Catalog cat; private final Profile profile;
     private final GameSpec spec = new GameSpec();
     private String resumeInfo;
     void clearResume() { resumeInfo = null; }
+    private final RunScreen runScreen;
+    /** 회차 시험판 화면 */
+    void showRun() { runScreen.show(); }
+    void backToMenu() { showMenu(resumeInfo); }
 
     StartScreen(Theme theme, Setup.Catalog cat, Profile profile, Listener listener) {
         this.theme = theme; this.cat = cat; this.listener = listener; this.profile = profile;
+        runScreen = new RunScreen(this, theme, cat, listener);
         setFillParent(true);
         setBackground(theme.tint(Theme.BG));
         setTouchable(Touchable.enabled);
@@ -71,6 +78,7 @@ class StartScreen extends Table {
             box.add(Ui.button(theme, "이어하기", "primary", new Runnable() { public void run() { listener.resume(); } })).width(W).height(84).row();
         }
         box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "primary" : "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();
+        box.add(Ui.button(theme, RunStore.exists() ? "회차 시험판 이어가기" : "회차 시험판", "menu", new Runnable() { public void run() { showRun(); } })).width(W).height(66).padTop(11).row();
         box.add(Ui.button(theme, "단판 대전", "menu", new Runnable() { public void run() { showSetup(); } })).width(W).height(66).padTop(11).row();
         // 배우기: 캠페인을 건드리지 않고 배우는 판만 (캠페인 첫 판과 맨 처음 단판은 시작할 때 묻는다)
         Table small = new Table(); small.defaults().growX().uniformX().height(60);
