@@ -43,6 +43,7 @@ class StartScreen extends Table {
     private final RunScreen runScreen;
     /** 회차 시험판 화면 */
     void showRun() { runScreen.show(); }
+    void showLake() { runScreen.showLake(); }
     void backToMenu() { showMenu(resumeInfo); }
 
     StartScreen(Theme theme, Setup.Catalog cat, Profile profile, Listener listener) {
@@ -85,6 +86,7 @@ class StartScreen extends Table {
         }
         box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "primary" : "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();
         box.add(Ui.button(theme, RunStore.exists() ? "회차 시험판 이어가기" : "회차 시험판", "menu", new Runnable() { public void run() { showRun(); } })).width(W).height(66).padTop(11).row();
+        box.add(Ui.button(theme, "거울 호수 시험판 (6지역)", "menu", new Runnable() { public void run() { showLake(); } })).width(W).height(66).padTop(11).row();
         box.add(Ui.button(theme, "단판 대전", "menu", new Runnable() { public void run() { showSetup(); } })).width(W).height(66).padTop(11).row();
         // 배우기: 캠페인을 건드리지 않고 배우는 판만 (캠페인 첫 판과 맨 처음 단판은 시작할 때 묻는다)
         Table small = new Table(); small.defaults().growX().uniformX().height(60);

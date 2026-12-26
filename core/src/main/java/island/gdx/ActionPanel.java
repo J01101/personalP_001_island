@@ -99,10 +99,11 @@ class ActionPanel extends Table {
     private boolean settled() { return TimeUtils.millis() - shownAt >= SETTLE_MS; }
     private Runnable quick(final int i) { return new Runnable() { public void run() { if (settled()) app.answer(req, i); } }; }
     /** 성장·트랙·목록: 처음 누르면 고르기, 고른 것을 다시 누르면 결정 */
-    private void pick(int i) {
-        if (!settled()) return;
+    void pick(int i) {
+        if (!settled() || i < 0) return;
         if (sel == i) { app.answer(req, i); return; }
         sel = i; endAsked = false; rebuild();
+        if (Io.KIND_REGION.equals(req.ask.kind)) app.regionPicked(req.ask.ids.get(i));
     }
     /** 건너뛰기·턴 넘기기: 한 번 더 눌러야 넘어간다 */
     private Runnable twice() {

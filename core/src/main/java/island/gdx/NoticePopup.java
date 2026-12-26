@@ -119,8 +119,8 @@ class NoticePopup extends Table {
             body.add(l).left().padTop(6).row();
         }
         Table goal = new Table(); goal.setBackground(theme.box(Theme.SELECTED, Theme.HIGHLIGHT, 10));
-        Label g1 = new Label("승리까지: " + d.get("goal") + " " + d.get("remain") + "개", theme.skin, "default"); g1.setColor(Theme.HIGHLIGHT);
-        Label g2 = new Label("혼란 단계 " + d.get("level") + (d.containsKey("hold") ? " · " + d.get("rounds") + "라운드 더 버티면 승리" : " · 남은 라운드 " + (d.containsKey("run") ? "" : "약 ") + d.get("rounds")), theme.skin, "small"); g2.setColor(Theme.TEXT_DIM);
+        Label g1 = new Label((d.containsKey("region") ? "이 지역 되찾기까지: " : "승리까지: ") + d.get("goal") + " " + d.get("remain") + "개", theme.skin, "default"); g1.setColor(Theme.HIGHLIGHT);
+        Label g2 = new Label("혼란 단계 " + d.get("level") + (d.containsKey("hold") ? " · " + d.get("rounds") + "라운드 더 버티면 승리" : (d.containsKey("region") ? " · 이 지역의 남은 라운드 " : " · 남은 라운드 ") + (d.containsKey("run") ? "" : "약 ") + d.get("rounds")), theme.skin, "small"); g2.setColor(Theme.TEXT_DIM);
         goal.add(g1).left().pad(6, 10, 0, 10).row();
         goal.add(g2).left().pad(2, 10, 6, 10);
         body.add(goal).width(W).padTop(8).row();

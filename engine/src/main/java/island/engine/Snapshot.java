@@ -47,6 +47,29 @@ public final class Snapshot {
     public int stackLimit;
     /** 회차 시험판: 이 지역의 라운드 수 (0 = 회차가 아닌 판), 지금 끝나면 얼룩이 생길 땅 수, 일찍 되찾으면 라운드마다 치우는 얼룩, 지금 끝나면 다음 지역으로 넘어갈 침식Ⅱ·Ⅲ 수 (마지막 지역이면 -1) */
     public int runRounds, runUncleared, runHeal, runCross;
+    /** 거울 호수: 열린 지역과 지금 지역 (아닌 판은 null) */
+    public LakeView lake;
+    public static final class LakeView {
+        /** 지금 지역 번호 (0부터), 지역 수, 그 지역의 몇 번째 라운드 / 라운드 수 */
+        public int idx, count, round, rounds; public String front;
+        public final List<RegionView> regions = new ArrayList<>();
+        /** 토끼굴이 열리면 다리로 이어지는 땅 두 곳씩 */
+        public final List<int[]> bridges = new ArrayList<>();
+    }
+    /** 지역 하나: cells = {행, 열} (LandView 와 같은 좌표) */
+    public static final class RegionView { public String id, name; public boolean open, front; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
+    private static LakeView lake(Game g) {
+        LakeView v = new LakeView(); Lake k = g.lake;
+        v.idx = k.idx(); v.count = k.all().size(); v.round = Math.min(k.regionRounds(), k.roundIn(g.round)); // 다음 지역을 고르는 동안은 라운드가 하나 넘어가 있다
+        v.rounds = k.regionRounds(); v.front = k.front().name;
+        for (Lake.Region r : k.all()) {
+            RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.open = k.order.contains(r); w.front = r == k.front();
+            for (LandDef d : r.lands) { w.cells.add(new int[]{d.row, d.col}); w.lands.add(d.id); }
+            v.regions.add(w);
+        }
+        if (k.atCenter()) v.bridges.addAll(k.bridges);
+        return v;
+    }
     public static final class SpiritView {
         public int idx; public String name;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
@@ -95,6 +118,10 @@ public final class Snapshot {
             if (gh.length > 3) v.kept = gh[3];
             s.ghosts.add(v);
         }
+        if (g.lake != null) {
+            for (Lake.Region r : g.lake.all()) if (!g.lake.order.contains(r)) for (LandDef d : r.lands) s.ghosts.add(ghost(d.terrain, d.row, d.col));
+            for (int[] w : g.lake.water) s.ghosts.add(ghost(Campaign.LAKE, w[0], w[1]));
+        }
         s.round = g.round; s.phase = g.phase; s.roundSummary = g.summaryData;
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
@@ -104,7 +131,8 @@ public final class Snapshot {
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
-        if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; s.runCross = g.run.lastRegion() ? -1 : g.winGoalLeft(2); }
+        if (g.lake != null) { s.lake = lake(g); s.runRounds = g.lake.start + g.lake.regionRounds() - 1; s.runUncleared = g.unclearedLands(); s.runCross = g.lastRegion() ? -1 : g.winGoalLeft(1); }
+        else if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; s.runCross = g.run.lastRegion() ? -1 : g.winGoalLeft(2); }
         s.forecast = g.forecast();
         s.over = g.over; s.won = g.won; s.result = g.result;
         s.current = g.current != null ? g.current.idx : -1;
@@ -159,6 +187,7 @@ public final class Snapshot {
         }
         return s;
     }
+    private static GhostView ghost(String terrain, int row, int col) { GhostView v = new GhostView(); v.terrain = terrain; v.row = row; v.col = col; return v; }
     static CardView card(CardDef c) {
         CardView v = new CardView();
         v.id = c.id; v.name = c.name; v.text = c.text; v.cost = c.cost; v.fast = c.fast;

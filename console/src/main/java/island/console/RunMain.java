@@ -63,6 +63,33 @@ final class RunMain {
         System.out.println("수호자별 완주:"); bySpirit.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
         System.out.println("거래별 완주 (첫 지역을 지난 회차만):"); byDeal.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
     }
+    /** 거울 호수 시험판 (--lake --games N): 완주율, 어디서 졌는지, 성장이 다 찬 라운드 비율, 카드 수 */
+    static void simulateLake(DataSource dir, long seed, int runs, boolean smart, List<String> spiritPick) throws Exception {
+        final DataSource data = new CachedData(dir); Random seeder = new Random(seed); Setup.Catalog cat = Setup.catalog(data);
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
+        List<Future<Game>> results = new ArrayList<>(); List<String> who = new ArrayList<>();
+        for (int k = 0; k < runs; k++) {
+            final long gs = seeder.nextLong();
+            final String spirit = spiritPick != null && !spiritPick.isEmpty() ? spiritPick.get(k % spiritPick.size()) : cat.spirits.get(k % cat.spirits.size()).id;
+            who.add(spirit);
+            results.add(pool.submit(() -> {
+                Setup.Options o = Run.lakeOptions(data, spirit, gs);
+                if (smart) return new SmartBot(data, o, gs).play();
+                ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; Game g = Setup.newGame(data, io, new Random(gs), o); g.run(); return g;
+            }));
+        }
+        pool.shutdown();
+        int won = 0, rounds = 0, cards = 0, blight = 0; int[] lostAt = new int[8]; Map<String, int[]> by = new TreeMap<>(), deals = new TreeMap<>();
+        for (int i = 0; i < runs; i++) {
+            Game g = results.get(i).get(); rounds += g.round; cards += g.cardCount();
+            if (g.won) { won++; blight += g.blightUsed(); } else lostAt[g.lakeRegions()]++;
+            count(by, who.get(i), g.won); if (g.lakeRegions() > 1) count(deals, g.dealName().isEmpty() ? "(거절)" : g.dealName(), g.won);
+        }
+        System.out.printf("거울 호수 %d번 중 완주 %d번 (%.0f%%), 평균 %.1f라운드, 끝날 때 카드 %.1f장%s%n", runs, won, 100.0 * won / runs, (double) rounds / runs, (double) cards / runs, won == 0 ? "" : String.format(", 완주 때 얼룩 %.1f", (double) blight / won));
+        for (int i = 1; i <= 6; i++) if (lostAt[i] > 0) System.out.println("  " + i + "번째 지역에서 끝남: " + lostAt[i]);
+        System.out.println("수호자별 완주:"); by.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+        System.out.println("거래별 완주:"); deals.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+    }
     private static void count(Map<String, int[]> m, String k, boolean won) { int[] w = m.computeIfAbsent(k, x -> new int[2]); w[1]++; if (won) w[0]++; }
 
     private static void choose(Run r, Random rnd) {
