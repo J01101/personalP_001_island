@@ -48,7 +48,7 @@ beast_damage=2
 beast_scare=1
 # 한 라운드에 한 땅에서 공포가 이만큼 생기면 침략자가 겁먹어 그 땅 다음 건설을 건너뜀 (0 = 끔)
 fear_scare=3
-# 씨앗 정령 고유 규칙(무르익음): 턴마다 이 에너지를 내고 카드 1장 더
+# 씨앗 정령 고유 규칙(탈바꿈): 턴마다 이 에너지를 내고 카드 1장 더
 bloom_cost=3
 # 후반 압박: 침략 late_explore_stage 단계 카드로 탐험할 때 땅마다 정찰대 late_explore_extra 개 추가 (0 = 끔)
 late_explore_extra=1

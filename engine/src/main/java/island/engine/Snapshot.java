@@ -70,6 +70,8 @@ public final class Snapshot {
     /** 아직 얻지 않은 공포 카드 수 */
     public int terrorLeft;
     public String ravageSlot, buildSlot, nextStage; public int deckLeft;
+    /** 이 라운드까지 버티면 승리 (미친 다과회). 0 = 그런 규칙 없음 */
+    public int holdRounds;
     /** 지금 승리 조건에서 남은 것 (예: 요새 1개) */
     public String winGoal = ""; public int winLeft;
     /** 승리 사다리: 공포 단계 1~3 의 승리 목표 남은 개수, 그 단계가 되는 공포 카드 장수 */
@@ -93,7 +95,7 @@ public final class Snapshot {
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
         if (g.blightCard != null && g.blightFlipped) s.blightName = g.blightCard.name;
         s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
-        s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size();
+        s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size(); s.holdRounds = g.holdRounds;
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");

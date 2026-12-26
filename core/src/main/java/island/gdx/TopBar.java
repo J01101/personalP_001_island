@@ -111,7 +111,7 @@ class TopBar extends Table {
     void update(Snapshot s) {
         threat.setVisible(true);
         goalLabel.setText(s.winGoal.replace("·침식", "·") + " " + s.winLeft + "개 없애면 승리");
-        roundLabel.setText(s.round + (s.runRounds > 0 ? "/" + s.runRounds : "") + "라운드");
+        roundLabel.setText(s.round + (s.runRounds > 0 ? "/" + s.runRounds : s.holdRounds > 0 ? "/" + s.holdRounds : "") + "라운드");
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 혼란 카드 직전
         // 다음 단계가 되면 승리 조건이 쉬워진다: 몇 장 남았는지 (자세한 것은 눌러서)
@@ -123,8 +123,8 @@ class TopBar extends Table {
                 Table p = new Table(); p.setBackground(theme.box(i < got ? Theme.FEAR : Theme.BG, Theme.FEAR, 3, 2));
                 pips.add(p).size(13, 19).padRight(4);
             }
-            nextLabel.setText("혼란 카드 " + (need - got) + "장 더 모으면 승리가 쉬워져요");
-        } else nextLabel.setText("혼란 카드 " + s.terrorLeft + "장 더 모으면 바로 승리");
+            nextLabel.setText("혼란 카드 " + (need - got) + (s.holdRounds > 0 ? "장 더 · " + s.holdRounds + "라운드까지 버텨도 승리" : "장 더 모으면 승리가 쉬워져요"));
+        } else nextLabel.setText("혼란 카드 " + s.terrorLeft + (s.holdRounds > 0 ? "장 더 또는 " + s.holdRounds + "라운드까지 버티면 승리" : "장 더 모으면 바로 승리"));
         int used = s.blightCap - s.blightPool; boolean run = s.runRounds > 0, danger = s.blightFlipped || run; // 회차 시험판: 한도를 넘으면 바로 끝
         boolean near = danger ? s.blightPool <= 2 : s.blightPool <= 1;
         blightLabel.setText((s.blightFlipped ? "바랜 얼룩 " : "얼룩 ") + used + "/" + s.blightCap);
@@ -149,9 +149,9 @@ class TopBar extends Table {
         if (last && !turning) alertLabel.setText("마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")");
         showAlert(!s.over && (turning || preview != null || last));
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
-        // 침략자 덱이 바닥난 뒤 탐험하면 패배 -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
-        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계 · 덱 " + s.deckLeft : run ? "등장 없음" : "덱 0: 등장 때 패배");
-        exploreBox.setWarn(!run && s.deckLeft <= 2);
+        // 침략자 덱이 바닥난 뒤 탐험하면 패배 (버티기 판은 승리) -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
+        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계 · 덱 " + s.deckLeft : run ? "등장 없음" : s.holdRounds > 0 ? "덱 0: 버티면 승리" : "덱 0: 등장 때 패배");
+        exploreBox.setWarn(!run && s.holdRounds == 0 && s.deckLeft <= 2);
         buildBox.setText("강화 " + slot(s.buildSlot));
         ravageBox.setText("공격 " + slot(s.ravageSlot));
         buildBox.setActive(!"-".equals(s.buildSlot)); ravageBox.setActive(!"-".equals(s.ravageSlot));

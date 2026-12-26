@@ -35,6 +35,7 @@ class GoalPopup extends Table {
             row(now ? "지금" : "혼란 카드\n" + s.stageAt[i] + "장부터", goals[i], now ? s.winLeft + "개 남음" : "지금 땅에 " + s.stageGoal[i] + "개", now);
         }
         row("혼란 카드\n모두 모음", "바로 승리", s.terrorLeft + "장 남음", false);
+        if (s.holdRounds > 0) row("버티기", s.holdRounds + "라운드까지 버티면 승리", "지금 " + s.round + "라운드", false);
         line("혼란 " + s.fearCap + "칸이 차면 혼란 카드 1장 (모은 카드 " + s.terrorEarned + "장)");
         if (s.runRounds > 0) {
             line("못 이겨도 " + s.runRounds + "라운드를 버티면 이 지역을 지나요. 끝날 때 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1 (지금 " + s.runUncleared + "곳)");
