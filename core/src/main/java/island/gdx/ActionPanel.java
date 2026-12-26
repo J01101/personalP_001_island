@@ -47,7 +47,7 @@ class ActionPanel extends Table {
     private final HandRow hand;
     /** 버튼 줄 높이 */
     private static final float BAR = 70;
-    private final float bodyH;
+    private float bodyH; private final Table mid = new Table();
 
     private Snapshot snap; private GdxIo.Request req; private int view;
     /** 지금 고른 것: 성장·트랙·땅 = 선택지 번호, 카드 = id */
@@ -67,7 +67,7 @@ class ActionPanel extends Table {
         add(edge).growX().height(2).row();
         add(stepper).growX().height(StepLine.H).row();
         bodyH = lay.panelH - 2 - StepLine.H - BAR;
-        Table mid = new Table(); mid.top();
+        mid.top();
         mid.add(res).width(W).minHeight(RES).row();
         bar.setBackground(theme.tint(Theme.PANEL)); bar.pad(4, 8, 6, 8);
         mid.add(bar).width(Ui.VW).height(BAR).row();
@@ -121,6 +121,8 @@ class ActionPanel extends Table {
     Rectangle mainSpot() { return Ui.spot(mainBtn, 0); }
 
     // ---------------------------------------------------------------- 밖에서 부르는 것
+    /** 화면 높이가 바뀌었을 때 (전체화면 켜기·끄기). 고르던 것은 그대로 둔다 */
+    void setPanelHeight(float h) { bodyH = h - 2 - StepLine.H - BAR; getCell(mid).height(bodyH + BAR); invalidateHierarchy(); rebuild(); }
     void clearAll() { snap = null; req = null; result = null; feed.clear(); rebuild(); }
 
     /** 새 질문 */
