@@ -133,7 +133,7 @@ public final class PlayRecord {
         int rules = Integer.parseInt(m.getOrDefault("rules", "1")); boolean pass = rules >= 2;
         if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) throw new IllegalStateException("없어진 예전 연습 판이라 다시 만들 수 없어요");
         Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));
-        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4; g.stackSplit = rules >= 5; g.startSkip = rules >= 6; g.stayable = rules >= 9; g.reclaimPlayed = rules >= 8;
+        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4; g.stackSplit = rules >= 5; g.startSkip = rules >= 6; g.stayable = rules >= 9; g.reclaimPlayed = rules >= 8; g.wardFirst = rules >= 10;
         return g;
     }
 
