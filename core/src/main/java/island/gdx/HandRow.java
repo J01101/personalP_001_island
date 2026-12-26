@@ -62,6 +62,12 @@ class HandRow extends WidgetGroup {
     private int piled; private final Label pileText;
     /** 카드마다 왼쪽 자리 */
     private float[] xs = {};
+    /** 한 줄 부채꼴에서 카드마다 보이는 폭이 이보다 좁아지면 두 줄로 놓는다: 뒷줄은 윗부분(비용, 그림, 이름)이 앞줄 위로 보인다 */
+    private static final float NARROW_STEP = 62, SMALL = 0.84f, BACK_SHOW = 118;
+    private boolean two;
+    /** 뒷줄에 놓는 카드 수 (두 줄일 때) */
+    private int back() { return (cards.size() - piled + 1) / 2; }
+    private boolean behind(int i) { return two && i >= piled && i - piled < back(); }
     private final Table foot = new Table(); private final Label footText;
     private final Touch touch = new Touch();
     /** 카드 id -> 직전 자리 {x, y, 기울기, 크기}: 다시 그려도 그 자리에서 미끄러지게 */
@@ -87,9 +93,11 @@ class HandRow extends WidgetGroup {
         clearChildren(); cards.clear();
         this.items = items; setSize(width, height); sel = -1;
         piled = 0; if (!peek) while (piled < items.size() && items.get(piled).played) piled++; // 낸 카드는 늘 목록 앞쪽
+        int fan = items.size() - piled;
+        two = !peek && fan > 1 && (width - (piled > 0 ? PILE_W : 0) - CARD_W - 20) / (fan - 1) < NARROW_STEP;
         for (int i = 0; i < items.size(); i++) {
             Item it = items.get(i);
-            CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, peek ? it.mark : null, it.markColor, !peek ? cardH * 0.42f : height < 120 ? 0 : 52);
+            CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, peek ? it.mark : null, it.markColor, two ? 60 : !peek ? cardH * 0.42f : height < 120 ? 0 : 52);
             c.setTransform(true); c.setSize(CARD_W, cardH); c.setOrigin(Align.center);
             c.setTouchable(Touchable.enabled); for (Actor ch : c.getChildren()) ch.setTouchable(Touchable.disabled);
             if (it.discard) c.gray(); else if (!it.usable && !it.played) c.shade(0.5f);
@@ -111,6 +119,7 @@ class HandRow extends WidgetGroup {
     /** 자리 잡기. 카드 자리는 고른 카드와 상관없이 같고, 고른 카드만 똑바로 올라온다 */
     private void arrange() {
         int n = cards.size(); if (n == 0) return;
+        if (two) { arrangeTwo(); return; }
         float left = piled > 0 ? PILE_W : 0, fw = getWidth() - left; int fan = n - piled; // 부채꼴은 더미 오른쪽
         float m = (fan - 1) / 2f, step = fan <= 1 ? 0 : Math.min(130, (fw - CARD_W - 20) / (fan - 1)), x0 = left + (fw - CARD_W - step * (fan - 1)) / 2;
         float turn = m <= 0 ? 0 : Math.min(4, 9 / m), sink = m <= 0 ? 0 : Math.min(6, 28 / (m * m));
@@ -130,16 +139,55 @@ class HandRow extends WidgetGroup {
                 size = PILE; rot = 0;
                 x = -CARD_W * (1 - PILE) / 2; y = getHeight() - PILE_HEAD - pileStep * i - cardH * (1 + PILE) / 2;
             }
-            c.clearActions();
-            if (last.containsKey(c.card.id)) {
-                float t = c.getScaleX() == size ? 0.12f : 0.24f; // 내거나 취소해서 더미를 오갈 때는 움직임이 보이게
-                c.addAction(Actions.parallel(Actions.moveTo(x, y, t, Interpolation.fade), Actions.rotateTo(rot, t, Interpolation.fade), Actions.scaleTo(size, size, t, Interpolation.fade)));
-            } else { c.setPosition(x, y); c.setRotation(rot); c.setScale(size); last.put(c.card.id, new float[4]); }
+            glide(c, x, y, rot, size);
         }
         // 겹치는 차례: 왼쪽 카드들은 차례로, 오른쪽 카드들은 거꾸로, 고른 카드가 맨 앞. 낸 카드 더미는 늘 차례로
         int z = 0, s = sel < piled ? n : sel;
         for (int i = 0; i < s; i++) cards.get(i).setZIndex(z++);
         for (int i = n - 1; i > s; i--) cards.get(i).setZIndex(z++);
+        showFoot();
+    }
+
+    /** 카드를 그 자리로 미끄러지게. 처음 나온 카드는 바로 놓는다 */
+    private void glide(CardView c, float x, float y, float rot, float size) {
+        c.clearActions();
+        if (last.containsKey(c.card.id)) {
+            float t = c.getScaleX() == size ? 0.12f : 0.24f; // 내거나 취소해서 더미를 오갈 때는 움직임이 보이게
+            c.addAction(Actions.parallel(Actions.moveTo(x, y, t, Interpolation.fade), Actions.rotateTo(rot, t, Interpolation.fade), Actions.scaleTo(size, size, t, Interpolation.fade)));
+        } else { c.setPosition(x, y); c.setRotation(rot); c.setScale(size); last.put(c.card.id, new float[4]); }
+    }
+
+    /** 카드가 많을 때: 조금 작게 두 줄로. 고른 카드는 원래 크기로 맨 앞에 */
+    private void arrangeTwo() {
+        int n = cards.size(), b = back(); float left = piled > 0 ? PILE_W : 0, fw = getWidth() - left, w = CARD_W * SMALL;
+        xs = new float[n];
+        for (int i = 0; i < n; i++) {
+            if (i < piled) { xs[i] = 4; continue; }
+            int k = behind(i) ? i - piled : i - piled - b, row = behind(i) ? b : n - piled - b;
+            float step = row <= 1 ? 0 : Math.min(w + 4, (fw - w - 8) / (row - 1));
+            xs[i] = left + (fw - w - step * (row - 1)) / 2 + step * k;
+        }
+        if (sel >= piled) xs[sel] = Math.max(left, Math.min(getWidth() - CARD_W, xs[sel] - (CARD_W - w) / 2));
+        float mid = sel < piled ? Float.MAX_VALUE : xs[sel] + CARD_W / 2, pileStep = piled <= 1 ? 0 : Math.min(PILE_STEP, (getHeight() - PILE_HEAD - cardH * PILE) / (piled - 1));
+        for (int i = 0; i < n; i++) {
+            CardView c = cards.get(i); boolean on = i == sel;
+            float size = on ? 1 : i < piled ? PILE : SMALL, x = on ? xs[i] : xs[i] - CARD_W * (1 - size) / 2, y;
+            if (i < piled && !on) { x = -CARD_W * (1 - PILE) / 2; y = getHeight() - PILE_HEAD - pileStep * i - cardH * (1 + PILE) / 2; }
+            else { float top = getHeight() - 8 - (behind(i) ? 0 : BACK_SHOW); y = on ? FOOT : top - cardH * (1 + SMALL) / 2; }
+            c.setHighlight(on); c.costRight(!on && i >= piled && xs[i] + w / 2 > mid && xs[i] < mid + CARD_W / 2);
+            glide(c, x, y, 0, size);
+        }
+        int z = 0;
+        for (int i = 0; i < piled; i++) cards.get(i).setZIndex(z++);
+        for (int row = 0; row < 2; row++) { // 뒷줄, 앞줄 차례로. 줄 안에서는 고른 카드 쪽이 위로
+            int from = row == 0 ? piled : piled + b, to = row == 0 ? piled + b : n;
+            for (int i = from; i < to; i++) if (i != sel && xs[i] + w / 2 <= mid) cards.get(i).setZIndex(z++);
+            for (int i = to - 1; i >= from; i--) if (i != sel && xs[i] + w / 2 > mid) cards.get(i).setZIndex(z++);
+        }
+        showFoot();
+    }
+
+    private void showFoot() {
         String act = sel < 0 ? null : items.get(sel).action;
         foot.setVisible(act != null);
         if (act != null) { footText.setText(act); foot.setBounds(xs[sel], 0, CARD_W, FOOT + 10); foot.toFront(); } // 띠 윗부분은 카드 뒤에 물린다
@@ -154,6 +202,7 @@ class HandRow extends WidgetGroup {
         for (int i = 0; i < cards.size(); i++) if (cards.get(i).card.id.equals(id)) {
             Vector2 p = localToStageCoordinates(new Vector2(xs[i], 0));
             if (small(i)) return new Rectangle(p.x, p.y + getHeight() - PILE_HEAD - cardH * PILE, CARD_W * PILE, cardH * PILE);
+            if (two && i != sel) { float top = p.y + getHeight() - 8 - (behind(i) ? 0 : BACK_SHOW), low = behind(i) ? top - BACK_SHOW : Math.max(4, top - cardH * SMALL); return new Rectangle(p.x, low, i + 1 < cards.size() && xs[i + 1] > xs[i] ? Math.min(CARD_W * SMALL, xs[i + 1] - xs[i]) : CARD_W * SMALL, top - low); }
             float w = i == sel || i == cards.size() - 1 ? CARD_W : Math.min(CARD_W, xs[i + 1] - xs[i]), low = Math.max(p.y, 4);
             return new Rectangle(p.x, low, w, p.y + (peek ? getHeight() : cardH + (i == sel ? FOOT : 0)) - low);
         }
@@ -189,7 +238,11 @@ class HandRow extends WidgetGroup {
             if (mode == 1) {
                 int n = cards.size(), i = 0;
                 if (peek) { while (i < n - 1 && xs[i + 1] <= x) i++; } else if (start < piled) return; // 낸 카드 더미는 훑지 않는다
-                else { float left = piled > 0 ? PILE_W : 0; i = piled + Math.max(0, Math.min(n - piled - 1, (int) ((x - left) / (getWidth() - left) * (n - piled)))); }
+                else if (two) { // 누르기 시작한 줄 안에서만 훑는다
+                    int b = back(), from = sy > getHeight() - 8 - BACK_SHOW ? piled : piled + b, to = from == piled ? piled + b : n;
+                    float left = piled > 0 ? PILE_W : 0;
+                    i = from + Math.max(0, Math.min(to - from - 1, (int) ((x - left) / (getWidth() - left) * (to - from))));
+                } else { float left = piled > 0 ? PILE_W : 0; i = piled + Math.max(0, Math.min(n - piled - 1, (int) ((x - left) / (getWidth() - left) * (n - piled)))); }
                 if (i != sel) { sel = i; arrange(); }
             } else if (mode == 2) {
                 CardView c = cards.get(start);

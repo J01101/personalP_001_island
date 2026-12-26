@@ -49,9 +49,11 @@ class CardPopup extends Table {
     void open(Snapshot.CardView card, boolean highlight, String actionLabel, Runnable act, String noteText, Runnable closed) {
         slot.clear();
         slot.add(new CardView(theme, card, 380, 460, highlight, true, null, null)).grow();
-        fillTerms(card, getStage() == null ? Ui.VH : getStage().getHeight(), noteText != null);
-        noteBox.setVisible(noteText != null);
-        note.setText(noteText != null ? noteText : "");
+        fillTerms(card, getStage() == null ? Ui.VH : getStage().getHeight(), noteText != null || card.was != null);
+        String change = card.was == null ? "" : card.was.name + "에서 바뀜\n" + String.join(" · ", CardChange.diff(card.was, card));
+        String t = noteText == null ? change : change.isEmpty() ? noteText : change + "\n" + noteText;
+        noteBox.setVisible(!t.isEmpty());
+        note.setText(t);
         action.setVisible(actionLabel != null);
         action.setText(actionLabel != null ? actionLabel : "");
         onAction = act; onClose = closed;

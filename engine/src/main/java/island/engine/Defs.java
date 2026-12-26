@@ -64,7 +64,7 @@ class CardDef {
         c.cost = num ? cost : Math.max(0, cost - 1);
         for (String[] b : bonuses) c.bonuses.add(num && b[2].equals("replace") ? new String[]{b[0], raise(b[1]), b[2]} : b);
         if (num && bonuses.stream().anyMatch(b -> b[2].equals("replace"))) c.bonusText = null; // 손으로 쓴 글은 숫자가 맞지 않음
-        c.text = num ? Game.effectText(c.effect) + "\n강화: 숫자 +1" : text + "\n강화: 비용 -1";
+        c.text = num ? Game.effectText(c.effect) : text;
         return c;
     }
 
