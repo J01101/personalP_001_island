@@ -33,6 +33,8 @@ public final class Snapshot {
         public String range = "", target = "", targetLong = "";
         /** 추가 조건 (원소 강화 등) 한 줄씩. 없으면 빈 목록 */
         public List<String> conds = new ArrayList<>();
+        /** 이 카드로 바뀌기 전의 카드 (강화, 대표 카드 바꾸기를 고를 때만) */
+        public CardView was;
     }
     /** 캠페인: 판 밖의 나머지 지도 (흐리게 그림). 좌표는 LandView 와 같은 지도판 1 기준 */
     public static final class GhostView { public String terrain; public int row, col; /** 회차에서 이미 되찾은 지역의 이름 (아니면 null) */ public String kept; }
@@ -79,6 +81,8 @@ public final class Snapshot {
     /** 성지가 되는 존재 개수 */
     public int sacredAt = 3;
     public String forecast;
+    /** 지금 그대로면 다가올 공격에서 생길 얼룩 수 (번짐 포함) */
+    public int ravageBlights;
     public boolean over, won; public String result;
     public int current = -1;
     public List<LandView> lands = new ArrayList<>();
@@ -119,6 +123,7 @@ public final class Snapshot {
             int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;
             if (ahead != null) { v.ravageHit = ahead[0]; v.ravageNatives = ahead[2]; v.ravageSpread = ahead[1] > 0 && l.blight > 0 && g.cascades(); }
             if (ahead != null && ahead[1] > 0) {
+                s.ravageBlights += v.ravageSpread ? 2 : 1;
                 v.ravageDream = new int[l.presence.length];
                 for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.special(sp, "relight") && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
             }

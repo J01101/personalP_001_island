@@ -508,7 +508,7 @@ public class Game {
                 for (int i = 0; i < run.crossing; i++) border.get(i % border.size()).towns++;
                 ruleNotes.add("앞 지역에서 못 없앤 침식Ⅱ " + run.crossing + "개가 경계로 넘어왔어요");
             }
-            if (curStage >= c("late_explore_stage")) ruleNotes.add("등장마다 침식Ⅰ +" + c("late_explore_extra"));
+            if (curStage >= c("late_explore_stage") && c("late_explore_extra") > 0) ruleNotes.add((lateFrom() > 1 ? lateFrom() + "라운드부터 " : "") + "등장마다 침식Ⅰ +" + c("late_explore_extra"));
             if (run.enemyExtra() > 0) { setupEffects.add("all:coastal:add:explorer:" + run.enemyExtra()); ruleNotes.add("거래의 대가: 시작 때 경계마다 침식Ⅰ " + run.enemyExtra()); }
         }
         if (!blightCards.isEmpty()) blightCard = blightCards.get(rnd.nextInt(blightCards.size()));
@@ -811,7 +811,7 @@ public class Game {
             phase = "board";
             startRoundStats();
             phaseFx(true, "라운드 " + round, "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
-                    + (lastRound() ? "\n마지막 라운드! 끝나면 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1" : ""));
+                    + (lastRound() ? run.lastRegion() ? "\n마지막 라운드! 끝나면 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1" : "\n마지막 라운드! 남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어가요" : ""));
             showBoard();
             tut("board", Tutorial.BOARD);
             if (!roundEffects.isEmpty()) { io.println("\n-- 라운드 시작 효과 --"); for (String e : roundEffects) apply(e, null, null); }
@@ -1729,7 +1729,7 @@ public class Game {
                 case "beast_if_none": if (beasts == 0) beasts = 1; break;
                 case "damage": case "native_strike": case "damage_per_native": case "beast_strike": {
                     if (p[0].equals("native_strike") && !shelter) { // 먼저 맞고 살아남은 원주민만 싸움
-                        int hit = Math.max(0, ravageDamageOf(inv[0], inv[1], inv[2], 0, 0) - def);
+                        int hit = nativeHit(l, Math.max(0, ravageDamageOf(inv[0], inv[1], inv[2], 0, 0) - def));
                         int lost = Math.min(nat, hit / c("native_hp"));
                         if (lost > 0) { nat -= lost; other.add("주민 " + lost + "명 희생"); }
                     }
@@ -1772,7 +1772,7 @@ public class Game {
                 }
                 case "downgrade": for (int k = 0; k < n; k++) { if (inv[2] > 0) { inv[2]--; inv[1]++; other.add("침식Ⅲ을 침식Ⅱ로"); } else if (inv[1] > 0) { inv[1]--; inv[0]++; other.add("침식Ⅱ를 침식Ⅰ로"); } } break;
                 case "skip_build": skipB = true; other.add("다음 강화 무효"); break;
-                case "skip_ravage": skipR = true; other.add("다음 공격 무효"); break;
+                case "skip_ravage": skipR = true; other.add("다음 공격 무효" + (l.ambush && l.natives > 0 && beforeInvaders() && ravageSlot != null && matchesCard(l, ravageSlot) ? " (공격이 없어 주민의 먼저 반격도 없음)" : "")); break;
                 case "shelter": shelter = true; other.add("주민 보호"); break;
                 case "add_native": nat += n; other.add("주민 +" + n); break;
                 case "remove_blight": { int r = Math.min(blight, n); blight -= r; if (r > 0) other.add("얼룩 -" + r); break; }
@@ -2187,7 +2187,7 @@ public class Game {
         current = null;
         phase = "invader";
         phaseFx(true, "앨리스의 차례", (round >= c("events_from") && c("events") > 0 ? "이벤트, " : "") + "혼란 카드, 공격, 강화, 등장 순서\n공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
-                + (!deckStage.isEmpty() && c("late_explore_extra") > 0 && deckStage.get(0) >= c("late_explore_stage") ? "\n후반 몰아치기: 등장마다 침식Ⅰ +" + c("late_explore_extra") : ""));
+                + (!deckStage.isEmpty() && lateExtra(deckStage.get(0)) > 0 ? "\n후반 몰아치기: 등장마다 침식Ⅰ +" + lateExtra(deckStage.get(0)) : ""));
         io.println("\n====== 앨리스의 차례 ======");
         tut("invader", Tutorial.INVADER);
         if (!io.visual()) { io.println(forecast()); io.pause(); }
@@ -2217,7 +2217,7 @@ public class Game {
         }
         String card = invaderDeck.remove(0);
         curStage = deckStage.remove(0);
-        if (curStage >= c("late_explore_stage") && c("late_explore_extra") > 0) io.tip("late", "현실 " + curStage + "단계", Tips.LATE);
+        if (lateExtra(curStage) > 0) io.tip("late", "현실 " + curStage + "단계", Tips.LATE);
         io.event("draw_invader", -1, -1, slotText(card) + " 지형에 침식이 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(card));
         explore(card);
         if (curStage == 2 && !escalations.isEmpty()) {
@@ -2237,6 +2237,12 @@ public class Game {
         return false;
     }
 
+    /** 후반 압박이 켜지는 라운드. 옛 기록은 처음부터 (lateDelay 끔) */
+    int lateFrom() { return lateDelay ? c("late_explore_from_round") : 0; }
+
+    /** 지금 라운드에 stage 단계 현실 카드로 등장할 때 땅마다 더 오는 침식Ⅰ */
+    int lateExtra(int stage) { return stage >= c("late_explore_stage") && round >= lateFrom() ? c("late_explore_extra") : 0; }
+
     void explore(String card) {
         io.println("\n-- 등장: " + slotText(card));
         List<Land> targets = new ArrayList<>();
@@ -2248,7 +2254,7 @@ public class Game {
         }
         for (Land l : targets) {
             if (l.wilds > 0) { io.tip("wilds", "미로", Tips.WILDS); l.wilds--; io.println("  [" + l.id + "] " + l.def.name + " : 미로에 막혀 등장 실패 (미로 1 제거)"); ev("blocked", l, "미로가 등장을 막음"); continue; }
-            int n = 1 + (l.def.coastal ? rule("explore_coastal_extra") : 0) + (curStage >= c("late_explore_stage") ? c("late_explore_extra") : 0); // 후반 압박 (기본 침략 3단계부터)
+            int n = 1 + (l.def.coastal ? rule("explore_coastal_extra") : 0) + lateExtra(curStage); // 후반 압박 (기본 침략 3단계부터)
             if (l.beasts > 0 && c("beast_scare") > 0) { // 짐승이 정찰대 1개를 쫓아내고 함께 사라짐
                 io.tip("beasts", "병정이란?", Tips.BEASTS);
                 l.beasts--; n--;
@@ -2293,12 +2299,13 @@ public class Game {
                 + (makesBlight ? "" : " → 얼룩 없음" + (blightThreat.contains(l) ? " (막음!)" : "")));
         ravaged.add(l);
         ev("ravage", l, "공격! 피해 " + real);
+        Spirit guard = specialHere(l, "rootguard"); // 공격이 시작될 때 꿈조각이 있었으면, 이 공격으로 꿈조각이 부서져도 주민을 지킨다 (예보와 같게)
         if (makesBlight) addBlight(l, true);
+        if (!wardFirst) guard = specialHere(l, "rootguard");
         else if (blightThreat.contains(l)) { rPrevented++; ev("prevented", l, "얼룩 막음!"); }
         if (over) return;
         int toNatives = real;
-        Spirit guard = specialHere(l, "rootguard");
-        if (guard != null && l.natives > 0 && real > 0) { toNatives = nativeHit(l, real); io.println("    " + guard.def.specialName + ": 주민이 받는 피해 -" + ROOTGUARD); }
+        if (guard != null && l.natives > 0 && real > 0) { toNatives = Math.max(0, real - ROOTGUARD); io.println("    " + guard.def.specialName + ": 주민이 받는 피해 -" + ROOTGUARD); }
         int killed = l.shelter ? 0 : Math.min(l.natives, toNatives / c("native_hp"));
         if (l.shelter && l.natives > 0) io.println("    주민은 피난처에 숨어 무사");
         if (killed > 0) { l.natives -= killed; rNativesLost += killed; totalNativesLost += killed; io.println("    주민 " + killed + "명 희생"); ev("native_lost", l, "주민 " + killed + "명 희생"); }
@@ -2327,6 +2334,10 @@ public class Game {
 
     /** 고유 규칙 rootguard: 그 수호자의 꿈조각이 있는 땅은 주민이 받는 피해가 이만큼 줄어든다 */
     private static final int ROOTGUARD = 2;
+    /** "내 백성"을 꿈조각이 부서지기 전에 재는지 (예전 저장은 부서진 뒤에 재서 예보와 달랐음) */
+    boolean wardFirst = true;
+    /** 옛 기록 재생용: 끄면 후반 압박이 late_explore_from_round 를 기다리지 않음 */
+    boolean lateDelay = true;
     /** 침식의 피해 dmg 중 주민이 받는 피해 */
     int nativeHit(Land l, int dmg) { return specialHere(l, "rootguard") != null ? Math.max(0, dmg - ROOTGUARD) : dmg; }
 
@@ -2860,8 +2871,8 @@ public class Game {
             Snapshot.CardView v = Snapshot.card(c);
             String label = c.describe();
             if (c.base != null) {
-                String old = owned(s, c.base).name;
-                v.text += "\n바뀌는 카드: " + old; label += " (바뀌는 카드: " + old + ")";
+                CardDef old = owned(s, c.base);
+                v.was = Snapshot.card(old); label += " (바뀌는 카드: " + old.name + ")";
             }
             a.cards.add(v); a.labels.add(label);
         }

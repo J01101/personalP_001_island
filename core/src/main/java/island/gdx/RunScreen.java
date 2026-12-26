@@ -162,13 +162,15 @@ final class RunScreen {
     // ---------------------------------------------------------------- 카드 고르기 (지역 보상, 거래로 받기·버리기)
     private Table cardPick(Table body, Table bottom, final Run r) {
         final boolean lose = r.choice().equals(Run.LOSE), up = r.choice().equals(Run.UPGRADE);
-        body.add(Ui.section(theme, lose ? "버릴 카드 1장" : up ? "강화할 카드 1장 · 강화한 모습" : r.choice().equals(Run.REWARD) ? "지역 보상 · 카드 1장" : r.choice().equals(Run.MAJOR) ? "대형 카드 1장" : "소형 카드 1장")).left().padTop(14).row();
+        body.add(Ui.section(theme, lose ? "버릴 카드 1장" : up ? "강화할 카드 1장" : r.choice().equals(Run.REWARD) ? "지역 보상 · 카드 1장" : r.choice().equals(Run.MAJOR) ? "대형 카드 1장" : "소형 카드 1장")).left().padTop(14).row();
         body.add(Ui.label(theme, "누르면 고르고, 한 번 더 누르면 확정", "dim", null)).left().padTop(2).row();
         List<String> ids = r.cardChoices();
         int per = ids.size() > 4 ? 3 : 2; float cw = W / per - 8, ch = per == 3 ? 250 : 300;
-        Table grid = new Table(); int n = 0; float fh = 0; Label full = Ui.wrap(theme, "", "small", null);
+        Table grid = new Table(); int n = 0; float fh = 0; Label full = Ui.wrap(theme, "", "small", null); Table change = null;
         for (final String id : ids) {
-            Snapshot.CardView v = up ? r.upgradedView(id) : r.cardView(id); if (v == null) continue;
+            Snapshot.CardView v = r.cardView(id); if (v == null) continue;
+            final Snapshot.CardView next = up ? r.upgradedView(id) : null;
+            if (up && id.equals(sel)) change = new CardChange(theme, v, next, W, 236, true);
             final boolean on = id.equals(sel);
             StringBuilder t = new StringBuilder(v.name + ": " + v.text); for (String x : v.conds) t.append("\n★ ").append(x);
             Label l = Ui.wrap(theme, t.toString(), "small", null); l.setWidth(W); fh = Math.max(fh, l.getPrefHeight()); if (on) full = l;
@@ -177,10 +179,21 @@ final class RunScreen {
                 if (!on) { sel = id; draw(true); return; }
                 r.chooseCard(id); RunStore.save(r); show();
             } });
-            grid.add(c).size(cw, ch).pad(4); if (++n % per == 0) grid.row();
+            if (up) { // 카드 아래에 무엇이 달라지는지 바로 보이게
+                Table cell = new Table(); cell.top(); cell.add(c).size(cw, ch).row();
+                Label d = Ui.wrap(theme, String.join("\n", CardChange.diff(v, next)), "smallBold", Theme.HIGHLIGHT); d.setAlignment(Align.top);
+                cell.add(d).width(cw).padTop(2);
+                grid.add(cell).width(cw).top().pad(4);
+            } else grid.add(c).size(cw, ch).pad(4);
+            if (++n % per == 0) grid.row();
         }
         body.add(grid).left().padTop(6).row();
         if (!lose) { if (!up) myCards(body, r); skip(bottom, up ? "강화 안 하기" : "받지 않기", new Runnable() { public void run() { r.chooseCard(null); RunStore.save(r); show(); } }); }
+        if (up) {
+            if (change == null) return null;
+            Table detail = new Table(); detail.setBackground(theme.tint(Theme.PANEL)); detail.add(change).pad(8, 12, 4, 12);
+            return detail;
+        }
         full.setAlignment(Align.topLeft);
         Table detail = new Table(); detail.setBackground(theme.tint(Theme.PANEL)); detail.add(full).width(W).height(fh).pad(8, 12, 4, 12);
         return detail;
