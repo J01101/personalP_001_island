@@ -70,6 +70,30 @@ final class RunScreen {
         for (String t : new String[] {"지역 " + r.regions.size() + "곳을 한 판처럼 이어서 해요.", "못 없앤 침식Ⅱ·Ⅲ은 다음 지역으로 넘어와요.", "카드와 혼란이 이어지고, 성장은 일부가 닫혀요.",
                 "얼룩도 이어져요. " + r.limit + "칸이 차고 더 생기면 회차가 끝나요.", "캠페인 진행과 기록은 바뀌지 않아요."})
             body.add(Ui.wrap(theme, "· " + t, "small", null)).width(W).left().padTop(4).row();
+        guardians(body, new Runnable() { public void run() { draw(true); } });
+        bottom.add(Ui.button(theme, "회차 시작", "primary", new Runnable() { public void run() {
+            RunStore.save(Run.start(new GdxData(), spirit, System.nanoTime())); show(); } })).width(200).height(52).pad(6);
+    }
+
+    /** 거울 호수 시험판의 시작 화면: 한 판이라 고를 것은 수호자뿐 */
+    void showLake() {
+        host.clear();
+        Table body = new Table(); body.top().left().pad(12);
+        body.add(Ui.label(theme, "거울 호수 시험판", "big", Theme.HIGHLIGHT)).left().row();
+        for (String t : new String[] {"지역 6곳이 한 지도에 이어진 한 판 (25~30라운드)", "지역을 되찾거나 5라운드가 지나면 다음 지역을 골라 열어요", "못 없앤 침식은 그 자리에 남아 계속 움직여요",
+                "지역을 넘으면 에너지와 카드 수 칸이 2칸씩 닫혀요", "카드는 10장까지 가질 수 있어요", "마지막은 토끼굴, 침식Ⅱ·Ⅲ 체력 +1", "다른 모드의 진행은 바뀌지 않아요"})
+            body.add(Ui.wrap(theme, "· " + t, "small", null)).width(W).left().padTop(4).row();
+        guardians(body, new Runnable() { public void run() { showLake(); } });
+        Table bottom = new Table(); bottom.setBackground(theme.tint(Theme.PANEL));
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { host.backToMenu(); } })).width(120).height(52).pad(6);
+        bottom.add().expandX();
+        bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() { GameSpec s = new GameSpec(); s.lake = true; s.spiritIds.add(spirit); listener.start(s); } })).width(200).height(52).pad(6);
+        ScrollPane sc = new ScrollPane(body, theme.skin); sc.setScrollingDisabled(true, false); sc.setFadeScrollBars(false);
+        host.add(sc).grow().row(); host.add(bottom).growX();
+        host.setVisible(true); host.toFront();
+    }
+
+    private void guardians(Table body, final Runnable redraw) {
         body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(14).row();
         if (spirit == null) spirit = cat.spirits.get(0).id;
         for (final Setup.Catalog.Item it : cat.spirits) {
@@ -78,11 +102,9 @@ final class RunScreen {
             card.setBackground(theme.box(it.id.equals(spirit) ? Ui.dark(Theme.spiritColor(idx), 0.28f) : Theme.PANEL, Theme.LINE, 10)); card.pad(6);
             card.add(Ui.label(theme, it.name, "default", Theme.spiritColor(idx))).left().expandX().row();
             card.add(Ui.wrap(theme, it.desc, "small", Theme.TEXT_DIM)).width(W - 24).left();
-            tap(card, new Runnable() { public void run() { spirit = it.id; draw(true); } });
+            tap(card, new Runnable() { public void run() { spirit = it.id; redraw.run(); } });
             body.add(card).width(W).padTop(4).row();
         }
-        bottom.add(Ui.button(theme, "회차 시작", "primary", new Runnable() { public void run() {
-            RunStore.save(Run.start(new GdxData(), spirit, System.nanoTime())); show(); } })).width(200).height(52).pad(6);
     }
 
     // ---------------------------------------------------------------- 공통: 지역 3곳과 지금 상태

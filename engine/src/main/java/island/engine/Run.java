@@ -105,6 +105,18 @@ public final class Run {
         return r;
     }
 
+    /** 거울 호수 시험판 (lake.txt) 이면 그 판의 지도와 순서, 아니면 null */
+    Lake lake;
+    /** 거울 호수 시험판 한 판의 설정: 처음부터 끝까지 한 판이라 이어 올 상태가 없다 */
+    public static Setup.Options lakeOptions(DataSource ds, String spiritId, long seed) {
+        Run r = start(ds, spiritId, seed); r.lake = Lake.load(ds, r.world); r.limit = r.lake.limit; r.settings.putAll(r.lake.settings);
+        Setup.Options o = new Setup.Options();
+        o.autoPick = true; o.difficulty = 1; o.players = 1; o.spiritIds = Collections.singletonList(spiritId); o.scenId = "none"; o.advId = "none";
+        o.regionMap = new ArrayList<>(r.lake.front().lands); for (LandDef d : o.regionMap) d.board = 1;
+        o.regionName = r.lake.front().name; o.regionScene = r.regions.get(0).scene; o.run = r;
+        return o;
+    }
+
     /** 새 회차 */
     public static Run start(DataSource ds, String spiritId, long seed) {
         Run r = load(ds); r.spiritId = spiritId; r.seed = seed; return r;
@@ -127,7 +139,7 @@ public final class Run {
     }
     int bonusIncome() { return perm("income"); }
     int bonusPlays() { return perm("plays"); }
-    int extraPresence() { return region().presence + perm("presence"); }
+    int extraPresence() { return lake != null ? 0 : region().presence + perm("presence"); }
     int startEnergy() { return perm("energy"); }
     int enemyExtra() { return perm("enemy"); }
 
@@ -195,7 +207,7 @@ public final class Run {
 
     /** 이 거래를 받을 수 있는지: 얼룩 한도를 넘기는 거래는 안 됨 */
     public boolean canTake(Deal d) { return blight + blightOf(d) <= limit; }
-    private static int blightOf(Deal d) { int n = 0; for (String o : d.ops.split(";")) if (o.trim().startsWith("blight:")) n += Integer.parseInt(o.trim().substring(7)); return n; }
+    static int blightOf(Deal d) { int n = 0; for (String o : d.ops.split(";")) if (o.trim().startsWith("blight:")) n += Integer.parseInt(o.trim().substring(7)); return n; }
     /** 거래의 답. null = 거절 */
     public void chooseDeal(String id) {
         if (!DEAL.equals(choice())) return;

@@ -143,6 +143,8 @@ public class Game {
     final List<String> ruleNotes = new ArrayList<>();
     /** 회차 시험판이면 이어 온 상태 (읽기만), 아니면 null */
     Run run;
+    /** 거울 호수 시험판이면 지도와 열린 지역 (이 판만의 상태), 아니면 null */
+    Lake lake;
     /** 회차 시험판: 마지막 라운드가 지나 지역이 끝남 (침식을 다 없앤 것이 아님) */
     private boolean timeUp;
     int rule(String k) { return rules.getOrDefault(k, 0); }
@@ -380,7 +382,7 @@ public class Game {
         sb.append("  혼란 +").append(rFear).append(rTerror > 0 ? " · 혼란 카드 " + rTerror + "장!" : "").append(" · 다음 카드까지 ").append(fearCap - fear).append("\n");
         String goal = winGoalName(); int remain = winGoalLeft();
         sb.append("  승리까지: ").append(goal).append(" ").append(remain).append("개 (혼란 단계 ").append(terrorLevel()).append(")\n");
-        int roundsLeft = run != null ? run.region().rounds - round : invaderDeck.size() + 1; // 덱이 0이어도 다음 등장 차례까지 한 라운드가 더 있음
+        int roundsLeft = run != null ? runLeft() : invaderDeck.size() + 1; // 덱이 0이어도 다음 등장 차례까지 한 라운드가 더 있음
         if (holdRounds > 0) sb.append("  ").append(roundsLeft).append("라운드 더 버티면 승리\n");
         else sb.append("  남은 라운드 약 ").append(roundsLeft).append("\n");
         sb.append("##################################");
@@ -389,7 +391,7 @@ public class Game {
         summaryData = "round=" + round + ";killed=" + killed + ";kp=" + String.join(", ", kp) + ";invFrom=" + rInvadersStart + ";invTo=" + inv
                 + ";blight=" + rBlight + ";prevented=" + rPrevented + ";bUsed=" + (blightCap - blightPool) + ";bCap=" + blightCap
                 + ";natLost=" + rNativesLost + ";preLost=" + rPresenceLost + ";fear=" + rFear + ";terror=" + rTerror + ";fearLeft=" + (fearCap - fear)
-                + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + ";rounds=" + roundsLeft + (run != null ? ";run=1" : "") + (holdRounds > 0 ? ";hold=1" : "");
+                + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + ";rounds=" + roundsLeft + (run != null ? ";run=1" : "") + (lake != null && !lake.atCenter() ? ";region=1" : "") + (holdRounds > 0 ? ";hold=1" : "");
         try { io.pause(); } finally { summaryData = null; }
     }
     /** 덱 끝까지 버티면 이기는 판(win_deck_out)에서 버텨야 하는 라운드. 0 = 그런 규칙 없음 */
@@ -455,6 +457,7 @@ public class Game {
             if (!a.adj.contains(b.id)) a.adj.add(b.id);
             if (!b.adj.contains(a.id)) b.adj.add(a.id);
         }
+        if (lake != null) for (Land l : lands) trimAdj(l);
         for (Land l : lands) for (int a : l.adj) if (!byId.containsKey(a)) throw new IllegalStateException("땅 " + l.id + "의 인접 땅 " + a + " 이 없습니다.");
         Map<String, CardDef> cards = new HashMap<>();
         for (CardDef cd : allCards) cards.put(cd.id, cd);
@@ -496,7 +499,8 @@ public class Game {
         if (c("events") > 0) { eventDeck.addAll(events); Collections.shuffle(eventDeck, rnd); }
         fearCap = Math.max(1, cfg.getOrDefault("fear_base", 0) + c("fear_per_spirit") * spirits.size());
         blightPool = c("blight_healthy_base") + c("blight_healthy_per_spirit") * spirits.size(); blightCap = blightPool;
-        if (run != null) {
+        if (lake != null) lakeSetup(terrors, stages);
+        else if (run != null) {
             blightCap = run.limit; blightPool = run.limit - run.blight; curStage = run.region().stage;
             boolean lastRegion = run.lastRegion();
             ruleNotes.add(run.region().rounds + "라운드를 버티면 " + (lastRegion ? "회차 완주. 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1" : "다음 지역으로. 남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어가요"));
@@ -758,7 +762,7 @@ public class Game {
     private double runEval() {
         double v = blightPool * 5 + (blightPool <= 2 ? (blightPool - 3) * 8 : 0);
         Spirit s = spirits.get(0); int pres = 0; for (Land l : lands) pres += l.presence[s.idx];
-        boolean last = run.stage + 1 >= run.regions.size();
+        boolean last = lastRegion();
         double grow = 0;
         for (List<CardDef> l : Arrays.asList(s.hand, s.discard, s.played)) for (CardDef c : l) grow += 0.6 + c.cost * 0.15;
         grow += s.income() * 1.5 + s.plays() * 2.5 + (last ? 0 : terrorEarned * 4 + 4.0 * fear / Math.max(1, fearCap));
@@ -766,7 +770,7 @@ public class Game {
             double cross = 0; if (!last) for (Land l : lands) cross += (l.towns + l.forts) * 3; // 다음 지역으로 넘어감
             return v + (last ? 40 : grow + 20 - cross);
         }
-        int left = run.region().rounds - round;
+        int left = lake != null && !last ? 6 : runLeft(); // 거울 호수는 지역이 끝나도 판이 이어진다
         for (Land l : lands) v -= l.explorers + l.towns * 2.5 + l.forts * 4.0 + (l.hasBuilding() && left <= 2 ? 2.5 : 0);
         v += pres * 1.5 + s.energy * 0.1 * left + (last ? terrorEarned * 4 + 4.0 * fear / Math.max(1, fearCap) : 0);
         if (pres <= 1) v -= 15;
@@ -783,7 +787,7 @@ public class Game {
             // 화면판의 "게임 시작" 창에 그대로 나옴 (NoticePopup: "> " 장면, "## " 큰 머리줄 + 구분선)
             StringBuilder intro = new StringBuilder();
             for (String line : regionScene.split("\\|")) if (!line.trim().isEmpty()) intro.append("> ").append(line.trim()).append('\n');
-            intro.append("## ").append(regionName).append(run != null ? " - " + (run.stage + 1) + "/" + run.regions.size() + "번째 지역\n" : " - 특수 룰\n");
+            intro.append("## ").append(regionName).append(lake != null ? " - 1/" + lake.all().size() + "번째 지역\n" : run != null ? " - " + (run.stage + 1) + "/" + run.regions.size() + "번째 지역\n" : " - 특수 룰\n");
             if (ruleNotes.isEmpty()) intro.append("· 특별한 규칙 없음\n");
             for (String n : ruleNotes) intro.append("· ").append(n.startsWith(regionName + ": ") ? n.substring(regionName.length() + 2) : n).append('\n');
             if (!escalations.isEmpty() && adversary != null) intro.append("· 현실 확대 (2단계 현실 카드가 뒤집힐 때마다): ").append(adversary.escalationText).append('\n');
@@ -797,9 +801,9 @@ public class Game {
         for (String e : setupEffects) apply(e, spirits.isEmpty() ? null : spirits.get(0), null);
         io.println("\n게임 시작! 침식이 나라에 처음 스며들어요.");
         if (!mapSize.equals("normal")) io.println(Setup.mapSizeName(mapSize) + ": 지도판마다 " + (mapSize.equals("small") ? 6 : 11) + "칸");
-        io.tip("win", "어떻게 이기나요?", Tips.WIN);
+        io.tip("win", "어떻게 이기나요?", lake != null ? Tips.WIN_LAKE : Tips.WIN);
         for (Land x : lands) if (x.beasts > 0) { io.tip("beasts", "병정이란?", Tips.BEASTS); break; }
-        String first = invaderDeck.remove(0); deckStage.remove(0);
+        String first = invaderDeck.remove(0); deckStage.remove(0); if (lake != null) lake.deckOf.remove(0);
         if (rule("win_deck_out") > 0 && run == null) holdRounds = invaderDeck.size() + 1;
         io.event("draw_invader", -1, -1, slotText(first) + " 지형에 침식이 처음 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(first));
         explore(first);
@@ -809,13 +813,14 @@ public class Game {
         while (!over) {
             round++;
             phase = "board";
+            if (lake != null && round > 1) nextRegion();
             startRoundStats();
             phaseFx(true, "라운드 " + round, "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot))
-                    + (lastRound() ? run.lastRegion() ? "\n마지막 라운드! 끝나면 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1" : "\n마지막 라운드! 남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어가요" : ""));
+                    + (lake != null && !lastRegion() ? runLeft() == 0 ? "\n이 지역의 마지막 라운드. 다음 라운드에 새 지역이 열려요" : "" : lastRound() ? lastRegion() ? "\n마지막 라운드! 끝나면 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1" : "\n마지막 라운드! 남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어가요" : ""));
             showBoard();
             tut("board", Tutorial.BOARD);
             if (!roundEffects.isEmpty()) { io.println("\n-- 라운드 시작 효과 --"); for (String e : roundEffects) apply(e, null, null); }
-            if (run != null && round == run.region().midRound) midGrowth();
+            if (lake != null ? lake.roundIn(round) == lake.midRound : run != null && round == run.region().midRound) midGrowth();
             for (Spirit s : spirits) { if (over) break; spiritPhase(s); }
             if (over) break;
             resolvePowers(true);
@@ -1082,6 +1087,7 @@ public class Game {
                 io.println(j(f.name, "을") + " 잊었어요.");
             }
         }
+        trimCards(s);
     }
 
     /** 덱 위에서 n장 뽑기. 수호자와 맞는 카드 보장: affinity 원소가 하나도 없으면, 덱에서 처음 나오는 맞는 카드와 마지막 장을 바꾼다 */
@@ -2121,7 +2127,7 @@ public class Game {
             int lvBefore = terrorLevel();
             terrorEarned++; rTerror++;
             io.tip("terror_card", "혼란 카드 획득", Tips.terrorCard(this));
-            if (terrorLevel() > lvBefore) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", Tips.level(winGoalName()));
+            if (terrorLevel() > lvBefore) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", lake != null && !lake.atCenter() ? "지역 되찾기가 쉬워졌어요.\n이제 " + winGoalName() + "만 없애면 다음 지역이 열려요." : Tips.level(winGoalName()));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
             io.event("terror", -1, -1, "혼란 카드 획득!");
             if (terrorDeck.isEmpty() && run != null) refillTerror(); // 회차 시험판: 덱이 비면 다시 섞고, 바로 이기지 않음
@@ -2138,10 +2144,11 @@ public class Game {
     /** 공포 단계 lv 의 승리 조건에서 지금 남은 개수 (승리 사다리 표시용) */
     int winGoalLeft(int lv) {
         int n = 0;
-        for (Land l : lands) n += lv == 1 ? l.invaders() : lv == 2 ? l.towns + l.forts : l.forts;
+        for (Land l : lands) if (lake == null || lake.atCenter() || lake.inFront(l.id)) n += lv == 1 ? l.invaders() : lv == 2 ? l.towns + l.forts : l.forts;
         return n;
     }
     String winText() {
+        if (lake != null && !lake.atCenter()) return lake.front().name + "에 " + winGoalName() + "이 하나도 없으면 다음 지역이 열림";
         switch (terrorLevel()) {
             case 1: return "나라에 침식이 하나도 없으면 승리";
             case 2: return "나라에 침식Ⅱ/침식Ⅲ이 없으면 승리";
@@ -2216,7 +2223,7 @@ public class Game {
             return;
         }
         String card = invaderDeck.remove(0);
-        curStage = deckStage.remove(0);
+        curStage = deckStage.remove(0); if (lake != null) lake.deckOf.remove(0);
         if (lateExtra(curStage) > 0) io.tip("late", "현실 " + curStage + "단계", Tips.LATE);
         io.event("draw_invader", -1, -1, slotText(card) + " 지형에 침식이 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(card));
         explore(card);
@@ -2805,7 +2812,10 @@ public class Game {
     }
 
     // ---------------------------------------------------------------- 회차 시험판 (Run)
-    boolean lastRound() { return run != null && round >= run.region().rounds; }
+    /** 회차의 마지막 지역인지, 지금 지역에 남은 라운드 (0 = 마지막 라운드), 지금이 마지막 지역의 마지막 라운드인지 (3지역 시험판은 지역마다) */
+    boolean lastRegion() { return lake != null ? lake.atCenter() : run.lastRegion(); }
+    int runLeft() { return lake != null ? lake.left(round) : run.region().rounds - round; }
+    boolean lastRound() { return run != null && (lake == null || lake.atCenter()) && runLeft() <= 0; }
     /** 지금 끝나면 얼룩이 생길 땅 수: 침식Ⅱ·Ⅲ이 남은 땅 */
     int unclearedLands() { int n = 0; for (Land l : lands) if (l.hasBuilding()) n++; return n; }
 
@@ -2813,14 +2823,15 @@ public class Game {
     private void endOfTime() {
         timeUp = true;
         int n = unclearedLands();
-        if (!run.lastRegion()) {
+        String held = (lake != null ? lake.front().name + "에서 " + lake.last : "" + run.region().rounds) + "라운드를 버텼어요. ";
+        if (!lastRegion()) {
             int cross = 0; for (Land l : lands) cross += l.towns + l.forts;
-            end(true, run.region().rounds + "라운드를 버텼어요. " + (cross == 0 ? "남은 침식Ⅱ·Ⅲ 없음" : "침식Ⅱ·Ⅲ " + cross + "개가 다음 지역으로 넘어가요")); return;
+            end(true, held + (cross == 0 ? "남은 침식Ⅱ·Ⅲ 없음" : "침식Ⅱ·Ⅲ " + cross + "개가 다음 지역으로 넘어가요")); return;
         }
         for (Land l : lands) if (l.hasBuilding()) ev("blight", l, "남은 침식: 얼룩 +1");
         if (n > blightPool) { blightPool = 0; end(false, "침식Ⅱ·Ⅲ이 남은 땅 " + n + "곳. 얼룩이 한도를 넘었어요."); return; }
         blightPool -= n; totalBlight += n;
-        end(true, run.region().rounds + "라운드를 버텼어요. " + (n == 0 ? "남은 침식Ⅱ·Ⅲ 없음" : "침식Ⅱ·Ⅲ이 남은 땅 " + n + "곳, 얼룩 +" + n));
+        end(true, held + (n == 0 ? "남은 침식Ⅱ·Ⅲ 없음" : "침식Ⅱ·Ⅲ이 남은 땅 " + n + "곳, 얼룩 +" + n));
     }
 
     /** 이어 온 성장: 시작 꿈조각을 더 놓는다 (트랙은 이미 열려 있어 그대로) */
@@ -2840,7 +2851,10 @@ public class Game {
     private void midGrowth() {
         Spirit s = spirits.get(0); current = s;
         List<CardDef> opts = new ArrayList<>();
-        if (run.region().transform) for (CardDef v : run.variants) if (owned(s, v.base) != null) opts.add(v);
+        if (lake != null || run.region().transform) for (CardDef v : run.variants) {
+            CardDef old = owned(s, v.base);
+            if (old != null) opts.add(lake != null && old.name.endsWith("+") && v.canUp() ? v.up() : v); // 강화는 갈래로 바뀌어도 따라감
+        }
         Collections.shuffle(opts, rnd);
         if (opts.isEmpty()) {
             List<CardDef> major = drawFor(s, majorDeck, Math.min(1, majorDeck.size())), minor = drawFor(s, minorDeck, Math.min(2, minorDeck.size()));
@@ -2848,7 +2862,7 @@ public class Game {
             int k = midPick(s, "성장의 순간 · 새 카드 1장을 고르세요:", opts, "받지 않기");
             CardDef pick = k < 0 ? null : opts.get(k);
             if (pick != null) { s.hand.add(pick); major.remove(pick); minor.remove(pick); io.println(pick.name + " 획득!"); }
-            majorDeck.addAll(major); minorDeck.addAll(minor);
+            majorDeck.addAll(major); minorDeck.addAll(minor); trimCards(s);
             return;
         }
         opts = opts.subList(0, Math.min(3, opts.size()));
@@ -2877,6 +2891,140 @@ public class Game {
             a.cards.add(v); a.labels.add(label);
         }
         return io.ask(a);
+    }
+
+    // ---------------------------------------------------------------- 거울 호수 시험판 (Lake): 전선이 옮겨 가는 한 판
+    private void trimAdj(Land l) { l.adj.clear(); for (int a : l.def.adj) if (byId.containsKey(a)) l.adj.add(a); }
+
+    private void lakeSetup(List<TerrorDef> terrors, List<StageDef> stages) {
+        blightCap = blightPool = run.limit; curStage = lake.stages[0];
+        runTerrors = terrors; refillTerror();
+        invaderDeck.clear(); deckStage.clear();
+        int n = lake.stages.length;
+        for (int k = 0; k < n; k++) { // 지역마다 라운드 수만큼 (처음 등장 1장 더, 마지막 라운드에는 등장 없음). 모자라면 다시 섞어 이어 쓴다
+            StageDef sd = null; for (StageDef x : stages) if (x.stage == lake.stages[k]) sd = x;
+            List<String> pool = new ArrayList<>();
+            for (int i = k == 0 ? lake.rounds + 1 : k == n - 1 ? lake.last - 1 : lake.rounds; i > 0; i--) {
+                if (pool.isEmpty()) { pool.addAll(sd.cards); Collections.shuffle(pool, rnd); }
+                invaderDeck.add(pool.remove(0)); deckStage.add(sd.stage); lake.deckOf.add(k);
+            }
+        }
+        ruleNotes.add("지역 " + n + "곳이 한 지도에 이어져요. 마지막은 " + lake.center.name);
+        ruleNotes.add("지역을 되찾거나 " + lake.rounds + "라운드가 지나면 다음 지역이 열려요");
+        ruleNotes.add("못 없앤 침식은 그 자리에 남아 계속 움직여요");
+        ruleNotes.add("얼룩이 " + run.limit + "칸을 넘으면 끝나요");
+        ruleNotes.add("카드는 " + lake.cards + "장까지 가져요");
+    }
+
+    /** 라운드 시작: 지금 지역을 되찾았거나 시간이 다 됐으면 다음 지역을 연다 */
+    private void nextRegion() {
+        boolean clear = winGoalLeft() == 0;
+        if (lake.atCenter() || !clear && lake.left(round) >= 0) return;
+        final Spirit s = spirits.get(0); current = s;
+        String before = lake.front().name; int left = winGoalLeft(1);
+        List<Lake.Region> opts = lake.options(); Lake.Region to = opts.get(0);
+        if (opts.size() > 1) {
+            Io.Ask a = new Io.Ask((clear ? j(before, "을") + " 되찾았어요. " : before + "의 " + lake.rounds + "라운드가 끝났어요. ") + "다음에 열 지역을 고르세요:"); a.kind = Io.KIND_REGION; a.ids = new ArrayList<>();
+            for (Lake.Region r : opts) { a.ids.add(r.id); a.labels.add(r.name + " (" + r.terrains() + ")"); }
+            to = opts.get(io.ask(a));
+        }
+        lake.order.add(to); lake.start = round;
+        for (int i = 0; i < lake.deckOf.size(); ) if (lake.deckOf.get(i) < lake.idx()) { lake.deckOf.remove(i); invaderDeck.remove(i); deckStage.remove(i); } else i++; // 일찍 되찾은 지역의 남은 카드는 버림
+        for (Land l : lands) l.def.coastal = false; // 현실은 새 지역으로만 들어온다
+        int board = 100 + lake.idx(); List<Land> fresh = new ArrayList<>();
+        for (LandDef d : to.lands) { d.board = board; Land l = new Land(d, spirits.size()); l.row = d.row; l.col = d.col; lands.add(l); byId.put(l.id, l); fresh.add(l); }
+        for (Land l : lands) trimAdj(l);
+        randomizeStart(board);
+        for (Land l : fresh) { l.def.board = 1; if (l.def.coastal) l.explorers += lake.entryExplorer + dealOp("enemy"); }
+        int e = Math.min(lake.close, s.energyRevealed), p = Math.min(lake.close, s.playsRevealed), inc = s.income(), pl = s.plays();
+        s.energyRevealed -= e; s.playsRevealed -= p;
+        if (to.center && lake.finalHp > 0) { cfg.put("town_hp", c("town_hp") + lake.finalHp); cfg.put("fort_hp", c("fort_hp") + lake.finalHp); }
+        StringBuilder t = new StringBuilder((lake.idx() + 1) + "번째 지역, " + lake.regionRounds() + "라운드");
+        if (left > 0) t.append("\n").append(before).append("에 남은 침식 ").append(left).append("개는 그대로 남아요");
+        if (e + p > 0) {
+            t.append("\n꿈조각 ").append(e + p).append("개가 지나온 곳을 지키러 남아 성장 칸 ").append(e + p).append("개가 닫혔어요. 다시 열 수 있어요");
+            List<String> ch = new ArrayList<>(); if (inc != s.income()) ch.add("에너지 +" + inc + " → +" + s.income()); if (pl != s.plays()) ch.add("카드 " + pl + "장 → " + s.plays() + "장");
+            if (!ch.isEmpty()) t.append("\n").append(String.join(" · ", ch));
+        }
+        if (to.center) t.append(lake.finalHp > 0 ? "\n여기부터 침식Ⅱ·Ⅲ 체력 +" + lake.finalHp : "").append("\n끝날 때 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1");
+        io.println("\n===== " + to.name + " ====="); for (String x : t.toString().split("\n")) io.println("· " + x);
+        io.pauseStep(to.name);
+        List<CardDef> major = drawFor(s, majorDeck, Math.min(1, majorDeck.size())), minor = drawFor(s, minorDeck, Math.min(2, minorDeck.size()));
+        gainOne(s, "지역 보상 · 새 카드 1장을 고르세요:", major, minor);
+        if (lake.idx() == 1) deal(s);
+        upgradeOne(s);
+        s.energy += dealOp("energy"); extraPresence(dealOp("presence"));
+        current = null;
+    }
+
+    /** 대형·소형 후보 중 1장 받기 (받지 않을 수 있음). 나머지는 덱 맨 아래로 */
+    private void gainOne(Spirit s, String prompt, List<CardDef> major, List<CardDef> minor) {
+        List<CardDef> all = new ArrayList<>(major); all.addAll(minor);
+        int k = all.isEmpty() ? -1 : midPick(s, prompt, all, "받지 않기");
+        if (k >= 0) { CardDef x = all.get(k); s.hand.add(x); major.remove(x); minor.remove(x); io.println(x.name + " 획득!"); }
+        majorDeck.addAll(major); minorDeck.addAll(minor); trimCards(s);
+    }
+
+    /** 카드 1장 강화 (안 할 수 있음) */
+    private void upgradeOne(Spirit s) {
+        List<CardDef> from = new ArrayList<>(), to = new ArrayList<>();
+        for (List<CardDef> l : Arrays.asList(s.hand, s.discard)) for (CardDef x : l) if (!x.name.endsWith("+") && x.canUp()) { from.add(x); to.add(x.up()); }
+        if (from.isEmpty()) return;
+        Io.Ask a = new Io.Ask("강화할 카드 1장을 고르세요:"); a.kind = Io.KIND_PICK; a.skipLabel = "강화 안 하기"; a.cards = new ArrayList<>(); a.scores = new double[from.size()]; a.reasons = new String[from.size()];
+        for (int i = 0; i < from.size(); i++) {
+            Snapshot.CardView v = Snapshot.card(to.get(i)); v.was = Snapshot.card(from.get(i)); a.cards.add(v); a.labels.add(to.get(i).describe());
+            String e = from.get(i).effect; a.scores[i] = 1 + (e.contains("damage_each") ? 5 : e.contains("damage") ? 2 : 0) + (e.contains("fear") ? 1 : 0) + (e.contains("defend") ? 0.7 : 0); a.reasons[i] = e.contains("damage") ? "피해가 커짐" : "더 세짐";
+        }
+        int k = io.ask(a); if (k < 0) return;
+        for (List<CardDef> l : Arrays.asList(s.hand, s.discard)) { int i = l.indexOf(from.get(k)); if (i >= 0) l.set(i, to.get(k)); }
+        io.println(from.get(k).name + " 강화!");
+    }
+
+    /** 가질 수 있는 카드보다 많으면 넘친 만큼 잊는다 (거울 호수). 방금 얻은 카드도 고를 수 있다 */
+    private void trimCards(Spirit s) { if (lake != null) while (s.hand.size() + s.discard.size() + s.played.size() > lake.cards) forget(s, "카드는 " + lake.cards + "장까지예요. 잊을 카드 1장을 고르세요:"); }
+    private void forget(Spirit s, String prompt) {
+        List<CardDef> all = new ArrayList<>(s.hand); all.addAll(s.discard); all.addAll(s.played); if (all.isEmpty()) return;
+        List<String> names = new ArrayList<>(); double[] sc = new double[all.size()]; String[] why = new String[all.size()];
+        for (int i = 0; i < all.size(); i++) {
+            CardDef x = all.get(i); names.add(x.describe()); why[i] = "가장 가벼운 카드";
+            sc[i] = 10 - x.cost - (x.name.endsWith("+") ? 1.5 : 0) - (x.type.equals("unique") ? 1 : 0) - (x.effect.contains("damage") ? 0.8 : 0);
+        }
+        CardDef f = all.get(chooseCard(prompt, all, names, sc, why));
+        if (!s.hand.remove(f) && !s.discard.remove(f)) s.played.remove(f);
+        io.println(j(f.name, "을") + " 잊었어요.");
+    }
+
+    /** 봇 측정용: 열린 지역 수, 지금 가진 카드 수, 성장 칸이 다 열렸는지, 받은 거래 이름 (없으면 "") */
+    public int lakeRegions() { return lake.order.size(); }
+    public int cardCount() { Spirit s = spirits.get(0); return s.hand.size() + s.discard.size() + s.played.size(); }
+    public boolean growthFull() { return tracksFull(spirits.get(0)); }
+    public String dealName() { return taken == null ? "" : taken.name; }
+    public int blightUsed() { return blightCap - blightPool; }
+    /** 받은 거래 (거울 호수). 3지역 시험판의 거래는 Run 이 맡는다 */
+    private Run.Deal taken;
+    private int dealOp(String op) {
+        int n = 0; if (taken != null) for (String o : taken.ops.split(";")) if (o.trim().startsWith(op + ":")) n += Integer.parseInt(o.trim().substring(op.length() + 1));
+        return n;
+    }
+    /** 두 번째 지역 입구의 인물 거래. 거절할 수 있음 */
+    private void deal(Spirit s) {
+        Run.Person who = run.person(); List<Run.Deal> can = new ArrayList<>();
+        for (Run.Deal d : who.deals) if (Run.blightOf(d) <= blightPool) can.add(d); // 얼룩 한도를 넘기는 거래는 안 됨
+        if (can.isEmpty()) return;
+        Io.Ask a = new Io.Ask(who.name + "의 거래. " + who.line); a.skipLabel = "거절"; a.skipReason = "대가 없이 그대로 갈 때"; a.scores = new double[can.size()];
+        for (Run.Deal d : can) a.labels.add(d.name + "\n" + d.text);
+        int k = io.ask(a); if (k < 0) { io.println(who.name + "의 거래를 거절함"); return; }
+        taken = can.get(k); io.println("거래: " + taken.name + " · " + taken.text);
+        blightPool -= dealOp("blight"); blightCap += dealOp("limit"); blightPool += dealOp("limit");
+        for (TrackSlot t : s.def.energyTrack) t.value = Math.max(0, t.value + dealOp("income"));
+        for (TrackSlot t : s.def.playsTrack) t.value += dealOp("plays");
+        for (Land l : lands) if (l.def.coastal) l.explorers += dealOp("enemy");
+        for (String o : taken.ops.split(";")) switch (o.trim()) {
+            case Run.MAJOR: gainOne(s, "대형 카드 1장을 고르세요:", drawFor(s, majorDeck, Math.min(3, majorDeck.size())), new ArrayList<>()); break;
+            case Run.MINOR: gainOne(s, "소형 카드 1장을 고르세요:", new ArrayList<>(), drawFor(s, minorDeck, Math.min(3, minorDeck.size()))); break;
+            case Run.LOSE: forget(s, "버릴 카드 1장을 고르세요:"); break;
+            default: break;
+        }
     }
 
     /** 내 꿈조각이 있는 다른 땅 n곳까지 피해 dmg 씩 */
@@ -2911,6 +3059,7 @@ public class Game {
         if (over) return true;
         String loss = specialLoss();
         if (loss != null) { end(false, loss); return true; }
+        if (lake != null && !lake.atCenter()) return false; // 앞 지역을 다 치우면 이기는 대신 다음 지역이 열린다 (nextRegion)
         if (winGoalLeft() == 0) switch (terrorLevel()) {
             case 1: end(true, "침식을 모두 몰아냈어요!"); break;
             case 2: end(true, "침식Ⅱ·침식Ⅲ이 모두 사라졌어요. 침식들이 떠나요!"); break;

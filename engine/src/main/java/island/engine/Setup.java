@@ -217,7 +217,7 @@ public final class Setup {
 
         if (o.run != null) { // 지역마다 현실 카드 한 단계만, 라운드 수만큼
             final Run.Region rr = o.run.region();
-            stages.removeIf(x -> x.stage != rr.stage);
+            if (o.run.lake == null) stages.removeIf(x -> x.stage != rr.stage);
             for (StageDef st : stages) st.draw = rr.rounds;
         }
 
@@ -253,7 +253,7 @@ public final class Setup {
             for (TrackSlot t : s.playsTrack) t.value += o.run.bonusPlays();
         }
         Game g = new Game(io, rnd, cfg);
-        g.run = o.run;
+        g.run = o.run; if (o.run != null && o.run.lake != null) g.lake = o.run.lake.fresh();
         g.extraStartCards.addAll(o.extraStartCards);
         g.ghosts.addAll(o.ghosts);
         g.regionName = o.regionName; g.regionScene = o.regionScene;
