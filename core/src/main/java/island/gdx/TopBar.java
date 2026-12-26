@@ -124,7 +124,8 @@ class TopBar extends Table {
                 pips.add(p).size(13, 19).padRight(4);
             }
             nextLabel.setText("혼란 카드 " + (need - got) + (s.holdRounds > 0 ? "장 더 · " + s.holdRounds + "라운드까지 버텨도 승리" : "장 더 모으면 승리가 쉬워져요"));
-        } else nextLabel.setText("혼란 카드 " + s.terrorLeft + (s.holdRounds > 0 ? "장 더 또는 " + s.holdRounds + "라운드까지 버티면 승리" : "장 더 모으면 바로 승리"));
+        } else if (s.runRounds > 0) nextLabel.setText("혼란 카드 " + s.terrorEarned + "장 · 가장 쉬운 승리 조건");
+        else nextLabel.setText("혼란 카드 " + s.terrorLeft + (s.holdRounds > 0 ? "장 더 또는 " + s.holdRounds + "라운드까지 버티면 승리" : "장 더 모으면 바로 승리"));
         int used = s.blightCap - s.blightPool; boolean run = s.runRounds > 0, danger = s.blightFlipped || run; // 회차 시험판: 한도를 넘으면 바로 끝
         boolean near = danger ? s.blightPool <= 2 : s.blightPool <= 1;
         blightLabel.setText((s.blightFlipped ? "바랜 얼룩 " : "얼룩 ") + used + "/" + s.blightCap);
@@ -145,8 +146,9 @@ class TopBar extends Table {
         // 승리 예고: 승리가 눈앞이면 늘 보여 줌 (2026-12-18 "흘러가다 이겼다" → 승리를 목표로 보이게)
         String preview = winPreview(s);
         if (!turning && preview != null) alertLabel.setText(preview);
-        boolean last = run && s.round >= s.runRounds && s.runUncleared > 0; // 마지막 라운드: 지금 끝나면 생길 얼룩
-        if (last && !turning) alertLabel.setText("마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")");
+        boolean last = run && s.round >= s.runRounds && s.runUncleared > 0; // 마지막 라운드: 지금 끝나면 넘어갈 침식이나 생길 얼룩
+        if (last && !turning) alertLabel.setText(s.runCross >= 0 ? "마지막 라운드 · 침식Ⅱ·Ⅲ " + s.runCross + "개가 다음 지역으로 넘어가요"
+                : "마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")");
         showAlert(!s.over && (turning || preview != null || last));
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 (버티기 판은 승리) -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑

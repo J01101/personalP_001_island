@@ -28,13 +28,15 @@ class WorldMap extends Widget {
     private final Theme theme; private final Campaign c; private final Listener listener;
     private final List<Campaign.Region> open;
     private String selected;
+    /** 회차 시험판: 지금 갈 지역만 밝히고, 토끼굴 차례면 성벽을 무너진 모습으로 */
+    private boolean wallDown;
     private float R, ox, oy;
     private final Map<Campaign.WorldLand, float[]> centers = new HashMap<>();
     private final GlyphLayout gl = new GlyphLayout();
 
     WorldMap(Theme theme, Campaign c, String selected, Listener listener) {
         this.theme = theme; this.c = c; this.selected = selected; this.listener = listener;
-        this.open = c.available();
+        this.open = new ArrayList<>(c.available()); this.wallDown = c.wallDown();
         addListener(new ClickListener() {
             @Override public void clicked(InputEvent e, float x, float y) {
                 Campaign.WorldLand best = null; float bd = Float.MAX_VALUE;
@@ -46,6 +48,15 @@ class WorldMap extends Widget {
             }
         });
     }
+
+    /** 회차 시험판의 지도: 지나온 지역은 지형 색, 지금 갈 지역은 호박색. 누르는 것은 없음 */
+    static WorldMap run(Theme theme, Campaign c, String now, boolean wallDown) {
+        WorldMap m = new WorldMap(theme, c, now, r -> { });
+        m.open.clear(); if (now != null) m.open.add(c.region(now));
+        m.wallDown = wallDown; m.runMode = true;
+        return m;
+    }
+    private boolean runMode;
 
     @Override public float getPrefWidth() { return Ui.VW - 24; }
     @Override public float getPrefHeight() { float[] b = bounds(); return (Ui.VW - 24) / b[2] * b[3]; }
@@ -100,7 +111,7 @@ class WorldMap extends Widget {
         sr.setColor(Theme.LAKE);
         for (int[] w : c.lakes) hex(ox + R * SQ3 * (w[1] + 0.5f * (w[0] & 1)), oy - R * 1.5f * w[0], R * 0.95f);
         // 토끼굴을 두른 성벽 (다섯 지역을 되찾으면 무너짐)
-        boolean down = c.wallDown();
+        boolean down = wallDown;
         for (int[] w : c.walls) {
             float x = ox + R * SQ3 * (w[1] + 0.5f * (w[0] & 1)), y = oy - R * 1.5f * w[0];
             sr.setColor(down ? Theme.RUBBLE : Theme.WALL); hex(x, y, R * 0.95f);
@@ -127,11 +138,11 @@ class WorldMap extends Widget {
         // 지역 이름
         BitmapFont f = theme.small;
         for (Campaign.Region r : c.regions) {
-            if (r.lands.isEmpty()) continue;
+            if (r.lands.isEmpty() || runMode && !r.id.equals(selected) && !c.reclaimed.contains(r.id)) continue;
             float sx = 0, sy = 0;
             for (Campaign.WorldLand w : r.lands) { float[] p = centers.get(w); sx += p[0]; sy += p[1]; }
             sx /= r.lands.size(); sy /= r.lands.size();
-            String t = (c.reclaimed.contains(r.id) ? "★ " : "") + r.name + (!c.reclaimed.contains(r.id) && c.pressureLevel(r) > 0 ? " ▲" + c.pressureLevel(r) : "");
+            String t = (c.reclaimed.contains(r.id) ? "★ " : "") + r.name + (!runMode && !c.reclaimed.contains(r.id) && c.pressureLevel(r) > 0 ? " ▲" + c.pressureLevel(r) : "");
             gl.setText(f, t);
             float x = getX() + sx - gl.width / 2, y = getY() + sy + gl.height / 2;
             batch.setColor(0, 0, 0, 0.65f * parentAlpha);

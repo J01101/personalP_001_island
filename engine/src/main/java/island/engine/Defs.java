@@ -38,6 +38,36 @@ class CardDef {
         return c;
     }
 
+    /** 강화하면 1 커지는 효과 */
+    private static final Set<String> UP = new HashSet<>(Arrays.asList("damage", "damage_each", "fear", "defend", "gather", "push", "add_native", "spread"));
+    private static String raise(String effect) {
+        List<String> alts = new ArrayList<>();
+        for (String alt : effect.split("\\|")) {
+            List<String> ops = new ArrayList<>();
+            for (String op : alt.split(";")) {
+                String[] p = op.trim().split(":");
+                if (UP.contains(p[0]) && p.length > 1) p[p.length - 1] = String.valueOf(Integer.parseInt(p[p.length - 1].trim()) + 1);
+                ops.add(String.join(":", p));
+            }
+            alts.add(String.join(";", ops));
+        }
+        return String.join("|", alts);
+    }
+    boolean canUp() { return cost > 0 || !raise(effect).equals(effect); }
+    /** 회차 시험판의 카드 강화: 효과 숫자 +1, 커질 숫자가 없으면 비용 -1. 이 정의는 그대로 두고 새 정의를 돌려준다 */
+    CardDef up() {
+        CardDef c = new CardDef();
+        c.id = id; c.name = name + "+"; c.base = base; c.type = type; c.source = source; c.target = target; c.sacred = sacred;
+        c.range = range; c.fast = fast; c.elements = elements; c.bonusText = bonusText;
+        c.effect = raise(effect);
+        boolean num = !c.effect.equals(effect);
+        c.cost = num ? cost : Math.max(0, cost - 1);
+        for (String[] b : bonuses) c.bonuses.add(num && b[2].equals("replace") ? new String[]{b[0], raise(b[1]), b[2]} : b);
+        if (num && bonuses.stream().anyMatch(b -> b[2].equals("replace"))) c.bonusText = null; // 손으로 쓴 글은 숫자가 맞지 않음
+        c.text = num ? Game.effectText(c.effect) + "\n강화: 숫자 +1" : text + "\n강화: 비용 -1";
+        return c;
+    }
+
     String speedText() { return fast ? "빠름" : "느림"; }
 
     String describe() {

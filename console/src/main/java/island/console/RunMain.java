@@ -10,7 +10,7 @@ import java.util.concurrent.*;
  * 판 사이 선택: 보상은 원소가 맞고 낼 만한 카드, 거래는 무작위(거절 포함)로 골라 서로 비교한다.
  */
 final class RunMain {
-    private static final class Stage { int games, passed, early, rounds, blight; }
+    private static final class Stage { int games, passed, early, rounds, blight, cross, crossMax, terror, terrorMax; }
 
     static void simulate(DataSource dir, long seed, int runs, boolean smart, List<String> spiritPick) throws Exception {
         final DataSource data = new CachedData(dir);
@@ -35,6 +35,7 @@ final class RunMain {
                     r.record(g);
                     synchronized (st) {
                         Stage s = st[at]; s.games++; s.rounds += g.round; s.blight += r.blight - before;
+                        s.terror += r.terror; s.terrorMax = Math.max(s.terrorMax, r.terror); s.cross += r.crossing; s.crossMax = Math.max(s.crossMax, r.crossing);
                         if (g.won) s.passed++;
                         if (g.won && !g.result.contains("라운드를 버텼어요")) s.early++;
                     }
@@ -55,7 +56,8 @@ final class RunMain {
         System.out.printf("회차 %d번 중 완주 %d번 (%.0f%%)%s%n", runs, won, 100.0 * won / runs, won == 0 ? "" : String.format(", 완주 때 남은 얼룩 여유 %.1f", (double) left / won));
         for (int i = 0; i < n; i++) if (st[i].games > 0) {
             Stage s = st[i];
-            System.out.printf("  %d지역: %d판 중 통과 %d (일찍 되찾음 %d), 평균 %.1f라운드, 얼룩 %+.1f%n", i + 1, s.games, s.passed, s.early, (double) s.rounds / s.games, (double) s.blight / s.games);
+            System.out.printf("  %d지역: %d판 중 통과 %d (일찍 되찾음 %d), 평균 %.1f라운드, 얼룩 %+.1f, 끝날 때 혼란 카드 평균 %.1f 최대 %d, 넘어간 침식 평균 %.1f 최대 %d%n", i + 1, s.games, s.passed, s.early, (double) s.rounds / s.games, (double) s.blight / s.games,
+                    (double) s.terror / s.games, s.terrorMax, (double) s.cross / s.games, s.crossMax);
         }
         reasons.forEach((k, v) -> System.out.println("  끝난 이유 " + v[1] + " x " + k));
         System.out.println("수호자별 완주:"); bySpirit.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
@@ -68,6 +70,15 @@ final class RunMain {
             List<String> ids = new ArrayList<>(); ids.add(null);
             for (Run.Deal d : r.person().deals) if (r.canTake(d)) ids.add(d.id);
             r.chooseDeal(ids.get(rnd.nextInt(ids.size()))); return;
+        }
+        if (r.choice().equals(Run.UPGRADE)) { // 피해가 있는 카드, 그다음 다른 숫자가 있는 카드
+            String best = null; double bv = -1;
+            for (String id : r.cardChoices()) {
+                String e = r.cardView(id).brief;
+                double v = (e.contains("각각 피해") ? 5 : e.contains("피해") ? 2 : 0) + (e.contains("혼란") ? 1 : 0) + (e.contains("주민 +") ? 1 : 0) + (e.contains("방어") ? 0.7 : 0) + (e.contains("끌기") || e.contains("밀기") ? 0.4 : 0);
+                if (v > bv) { bv = v; best = id; }
+            }
+            r.chooseCard(best); return;
         }
         boolean lose = r.choice().equals(Run.LOSE);
         String best = null; double bv = -1e9;

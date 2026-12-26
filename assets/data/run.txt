@@ -1,10 +1,12 @@
-# 회차 시험판: 지역 3곳을 한 번에 이어서 한다. 카드·성장·얼룩이 다음 지역으로 이어지고, 얼룩이 한도를 넘으면 회차가 끝난다.
+# 회차 시험판: 지역 3곳을 한 번에 이어서 한다. 카드·얼룩·혼란이 다음 지역으로 이어지고, 얼룩이 한도를 넘으면 회차가 끝난다.
+# 지역을 넘을 때: 못 없앤 침식Ⅱ·Ⅲ은 다음 지역 경계에 침식Ⅱ로 넘어오고, 에너지는 사라지고, 카드 1장을 강화한다.
 # 지금 캠페인(campaign.txt)과는 따로 도는 모드. 지역의 지도와 장면 글만 campaign.txt, campaign/world.txt 에서 가져다 쓴다.
 # [run]
 #   limit : 회차 전체 얼룩 한도 (지역이 바뀌어도 그대로)
 #   early_heal : 침식을 다 없애 일찍 되찾으면, 남은 라운드마다 치우는 얼룩 수
-#   라운드를 다 쓰면 지역이 끝나고, 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1
-# [settings] : 이 모드에서만 settings.txt 를 덮어쓰는 값
+#   close : 지역을 넘을 때 에너지·카드 수 트랙에서 각각 닫히는 칸 (그 꿈조각은 되찾은 지역을 지키러 남음)
+#   라운드를 다 쓰면 지역이 끝남. 마지막 지역에서만 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1
+# [settings] : 이 모드에서만 settings.txt 를 덮어쓰는 값. 혼란 단계 기준(terror_level*_at)은 회차 전체에서 모은 장수
 # [region] : 순서대로 한 곳씩
 #   id : campaign.txt 의 지역, stage : 현실 카드 단계 (1~3), rounds : 라운드 수 (그 단계 현실 카드 장수보다 클 수 없음)
 #   presence : 시작 꿈조각 2개에 더 놓는 수, mid_round : 도중에 고르는 라운드
@@ -19,12 +21,13 @@
 
 [run]
 limit=8
-early_heal=1
+early_heal=0
+close=1
 
 [settings]
-fear_base=2
-terror_level2_at=3
-terror_level3_at=5
+fear_base=4
+terror_level2_at=5
+terror_level3_at=9
 
 [region]
 id=court
