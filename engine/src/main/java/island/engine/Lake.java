@@ -9,7 +9,7 @@ import java.util.*;
  */
 final class Lake {
     static final class Region {
-        String id, name; boolean center; int forts, towns, explorers, natives;
+        String id, name; boolean center; int forts, towns, explorers, natives; /** 길 고르기: 이 지역에서 침식Ⅱ·Ⅲ 체력 +, 열릴 때 경계마다 침식Ⅰ + (거친 지역) */ int hp, entry;
         final List<LandDef> lands = new ArrayList<>();
         /** 둘레 지역의 지형 수: "버섯숲 2 · 정원 1" */
         String terrains() {
@@ -24,6 +24,13 @@ final class Lake {
     final Map<String, Integer> settings = new LinkedHashMap<>();
     int rounds, last, limit, cards, close, midRound, entryExplorer, finalHp; int[] stages;
 
+    /** 길 고르기: 침식이 남은 지역마다 토끼굴에 더 나오는 침식Ⅱ / 새 지역에서 버린 카드를 돌려받는지 / 두 번째 갈림길에서 대형 카드를 고르는지 */
+    int lateFrom, lateExtra, holds, leftover, refresh, deepMajor;
+    /** 길 고르기에서만 바꾸는 성장 선택지 (수호자 id → 줄들) */
+    final Map<String, List<String>> growth = new HashMap<>();
+    /** growth 에서 모든 수호자에게 더하는 급한 불 끄기 */
+    static final String HOLD = "hold";
+
     /** 길 고르기 시험판이면 갈림길과 지역 룰, 거울 호수면 null */
     Route route;
 
@@ -36,6 +43,8 @@ final class Lake {
     final List<Region> order = new ArrayList<>();
     /** 지금 지역이 열린 라운드 */
     int start = 1;
+    /** 지금 지역에서 급한 불 끄기를 고른 횟수 (holds 번까지) */
+    int held;
     /** 현실 덱 카드마다 몇 번째 지역 몫인지 (Game.invaderDeck 과 나란히) */
     final List<Integer> deckOf = new ArrayList<>();
 
@@ -88,7 +97,7 @@ final class Lake {
     /** 지역의 시작 말 (자리는 열릴 때 섞음) */
     static void startPieces(Region r) {
         for (int i = 0; i < r.forts; i++) r.lands.get(i).forts++;
-        for (int i = 0; i < r.towns; i++) r.lands.get(r.forts + i).towns++;
+        for (int i = 0; i < r.towns; i++) r.lands.get((r.forts + i) % r.lands.size()).towns++;
         for (int i = 0; i < r.explorers; i++) r.lands.get(3).explorers++;
         for (int i = 0; i < r.natives; i++) r.lands.get(i % r.lands.size()).natives++;
         r.lands.get(0).disease++; r.lands.get(1).beasts++; r.lands.get(2).blight++;
@@ -96,13 +105,13 @@ final class Lake {
     /** 판 하나에서 쓸 새 상태 (지도 정의는 복사, 순서는 처음부터) */
     Lake fresh() {
         Lake k = new Lake(); k.water.addAll(water); k.bridges.addAll(bridges); k.settings.putAll(settings);
-        k.rounds = rounds; k.last = last; k.limit = limit; k.cards = cards; k.close = close; k.midRound = midRound; k.entryExplorer = entryExplorer; k.finalHp = finalHp; k.stages = stages; if (route != null) k.route = route.fresh();
+        k.rounds = rounds; k.last = last; k.limit = limit; k.cards = cards; k.close = close; k.midRound = midRound; k.entryExplorer = entryExplorer; k.finalHp = finalHp; k.stages = stages; k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor; k.growth.putAll(growth); if (route != null) k.route = route.fresh();
         for (Region r : ring) k.ring.add(copy(r));
         k.center = copy(center); k.order.add(k.ring.get(0));
         return k;
     }
     private static Region copy(Region r) {
-        Region c = new Region(); c.id = r.id; c.name = r.name; c.center = r.center; c.forts = r.forts; c.towns = r.towns; c.explorers = r.explorers; c.natives = r.natives;
+        Region c = new Region(); c.id = r.id; c.name = r.name; c.center = r.center; c.forts = r.forts; c.towns = r.towns; c.explorers = r.explorers; c.natives = r.natives; c.hp = r.hp; c.entry = r.entry;
         for (LandDef d : r.lands) c.lands.add(d.copy());
         return c;
     }
@@ -117,7 +126,13 @@ final class Lake {
     int regionRounds() { return atCenter() ? last : rounds; }
     /** 지금 지역의 몇 번째 라운드인지, 남은 라운드 (0 = 마지막 라운드) */
     int roundIn(int round) { return Math.max(1, round - start + 1); }
-    int left(int round) { return regionRounds() - roundIn(round); }
+    int left(int round) { return route != null ? NO_LIMIT : regionRounds() - roundIn(round); }
+    /** 길 고르기: 되찾아야만 넘어간다. 남은 라운드를 재는 곳(봇 평가)에는 넉넉한 값으로 */
+    static final int NO_LIMIT = 6;
+    /** 길 고르기: 오래 머문 지역이라 침식이 더 등장하는지 */
+    boolean late(int round) { return route != null && lateExtra > 0 && roundIn(round) > lateFrom; }
+    /** 길 고르기: 지역마다 준비하는 등장 카드 수 */
+    static final int ROUTE_CARDS = 60;
     boolean inFront(int land) { for (LandDef d : front().lands) if (d.id == land) return true; return false; }
     Region regionOf(int land) { for (Region r : all()) for (LandDef d : r.lands) if (d.id == land) return r; return null; }
 

@@ -125,6 +125,8 @@ final class RunMain {
         at.forEach((k, a) -> System.out.printf("  %s: 지나감 %d, 되찾음 %d, 평균 %.1f라운드, 얼룩 %+.1f%n", k, a[0], a[1], (double) a[2] / a[0], (double) a[3] / a[0]));
         lost.forEach((k, a) -> System.out.println("  패배 " + a[1] + " x " + k));
         System.out.println("수호자별 완주:"); by.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+        List<Integer> len = new ArrayList<>(), all = new ArrayList<>(); for (Future<Game> f : results) { all.add(f.get().round); for (int[] e : f.get().lakeLog()) len.add(e[1]); }
+        for (List<Integer> l : Arrays.asList(len, all)) if (!l.isEmpty()) { Collections.sort(l); System.out.printf("%s 라운드 수: 중간 %d, 90%% %d, 최대 %d%n", l == len ? "지역마다" : "판마다", l.get(l.size() / 2), l.get(l.size() * 9 / 10), l.get(l.size() - 1)); }
         System.out.println("거친 지역 수별 완주:"); harsh.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
         System.out.println("유산 수별 완주:"); legacy.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
     }

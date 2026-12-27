@@ -83,7 +83,7 @@ final class RunScreen {
     /** 길 고르기 시험판의 시작 화면 */
     void showRoute() {
         single("길 고르기 시험판", new String[] {"갈림길에서 다음 지역을 골라 토끼굴까지 가요 (지역 4곳)", "지역마다 룰, 위협, 보상이 다르고, 처음부터 다 보여요", "되찾으면 보상을 받고, 룰이 있던 지역은 유산도 줘요",
-                "5라운드 안에 못 되찾으면 남은 침식만큼 얼룩이 생겨요", "갈림길의 배치는 판마다 섞여요", "다른 모드의 진행은 바뀌지 않아요"}, true);
+                "되찾아야 다음 지역으로 가고, 얼룩이 한도를 넘으면 끝나요", "갈림길의 배치는 판마다 섞여요", "다른 모드의 진행은 바뀌지 않아요"}, true);
     }
     private void single(final String title, final String[] lines, final boolean route) {
         host.clear();

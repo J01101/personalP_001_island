@@ -28,8 +28,6 @@ final class Route {
     final List<String> legacies = new ArrayList<>();
     /** 이번 지역에서 이미 쓴 유산 (지역마다 1번짜리) */
     final Set<String> used = new HashSet<>();
-    /** 룰이 있는 지역 중 유산을 이미 얻은 곳 */
-    final Set<String> earned = new HashSet<>();
     /** 거대 버섯이 있는 땅과 다음에 갈 땅 (없으면 -1), 포자로 심은 땅 (이번 라운드만) */
     int mushroom = -1, mushroomNext = -1, spore = -1;
     /** 멈춘 시계: 이번 라운드 앨리스의 차례를 건너뜀 */
@@ -67,6 +65,8 @@ final class Route {
         }
     }
 
+    static String hpText(Lake.Region r) { return "침식Ⅱ·Ⅲ 체력 +" + r.hp; }
+
     Road road(String from, String to) { for (Road r : roads) if (r.from.equals(from) && r.to.equals(to)) return r; return null; }
     Trait trait(Lake.Region r) { Trait t = traits.get(r.id); return t == null ? new Trait() : t; }
 
@@ -76,9 +76,10 @@ final class Route {
     /** 지역 설명 줄들 (갈림길에서 고를 때와 지도에서 눌러 볼 때) */
     List<String> info(Lake.Region r) {
         List<String> l = new ArrayList<>(); Trait t = traits.get(r.id);
-        if (t == null) { l.add(r.center ? "마지막 지역. 침식을 모두 없애거나 라운드를 버티면 완주" : "시작 지역. 특별한 룰 없음"); return l; }
+        if (t == null) { l.add(r.center ? "마지막 지역. 되찾으면 완주" : "시작 지역. 특별한 룰 없음"); if (r.hp > 0) l.add(hpText(r)); return l; }
         l.add("룰: " + ruleText(t.rule));
         if (t.harsh()) l.add("위협: " + threatText(t.threat));
+        if (r.hp > 0) l.add(hpText(r));
         l.add("보상: " + rewardText(t.reward));
         l.add("유산: " + (t.rule.isEmpty() ? "없음" : legacy(t.rule)[0] + " · " + legacy(t.rule)[1]));
         return l;
@@ -101,15 +102,21 @@ final class Route {
         Lake k = new Lake(); Route r = new Route(); k.route = r;
         Random rnd = new Random(seed * 1000003L + 77);
         Map<String, Slot> slots = new LinkedHashMap<>(); List<Lake.Region> pool = new ArrayList<>(); List<String> roads = new ArrayList<>();
-        Map<String, String> rules = new HashMap<>(); Lake.Region first = null; int deep = 0;
+        Map<String, String> rules = new HashMap<>(); Lake.Region first = null; int deep = 0; int[] hp = new int[STEPS]; int hardHp = 0, hardEntry = 0;
         for (Data.Block b : Data.require(ds, "route.txt")) switch (b.type) {
             case "route": {
-                k.rounds = b.getInt("rounds", 5); k.last = b.getInt("final", 3); k.limit = b.getInt("limit", 10); k.cards = b.getInt("cards", 10);
-                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); k.finalHp = b.getInt("final_hp", 0);
+                k.limit = b.getInt("limit", 10); k.cards = b.getInt("cards", 10);
+                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.refresh = b.getInt("refresh", 0); k.deepMajor = b.getInt("deep_major", 0);
+                String[] h = b.get("hp", "0,0,0,0").split(","); for (int i = 0; i < STEPS; i++) hp[i] = Integer.parseInt(h[i].trim());
                 String[] s = b.req("stages").split(","); k.stages = new int[s.length]; for (int i = 0; i < s.length; i++) k.stages[i] = Integer.parseInt(s[i].trim());
                 break;
             }
             case "settings": for (Map.Entry<String, List<String>> e : b.values.entrySet()) k.settings.put(e.getKey(), Integer.parseInt(e.getValue().get(0))); break;
+            case "growth": {
+                k.growth.put(b.req("spirit"), b.all("line"));
+                if (b.req("spirit").equals(Lake.HOLD)) for (String a : b.req("line").split(",")) if (a.trim().startsWith("hold:")) k.holds = Integer.parseInt(a.trim().substring(5));
+                break;
+            }
             case "slot": {
                 Slot s = new Slot(); s.id = b.req("id"); s.layer = b.getInt("layer", 0);
                 for (String c : b.req("cells").trim().split(" +")) { String[] f = c.split(","); s.cells.add(new int[] {Integer.parseInt(f[0]), Integer.parseInt(f[1])}); }
@@ -135,6 +142,7 @@ final class Route {
                 LandDef d = g.lands.get(i); int[] c = s.cells.get(i);
                 d.id = no * 10 + i + 1; d.row = c[0]; d.col = Lake.axial(c[0], c[1]); d.coastal = i < 3; at.put(d.row + "," + d.col, d);
             }
+            g.hp = hp[s.layer] + (t.harsh() ? hardHp : 0); g.entry = t.harsh() ? hardEntry : 0;
             if (s.layer == 2) g.towns += deep;
             if (t.threat.equals(TOWN)) g.towns++;
             if (t.threat.equals(NO_NATIVE)) g.natives = 0;

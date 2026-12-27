@@ -396,7 +396,7 @@ class ActionPanel extends Table {
         t.setBackground(theme.box(on ? Theme.SELECTED : Theme.PANEL_LIGHT, on ? Theme.HIGHLIGHT : Theme.LINE, 10, on ? 3 : 1.5f));
         for (String part : a.labels.get(i).split(", ")) {
             String s = part.trim();
-            String img = s.contains("회수") ? "act_reclaim" : s.startsWith("카드") || s.contains("새 카드") || s.contains("능력") ? "act_card"
+            String img = s.contains("막기") ? "act_noattack" : s.contains("회수") ? "act_reclaim" : s.startsWith("카드") || s.contains("새 카드") || s.contains("능력") ? "act_card"
                     : s.startsWith("꿈조각") ? "presence_" + Math.min(2, Math.max(0, snap.current)) : s.startsWith("에너지") ? "act_energy" : null;
             TextureRegion r = img == null ? null : theme.image(img);
             Table row = new Table(); row.left();
@@ -501,7 +501,9 @@ class ActionPanel extends Table {
             right.add(Ui.label(theme, "그 땅을 다시 누르면 확정", "small", Theme.HIGHLIGHT)).left();
             main = place ? "여기에 놓기" : effect ? "여기에 적용" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
         } else {
+            int far = 0; for (Snapshot.LandView l : snap.lands) if (l.past && a.keys.contains(l.id)) far++;
             right.add(Ui.wrap(theme, "노란 땅 " + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
+            if (far > 0) { right.row(); right.add(Ui.wrap(theme, "지나온 지역에도 " + far + "곳. 작은 지도를 누르면 전체가 보여요", "small", Theme.TEXT_DIM)).width(rw).left().padTop(6); }
             main = null; // 고르기 전에는 버튼을 비워 둔다 (지도에서 누르면 됨)
         }
         row.add(right).width(rw).height(h);

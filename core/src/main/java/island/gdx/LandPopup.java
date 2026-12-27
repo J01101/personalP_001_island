@@ -42,6 +42,7 @@ class LandPopup extends Table {
         head.add(Ui.close(theme, new Runnable() { public void run() { setVisible(false); } })).size(Ui.CLOSE);
         win.add(head).growX().row();
         win.add(Ui.label(theme, l.terrain + (l.coastal ? " · 경계" : "") + (l.grove ? " · 성소" : ""), "dim", null)).left().padBottom(6).row();
+        if (l.past) win.add(Ui.wrap(theme, s.lake.leftover > 0 && s.lake.left(l.id) > 0 ? "지나온 지역이라 움직이지 않아요. 남은 침식 " + s.lake.left(l.id) + "개를 다 치우지 않으면 " + s.lake.end + "에 침식Ⅱ " + s.lake.leftover + "개가 더 나와요" : "지나온 지역이라 움직이지 않아요. 더 치우지 않아도 돼요", "small", Theme.CALM)).width(W).left().padBottom(4).row();
         String when = "slow".equals(s.phase) ? "다음 라운드 " : "이번 라운드 "; // 느린 단계에서는 표시가 이미 다음 차례
         if (l.ravageNext) {
             win.add(Ui.chip(theme, when + (l.ravageHit >= 0 ? "공격 · 피해 " + l.ravageHit : "공격 대상"), Theme.RAVAGE, Color.WHITE)).left().padTop(2).row();

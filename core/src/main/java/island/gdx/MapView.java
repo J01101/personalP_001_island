@@ -138,6 +138,11 @@ public class MapView extends Actor {
             minX = Math.min(minX, r.x); minY = Math.min(minY, r.y); maxX = Math.max(maxX, r.x + r.width); maxY = Math.max(maxY, r.y + r.height);
         }
         if (minX > maxX) return;
+        if (routed()) { // 길 고르기: 지금 지역에 고를 땅이 있으면 지금 지역을 그대로 보여 준다. 다른 지역 땅은 작은 지도에 노랗게
+            if (!Collections.disjoint(ids, frontLands())) { if (!frontShown()) needFrame = true; return; }
+            for (int id : ids) { float[] c = centers.get(id); if (c == null || !shown(c)) { auto = true; focusAt(ids); return; } }
+            return;
+        }
         if (snap != null && snap.lake != null) { // 넓은 지도: 다 안 들어오면 들어올 만큼 줄여서 보여 준다 (backToFront 가 되돌림)
             float fit = Math.min(getWidth() / (maxX - minX + 30), effH() / (maxY - minY + 30));
             if (fit < 1) { zoomAt(zoom * fit, 0, 0); auto = true; focusAt(ids); return; }
@@ -174,7 +179,17 @@ public class MapView extends Actor {
     /** 싸우는 지역이 화면에 차게 부드럽게 옮겨 간다 */
     private void frameFront() { camZoom = frontZoom(); camIds = new ArrayList<>(frontLands()); camRestore = false; panAnim = false; auto = false; frameT = 1.2f; }
     /** 땅 고르기가 끝남: 지도가 알아서 줄였으면 싸우는 지역으로 돌아간다 */
-    void backToFront() { if (auto && snap != null && snap.lake != null) { auto = false; needFrame = true; } }
+    void backToFront() {
+        if (routed() && !frontShown()) { auto = false; needFrame = true; return; }
+        if (auto && snap != null && snap.lake != null) { auto = false; needFrame = true; }
+    }
+    private boolean shown(float[] c) { float x = c[0] + panX, y = c[1] + panY; return x >= 0 && x <= getWidth() && y >= bottomInset && y <= bottomInset + effH(); }
+    /** 지금 지역이 확대된 채로 보이는지 */
+    private boolean frontShown() {
+        layout(); if (zoom < frontZoom() * 0.8f) return false;
+        int in = 0, all = 0; for (int id : frontLands()) { float[] c = centers.get(id); if (c == null) continue; all++; if (shown(c)) in++; }
+        return auto ? in == all : in > 0; // 사람이 지금 지역 안에서 확대해 둔 화면은 건드리지 않음
+    }
 
     /** 다음 지역 고르기: 고를 수 있는 지역 id 들 (null = 아님), 눌러 고른 지역 */
     private List<String> regionOptions; private String regionChosen;
@@ -198,7 +213,8 @@ public class MapView extends Actor {
     /** 고를 땅을 가리면 숨긴다 */
     private boolean miniOn() {
         if (regionOptions != null) return false;
-        for (int id : selectable) { float[] c = centers.get(id); if (c != null && c[0] + panX > getWidth() - MINI - 6 - R * 0.5f && c[1] + panY < bottomInset + MINI + R * 0.5f) return false; }
+        List<Integer> front = routed() && zoom > 1.05f ? frontLands() : null; // 길 고르기: 지나온 땅은 작은 지도로 전체를 열어 고르므로 가려도 됨
+        for (int id : selectable) { float[] c = centers.get(id); if (c != null && (front == null || front.contains(id)) && c[0] + panX > getWidth() - MINI - 6 - R * 0.5f && c[1] + panY < bottomInset + MINI + R * 0.5f) return false; }
         return true;
     }
     private boolean inMini(float x, float y) { return miniOn() && x >= getWidth() - MINI - 8 && y >= bottomInset && y <= bottomInset + MINI + 8; }
@@ -274,7 +290,7 @@ public class MapView extends Actor {
             boolean opt = regionOptions != null && regionOptions.contains(r.id); if (!r.open && !opt && !r.id.equals("hole") && !routed()) continue;
             if (regionOptions == null && r.open) continue; // 싸우는 중에는 말이 보여야 하므로 닫힌 토끼굴만
             float x = 0, y = 0; for (int[] c : r.cells) { x += cx(c); y += cy(c); } x = ox + x / r.cells.size(); y = oy + y / r.cells.size();
-            boolean tag = routed() && !r.open && r.info.size() > 1;
+            boolean tag = routed() && !r.open && !r.id.equals("hole");
             label(batch, r.calm ? "✓ " + r.name : r.open ? r.name + " · 침식 " + r.left : tag ? r.name + (r.harsh ? " · 거침" : " · 순함") : r.name,
                     r.gone ? Theme.TEXT_DIM : tag ? r.harsh ? HARSH : MILD : opt ? Theme.HIGHLIGHT : r.calm ? Theme.CALM : r.open ? Theme.TEXT : Theme.TEXT_DIM, x, y);
         }
@@ -354,6 +370,7 @@ public class MapView extends Actor {
         fx.add(e);
         if (land >= 0) {
             List<Integer> ids = new ArrayList<>(); ids.add(land); if (to >= 0) ids.add(to);
+            if (routed()) return; // 길 고르기: 연출이 나와도 보던 화면을 그대로
             if (cinema) { camIds = ids; camZoom = snap != null && snap.lake != null ? Math.max(FX_ZOOM, frontZoom()) : FX_ZOOM; camRestore = false; panAnim = false; }
             else focus(ids, true);
         }
@@ -465,7 +482,7 @@ public class MapView extends Actor {
     /** 땅 하나가 차지하는 화면 자리 (말풍선이 가리킬 곳) */
     Rectangle landSpot(int id) { Vector2 p = landPoint(id); return new Rectangle(p.x - R * 0.8f, p.y - R * 0.8f, R * 1.6f, R * 1.6f); }
     /** 연출 카메라를 미리 그 땅으로 (카드가 날아가는 동안) */
-    void aim(int land) { if (cinema && centers.containsKey(land)) { camIds = Collections.singletonList(land); camZoom = FX_ZOOM; camRestore = false; panAnim = false; } }
+    void aim(int land) { if (cinema && !routed() && centers.containsKey(land)) { camIds = Collections.singletonList(land); camZoom = FX_ZOOM; camRestore = false; panAnim = false; } }
 
     private void fxShapes(float ox, float oy) {
         for (Fx e : fx) {

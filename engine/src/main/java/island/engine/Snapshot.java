@@ -20,6 +20,8 @@ public final class Snapshot {
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
         /** 길 고르기의 지역 룰 표시: "버섯 ×2", "다음 버섯", "밟을 땅" (없으면 빈 글) */
         public String mark = "";
+        /** 길 고르기의 지나온 지역: 침식이 남아 있어도 움직이지 않음 */
+        public boolean past;
         /** 다가올 공격에 얼룩이 안 생김 (공격이 막혔거나, 침식이 없거나, 방어 뺀 피해가 얼룩 기준보다 작음) */
         public boolean ravageSafe;
         /** 다가올 공격의 피해 예고: 방어를 뺀 피해 (-1 = 공격 없음·이미 끝남), 잃을 주민, 얼룩이 옆 땅으로 번짐 */
@@ -58,16 +60,20 @@ public final class Snapshot {
         /** 토끼굴이 열리면 다리로 이어지는 땅 두 곳씩 */
         public final List<int[]> bridges = new ArrayList<>();
         /** 길 고르기 시험판이면 갈림길의 길들 (거울 호수면 null), 이번 라운드에 지역 룰이 하는 일, 얻은 유산 {이름, 설명} */
-        public List<RoadView> roads; public String note = ""; public final List<String[]> legacies = new ArrayList<>();
+        public List<RoadView> roads; public String note = "", threat = "", end = ""; /** 침식이 남은 지나온 지역마다 마지막 지역(end)에 더 나오는 침식Ⅱ */ public int leftover; public final List<String[]> legacies = new ArrayList<>();
+        /** 이 땅이 있는 지역에 남은 침식 수 */
+        public int left(int land) { for (RegionView r : regions) if (r.lands.contains(land)) return r.left; return 0; }
     }
     /** 길 하나: 다리 끝 두 칸 {행, 열}, 길 위의 장소, 지나온 길인지, 아직 갈 수 있는지 */
     public static final class RoadView { public int[] a, b; public String place; public boolean passed, open; }
     /** 지역 하나: cells = {행, 열} (LandView 와 같은 좌표) */
     public static final class RegionView { public String id, name; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; /** 길 고르기: 거친 지역, 이제 갈 수 없는 지역, 설명 줄들 */ public boolean harsh, gone; public List<String> info = new ArrayList<>(); public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
+    /** 라운드 제한이 없는 회차의 runRounds */
+    static final int NO_LIMIT = 9999;
     private static LakeView lake(Game g) {
         LakeView v = new LakeView(); Lake k = g.lake;
-        v.idx = k.idx(); v.count = k.steps(); v.round = Math.min(k.regionRounds(), k.roundIn(g.round)); // 다음 지역을 고르는 동안은 라운드가 하나 넘어가 있다
-        v.rounds = k.regionRounds(); v.front = k.front().name;
+        v.idx = k.idx(); v.count = k.steps(); v.round = k.route != null ? k.roundIn(g.round) : Math.min(k.regionRounds(), k.roundIn(g.round)); // 다음 지역을 고르는 동안은 라운드가 하나 넘어가 있다
+        v.rounds = k.route != null ? 0 : k.regionRounds(); v.leftover = k.leftover; v.end = k.center.name; v.front = k.front().name;
         for (Lake.Region r : k.all()) {
             RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.open = k.order.contains(r); w.front = r == k.front();
             for (LandDef d : r.lands) if (g.byId.containsKey(d.id)) w.left += g.byId.get(d.id).invaders();
@@ -80,7 +86,12 @@ public final class Snapshot {
         return v;
     }
     private static void roads(Game g, Lake k, LakeView v) {
-        v.roads = new ArrayList<>(); v.note = k.cleared || k.left(g.round) < 0 ? "" : g.roundNote(); // 다음 지역을 고르는 동안은 비움
+        v.roads = new ArrayList<>(); v.note = k.cleared ? "" : g.roundNote();
+        List<String> more = new ArrayList<>(); // 다음 지역을 고르는 동안은 비움
+        if (!k.cleared && k.route.trait(k.front()).threat.equals(Route.EXPLORE)) more.add("등장 때마다 침식Ⅰ 1개 더");
+        if (!k.cleared && k.late(g.round)) more.add("오래 머물러 등장하는 땅마다 침식Ⅰ " + k.lateExtra + "개 더");
+        else if (!k.cleared && k.lateExtra > 0 && k.roundIn(g.round) == k.lateFrom) more.add("다음 라운드부터 등장하는 땅마다 침식Ⅰ " + k.lateExtra + "개 더");
+        v.threat = String.join("\n", more);
         for (String x : k.route.legacies) v.legacies.add(Route.legacy(x));
         for (Route.Road r : k.route.roads) {
             RoadView w = new RoadView(); w.a = cell(k, r.a); w.b = cell(k, r.b); w.place = Route.placeName(r.place);
@@ -157,7 +168,7 @@ public final class Snapshot {
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
-        if (g.lake != null) { s.lake = lake(g); s.runRounds = g.lake.start + g.lake.regionRounds() - 1; s.runUncleared = g.unclearedLands(); s.runCross = g.lastRegion() ? -1 : g.winGoalLeft(1); }
+        if (g.lake != null) { s.lake = lake(g); s.runRounds = g.lake.route != null ? NO_LIMIT : g.lake.start + g.lake.regionRounds() - 1; s.runUncleared = g.unclearedLands(); s.runCross = g.lastRegion() ? -1 : g.winGoalLeft(1); }
         else if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; s.runCross = g.run.lastRegion() ? -1 : g.winGoalLeft(2); }
         s.forecast = g.forecast();
         s.over = g.over; s.won = g.won; s.result = g.result;
@@ -172,7 +183,7 @@ public final class Snapshot {
             v.presence = l.presence.clone();
             boolean rest = g.aliceRests() && g.beforeInvaders(); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
             v.ravageNext = !rest && g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
-            v.buildNext = !rest && g.buildSlot != null && g.matchesCard(l, g.buildSlot); v.mark = mark(g, l);
+            v.buildNext = !rest && g.buildSlot != null && g.matchesCard(l, g.buildSlot); v.mark = mark(g, l); v.past = g.frozen(l);
             v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
             int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;

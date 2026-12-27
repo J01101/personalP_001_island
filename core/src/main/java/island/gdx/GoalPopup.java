@@ -40,8 +40,9 @@ class GoalPopup extends Table {
         if (s.runRounds > 0) {
             if (s.lake != null) { // 거울 호수
                 if (s.lake.roads != null && s.runCross >= 0) {
-                    line("위는 " + s.lake.front + "를 되찾는 조건이에요. " + s.lake.rounds + "라운드 안에 못 되찾으면 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1 (지금 " + s.lake.round + "라운드째, " + s.runUncleared + "곳)");
+                    line("위는 " + s.lake.front + "를 되찾는 조건이에요. 되찾아야 다음 지역으로 가요 (지금 " + s.lake.round + "라운드째)");
                 } else if (s.runCross >= 0) line("위는 " + s.lake.front + "를 되찾는 조건이에요. 되찾거나 " + s.lake.rounds + "라운드가 지나면 다음 지역이 열려요 (지금 " + s.lake.round + "라운드째)");
+                else if (s.lake.roads != null) line("위 조건을 채우면 완주예요 (지금 " + s.lake.round + "라운드째)");
                 else line("못 이겨도 " + s.lake.rounds + "라운드를 버티면 완주예요. 끝날 때 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1 (지금 " + s.runUncleared + "곳)");
             } else line("못 이겨도 " + s.runRounds + "라운드를 버티면 " + (s.runCross >= 0 ? "이 지역을 지나요. 남은 침식Ⅱ·Ⅲ은 다음 지역으로 넘어가요 (지금 " + s.runCross + "개)" : "완주예요. 끝날 때 침식Ⅱ·Ⅲ이 남은 땅마다 얼룩 1 (지금 " + s.runUncleared + "곳)"));
             if (s.lake != null) for (String[] l : s.lake.legacies) line("유산 · " + l[0] + ": " + l[1]);

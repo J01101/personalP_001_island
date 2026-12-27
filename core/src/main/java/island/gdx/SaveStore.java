@@ -31,6 +31,7 @@ class SaveStore {
             Saved s = new Saved();
             s.spec = GameSpec.read(text);
             if (!s.spec.run.isEmpty() && s.spec.rules < 9) return null; // 회차 규칙이 바뀌기 전의 판은 이어지지 않음: 그 지역을 처음부터
+            if (s.spec.route && s.spec.rules < 14) return null; // 되찾아야 넘어가는 규칙이 되기 전의 길 고르기 판
             for (String line : text.split("\n")) {
                 if (line.startsWith("answers=")) {
                     String v = line.substring(8).trim();
