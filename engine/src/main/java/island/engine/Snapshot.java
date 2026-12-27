@@ -57,13 +57,15 @@ public final class Snapshot {
         public final List<int[]> bridges = new ArrayList<>();
     }
     /** 지역 하나: cells = {행, 열} (LandView 와 같은 좌표) */
-    public static final class RegionView { public String id, name; public boolean open, front; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
+    public static final class RegionView { public String id, name; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
     private static LakeView lake(Game g) {
         LakeView v = new LakeView(); Lake k = g.lake;
         v.idx = k.idx(); v.count = k.all().size(); v.round = Math.min(k.regionRounds(), k.roundIn(g.round)); // 다음 지역을 고르는 동안은 라운드가 하나 넘어가 있다
         v.rounds = k.regionRounds(); v.front = k.front().name;
         for (Lake.Region r : k.all()) {
             RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.open = k.order.contains(r); w.front = r == k.front();
+            for (LandDef d : r.lands) if (g.byId.containsKey(d.id)) w.left += g.byId.get(d.id).invaders();
+            w.calm = w.open && w.left == 0 && (!w.front || k.cleared);
             for (LandDef d : r.lands) { w.cells.add(new int[]{d.row, d.col}); w.lands.add(d.id); }
             v.regions.add(w);
         }

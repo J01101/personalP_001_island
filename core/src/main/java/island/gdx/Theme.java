@@ -52,6 +52,8 @@ public final class Theme implements Disposable {
     /** 캠페인 지도의 호수 (땅 아님, 지도 모양용) */
     public static final Color LAKE = Color.valueOf("17304a");
     /** 이벤트 카드 색: 앨리스 쪽과 구분되는 청록 (좋은 일도 섞여 있음) */
+    /** 되찾아 침식이 없는 지역 (거울 호수) */
+    public static final Color CALM = Color.valueOf("7fe08a");
     public static final Color EVENT = Color.valueOf("3fae9a");
     public static final Color BUILD = Color.valueOf("f2a33c");
     public static final Color EXPLORE = Color.valueOf("9cc4e8");

@@ -206,7 +206,7 @@ public class MapView extends Actor {
         List<Integer> front = frontLands();
         for (LandView l : snap.lands) {
             float[] c = centers.get(l.id); float x = dx + c[0] * k, y = dy + c[1] * k;
-            if (front.contains(l.id)) sr.setColor(Theme.ENEMY_EDGE); else sr.setColor(Theme.terrainColor(l.terrain));
+            if (calm.contains(l.id)) sr.setColor(Theme.CALM); else if (front.contains(l.id)) sr.setColor(Theme.ENEMY_EDGE); else sr.setColor(Theme.terrainColor(l.terrain));
             hex(x, y, s * 0.95f);
             if (selectable.contains(l.id) || hinted.contains(l.id)) { sr.setColor(Theme.HIGHLIGHT); hexOutline(x, y, s * 0.8f, 1.6f); }
             if (l.explorers + l.towns + l.forts > 0) { sr.setColor(Theme.RAVAGE); sr.circle(x, y, s * 0.4f, 8); }
@@ -216,6 +216,9 @@ public class MapView extends Actor {
         sr.setColor(1, 1, 1, 0.75f);
         sr.rect(vx, vy, vw, 1.5f); sr.rect(vx, vy + vh, vw, 1.5f); sr.rect(vx, vy, 1.5f, vh); sr.rect(vx + vw, vy, 1.5f, vh);
     }
+    /** 되찾아 침식이 하나도 없는 지역의 땅 */
+    private final Set<Integer> calm = new HashSet<>();
+    boolean isCalm(int land) { return calm.contains(land); }
     /** 토끼굴로 이어지는 다리 */
     private void drawBridges(float ox, float oy) {
         for (int[] b : snap.lake.bridges) {
@@ -245,7 +248,7 @@ public class MapView extends Actor {
             boolean opt = regionOptions != null && regionOptions.contains(r.id); if (!r.open && !opt && !r.id.equals("hole")) continue;
             if (regionOptions == null && r.open) continue; // 싸우는 중에는 말이 보여야 하므로 닫힌 토끼굴만
             float x = 0, y = 0; for (int[] c : r.cells) { x += cx(c); y += cy(c); } x = ox + x / r.cells.size(); y = oy + y / r.cells.size();
-            gl.setText(f, r.open ? "★ " + r.name : r.name, opt ? Theme.HIGHLIGHT : r.open ? Theme.TEXT : Theme.TEXT_DIM, 0, Align.left, false);
+            gl.setText(f, r.calm ? "✓ " + r.name : r.open ? r.name + " · 침식 " + r.left : r.name, opt ? Theme.HIGHLIGHT : r.calm ? Theme.CALM : r.open ? Theme.TEXT : Theme.TEXT_DIM, 0, Align.left, false);
             float w = gl.width + 12, h = gl.height + 10; x = Math.max(getX() + 4, Math.min(getX() + getWidth() - w - 4, x - w / 2));
             batch.setColor(0, 0, 0, 0.75f); batch.draw(theme.whiteRegion(), x, y - h / 2, w, h); batch.setColor(Color.WHITE);
             f.draw(batch, gl, x + 6, y + h / 2 - 5);
@@ -254,7 +257,8 @@ public class MapView extends Actor {
 
     public void setListener(Listener l) { listener = l; }
     public void setSnapshot(Snapshot s) {
-        snap = s; byId.clear();
+        snap = s; byId.clear(); calm.clear();
+        if (s != null && s.lake != null) for (Snapshot.RegionView r : s.lake.regions) if (r.calm) calm.addAll(r.lands);
         if (s != null) for (LandView l : s.lands) byId.put(l.id, l);
         // 새 판(섬판 수가 바뀜)이면 기본 배율로
         int boards = 0;
@@ -619,6 +623,7 @@ public class MapView extends Actor {
         // 경계 땅 둘레 (현실이 스며드는 보라. 캠페인은 더 밝게)
         sr.setColor(snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY_EDGE);
         for (LandView l : snap.lands) if (l.coastal) { float[] c = centers.get(l.id); hex(ox + c[0], oy + c[1], R * 1.1f); }
+        sr.setColor(Theme.CALM); for (int id : calm) { float[] c = centers.get(id); if (c != null) hex(ox + c[0], oy + c[1], R * 1.1f); }
         if (snap.lake != null) drawBridges(ox, oy);
         // 내륙 황무지
         sr.setColor(Theme.WILD);
@@ -641,6 +646,7 @@ public class MapView extends Actor {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
         sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(Theme.CALM.r, Theme.CALM.g, Theme.CALM.b, 0.2f); for (int id : calm) { float[] c = centers.get(id); if (c != null) hex(ox + c[0], oy + c[1], R); }
         // 경계선 (모든 땅 테두리 = 이웃 땅과의 경계)
         sr.setColor(0.07f, 0.05f, 0.114f, 1);
         for (LandView l : snap.lands) { float[] c = centers.get(l.id); hexOutline(ox + c[0], oy + c[1], R, Math.max(2.5f, R * 0.055f)); }
@@ -666,7 +672,7 @@ public class MapView extends Actor {
             if (l.id == recommended) { sr.setColor(1, 1, 1, 0.6f + 0.4f * pulse); hexOutline(x, y, R * 0.80f, Math.max(4, R * 0.11f)); }
             if (l.id == hover && !selectable.contains(l.id)) { sr.setColor(1, 1, 1, 0.7f); hexOutline(x, y, R * 0.94f, Math.max(2, R * 0.05f)); }
             // 약탈/건설 대상: 땅 아래쪽에 글자 표시판
-            if (regionOptions == null && (l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) { // 풀어 쓴 땅은 표시판을 잠시 숨김 (테두리 색은 남김)
+            if (regionOptions == null && !calm.contains(l.id) && (l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) { // 풀어 쓴 땅은 표시판을 잠시 숨김 (테두리 색은 남김)
                 badges(l, x, y, true, batch);
                 // 테두리도 그 색으로 (선택 가능 표시와 겹치지 않게 조금 안쪽)
                 if (!selectable.contains(l.id) && !hinted.contains(l.id)) { Color b = l.ravageNext ? Theme.RAVAGE : Theme.BUILD; sr.setColor(b.r, b.g, b.b, picking ? 0.4f : 1); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
@@ -687,14 +693,14 @@ public class MapView extends Actor {
         if (!plain) for (LandView l : snap.lands) {
             Rectangle r = rects.get(l.id);
             float x = ox + r.x, y = oy + r.y;
-            String title = l.name + (l.grove ? " ★" : "");
-            f.setColor(Theme.TEXT);
-            gl.setText(f, title, Theme.TEXT, r.width, Align.center, false);
-            if (gl.width > r.width) gl.setText(f, title, 0, title.length(), Theme.TEXT, r.width, Align.center, false, "..");
+            String title = (calm.contains(l.id) ? "✓ " : "") + l.name + (l.grove ? " ★" : ""); Color tc = calm.contains(l.id) ? Theme.CALM : Theme.TEXT;
+            f.setColor(tc);
+            gl.setText(f, title, tc, r.width, Align.center, false);
+            if (gl.width > r.width) gl.setText(f, title, 0, title.length(), tc, r.width, Align.center, false, "..");
             f.draw(batch, gl, x, y + r.height - 1);
             pieces(l, x, y, r, false, batch);
             float[] c = centers.get(l.id);
-            if ((l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) badges(l, ox + c[0], oy + c[1], false, batch);
+            if (!calm.contains(l.id) && (l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) badges(l, ox + c[0], oy + c[1], false, batch);
         }
         keptNames(batch, ox, oy);
         if (snap.lake != null) regionNames(batch, ox, oy);

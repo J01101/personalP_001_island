@@ -79,13 +79,17 @@ final class RunMain {
             }));
         }
         pool.shutdown();
-        int won = 0, rounds = 0, cards = 0, blight = 0; int[] lostAt = new int[8]; Map<String, int[]> by = new TreeMap<>(), deals = new TreeMap<>();
+        int won = 0, rounds = 0, cards = 0, blight = 0; int[] lostAt = new int[8]; int[][] at = new int[7][4]; int[][] hole = new int[2][4]; /* {진 판, 완주}: 판 수, 들어갈 때 얼룩, 끝날 때 얼룩, 버틴 라운드 */ Map<String, int[]> by = new TreeMap<>(), deals = new TreeMap<>();
         for (int i = 0; i < runs; i++) {
             Game g = results.get(i).get(); rounds += g.round; cards += g.cardCount();
+            for (int k = 0; k < g.lakeLog().size(); k++) { int[] e = g.lakeLog().get(k); at[k][0]++; at[k][1] += e[0]; at[k][2] += e[1]; at[k][3] += e[2]; }
+            if (g.lakeRegions() == 6) { int[] h = hole[g.won ? 1 : 0]; int r = 0; for (int[] e : g.lakeLog()) r += e[1]; h[0]++; h[1] += g.lakeLog().get(4)[2]; h[2] += g.blightUsed(); h[3] += g.round - r; }
             if (g.won) { won++; blight += g.blightUsed(); } else lostAt[g.lakeRegions()]++;
             count(by, who.get(i), g.won); if (g.lakeRegions() > 1) count(deals, g.dealName().isEmpty() ? "(거절)" : g.dealName(), g.won);
         }
         System.out.printf("거울 호수 %d번 중 완주 %d번 (%.0f%%), 평균 %.1f라운드, 끝날 때 카드 %.1f장%s%n", runs, won, 100.0 * won / runs, (double) rounds / runs, (double) cards / runs, won == 0 ? "" : String.format(", 완주 때 얼룩 %.1f", (double) blight / won));
+        for (int i = 0; i < 5; i++) if (at[i][0] > 0) System.out.printf("  %d번째 지역: 지나감 %d, 되찾음 %d, 평균 %.1f라운드, 떠날 때 얼룩 %.1f%n", i + 1, at[i][0], at[i][1], (double) at[i][2] / at[i][0], (double) at[i][3] / at[i][0]);
+        for (int w = 1; w >= 0; w--) if (hole[w][0] > 0) System.out.printf("  마지막 지역, %s %d판: 얼룩 %.1f → %.1f, 평균 %.1f라운드%n", w == 1 ? "완주한" : "진", hole[w][0], (double) hole[w][1] / hole[w][0], (double) hole[w][2] / hole[w][0], (double) hole[w][3] / hole[w][0]);
         for (int i = 1; i <= 6; i++) if (lostAt[i] > 0) System.out.println("  " + i + "번째 지역에서 끝남: " + lostAt[i]);
         System.out.println("수호자별 완주:"); by.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
         System.out.println("거래별 완주:"); deals.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
