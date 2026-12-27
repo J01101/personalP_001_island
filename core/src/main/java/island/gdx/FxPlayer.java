@@ -35,7 +35,8 @@ class FxPlayer extends Table {
     private int lastLand = -2;
     private final TerrorShuffle shuffle;
     private final Theme theme;
-    private final Table chip;
+    /** "누르면 연출 건너뛰기". 지도 위쪽 알림 줄에 놓는다 (MapArea.below) */
+    final Table chip;
     /** 단계 시작 창 (라운드 시작·침략자 단계): 누를 때까지 연출을 멈춤 */
     private Table modal;
     private boolean waiting;
@@ -52,9 +53,9 @@ class FxPlayer extends Table {
             skip(); } });
         Label hint = new Label("누르면 연출 건너뛰기", theme.skin, "dim");
         hint.setAlignment(Align.center);
-        Table chip = new Table(); chip.setBackground(theme.tint(new Color(0, 0, 0, 0.55f)));
+        Table chip = new Table() { @Override public void act(float dt) { super.act(dt); setVisible(FxPlayer.this.isVisible() && !waiting); } }; chip.setBackground(theme.tint(new Color(0, 0, 0, 0.55f)));
         chip.add(hint).pad(2, 10, 2, 10);
-        add(chip).expand().top().padTop(212);
+        chip.setTouchable(Touchable.disabled); chip.setVisible(false);
         this.chip = chip;
         shuffle = new TerrorShuffle(theme);
         addActor(shuffle); // 칸 배치 밖에서 화면 전체에 그림
@@ -171,7 +172,6 @@ class FxPlayer extends Table {
 
     private void openModal(String title, String lines) {
         waiting = true; modalTime = 0;
-        chip.setVisible(false);
         modal = new Table();
         modal.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14));
         Color c = title.startsWith("앨리스") ? Theme.ENEMY : Theme.HIGHLIGHT;
@@ -194,7 +194,6 @@ class FxPlayer extends Table {
     }
     private void closeModal() {
         waiting = false;
-        chip.setVisible(true);
         if (modal != null) { modal.remove(); modal = null; }
         timer = 0;
     }

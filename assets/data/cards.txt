@@ -483,7 +483,8 @@ elements=버섯,버섯,체스
 range=1
 target=any
 effect=add_native:3;native_strike
-bonus=버섯3|defend:4
+bonus=버섯3|!add_native:3;defend:4;native_strike
+bonus_text=원소 버섯3 충족 시 대신: 주민 3명과 방어 4 추가 후 주민이 맞서 싸움
 text=주민 3명 추가 후 주민이 맞서 싸움
 
 [card]

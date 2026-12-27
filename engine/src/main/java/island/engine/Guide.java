@@ -8,16 +8,20 @@ public final class Guide {
     /** 주제 이름 -> 설명. 순서대로 탭이 된다. */
     public static LinkedHashMap<String, String> topics(Snapshot s) {
         int at2 = s != null ? s.stageAt[1] : 4, at3 = s != null ? s.stageAt[2] : 7; // 회차 시험판은 더 적은 장수로 오름
+        boolean run = s != null && s.runRounds > 0, route = run && s.lake != null && s.lake.roads != null; // 여러 지역을 이어 가는 판은 승패가 다름
         LinkedHashMap<String, String> m = new LinkedHashMap<>();
-        m.put("기본 규칙", Tutorial.forScreen("intro", Tutorial.INTRO));
+        String[] intro = Tutorial.INTRO.split("\n");
+        if (run) { intro[1] = route ? Tutorial.GOAL_ROUTE : Tutorial.GOAL_RUN; intro[2] = Tutorial.LOSS_RUN; }
+        m.put("기본 규칙", String.join("\n", intro));
         m.put("지도", Tutorial.BOARD_VISUAL);
         m.put("성장", Tutorial.GROWTH);
         m.put("트랙", Tips.TRACKS_LONG);
         m.put("카드", Tutorial.PLAY);
         m.put("능력 해결", Tutorial.FAST + "\n\n" + Tutorial.SLOW);
         m.put("침식", Tutorial.INVADER);
-        m.put("혼란·승리", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n\n"
-                + "1단계: 침식 0이면 승리\n2단계 (혼란 카드 " + at2 + "장): 침식Ⅱ·침식Ⅲ 0이면 승리\n3단계 (혼란 카드 " + at3 + "장): 침식Ⅲ 0이면 승리");
+        String win = run ? "이면 되찾음" : "이면 승리";
+        m.put("혼란·승리", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n" + (run ? "" : "혼란 카드 " + (s != null ? s.terrorEarned + s.terrorLeft : 9) + "장을 모두 얻으면 즉시 승리\n") + "\n"
+                + "1단계: 침식 0" + win + "\n2단계 (혼란 카드 " + at2 + "장): 침식Ⅱ·침식Ⅲ 0" + win + "\n3단계 (혼란 카드 " + at3 + "장): 침식Ⅲ 0" + win);
         m.put("병정", Tips.BEASTS_LONG);
         m.put("토큰", Tutorial.TOKENS);
         m.put("거점", "내 꿈조각이 3개 이상인 땅 = 거점\n'거점:' 줄이 있는 카드를 거점에 쓰면 효과 추가");
@@ -58,7 +62,7 @@ public final class Guide {
         {"병정", "병정", "병정 습격 때 1마리당 피해 2"},
         {"격하", "격하", "침식을 한 단계 낮춤 (Ⅲ → Ⅱ → Ⅰ)"},
         {"강화 무효/강화를 막음", "강화", "침식이 있는 땅에 침식Ⅱ·Ⅲ이 더 생김"},
-        {"얼룩", "얼룩", "공격 피해 2 이상이면 생김. 바닥나면 패배"},
+        {"얼룩", "얼룩", "공격 피해 2 이상이면 생김. 다 차면 패배"},
         {"방어", "방어", "이번 라운드 그 땅의 공격 피해를 줄임"},
         {"혼란", "혼란", "모으면 혼란 카드를 얻고 승리가 쉬워짐"},
         {"밀어내", "밀어내기", "옆 땅으로 옮김"},

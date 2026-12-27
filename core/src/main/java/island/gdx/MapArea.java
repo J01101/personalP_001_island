@@ -3,6 +3,7 @@ package island.gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.actions.Actions;
@@ -18,6 +19,9 @@ import island.engine.Snapshot;
 /** 지도 칸: 육각 지도 (땅을 누르면 땅 정보 창). */
 class MapArea extends Table {
     final MapView map;
+    /** 지도 위쪽에 위에서부터 쌓이는 알림들 (행동 띠, 지역 룰, 전환점, 위기, 연출 안내). 한 줄로 쌓아 서로 겹치지 않는다 */
+    private final Table column = new Table();
+    void below(Actor a) { column.add(a).padTop(6).row(); }
     private final Label title;
     private final boolean compact;
     MapArea(Theme theme, ShapeRenderer sr, final IslandApp app, Ui.Layout lay, TopBar bar) {
@@ -30,11 +34,11 @@ class MapArea extends Table {
         Stack st = new Stack();
         st.add(map); st.add(title);
         // 지도 위쪽: 앨리스의 다음 행동 띠, 그 아래 전환점 알림
-        Table bl = new Table(); bl.top(); bl.setTouchable(Touchable.childrenOnly);
-        bl.add(bar.threat).growX().height(44).pad(9, 10, 0, 10).row();
-        bl.add(bar.notes).pad(0, 10, 0, 10).row();
+        column.top(); column.setTouchable(Touchable.childrenOnly);
+        column.add(bar.threat).growX().height(44).pad(9, 10, 0, 10).row();
+        column.add(bar.notes).pad(0, 10, 0, 10).row();
         map.setInsets(6, 58);
-        st.add(bl);
+        st.add(column);
         st.add(legendLayer(theme));
         add(st).grow().minHeight(0).minWidth(0).row();
         map.setListener(new MapView.Listener() {
@@ -95,7 +99,7 @@ class MapArea extends Table {
         for (String n : new String[]{"piece_blight", "presence_0"}) { TextureRegion r = theme.image(n); if (r != null) hit.add(new Image(r)).size(20).padRight(4); }
         hit.add(Ui.label(theme, "얼룩 생김, 꿈조각 잃음", "small", Theme.TEXT_DIM)).padLeft(2);
         legendPanel.add(hit).colspan(span).left().padTop(4).row();
-        legendPanel.add(Ui.label(theme, compact ? "땅을 누르고 있거나 크게 확대하면 이름 표시" : "땅에 마우스를 올리거나 누르고 있으면, 또는 크게 확대하면 이름 표시", "small", Theme.TEXT_DIM)).colspan(span).left().padTop(2);
+        legendPanel.add(Ui.label(theme, "땅을 누르고 있거나 크게 확대하면 이름 표시", "small", Theme.TEXT_DIM)).colspan(span).left().padTop(2);
         legendPanel.setTouchable(Touchable.enabled);
         legendPanel.addListener(new ClickListener() {
             @Override public void clicked(InputEvent ev, float x, float y) { legendPanel.setVisible(false); }

@@ -2,27 +2,27 @@ package island.gdx;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
-import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
 
 import island.engine.Snapshot;
 
 /**
- * 위기 표시: 패배가 가까우면 화면 가장자리가 붉게 맥박치고, 위쪽에 이유가 뜬다.
+ * 위기 표시: 패배가 가까우면 화면 가장자리가 붉게 맥박치고, 이유(box)가 지도 위쪽 알림 줄에 뜬다 (MapArea.below).
  * 입력은 막지 않는다. 단계 1 = 주의(옅게), 2 = 위기(진하게).
  */
 class TensionOverlay extends Actor {
     private final Theme theme;
-    private final GlyphLayout gl = new GlyphLayout();
-    private int level; private String message = "";
+    /** 위기 이유 한 줄. 없으면 빈 칸 */
+    final Table box = new Table();
+    private int level;
     private float time;
     /** 위기 단계가 올라갔을 때 알림 (소리·진동) */
     interface Listener { void raised(int level); }
     Listener listener;
 
-    TensionOverlay(Theme theme) { this.theme = theme; setTouchable(Touchable.disabled); }
+    TensionOverlay(Theme theme) { this.theme = theme; setTouchable(Touchable.disabled); box.setTouchable(Touchable.disabled); }
 
     void update(Snapshot s) {
         int lv = 0; String msg = "";
@@ -39,9 +39,16 @@ class TensionOverlay extends Actor {
             }
         }
         if (lv > level && listener != null) listener.raised(lv);
-        level = lv; message = msg;
+        level = lv;
+        // "이대로면 다음 공격에서 패배" 알림(TopBar)이 떠 있으면 얼룩 이야기를 두 번 하지 않는다
+        say(s != null && msg.contains("얼룩") && s.ravageBlights > s.blightPool ? "" : msg);
     }
-    void calm() { level = 0; message = ""; }
+    void calm() { level = 0; say(""); }
+    private void say(String msg) {
+        box.clearChildren(); if (msg.isEmpty()) return;
+        Table t = new Table(); t.setBackground(theme.box(new Color(0.35f, 0.05f, 0.05f, 0.92f), Theme.RAVAGE, 8)); t.pad(3, 10, 3, 10);
+        t.add(Ui.label(theme, msg, "small", Color.WHITE)); box.add(t);
+    }
 
     @Override public void act(float delta) { super.act(delta); time += delta; }
 
@@ -58,17 +65,6 @@ class TensionOverlay extends Actor {
             batch.draw(theme.whiteRegion(), W - d - t, 0, t, H);     // 오른쪽
             batch.draw(theme.whiteRegion(), 0, d, W, t);             // 아래
             batch.draw(theme.whiteRegion(), 0, H - d - t, W, t);     // 위
-        }
-        if (!message.isEmpty()) {
-            BitmapFont f = theme.small;
-            gl.setText(f, message);
-            float w = gl.width + 20, h = gl.height + 12, x = (W - w) / 2, y = H - 186 - h;
-            batch.setColor(0.35f, 0.05f, 0.05f, 0.85f);
-            batch.draw(theme.whiteRegion(), x, y, w, h);
-            batch.setColor(Theme.RAVAGE.r, Theme.RAVAGE.g, Theme.RAVAGE.b, 0.6f + 0.4f * pulse);
-            batch.draw(theme.whiteRegion(), x, y, w, 2); batch.draw(theme.whiteRegion(), x, y + h - 2, w, 2);
-            f.setColor(Color.WHITE);
-            f.draw(batch, message, x + 10, y + h / 2 + gl.height / 2);
         }
         batch.setColor(Color.WHITE);
     }
