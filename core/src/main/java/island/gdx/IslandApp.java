@@ -352,7 +352,13 @@ public class IslandApp extends ApplicationAdapter {
         if (s == null || s.answers.isEmpty()) { act.run(); return; }
         Confirm.ask(stage, theme, "하던 판이 있어요", resumeText(s) + "\n\n" + ok + "하면 이 판은 사라져요. 남기려면 이어하기 후 설정 > 저장에 담아 두세요.", ok, act);
     }
-    private String resumeText(SaveStore.Saved s) { return titleFor(s.spec) + (s.info.isEmpty() ? "" : " · " + s.info); }
+    /** 저장 칸의 판 (없으면 null). 설명 줄에는 어느 모드인지도 */
+    private SaveStore.Saved savedSlot(int i) {
+        SaveStore slot = SaveStore.slot(i); SaveStore.Saved s = slot.exists() ? slot.load() : null;
+        if (s != null && s.spec != null) s.info = resumeText(s);
+        return s;
+    }
+    private String resumeText(SaveStore.Saved s) { return (s.spec.campaignRegion.isEmpty() ? "" : "캠페인 ") + titleFor(s.spec) + (s.info.isEmpty() ? "" : " · " + s.info); }
 
     /** 불러오기: 슬롯을 이어하기 저장으로 복사한 뒤 이어하기와 같은 길로 재생. 캠페인 판은 저장한 때의 캠페인에서만 똑같이 재생되므로 캠페인도 그때로 되돌린다 */
     private void loadSlot(int i) {
@@ -421,7 +427,7 @@ public class IslandApp extends ApplicationAdapter {
             @Override public void openLog() { toggleInfo(InfoOverlay.LOG); }
             @Override public String copyLog() { return copyLastLog(); }
             @Override public boolean inGame() { return !start.isVisible() && shown != null && !GdxIo.KIND_END.equals(shown.ask.kind); }
-            @Override public SaveStore.Saved slot(int i) { SaveStore s = SaveStore.slot(i); return s.exists() ? s.load() : null; }
+            @Override public SaveStore.Saved slot(int i) { return savedSlot(i); }
             @Override public boolean saveSlot(int i) {
                 String time = new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date());
                 return SaveStore.slot(i).copyFrom(save, time, curSpec == null ? null : curSpec.campaignSave());
@@ -446,7 +452,7 @@ public class IslandApp extends ApplicationAdapter {
             @Override public void start(final GameSpec spec) { replaceSave("새로 시작", new Runnable() { public void run() { begin(spec); } }); }
             @Override public void resume() { resumeSaved(); }
             @Override public void settings() { toggleInfo(InfoOverlay.SETTINGS); }
-            @Override public SaveStore.Saved slot(int i) { SaveStore s = SaveStore.slot(i); return s.exists() ? s.load() : null; }
+            @Override public SaveStore.Saved slot(int i) { return savedSlot(i); }
             @Override public void load(int i) { loadSlot(i); }
             @Override public void giveUpCampaign() {
                 Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { dropCampaign(); if (!save.exists()) start.clearResume(); start.showCampaign(""); } });

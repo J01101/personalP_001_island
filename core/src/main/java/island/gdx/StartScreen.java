@@ -82,7 +82,8 @@ class StartScreen extends Table {
         Table box = new Table();
         if (resume != null) {
             Label ri = Ui.wrap(theme, resume, "small", null); ri.setAlignment(Align.center);
-            box.add(ri).width(W).padBottom(5).row();
+            Table back = new Table(); back.setBackground(theme.box(new Color(0.05f, 0.04f, 0.09f, 0.8f), Theme.LINE, 8)); back.add(ri).width(W - 16).pad(4, 8, 4, 8); // 문 그림 위에서도 읽히게
+            box.add(back).width(W).padBottom(5).row();
             box.add(Ui.button(theme, "이어하기", "primary", new Runnable() { public void run() { listener.resume(); } })).width(W).height(84).row();
         }
         box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "primary" : "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();

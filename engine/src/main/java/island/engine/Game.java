@@ -2438,7 +2438,7 @@ public class Game {
     void addBlight(Land l, boolean cascade) {
         if (blightPool <= 0 && !blightFlipped && blightCard != null) flipBlight();
         if (over) return;
-        if (blightPool <= 0) { loss("blight", l, cascadeFrom); ev("blight", l, "더 놓을 얼룩이 없음"); end(false, run != null ? "얼룩이 한도를 넘었어요." : "얼룩이 바닥났어요. 나라가 버티지 못했어요."); return; }
+        if (blightPool <= 0) { loss("blight", l, cascadeFrom); io.println("    [" + l.id + "] 얼룩을 더 둘 곳이 없음 (" + blightUsed() + "/" + blightCap + ")"); ev("blight", l, "더 놓을 얼룩이 없음"); end(false, run != null ? "얼룩이 한도를 넘었어요." : "얼룩이 바닥났어요. 나라가 버티지 못했어요."); return; }
         boolean had = l.blight > 0;
         l.blight++; blightPool--; rBlight++; totalBlight++; loss("blight", l, cascadeFrom);
         io.println("    [" + l.id + "] 얼룩 추가 (남은 더미 " + blightPool + ")");
