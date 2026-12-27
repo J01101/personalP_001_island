@@ -32,7 +32,7 @@ class MapArea extends Table {
         // 지도 위쪽: 앨리스의 다음 행동 띠, 그 아래 전환점 알림
         Table bl = new Table(); bl.top(); bl.setTouchable(Touchable.childrenOnly);
         bl.add(bar.threat).growX().height(44).pad(9, 10, 0, 10).row();
-        bl.add(bar.alert).pad(6, 10, 0, 10).row();
+        bl.add(bar.notes).pad(0, 10, 0, 10).row();
         map.setInsets(6, 58);
         st.add(bl);
         st.add(legendLayer(theme));

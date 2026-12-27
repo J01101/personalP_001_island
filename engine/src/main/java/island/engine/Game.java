@@ -1592,7 +1592,7 @@ public class Game {
                     String filter = p[1];
                     String rest = op.substring(p[0].length() + p[1].length() + 2);
                     List<Land> cand = new ArrayList<>();
-                    for (Land x : lands) if (matchesTarget(x, filter)) cand.add(x);
+                    for (Land x : lands) if (matchesTarget(x, filter) && (!still(x) || filter.equals("blight"))) cand.add(x);
                     if (p[0].equals("all")) { for (Land x : cand) if (usefulFor(rest, x)) apply(rest, s, x); }
                     else {
                         // 효과가 아무 일도 하지 않는 땅은 후보에서 뺀다 (모두 빠지면 원래 후보 그대로)
@@ -1611,7 +1611,7 @@ public class Game {
                     String rest = op.substring(p[0].length() + p[1].length() + 2);
                     for (int b : boardIds()) {
                         Land best = null;
-                        for (Land x : lands) if (x.def.board == b && matchesTarget(x, p[1]) && (best == null || strength(x) > strength(best))) best = x;
+                        for (Land x : lands) if (x.def.board == b && !still(x) && matchesTarget(x, p[1]) && (best == null || strength(x) > strength(best))) best = x;
                         if (best != null) { io.println("  지도판 " + b + ": [" + best.id + "] " + best.def.name); apply(rest, s, best); }
                     }
                     break;
@@ -2797,8 +2797,8 @@ public class Game {
         if (e.contains(":blight:") && lands.stream().noneMatch(l -> l.blight > 0)) v -= 5;
         if (e.contains(":ravage:") && (ravageSlot == null || lands.stream().noneMatch(l -> matchesCard(l, ravageSlot) && l.invaders() > 0))) v -= 5;
         if (e.contains(":build:") && (buildSlot == null || lands.stream().noneMatch(l -> matchesCard(l, buildSlot) && l.invaders() > 0 && !buildBlocked(l) && !buildFizzles(l)))) v -= 5; // 실제로 강화될 땅이 있을 때만
-        if (e.contains(":building:") && lands.stream().noneMatch(Land::hasBuilding)) v -= 5;
-        if (e.contains(":natives:") && lands.stream().noneMatch(l -> l.natives > 0)) v -= 5;
+        if (e.contains(":building:") && lands.stream().noneMatch(l -> l.hasBuilding() && !still(l))) v -= 5;
+        if (e.contains(":natives:") && lands.stream().noneMatch(l -> l.natives > 0 && !still(l))) v -= 5;
         if (e.contains("remove_blight") && blightPool <= 2) v += 2;
         return v;
     }
@@ -3013,6 +3013,9 @@ public class Game {
     // ---------------------------------------------------------------- 길 고르기 시험판 (Route): 갈림길, 지역 룰, 유산
     private Route route() { return lake == null ? null : lake.route; }
     /** 지나온 지역의 땅: 침식이 남아 있어도 움직이지 않음 */
+    boolean pastStill = true;
+    /** 이벤트·혼란 카드도 지나온 지역에는 닿지 않음 (예전 저장을 이을 때만 닿음) */
+    private boolean still(Land l) { return pastStill && frozen(l); }
     boolean frozen(Land l) { return lake != null && lake.route != null && !lake.inFront(l.id); }
     /** 지금 지역의 룰이 rule 인지 */
     private boolean inRule(String rule) { return route() != null && route().trait(lake.front()).rule.equals(rule); }
@@ -3046,7 +3049,7 @@ public class Game {
         if (aliceTwice()) return "앨리스가 두 번 와요. 공격 " + slotText(ravageSlot) + ", 이어서 공격 " + slotText(buildSlot);
         if (inRule(Route.MUSHROOM) && byId.containsKey(route().mushroom)) return "거대 버섯: " + byId.get(route().mushroom).def.name + ", 다음은 " + byId.get(route().mushroomNext).def.name;
         if (inRule(Route.RABBIT)) { Land f = stompTarget(); return f == null ? "주민이 없어 앨리스가 밟지 않아요" : "라운드 끝에 앨리스가 밟을 땅: " + f.def.name; }
-        return "";
+        return inRule(Route.CROQUET) ? "밀린 침식이 굴러가 부딪히면 둘 다 피해 1" : "";
     }
     /** 룰에 따라 쉬거나 두 번 오는 앨리스의 차례 */
     private void aliceTurn() {
@@ -3218,7 +3221,7 @@ public class Game {
             if (n > blightPool) { blightPool = 0; end(false, from.name + "에서 밀려났어요. 침식Ⅱ·Ⅲ이 남은 땅 " + n + "곳, 얼룩이 한도를 넘었어요."); return; }
             blightPool -= n; totalBlight += n;
             io.println("침식Ⅱ·Ⅲ이 남은 땅 " + n + "곳, 얼룩 +" + n);
-            io.println("이 지역은 이제 멈춰요." + (done.rule.isEmpty() ? "" : " 나중에 침식을 다 치우면 유산을 얻어요"));
+            io.println("이 지역은 이제 멈춰요." + (done.rule.isEmpty() ? " 더 치우지 않아도 돼요" : " 나중에 침식을 다 치우면 유산을 얻어요"));
             io.pauseStep(from.name + "에서 밀려났어요");
         }
         List<Lake.Region> opts = lake.options(); Lake.Region to = opts.get(0);

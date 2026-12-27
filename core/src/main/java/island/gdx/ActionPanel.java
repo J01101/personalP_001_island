@@ -501,7 +501,9 @@ class ActionPanel extends Table {
             right.add(Ui.label(theme, "그 땅을 다시 누르면 확정", "small", Theme.HIGHLIGHT)).left();
             main = place ? "여기에 놓기" : effect ? "여기에 적용" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
         } else {
+            int far = 0; for (Snapshot.LandView l : snap.lands) if (l.past && a.keys.contains(l.id)) far++;
             right.add(Ui.wrap(theme, "노란 땅 " + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
+            if (far > 0) { right.row(); right.add(Ui.wrap(theme, "지나온 지역에도 " + far + "곳. 작은 지도를 누르면 전체가 보여요", "small", Theme.TEXT_DIM)).width(rw).left().padTop(6); }
             main = null; // 고르기 전에는 버튼을 비워 둔다 (지도에서 누르면 됨)
         }
         row.add(right).width(rw).height(h);

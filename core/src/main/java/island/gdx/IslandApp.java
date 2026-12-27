@@ -378,6 +378,7 @@ public class IslandApp extends ApplicationAdapter {
                 if (snap != null && e.getTarget().firstAscendant(TextButton.class) == null) goalPopup.show(snap); // 메뉴 버튼은 따로
             }
         });
+        topBar.onRule = new Runnable() { public void run() { if (snap != null && snap.lake != null) for (Snapshot.RegionView r : snap.lake.regions) if (r.front) showRegion(r.id); } };
         topBar.onTrack = new Consumer<String>() { public void accept(String k) { flashTrack(k); } };
         root.add(topBar).growX().height(TopBar.H).row();
         mapArea = new MapArea(theme, sr, this, lay, topBar);
