@@ -30,7 +30,7 @@ class TopBar extends Table {
     private final Bar fearBar, blightBar;
     private final TrackBox exploreBox, buildBox, ravageBox;
     // 전환점 알림: 직전 상태와 비교해 크게 바뀐 순간에만 한 줄 (그 라운드와 다음 라운드 동안 보임)
-    private int prevLevel = -1, prevLeft = -1, prevPool = -1, alertRound = -99; private boolean prevFlipped, alertBlight;
+    private int prevLevel = -1, prevLeft = -1, prevPool = -1, alertRound = -99; private boolean prevFlipped, alertBlight; private int prevRegion = -1;
 
     TopBar(Theme theme, Runnable menu) {
         this.theme = theme;
@@ -145,22 +145,29 @@ class TopBar extends Table {
             msg = s.blightFlipped ? "얼룩이 1개만 더 생기면 패배해요" : "얼룩이 1개 더 생기면 나라가 바래요";
         if (msg != null) { turnMsg = msg; alertRound = s.round; alertBlight = msg.startsWith("얼룩"); }
         boolean valid = !alertBlight || (s.blightPool == (run ? 0 : 1) && s.blightFlipped == prevFlipped); // 황폐 알림은 그 상황일 때만
-        if (!valid) alertRound = -99;
-        boolean turning = s.round <= alertRound + 1 && !s.over;
+        int region = lake ? s.lake.idx : -1;
+        if (!valid || region != prevRegion) alertRound = -99; // 새 지역에서는 지난 지역의 알림을 지움
+        prevRegion = region;
+        boolean turning = s.round <= alertRound + 1 && !s.over && !(mid && s.winLeft == 0); // 되찾은 뒤에는 "1개 남았어요"를 지움
         // 승리 예고: 승리가 눈앞이면 늘 보여 줌 (2026-12-18 "흘러가다 이겼다" → 승리를 목표로 보이게)
         String preview = winPreview(s);
         if (turning) alertLabel.setText(turnMsg);
         if (!turning && preview != null) alertLabel.setText(preview);
         boolean last = run && s.round >= s.runRounds && s.runUncleared > 0; // 마지막 라운드: 지금 끝나면 넘어갈 침식이나 생길 얼룩
         if (last && mid && s.round > s.runRounds) last = false; // 다음 지역을 고르는 중
-        if (last && mid && !turning) alertLabel.setText("이 지역의 마지막 라운드 · 다음 라운드에 새 지역이 열려요");
+        if (last && mid && !turning) alertLabel.setText(s.lake.roads != null ? "이 지역의 마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")" : "이 지역의 마지막 라운드 · 다음 라운드에 새 지역이 열려요");
         else if (last && !turning) alertLabel.setText(s.runCross >= 0 ? "마지막 라운드 · 침식Ⅱ·Ⅲ " + s.runCross + "개가 다음 지역으로 넘어가요"
                 : "마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")");
         // 얼룩이 넘치면 바로 지는 판: 지금 그대로면 다가올 공격에서 넘치는지. 다른 알림보다 먼저
         boolean doom = danger && s.ravageBlights > s.blightPool;
         if (doom) alertLabel.setText("이대로면 다음 공격에서 패배할 수 있어요\n얼룩 여유 " + s.blightPool + "칸 · 생길 얼룩 " + s.ravageBlights + "개");
         alertLabel.setColor(doom ? Color.valueOf("ff9a94") : Theme.HIGHLIGHT);
-        showAlert(!s.over && (turning || preview != null || last || doom));
+        boolean shown = turning || preview != null || last || doom;
+        if (lake && !s.lake.note.isEmpty()) { // 길 고르기: 이번 라운드에 지역 룰이 하는 일은 늘 보이게
+            if (shown) alertLabel.setText(alertLabel.getText() + "\n" + s.lake.note); else alertLabel.setText(s.lake.note);
+            shown = true;
+        }
+        showAlert(!s.over && shown);
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 (버티기 판은 승리) -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
         exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계 · 덱 " + s.deckLeft : run ? "등장 없음" : s.holdRounds > 0 ? "덱 0: 버티면 승리" : "덱 0: 등장 때 패배");

@@ -1,0 +1,188 @@
+# 길 고르기 시험판: 재판정에서 시작해 갈림길을 두 번 지나 토끼굴에서 끝나는 한 판.
+# 보상 카드·인물 거래·대표 카드 갈래는 run.txt 것을 같이 쓴다. 지역 이름은 campaign.txt (name 을 적으면 그 이름).
+# [route]
+#   rounds : 지역마다 라운드 수, final : 토끼굴 라운드 수, stages : 순서대로 현실 카드 단계
+#   limit : 얼룩 한도, cards : 가질 수 있는 카드 수, entry_explorer : 새 지역이 열릴 때 경계마다 침식Ⅰ, final_hp : 토끼굴에서 침식Ⅱ·Ⅲ 체력 +
+#   deep_towns : 두 번째 갈림길의 지역마다 침식Ⅱ 더
+# [settings] : 이 모드에서만 덮어쓰는 값 (run.txt 의 settings 위에)
+# [slot] : 지도의 자리. layer 0 = 시작, 1·2 = 갈림길, 3 = 마지막. cells = 행,열 (odd-r: 홀수 행은 반 칸 오른쪽). 앞의 3칸이 경계
+# [region] : 자리에 들어갈 지역. 갈림길의 지역은 판마다 섞는다 (갈림길마다 룰 없는 지역 하나)
+#   rule : croquet / tea / mushroom / rabbithouse (없으면 평범한 지역), land : 지형|이름 (slot 의 cells 순서)
+#   forts·towns·explorers·natives : 시작 말 수 (자리는 판마다 섞음)
+# [link] road : 이어진 두 자리와 다리 끝의 칸 번호 (0부터) "a1.1-b1.4"
+
+[route]
+rounds=5
+final=3
+stages=1,2,3,3
+limit=8
+cards=10
+entry_explorer=2
+deep_towns=2
+final_hp=1
+
+[settings]
+terror_level2_at=5
+terror_level3_at=9
+late_explore_extra=0
+
+[slot]
+id=start
+layer=0
+cells=10,4 10,5 10,6 11,4 11,5
+
+[slot]
+id=a1
+layer=1
+cells=7,0 7,1 7,2 8,1 8,2
+
+[slot]
+id=a2
+layer=1
+cells=7,4 7,5 7,6 8,5 8,6
+
+[slot]
+id=a3
+layer=1
+cells=7,8 7,9 7,10 8,9 8,10
+
+[slot]
+id=b1
+layer=2
+cells=4,0 4,1 4,2 5,0 5,1
+
+[slot]
+id=b2
+layer=2
+cells=4,4 4,5 4,6 5,4 5,5
+
+[slot]
+id=b3
+layer=2
+cells=4,8 4,9 4,10 5,8 5,9
+
+[slot]
+id=end
+layer=3
+cells=0,4 0,5 1,3 1,4 1,5 2,4 2,5
+
+[link]
+road=start.0-a1.4
+road=start.1-a2.3
+road=start.2-a3.3
+road=a1.1-b1.4
+road=a1.2-b2.3
+road=a2.0-b1.4
+road=a2.1-b2.4
+road=a2.2-b3.3
+road=a3.0-b2.4
+road=a3.1-b3.4
+road=b1.2-end.5
+road=b2.0-end.5
+road=b3.0-end.6
+
+[region]
+id=court
+layer=0
+forts=1
+towns=1
+explorers=1
+natives=5
+land=버섯숲|배심원석
+land=정원|증인석
+land=체스판|판사석
+land=웅덩이|타르트 진열대
+land=체스판|법정 복도
+
+[region]
+id=croquet
+rule=croquet
+forts=1
+towns=1
+explorers=1
+natives=5
+land=버섯숲|정원사들의 오두막
+land=정원|크로켓 잔디밭
+land=체스판|고슴도치 굴
+land=웅덩이|홍학 망치 창고
+land=버섯숲|흰 장미 화단
+
+[region]
+id=tea
+rule=tea
+forts=1
+towns=1
+explorers=1
+natives=5
+land=정원|3월 토끼의 집
+land=웅덩이|당밀 우물
+land=체스판|긴 식탁
+land=버섯숲|겨울잠쥐의 찻주전자
+land=체스판|깨진 찻잔 더미
+
+[region]
+id=mushroom
+rule=mushroom
+forts=1
+towns=1
+explorers=1
+natives=5
+land=체스판|큰 버섯 꼭대기
+land=웅덩이|물담배 그늘
+land=버섯숲|돼지 아기 숲길
+land=정원|후추 연기 골목
+land=버섯숲|커지는 쪽
+
+[region]
+id=rabbithouse
+rule=rabbithouse
+forts=1
+towns=1
+explorers=1
+natives=5
+land=체스판|흰 토끼의 다락
+land=정원|오이 온상
+land=웅덩이|자갈 비 내린 뜰
+land=버섯숲|강아지 엉겅퀴밭
+land=체스판|작은 창문
+
+[region]
+id=meadow
+name=들꽃 언덕
+forts=1
+towns=1
+explorers=1
+natives=5
+land=정원|민들레 비탈
+land=버섯숲|낮은 울타리
+land=웅덩이|개구리 연못
+land=체스판|갈림길 이정표
+land=정원|클로버 풀밭
+
+[region]
+id=lane
+name=조용한 오솔길
+forts=1
+towns=1
+explorers=1
+natives=5
+land=버섯숲|이끼 바위
+land=체스판|낡은 돌다리
+land=정원|빈 벤치
+land=웅덩이|얕은 개울
+land=버섯숲|밤나무 그늘
+
+[region]
+id=hole
+layer=3
+forts=1
+towns=2
+explorers=1
+natives=7
+land=체스판|열쇠 탁자
+land=버섯숲|굴 입구
+land=웅덩이|코커스 경주 터
+land=버섯숲|지도와 그림 벽
+land=정원|작은 문
+land=체스판|끝없는 낙하
+land=웅덩이|눈물 웅덩이

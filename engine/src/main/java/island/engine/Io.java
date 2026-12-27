@@ -54,6 +54,8 @@ public abstract class Io {
         public List<String> aims;
         /** 미리보기의 능력 이름 */
         public String previewTitle;
+        /** 점수가 모두 0 이하면 자동 진행(봇, 미리 굴려 보기)도 건너뛰기를 고름 (유산: 쓸 데가 없으면 아낌) */
+        public boolean mayPass;
         public Ask(String prompt) { this.prompt = prompt; }
         public int key(int i) { return keys != null ? keys.get(i) : i + 1; }
     }
@@ -106,13 +108,14 @@ public abstract class Io {
             double v = a.scores[i] + (rnd != null ? rnd.nextDouble() * 0.5 : 0);
             if (v > bv) { bv = v; b = i; }
         }
+        if (a.mayPass && a.skipLabel != null && a.scores[b] <= 0) return -1;
         return b;
     }
     /** 추천 선택지 번호 (0부터), 건너뛰기 추천이면 -1, 추천이 없으면 -2. */
     public static int recommended(Ask a) {
         if (a.scores == null || a.labels.isEmpty()) return -2;
         int b = best(a, null);
-        if (a.skipLabel != null && a.scores[b] <= 0) return -1;
+        if (b < 0 || a.skipLabel != null && a.scores[b] <= 0) return -1;
         return b;
     }
     public static String hint(Ask a) {

@@ -41,6 +41,7 @@ class MapArea extends Table {
             @Override public void landTapped(int id) { app.pickLand(id); }
             @Override public void landInfo(Snapshot.LandView land) { if (land != null) app.showLand(land); }
             @Override public void regionTapped(String id) { app.pickRegion(id); }
+            @Override public void regionInfo(String id) { app.showRegion(id); }
         });
     }
 

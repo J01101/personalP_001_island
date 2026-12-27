@@ -109,12 +109,20 @@ public final class Run {
     Lake lake;
     /** 거울 호수 시험판 한 판의 설정: 처음부터 끝까지 한 판이라 이어 올 상태가 없다 */
     public static Setup.Options lakeOptions(DataSource ds, String spiritId, long seed) {
-        Run r = start(ds, spiritId, seed); r.lake = Lake.load(ds, r.world); r.limit = r.lake.limit; r.settings.putAll(r.lake.settings);
+        Run r = start(ds, spiritId, seed); r.lake = Lake.load(ds, r.world); return lakeGame(r);
+    }
+    private static Setup.Options lakeGame(Run r) {
+        r.limit = r.lake.limit; r.settings.putAll(r.lake.settings);
         Setup.Options o = new Setup.Options();
-        o.autoPick = true; o.difficulty = 1; o.players = 1; o.spiritIds = Collections.singletonList(spiritId); o.scenId = "none"; o.advId = "none";
+        o.autoPick = true; o.difficulty = 1; o.players = 1; o.spiritIds = Collections.singletonList(r.spiritId); o.scenId = "none"; o.advId = "none";
         o.regionMap = new ArrayList<>(r.lake.front().lands); for (LandDef d : o.regionMap) d.board = 1;
         o.regionName = r.lake.front().name; o.regionScene = r.regions.get(0).scene; o.run = r;
         return o;
+    }
+
+    /** 길 고르기 시험판 한 판의 설정 (route.txt). 갈림길의 배치는 씨앗으로 정해진다 */
+    public static Setup.Options routeOptions(DataSource ds, String spiritId, long seed) {
+        Run r = start(ds, spiritId, seed); r.lake = Route.load(ds, r.world, seed); return lakeGame(r);
     }
 
     /** 새 회차 */

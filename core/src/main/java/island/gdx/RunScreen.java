@@ -77,17 +77,24 @@ final class RunScreen {
 
     /** 거울 호수 시험판의 시작 화면: 한 판이라 고를 것은 수호자뿐 */
     void showLake() {
+        single("거울 호수 시험판", new String[] {"지역 6곳이 한 지도에 이어진 한 판 (25~30라운드)", "지역을 되찾거나 5라운드가 지나면 다음 지역을 골라 열어요", "못 없앤 침식은 그 자리에 남아 계속 움직여요",
+                "지역을 넘으면 에너지와 카드 수 칸이 2칸씩 닫혀요", "카드는 10장까지 가질 수 있어요", "마지막은 토끼굴, 침식Ⅱ·Ⅲ 체력 +1", "다른 모드의 진행은 바뀌지 않아요"}, false);
+    }
+    /** 길 고르기 시험판의 시작 화면 */
+    void showRoute() {
+        single("길 고르기 시험판", new String[] {"갈림길에서 다음 지역을 골라 토끼굴까지 가요 (지역 4곳)", "지역마다 룰, 위협, 보상이 다르고, 처음부터 다 보여요", "되찾으면 보상을 받고, 룰이 있던 지역은 유산도 줘요",
+                "5라운드 안에 못 되찾으면 남은 침식만큼 얼룩이 생겨요", "갈림길의 배치는 판마다 섞여요", "다른 모드의 진행은 바뀌지 않아요"}, true);
+    }
+    private void single(final String title, final String[] lines, final boolean route) {
         host.clear();
         Table body = new Table(); body.top().left().pad(12);
-        body.add(Ui.label(theme, "거울 호수 시험판", "big", Theme.HIGHLIGHT)).left().row();
-        for (String t : new String[] {"지역 6곳이 한 지도에 이어진 한 판 (25~30라운드)", "지역을 되찾거나 5라운드가 지나면 다음 지역을 골라 열어요", "못 없앤 침식은 그 자리에 남아 계속 움직여요",
-                "지역을 넘으면 에너지와 카드 수 칸이 2칸씩 닫혀요", "카드는 10장까지 가질 수 있어요", "마지막은 토끼굴, 침식Ⅱ·Ⅲ 체력 +1", "다른 모드의 진행은 바뀌지 않아요"})
-            body.add(Ui.wrap(theme, "· " + t, "small", null)).width(W).left().padTop(4).row();
-        guardians(body, new Runnable() { public void run() { showLake(); } });
+        body.add(Ui.label(theme, title, "big", Theme.HIGHLIGHT)).left().row();
+        for (String t : lines) body.add(Ui.wrap(theme, "· " + t, "small", null)).width(W).left().padTop(4).row();
+        guardians(body, new Runnable() { public void run() { single(title, lines, route); } });
         Table bottom = new Table(); bottom.setBackground(theme.tint(Theme.PANEL));
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { host.backToMenu(); } })).width(120).height(52).pad(6);
         bottom.add().expandX();
-        bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() { GameSpec s = new GameSpec(); s.lake = true; s.spiritIds.add(spirit); listener.start(s); } })).width(200).height(52).pad(6);
+        bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() { GameSpec s = new GameSpec(); s.lake = !route; s.route = route; s.spiritIds.add(spirit); listener.start(s); } })).width(200).height(52).pad(6);
         ScrollPane sc = new ScrollPane(body, theme.skin); sc.setScrollingDisabled(true, false); sc.setFadeScrollBars(false);
         host.add(sc).grow().row(); host.add(bottom).growX();
         host.setVisible(true); host.toFront();
