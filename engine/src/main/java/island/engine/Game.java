@@ -810,7 +810,7 @@ public class Game {
         for (String e : setupEffects) apply(e, spirits.isEmpty() ? null : spirits.get(0), null);
         io.println("\n게임 시작! 침식이 나라에 처음 스며들어요.");
         if (!mapSize.equals("normal")) io.println(Setup.mapSizeName(mapSize) + ": 지도판마다 " + (mapSize.equals("small") ? 6 : 11) + "칸");
-        io.tip("win", "어떻게 이기나요?", lake != null ? lake.route != null ? Tips.WIN_ROUTE : Tips.WIN_LAKE : Tips.WIN);
+        io.tip("win", "어떻게 이기나요?", lake != null ? lake.route != null ? Tips.WIN_ROUTE : Tips.winLake(lake.last) : run != null ? Tips.WIN_RUN : Tips.WIN);
         for (Land x : lands) if (x.beasts > 0) { io.tip("beasts", "병정이란?", Tips.BEASTS); break; }
         String first = invaderDeck.remove(0); deckStage.remove(0); if (lake != null) lake.deckOf.remove(0);
         if (rule("win_deck_out") > 0 && run == null) holdRounds = invaderDeck.size() + 1;
@@ -2743,6 +2743,7 @@ public class Game {
 
     String forecast() {
         StringBuilder sb = new StringBuilder("-- 현실 예보 (이번 라운드 앨리스의 차례) --\n");
+        if (aliceRests()) return sb.append("  ").append(roundNote()).toString();
         if (!pendingTerror.isEmpty()) sb.append("  혼란 카드 ").append(pendingTerror.size()).append("장이 먼저 해결됩니다.\n");
         if (blightFlipped) sb.append("  바랜 나라 [").append(blightCard.name).append("]: ").append(blightCard.once() ? "효과는 뒤집힐 때 한 번으로 끝남" : blightCard.text).append("\n");
         else if (blightCard != null) sb.append("  선명한 나라: 얼룩 ").append(blightPool).append("개가 더 생기면 얼룩 카드가 뒤집혀요.\n");

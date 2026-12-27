@@ -55,8 +55,9 @@ class PickPanel extends Table {
     }
 
     private final List<Table> frames = new ArrayList<>();
-    /** 추천 카드에 노란 테두리 */
+    /** 추천 카드에 노란 테두리. 받지 않기가 추천이면 그 버튼에 */
     void recommend(int idx) {
+        if (idx == -1) skip.setStyle(theme.skin.get("recommended", TextButton.TextButtonStyle.class));
         if (idx < 0 || idx >= frames.size()) return;
         frames.get(idx).setBackground(theme.box(Theme.HIGHLIGHT, null, 15));
     }
@@ -67,7 +68,7 @@ class PickPanel extends Table {
 
     void show(final GdxIo.Request r) {
         req = r; skipArmed = false;
-        skip.setVisible(r.ask.skipLabel != null);
+        skip.setVisible(r.ask.skipLabel != null); skip.setStyle(theme.skin.get("skip", TextButton.TextButtonStyle.class));
         if (r.ask.skipLabel != null) skipText();
         // 새 카드를 고를 때는 지금 가진 카드도 같이 (잊기·회수는 후보가 곧 내 카드라 필요 없음)
         mine.clear();
@@ -96,13 +97,13 @@ class PickPanel extends Table {
             if (card.was != null) { // 지금 카드 → 바뀐 카드를 한 줄에 하나씩
                 Table f = new Table(); f.setBackground(theme.box(Theme.PANEL, Theme.LINE, 15)); f.pad(8); f.setTouchable(Touchable.enabled);
                 f.add(new CardChange(theme, card.was, card, Ui.VW - 76, 222, false));
-                f.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx, null); } });
+                f.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx); } });
                 cards.add(f).width(Ui.VW - 56).padBottom(8).row(); frames.add(f);
                 continue;
             }
             CardView cv = new CardView(theme, card, w, h, false, false, null, null);
             cv.setTouchable(Touchable.enabled);
-            cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx, null); } });
+            cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx); } });
             Table f = new Table(); f.add(cv).size(w, h).pad(5);
             cards.add(f); frames.add(f);
             if ((i + 1) % perRow == 0) cards.row();

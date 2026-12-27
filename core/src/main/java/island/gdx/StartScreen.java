@@ -139,7 +139,7 @@ class StartScreen extends Table {
                 @Override public void clicked(InputEvent e, float x, float y) {
                     if (spec.spiritIds.contains(it.id)) { if (spec.spiritIds.size() > 1) spec.spiritIds.remove(it.id); }
                     else if (spec.spiritIds.size() < 3) spec.spiritIds.add(it.id);
-                    showSetup();
+                    refreshSetup();
                 }
             });
             body.add(card).width(w).padTop(4).row();
@@ -152,85 +152,7 @@ class StartScreen extends Table {
         tabs.add(Ui.button(theme, "기본", !extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = false; showSetup(); } })).growX().uniformX().height(42).pad(2);
         tabs.add(Ui.button(theme, "추가: 지역 룰 · 제약 · 강화" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(42).pad(2);
         body.add(tabs).width(w).padTop(12).row();
-        if (!extraTab) {
-        // 난이도
-        body.add(Ui.section(theme, "난이도")).left().padTop(12).row();
-        Table diffs = new Table();
-        if (!profile.difficultyUnlocked(spec.difficulty)) spec.difficulty = 1;
-        for (int i = 0; i < cat.difficulties.size(); i++) {
-            final int d = i;
-            boolean open = profile.difficultyUnlocked(i);
-            TextButton b = Ui.button(theme, cat.difficulties.get(i).name + (open ? "" : " (잠김)"), spec.difficulty == i ? "recommended" : "choice", new Runnable() { public void run() { spec.difficulty = d; showSetup(); } });
-            b.setDisabled(!open);
-            diffs.add(b).growX().uniformX().height(40).pad(2);
-        }
-        body.add(diffs).width(w).row();
-        if (spec.difficulty < cat.difficulties.size()) body.add(Ui.wrap(theme, cat.difficulties.get(spec.difficulty).desc, "dim", null)).width(w).left().row();
-        if (!profile.difficultyUnlocked(2)) body.add(Ui.wrap(theme, "어려움은 한 번 승리하면 열립니다.", "dim", null)).width(w).left().row();
-
-        // 섬 크기
-        body.add(Ui.label(theme, "나라 크기", "small", Theme.TEXT_DIM)).left().padTop(8).row();
-        Table sizes = new Table();
-        final String[][] sz = {{"small", "작은 나라 (6칸)"}, {"normal", "보통 (8칸)"}, {"large", "큰 나라 (11칸)"}};
-        for (final String[] z : sz)
-            sizes.add(Ui.button(theme, z[1], spec.mapSize.equals(z[0]) ? "recommended" : "choice", new Runnable() { public void run() { spec.mapSize = z[0]; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        body.add(sizes).width(w).row();
-        if (!spec.mapSize.equals("normal")) body.add(Ui.wrap(theme, spec.mapSize.equals("small") ? "수호자 1명당 지도판 6칸. 짧은 판, 얼룩 한도 작음" : "수호자 1명당 지도판 11칸. 빈칸까지 땅, 긴 판", "dim", null)).width(w).left().row();
-
-        // 판 변주 (난이도 옵션)
-        body.add(Ui.label(theme, "판 변주", "small", Theme.TEXT_DIM)).left().padTop(8).row();
-        Table vars = new Table();
-        vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        body.add(vars).width(w).row();
-        if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 첫걸음, 굳센 침식Ⅱ). 조금 더 어려워요.", "dim", null)).width(w).left().row();
-
-            body.add(Ui.wrap(theme, "단계별 설명: 맨 처음 한 판만 켜져요 (게임 중 설정에서 바꿈)", "dim", null)).width(w).left().padTop(10).row();
-        } else {
-        // 지역 특수 룰: 캠페인 지역 하나의 지도와 규칙으로 한 판
-        final Campaign wc = Campaign.load(new GdxData());
-        body.add(Ui.section(theme, "지역 특수 룰 (선택)")).left().padTop(12).row();
-        Table regs = new Table();
-        int n = 1; // 칸 수 ("없음" 포함)
-        regs.add(Ui.button(theme, "없음", spec.region.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.region = "none"; showSetup(); } })).growX().uniformX().height(40).pad(2);
-        for (final Campaign.Region r : wc.regions) {
-            regs.add(Ui.button(theme, r.name, spec.region.equals(r.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.region = r.id; showSetup(); } })).growX().uniformX().height(40).pad(2);
-            if (++n % 3 == 0) regs.row();
-        }
-        body.add(regs).width(w).row();
-        final Campaign.Region selR = wc.region(spec.region);
-        if (selR != null) {
-            body.add(Ui.wrap(theme, selR.name + " 지도 (땅 " + selR.lands.size() + "칸) · " + selR.desc, "dim", null)).width(w).left().row();
-            for (String t : selR.ruleTexts) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
-            body.add(Ui.wrap(theme, "나라 크기는 이 지역 지도를 따라요.", "dim", null)).width(w).left().row();
-        } else body.add(Ui.wrap(theme, "캠페인 지역의 지도와 규칙으로 한 판 해요.", "dim", null)).width(w).left().row();
-
-        // 제약: 캠페인에서 질 때 받는 침식 수위 패널티를 안고 시작
-        body.add(Ui.section(theme, "제약 (침식 수위 패널티를 안고 시작)")).left().padTop(12).row();
-        Table lv = new Table();
-        for (int l = 0; l <= wc.pressureMax(); l++) {
-            final int L = l;
-            lv.add(Ui.button(theme, l == 0 ? "없음" : String.valueOf(l), spec.pressure == l ? "recommended" : "choice", new Runnable() { public void run() { spec.pressure = L; showSetup(); } })).size(l == 0 ? 64 : 40, 36).pad(2);
-        }
-        body.add(lv).left().row();
-        for (String t : wc.pressureNotes(spec.pressure)) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
-
-        // 강화: 캠페인에서 지역을 되찾을 때 고르는 보상. 여러 개 고를 수 있음
-        body.add(Ui.section(theme, "강화 (캠페인 보상, 여러 개 선택 가능)")).left().padTop(12).row();
-        for (final Campaign.Reward rw : wc.rewardPool) {
-            if (!perkFits(rw)) continue;
-            final boolean on = spec.perks.contains(rw.id);
-            Table r = new Table();
-            r.add(Ui.button(theme, on ? "켜짐" : "꺼짐", on ? "recommended" : "choice", new Runnable() { public void run() {
-                if (on) spec.perks.remove(rw.id); else spec.perks.add(rw.id); keepSetupScroll = true; showSetup(); } })).width(76).height(38);
-            Table t = new Table();
-            t.add(Ui.label(theme, rw.name, "small", null)).left().row();
-            t.add(Ui.wrap(theme, rw.text, "dim", null)).width(w - 96).left();
-            r.add(t).growX().left().padLeft(8);
-            body.add(r).width(w).left().padTop(3).row();
-        }
-
-        }
+        if (extraTab) extraSetup(body, w); else basicSetup(body, w);
 
         ScrollPane sc = new ScrollPane(body, theme.skin);
         sc.setScrollingDisabled(true, false);
@@ -252,8 +174,90 @@ class StartScreen extends Table {
         toFront();
     }
 
+    /** 단판 대전 "기본" 탭: 난이도, 나라 크기, 판 변주 */
+    private void basicSetup(Table body, float w) {
+        // 난이도
+        body.add(Ui.section(theme, "난이도")).left().padTop(12).row();
+        Table diffs = new Table();
+        if (!profile.difficultyUnlocked(spec.difficulty)) spec.difficulty = 1;
+        for (int i = 0; i < cat.difficulties.size(); i++) {
+            final int d = i;
+            boolean open = profile.difficultyUnlocked(i);
+            TextButton b = Ui.button(theme, cat.difficulties.get(i).name + (open ? "" : " (잠김)"), spec.difficulty == i ? "recommended" : "choice", new Runnable() { public void run() { spec.difficulty = d; refreshSetup(); } });
+            b.setDisabled(!open);
+            diffs.add(b).growX().uniformX().height(40).pad(2);
+        }
+        body.add(diffs).width(w).row();
+        if (spec.difficulty < cat.difficulties.size()) body.add(Ui.wrap(theme, cat.difficulties.get(spec.difficulty).desc, "dim", null)).width(w).left().row();
+        if (!profile.difficultyUnlocked(2)) body.add(Ui.wrap(theme, "어려움은 한 번 승리하면 열립니다.", "dim", null)).width(w).left().row();
+
+        // 섬 크기
+        body.add(Ui.label(theme, "나라 크기", "small", Theme.TEXT_DIM)).left().padTop(8).row();
+        Table sizes = new Table();
+        final String[][] sz = {{"small", "작은 나라 (6칸)"}, {"normal", "보통 (8칸)"}, {"large", "큰 나라 (11칸)"}};
+        for (final String[] z : sz)
+            sizes.add(Ui.button(theme, z[1], spec.mapSize.equals(z[0]) ? "recommended" : "choice", new Runnable() { public void run() { spec.mapSize = z[0]; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+        body.add(sizes).width(w).row();
+        if (!spec.mapSize.equals("normal")) body.add(Ui.wrap(theme, spec.mapSize.equals("small") ? "수호자 1명당 지도판 6칸. 짧은 판, 얼룩 한도 작음" : "수호자 1명당 지도판 11칸. 빈칸까지 땅, 긴 판", "dim", null)).width(w).left().row();
+
+        // 판 변주 (난이도 옵션)
+        body.add(Ui.label(theme, "판 변주", "small", Theme.TEXT_DIM)).left().padTop(8).row();
+        Table vars = new Table();
+        vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+        vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+        body.add(vars).width(w).row();
+        if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 첫걸음, 굳센 침식Ⅱ). 조금 더 어려워요.", "dim", null)).width(w).left().row();
+    }
+
+    /** 단판 대전 "추가" 탭: 지역 특수 룰, 제약, 강화 */
+    private void extraSetup(Table body, float w) {
+        // 지역 특수 룰: 캠페인 지역 하나의 지도와 규칙으로 한 판
+        final Campaign wc = Campaign.load(new GdxData());
+        body.add(Ui.section(theme, "지역 특수 룰 (선택)")).left().padTop(12).row();
+        Table regs = new Table();
+        int n = 1; // 칸 수 ("없음" 포함)
+        regs.add(Ui.button(theme, "없음", spec.region.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.region = "none"; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+        for (final Campaign.Region r : wc.regions) {
+            regs.add(Ui.button(theme, r.name, spec.region.equals(r.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.region = r.id; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+            if (++n % 3 == 0) regs.row();
+        }
+        body.add(regs).width(w).row();
+        final Campaign.Region selR = wc.region(spec.region);
+        if (selR != null) {
+            body.add(Ui.wrap(theme, selR.name + " 지도 (땅 " + selR.lands.size() + "칸) · " + selR.desc, "dim", null)).width(w).left().row();
+            for (String t : selR.ruleTexts) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
+            body.add(Ui.wrap(theme, "나라 크기는 이 지역 지도를 따라요.", "dim", null)).width(w).left().row();
+        } else body.add(Ui.wrap(theme, "캠페인 지역의 지도와 규칙으로 한 판 해요.", "dim", null)).width(w).left().row();
+
+        // 제약: 캠페인에서 질 때 받는 침식 수위 패널티를 안고 시작
+        body.add(Ui.section(theme, "제약 (침식 수위 패널티를 안고 시작)")).left().padTop(12).row();
+        Table lv = new Table();
+        for (int l = 0; l <= wc.pressureMax(); l++) {
+            final int L = l;
+            lv.add(Ui.button(theme, l == 0 ? "없음" : String.valueOf(l), spec.pressure == l ? "recommended" : "choice", new Runnable() { public void run() { spec.pressure = L; refreshSetup(); } })).size(l == 0 ? 64 : 40, 36).pad(2);
+        }
+        body.add(lv).left().row();
+        for (String t : wc.pressureNotes(spec.pressure)) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
+
+        // 강화: 캠페인에서 지역을 되찾을 때 고르는 보상. 여러 개 고를 수 있음
+        body.add(Ui.section(theme, "강화 (캠페인 보상, 여러 개 선택 가능)")).left().padTop(12).row();
+        for (final Campaign.Reward rw : wc.rewardPool) {
+            if (!perkFits(rw)) continue;
+            final boolean on = spec.perks.contains(rw.id);
+            Table r = new Table();
+            r.add(Ui.button(theme, on ? "켜짐" : "꺼짐", on ? "recommended" : "choice", new Runnable() { public void run() {
+                if (on) spec.perks.remove(rw.id); else spec.perks.add(rw.id); refreshSetup(); } })).width(76).height(38);
+            Table t = new Table();
+            t.add(Ui.label(theme, rw.name, "small", null)).left().row();
+            t.add(Ui.wrap(theme, rw.text, "dim", null)).width(w - 96).left();
+            r.add(t).growX().left().padLeft(8);
+            body.add(r).width(w).left().padTop(3).row();
+        }
+    }
+
     private boolean extraTab;
-    /** 강화 켜고 끌 때 스크롤 위치 유지 */
+    /** 고른 것만 바꿔 다시 그릴 때 스크롤 위치 유지 */
+    private void refreshSetup() { keepSetupScroll = true; showSetup(); }
     private boolean keepSetupScroll; private float setupScrollY; private ScrollPane setupScroll;
 
     /** 고른 수호자에게 맞는 강화인지 (수호자 전용 강화는 그 수호자를 골랐을 때만) */
@@ -373,7 +377,7 @@ class StartScreen extends Table {
         body.top().left().pad(12);
         float w = Ui.VW - 24;
         body.add(Ui.label(theme, "불러오기", "big", null)).left().row();
-        body.add(Ui.wrap(theme, "설정 > 저장으로 남긴 판" + (resumeInfo != null ? " (지금 이어하기 판은 불러온 판으로 바뀝니다)" : ""), "dim", null)).width(w).left().padTop(4).row();
+        body.add(Ui.wrap(theme, "설정 > 저장으로 남긴 판", "dim", null)).width(w).left().padTop(4).row();
         for (int i = 0; i < SaveStore.SLOTS; i++) {
             final int idx = i;
             SaveStore.Saved sv = listener.slot(i);

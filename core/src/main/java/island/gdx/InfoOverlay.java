@@ -28,7 +28,6 @@ class InfoOverlay extends Table {
     /** 설정 창이 부르는 동작 */
     interface SettingsHost {
         Profile profile();
-        void settingsChanged();
         void openHelp();
         void openLog();
         /** 최근 한 판 기록 전체를 클립보드로. 결과 안내 한 줄을 돌려줌 */
@@ -230,7 +229,7 @@ class InfoOverlay extends Table {
         });
         vol.addListener(new InputListener() {
             @Override public boolean touchDown(InputEvent e, float x, float y, int pt, int b) { return true; }
-            @Override public void touchUp(InputEvent e, float x, float y, int pt, int b) { p.save(); host.settingsChanged(); }
+            @Override public void touchUp(InputEvent e, float x, float y, int pt, int b) { p.save(); }
         });
         snd.add(Ui.label(theme, "음량", "small", null)).padLeft(14);
         snd.add(vol).growX().height(36).padLeft(8);
@@ -290,7 +289,7 @@ class InfoOverlay extends Table {
         row(t, 4);
     }
 
-    private void changed() { host.profile().save(); host.settingsChanged(); fill(SETTINGS, null, 0, null, null, true); }
+    private void changed() { host.profile().save(); fill(SETTINGS, null, 0, null, null, true); }
 
     // ---------------------------------------------------------------- 기록 (라운드별 접기)
     private List<String> lastLog;

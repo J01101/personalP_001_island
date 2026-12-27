@@ -346,6 +346,26 @@ public class IslandApp extends ApplicationAdapter {
         startQueue.offer(spec);
     }
 
+    /** 하던 판이 있으면 사라진다고 알리고 물은 뒤에, 없으면 바로 */
+    private void replaceSave(String ok, Runnable act) {
+        SaveStore.Saved s = save.exists() ? save.load() : null;
+        if (s == null || s.answers.isEmpty()) { act.run(); return; }
+        Confirm.ask(stage, theme, "하던 판이 있어요", resumeText(s) + "\n\n" + ok + "하면 이 판은 사라져요. 남기려면 이어하기 후 설정 > 저장에 담아 두세요.", ok, act);
+    }
+    private String resumeText(SaveStore.Saved s) { return titleFor(s.spec) + (s.info.isEmpty() ? "" : " · " + s.info); }
+
+    /** 불러오기: 슬롯을 이어하기 저장으로 복사한 뒤 이어하기와 같은 길로 재생. 캠페인 판은 저장한 때의 캠페인에서만 똑같이 재생되므로 캠페인도 그때로 되돌린다 */
+    private void loadSlot(int i) {
+        final SaveStore slot = SaveStore.slot(i); SaveStore.Saved s = slot.load();
+        if (s == null) return;
+        final Runnable go = new Runnable() { public void run() { if (save.copyFrom(slot, null, null)) resumeSaved(); } };
+        final String camp = s.campaign;
+        if (camp == null || camp.equals(CampaignStore.text())) { replaceSave("불러오기", go); return; }
+        final Runnable back = new Runnable() { public void run() { CampaignStore.write(camp); go.run(); } };
+        if (!CampaignStore.exists()) { replaceSave("불러오기", back); return; }
+        Confirm.ask(stage, theme, "캠페인도 돌아가요", "이 판을 저장한 뒤로 캠페인이 바뀌었어요. 불러오면 캠페인도 저장한 때로 돌아가고, 그 뒤에 되찾은 지역과 강화, 하던 판은 사라져요.", "불러오기", back);
+    }
+
     private void resumeSaved() {
         SaveStore.Saved s = save.load();
         if (s == null || s.spec == null) { save.delete(); showStartMenu(); return; }
@@ -359,7 +379,7 @@ public class IslandApp extends ApplicationAdapter {
     private void showStartMenu() {
         clearBoard();
         String resume = null;
-        if (save.exists()) { SaveStore.Saved s = save.load(); if (s != null) resume = s.info.isEmpty() ? "진행 중인 판" : s.info; }
+        if (save.exists()) { SaveStore.Saved s = save.load(); if (s != null) resume = resumeText(s); }
         start.showMenu(resume);
     }
 
@@ -397,7 +417,6 @@ public class IslandApp extends ApplicationAdapter {
         info = new InfoOverlay(theme); stage.addActor(info);
         info.host = new InfoOverlay.SettingsHost() {
             @Override public Profile profile() { return profile; }
-            @Override public void settingsChanged() { }
             @Override public void openHelp() { toggleInfo(InfoOverlay.HELP); }
             @Override public void openLog() { toggleInfo(InfoOverlay.LOG); }
             @Override public String copyLog() { return copyLastLog(); }
@@ -405,7 +424,7 @@ public class IslandApp extends ApplicationAdapter {
             @Override public SaveStore.Saved slot(int i) { SaveStore s = SaveStore.slot(i); return s.exists() ? s.load() : null; }
             @Override public boolean saveSlot(int i) {
                 String time = new SimpleDateFormat("M월 d일 HH:mm", Locale.KOREA).format(new Date());
-                return SaveStore.slot(i).copyFrom(save, time);
+                return SaveStore.slot(i).copyFrom(save, time, curSpec == null ? null : curSpec.campaignSave());
             }
             @Override public void forceWin() { cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.forceWin(); }
             @Override public void quitToMenu() { giveUp = false; cardPopup.close(); pickPanel.setVisible(false); panel.clearResult(); notice.hideSilently(); io.quit(); }
@@ -424,14 +443,11 @@ public class IslandApp extends ApplicationAdapter {
         stage.addActor(fx);
         resultScreen = new ResultScreen(theme); stage.addActor(resultScreen);
         start = new StartScreen(theme, catalog, profile, new StartScreen.Listener() {
-            @Override public void start(GameSpec spec) { begin(spec); }
+            @Override public void start(final GameSpec spec) { replaceSave("새로 시작", new Runnable() { public void run() { begin(spec); } }); }
             @Override public void resume() { resumeSaved(); }
             @Override public void settings() { toggleInfo(InfoOverlay.SETTINGS); }
             @Override public SaveStore.Saved slot(int i) { SaveStore s = SaveStore.slot(i); return s.exists() ? s.load() : null; }
-            @Override public void load(int i) {
-                // 불러오기: 슬롯을 이어하기 저장으로 복사한 뒤 이어하기와 같은 길로 재생
-                if (SaveStore.slot(i).exists() && save.copyFrom(SaveStore.slot(i), null)) resumeSaved();
-            }
+            @Override public void load(int i) { loadSlot(i); }
             @Override public void giveUpCampaign() {
                 Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { dropCampaign(); if (!save.exists()) start.clearResume(); start.showCampaign(""); } });
             }
@@ -708,9 +724,8 @@ public class IslandApp extends ApplicationAdapter {
 
     void openPick() { if (shown != null && Io.KIND_PICK.equals(shown.ask.kind)) pickPanel.show(shown); }
 
-    void openPickCard(final GdxIo.Request r, final int idx, String reason) {
-        cardPopup.open(r.ask.cards.get(idx), true, r.ask.prompt.contains("뺄 카드") ? "이 카드 빼기" : "이 카드 고르기", new Runnable() { public void run() { pickPanel.setVisible(false); io.answer(r, idx); } },
-                reason != null ? "추천 카드\n이유: " + reason : null, null);
+    void openPickCard(final GdxIo.Request r, final int idx) {
+        cardPopup.open(r.ask.cards.get(idx), true, r.ask.prompt.contains("뺄 카드") ? "이 카드 빼기" : "이 카드 고르기", new Runnable() { public void run() { pickPanel.setVisible(false); io.answer(r, idx); } }, null, null);
     }
 
     /** 추천 이유를 말풍선용으로 짧게: 앞의 두 가지만 */
@@ -791,7 +806,7 @@ public class IslandApp extends ApplicationAdapter {
             for (Snapshot.CardView c : snap.spirits.get(viewSpirit).hand) if (c.id.equals(r.ask.ids.get(b))) what = c.name;
         }
         if (b >= 0 && r.ask.cards != null) what = r.ask.cards.get(b).name;
-        if (Io.KIND_PICK.equals(r.ask.kind) && b >= 0 && r.ask.cards != null) { pickPanel.show(r); pickPanel.recommend(b); }
+        if (Io.KIND_PICK.equals(r.ask.kind) && r.ask.cards != null) { pickPanel.show(r); pickPanel.recommend(b); }
         panel.recommend(b);
         if (Io.KIND_LAND.equals(r.ask.kind) && b >= 0 && r.ask.keys != null) mapArea.map.setRecommended(r.ask.keys.get(b));
         bubble.show(reason != null && !reason.isEmpty() ? shortReason(named(reason, shown == null ? null : shown.snap)) : "특별한 이유 없이 무난한 선택이에요.", "추천: " + shortWhat(named(what, shown == null ? null : shown.snap)), 0);

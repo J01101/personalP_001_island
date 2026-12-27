@@ -13,6 +13,7 @@ final class CampaignStore {
     static Campaign load(DataSource ds) { return Campaign.load(ds, LocalStore.read(NAME)); }
     /** 저장된 캠페인 글 그대로 (없으면 null) */
     static String text() { return LocalStore.read(NAME); }
-    static void save(Campaign c) { LocalStore.write(NAME, c.save()); }
+    static void save(Campaign c) { write(c.save()); }
+    static void write(String text) { LocalStore.write(NAME, text); }
     static void delete() { LocalStore.delete(NAME); }
 }

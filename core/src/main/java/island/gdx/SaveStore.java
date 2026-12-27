@@ -11,7 +11,7 @@ import com.badlogic.gdx.Gdx;
  * 앱이 백그라운드에서 꺼져도 마지막 선택까지 복구된다.
  */
 class SaveStore {
-    static final class Saved { GameSpec spec; List<Integer> answers = new ArrayList<>(); String info = "", time = ""; }
+    static final class Saved { GameSpec spec; List<Integer> answers = new ArrayList<>(); String info = "", time = ""; /** 슬롯: 저장한 때의 캠페인 글 (캠페인 판이 아니거나 예전 슬롯이면 null) */ String campaign; }
 
     /** 수동 저장 슬롯 수 (설정 > 저장, 처음 화면 > 불러오기) */
     static final int SLOTS = 3;
@@ -38,6 +38,7 @@ class SaveStore {
                     if (!v.isEmpty()) for (String x : v.split(",")) s.answers.add(Integer.parseInt(x.trim()));
                 } else if (line.startsWith("info=")) s.info = line.substring(5).trim();
                 else if (line.startsWith("time=")) s.time = line.substring(5).trim();
+                else if (line.startsWith(CAMPAIGN)) s.campaign = line.substring(CAMPAIGN.length()).replace(';', '\n') + "\n";
             }
             return s;
         } catch (Exception e) {
@@ -53,15 +54,17 @@ class SaveStore {
         LocalStore.write(name, sb.toString());
     }
 
-    /** 다른 저장 파일 내용을 그대로 복사 (자동 저장 -> 슬롯, 슬롯 -> 자동 저장). time 이 있으면 저장 시각을 붙임 */
-    boolean copyFrom(SaveStore other, String time) {
+    private static final String CAMPAIGN = "campaignState=";
+    /** 다른 저장 파일 내용을 그대로 복사 (자동 저장 -> 슬롯, 슬롯 -> 자동 저장). time 이 있으면 저장 시각을, campaign 이 있으면 지금 캠페인 글을 붙임 */
+    boolean copyFrom(SaveStore other, String time, String campaign) {
         try {
             if (!other.exists()) return false;
             String text = LocalStore.read(other.name);
             if (text == null) return false;
             StringBuilder sb = new StringBuilder();
-            for (String line : text.split("\n")) if (!line.startsWith("time=") && !line.isEmpty()) sb.append(line).append('\n');
+            for (String line : text.split("\n")) if (!line.startsWith("time=") && !line.startsWith(CAMPAIGN) && !line.isEmpty()) sb.append(line).append('\n');
             if (time != null) sb.append("time=").append(time).append('\n');
+            if (campaign != null) sb.append(CAMPAIGN).append(campaign.trim().replace('\n', ';')).append('\n');
             LocalStore.write(name, sb.toString());
             return true;
         } catch (Exception e) { Gdx.app.error("island", "저장 복사 실패", e); return false; }
