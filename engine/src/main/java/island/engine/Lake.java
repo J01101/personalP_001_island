@@ -24,6 +24,9 @@ final class Lake {
     final Map<String, Integer> settings = new LinkedHashMap<>();
     int rounds, last, limit, cards, close, midRound, entryExplorer, finalHp; int[] stages;
 
+    /** 길 고르기 시험판이면 갈림길과 지역 룰, 거울 호수면 null */
+    Route route;
+
     // ---- 진행 상태
     /** 지금 지역을 되찾아 다음 지역으로 넘어가는 중 */
     boolean cleared;
@@ -72,11 +75,7 @@ final class Lake {
                     else if (wet.contains(c) && !d.coastal && coast < entries) { d.coastal = true; coast++; }
                 }
             }
-            for (int i = 0; i < r.forts; i++) r.lands.get(i).forts++;
-            for (int i = 0; i < r.towns; i++) r.lands.get(r.forts + i).towns++;
-            for (int i = 0; i < r.explorers; i++) r.lands.get(3).explorers++;
-            for (int i = 0; i < r.natives; i++) r.lands.get(i % r.lands.size()).natives++;
-            r.lands.get(0).disease++; r.lands.get(1).beasts++; r.lands.get(2).blight++; // 자리는 열릴 때 섞음
+            startPieces(r);
         }
         for (String p : pairs) {
             LandDef a = at.get(p.split("-")[0].trim()), h = at.get(p.split("-")[1].trim());
@@ -86,10 +85,18 @@ final class Lake {
         k.order.add(k.ring.get(0));
         return k;
     }
+    /** 지역의 시작 말 (자리는 열릴 때 섞음) */
+    static void startPieces(Region r) {
+        for (int i = 0; i < r.forts; i++) r.lands.get(i).forts++;
+        for (int i = 0; i < r.towns; i++) r.lands.get(r.forts + i).towns++;
+        for (int i = 0; i < r.explorers; i++) r.lands.get(3).explorers++;
+        for (int i = 0; i < r.natives; i++) r.lands.get(i % r.lands.size()).natives++;
+        r.lands.get(0).disease++; r.lands.get(1).beasts++; r.lands.get(2).blight++;
+    }
     /** 판 하나에서 쓸 새 상태 (지도 정의는 복사, 순서는 처음부터) */
     Lake fresh() {
         Lake k = new Lake(); k.water.addAll(water); k.bridges.addAll(bridges); k.settings.putAll(settings);
-        k.rounds = rounds; k.last = last; k.limit = limit; k.cards = cards; k.close = close; k.midRound = midRound; k.entryExplorer = entryExplorer; k.finalHp = finalHp; k.stages = stages;
+        k.rounds = rounds; k.last = last; k.limit = limit; k.cards = cards; k.close = close; k.midRound = midRound; k.entryExplorer = entryExplorer; k.finalHp = finalHp; k.stages = stages; if (route != null) k.route = route.fresh();
         for (Region r : ring) k.ring.add(copy(r));
         k.center = copy(center); k.order.add(k.ring.get(0));
         return k;
@@ -100,7 +107,7 @@ final class Lake {
         return c;
     }
     private static int cell(String x, int i) { return Integer.parseInt(x.split(",")[i].trim()); }
-    private static int axial(int row, int col) { return col - (row - (row & 1)) / 2; }
+    static int axial(int row, int col) { return col - (row - (row & 1)) / 2; }
 
     List<Region> all() { List<Region> l = new ArrayList<>(ring); if (center != null) l.add(center); return l; }
     /** 열린 지역 수 - 1 (0 = 첫 지역) */
@@ -114,9 +121,14 @@ final class Lake {
     boolean inFront(int land) { for (LandDef d : front().lands) if (d.id == land) return true; return false; }
     Region regionOf(int land) { for (Region r : all()) for (LandDef d : r.lands) if (d.id == land) return r; return null; }
 
+    Region byId(String id) { for (Region r : all()) if (r.id.equals(id)) return r; return null; }
+    /** 이 판에서 들르는 지역 수 */
+    int steps() { return route != null ? Route.STEPS : all().size(); }
+
     /** 다음에 열 수 있는 지역: 열린 곳들의 양 끝. 다 열렸으면 토끼굴 */
     List<Region> options() {
         List<Region> out = new ArrayList<>(); int n = ring.size();
+        if (route != null) { for (Route.Road w : route.roads) if (w.from.equals(front().id)) out.add(byId(w.to)); return out; }
         if (order.size() >= n) { out.add(center); return out; }
         for (int step : new int[]{1, -1}) {
             int i = 0; while (order.contains(ring.get(((i % n) + n) % n))) i += step;

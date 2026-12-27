@@ -36,7 +36,9 @@ class CardView extends Table {
     private Art art;
 
     static Color speedColor(Snapshot.CardView c) { return c.fast ? Theme.CARD_FAST : Theme.CARD_SLOW; }
-    static String costText(Snapshot.CardView c) { return c.cost < 0 ? "선" : String.valueOf(c.cost); }
+    /** 길 고르기의 유산·지역 도구 */
+    static boolean tool(Snapshot.CardView c) { return c.id != null && c.id.startsWith("tool:"); }
+    static String costText(Snapshot.CardView c) { return tool(c) ? "유" : c.cost < 0 ? "선" : String.valueOf(c.cost); }
     /** 비용 동그라미 */
     static Table cost(Theme theme, Snapshot.CardView c, int size) {
         Table t = new Table(); t.setBackground(theme.box(speedColor(c), Theme.GOLD, size / 2, 2));
@@ -96,7 +98,7 @@ class CardView extends Table {
         if (detail && card.conds != null) for (String c : card.conds) add(ink("★ " + c, "defaultBold", LIMIT)).width(tw).left().padTop(6).row();
         add().expandY().row();
         if (els) add(elements(tw)).height(24).left().row();
-        else if (card.cost < 0) add(ink("선천 능력", "small", Color.valueOf("7a4f10"))).width(tw).height(24).left().row();
+        else if (card.cost < 0) add(ink(tool(card) ? "유산 · 도구" : "선천 능력", "small", Color.valueOf("7a4f10"))).width(tw).height(24).left().row();
         if (!range.isEmpty()) add(ink(range, "smallBold", Theme.INK)).width(tw).left().row();
 
         if (mark != null) { chip = Ui.chip(theme, mark, markColor, Color.WHITE); addActor(chip); chip.pack(); chip.setTouchable(Touchable.disabled); }

@@ -103,7 +103,7 @@ public class IslandApp extends ApplicationAdapter {
     /** 회차 시험판의 판이 끝나면 회차 화면으로 */
     private volatile boolean backToRun;
     /** 거울 호수 판이 끝나면 그 시작 화면으로 */
-    private volatile boolean backToLake;
+    private volatile boolean backToLake, backToRoute;
     /** 결과 화면에서 "다시 하기"를 눌렀을 때 바로 시작할 판 */
     private GameSpec retry;
     private final Profile profile = new Profile();
@@ -175,6 +175,7 @@ public class IslandApp extends ApplicationAdapter {
                             if (again != null) { backToCampaign = false; clearBoard(); begin(again); }
                             else if (backToCampaign) { backToCampaign = false; clearBoard(); start.showCampaign(campaignStory); campaignStory = ""; }
                             else if (backToLake) { backToLake = false; clearBoard(); start.showLake(); }
+                            else if (backToRoute) { backToRoute = false; clearBoard(); start.showRoute(); }
                             else if (backToRun) { backToRun = false; clearBoard(); start.showRun(); }
                             else showStartMenu();
                         } });
@@ -227,7 +228,7 @@ public class IslandApp extends ApplicationAdapter {
             io.stopRecording();
             io.flushLog();
             save.delete();
-            pendingResult = forced || isRun(spec) || spec.lake ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
+            pendingResult = forced || isRun(spec) || spec.longRun() ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
             if (!forced) { // 판 요약 기록 (기기 안에만). 캠페인 상태는 아직 이 판 결과를 반영하기 전 = 판을 만든 상태
                 try { PlayLog.add(PlayRecord.of(PlayLog.now(), spec.write(), spec.campaignSave(), answersSoFar, g)); }
                 catch (Throwable t2) { io.println("(판 요약 저장 실패: " + t2 + ")"); }
@@ -254,14 +255,14 @@ public class IslandApp extends ApplicationAdapter {
                 campaignLine = "\n얼룩 " + run.blight + "/" + run.limit;
                 backToRun = true;
             }
-            if (spec.lake) { // 기록·업적에는 안 남김
+            if (spec.longRun()) { // 기록·업적에는 안 남김
                 head = g.won ? "완주! " : "회차 끝. ";
-                campaignLine = "\n" + g.round + "라운드 · 얼룩 " + g.blightUsed() + " · 연 지역 " + g.lakeRegions() + "곳";
-                backToLake = true;
+                campaignLine = "\n" + g.round + "라운드 · 얼룩 " + g.blightUsed() + " · 연 지역 " + g.lakeRegions() + "곳" + (spec.route ? " · 유산 " + g.legacyCount() + "개" : "");
+                if (spec.route) backToRoute = true; else backToLake = true;
             }
-            Io.Ask a = new Io.Ask(head + g.result + campaignLine + (isRun(spec) || spec.lake ? "" : "\n(결과 요약: 설정 > 게임 기록)"));
+            Io.Ask a = new Io.Ask(head + g.result + campaignLine + (isRun(spec) || spec.longRun() ? "" : "\n(결과 요약: 설정 > 게임 기록)"));
             a.kind = GdxIo.KIND_END;
-            a.labels.add(isRun(spec) || spec.lake ? "계속" : spec.campaignRegion.isEmpty() ? "처음 화면으로" : "지역 지도로");
+            a.labels.add(isRun(spec) || spec.longRun() ? "계속" : spec.campaignRegion.isEmpty() ? "처음 화면으로" : "지역 지도로");
             io.ask(a);
         } catch (GdxIo.Shutdown e) {
             throw e;
@@ -331,6 +332,7 @@ public class IslandApp extends ApplicationAdapter {
         }
         if (isRun(spec)) return Run.fromToken(new GdxData(), spec.run).region().name;
         if (spec.lake) return "거울 호수";
+        if (spec.route) return "길 고르기";
         return spec.teach ? "배우는 판" : "단판 대전";
     }
 
@@ -610,6 +612,13 @@ public class IslandApp extends ApplicationAdapter {
         if (snap != null && ("play".equals(snap.phase) || "fast".equals(snap.phase)))
             for (Snapshot.LandView l : snap.lands) if (l.ravageNext && !l.skipRavage && l.explorers + l.towns + l.forts > 0) rav.add(l.id);
         mapArea.map.setAlert(rav);
+    }
+
+    /** 길 고르기: 지도의 지역을 누르면 룰·위협·보상 */
+    void showRegion(String id) {
+        if (snap == null || snap.lake == null) return;
+        for (Snapshot.RegionView r : snap.lake.regions) if (r.id.equals(id))
+            tipPopup.show(r.name + (r.open || r.info.size() < 2 ? "" : r.harsh ? " · 거친 지역" : " · 순한 지역"), Theme.HIGHLIGHT, r.info, null);
     }
 
     /** 땅 정보 창 */

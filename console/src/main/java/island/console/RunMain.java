@@ -94,6 +94,40 @@ final class RunMain {
         System.out.println("수호자별 완주:"); by.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
         System.out.println("거래별 완주:"); deals.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
     }
+    /** 길 고르기 시험판 (--route --games N): 완주율, 지역마다 되찾은 비율과 얼룩, 거친 길을 고른 수·유산 수별 완주 */
+    static void simulateRoute(DataSource dir, long seed, int runs, boolean smart, List<String> spiritPick) throws Exception {
+        final DataSource data = new CachedData(dir); Random seeder = new Random(seed); Setup.Catalog cat = Setup.catalog(data);
+        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
+        List<Future<Game>> results = new ArrayList<>(); List<String> who = new ArrayList<>();
+        for (int k = 0; k < runs; k++) {
+            final long gs = seeder.nextLong();
+            final String spirit = spiritPick != null && !spiritPick.isEmpty() ? spiritPick.get(k % spiritPick.size()) : cat.spirits.get(k % cat.spirits.size()).id;
+            who.add(spirit);
+            results.add(pool.submit(() -> {
+                Setup.Options o = Run.routeOptions(data, spirit, gs);
+                if (smart) return new SmartBot(data, o, gs).play();
+                ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; Game g = Setup.newGame(data, io, new Random(gs), o); g.run(); return g;
+            }));
+        }
+        pool.shutdown();
+        int won = 0, rounds = 0, blight = 0; Map<String, int[]> by = new TreeMap<>(), harsh = new TreeMap<>(), legacy = new TreeMap<>(), at = new LinkedHashMap<>(), lost = new TreeMap<>();
+        for (int i = 0; i < runs; i++) {
+            Game g = results.get(i).get(); rounds += g.round; if (g.won) { won++; blight += g.blightUsed(); }
+            List<String> v = g.visited(); int before = 0;
+            for (int k = 0; k < g.lakeLog().size(); k++) {
+                int[] e = g.lakeLog().get(k), a = at.computeIfAbsent(v.get(k), x -> new int[4]);
+                a[0]++; a[1] += e[0]; a[2] += e[1]; a[3] += e[2] - before; before = e[2];
+            }
+            if (!g.won) count(lost, v.size() + "번째 " + v.get(v.size() - 1) + " · " + g.result, false);
+            count(by, who.get(i), g.won); count(harsh, String.valueOf(g.harshCount()), g.won); count(legacy, String.valueOf(g.legacyCount()), g.won);
+        }
+        System.out.printf("길 고르기 %d번 중 완주 %d번 (%.0f%%), 평균 %.1f라운드%s%n", runs, won, 100.0 * won / runs, (double) rounds / runs, won == 0 ? "" : String.format(", 완주 때 얼룩 %.1f", (double) blight / won));
+        at.forEach((k, a) -> System.out.printf("  %s: 지나감 %d, 되찾음 %d, 평균 %.1f라운드, 얼룩 %+.1f%n", k, a[0], a[1], (double) a[2] / a[0], (double) a[3] / a[0]));
+        lost.forEach((k, a) -> System.out.println("  패배 " + a[1] + " x " + k));
+        System.out.println("수호자별 완주:"); by.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+        System.out.println("거친 지역 수별 완주:"); harsh.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+        System.out.println("유산 수별 완주:"); legacy.forEach((k, v) -> System.out.printf("  %s: %d/%d%n", k, v[0], v[1]));
+    }
     private static void count(Map<String, int[]> m, String k, boolean won) { int[] w = m.computeIfAbsent(k, x -> new int[2]); w[1]++; if (won) w[0]++; }
 
     private static void choose(Run r, Random rnd) {

@@ -534,7 +534,9 @@ class ActionPanel extends Table {
         ScrollPane sp = new ScrollPane(in, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
         float mini = growing() && a.labels.size() <= 3 ? peekH() : 0; // 성장 중 선택: 손패도 같이
         body.add(sp).width(W).height(bodyH - RES - 8 - (mini > 0 ? mini + 4 : 0)).row();
-        listSp = sp; sp.validate(); sp.setScrollY(listAt); sp.updateVisualScroll();
+        listSp = sp; sp.validate(); sp.setScrollY(listAt);
+        if (sel >= 0 && Io.KIND_REGION.equals(a.kind)) { Table b = tiles.get(sel); sp.scrollTo(0, b.getY(), 1, b.getHeight()); } // 지도에서 고른 지역의 설명이 보이게
+        sp.updateVisualScroll();
         if (mini > 0) peekHand(mini);
         buttons(a.skipLabel, a.skipLabel == null ? null : twice(), null, null);
     }

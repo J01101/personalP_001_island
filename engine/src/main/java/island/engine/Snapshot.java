@@ -18,6 +18,8 @@ public final class Snapshot {
         public int fearHere;
         public int[] presence;
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
+        /** 길 고르기의 지역 룰 표시: "버섯 ×2", "다음 버섯", "밟을 땅" (없으면 빈 글) */
+        public String mark = "";
         /** 다가올 공격에 얼룩이 안 생김 (공격이 막혔거나, 침식이 없거나, 방어 뺀 피해가 얼룩 기준보다 작음) */
         public boolean ravageSafe;
         /** 다가올 공격의 피해 예고: 방어를 뺀 피해 (-1 = 공격 없음·이미 끝남), 잃을 주민, 얼룩이 옆 땅으로 번짐 */
@@ -55,22 +57,44 @@ public final class Snapshot {
         public final List<RegionView> regions = new ArrayList<>();
         /** 토끼굴이 열리면 다리로 이어지는 땅 두 곳씩 */
         public final List<int[]> bridges = new ArrayList<>();
+        /** 길 고르기 시험판이면 갈림길의 길들 (거울 호수면 null), 이번 라운드에 지역 룰이 하는 일, 얻은 유산 {이름, 설명} */
+        public List<RoadView> roads; public String note = ""; public final List<String[]> legacies = new ArrayList<>();
     }
+    /** 길 하나: 다리 끝 두 칸 {행, 열}, 길 위의 장소, 지나온 길인지, 아직 갈 수 있는지 */
+    public static final class RoadView { public int[] a, b; public String place; public boolean passed, open; }
     /** 지역 하나: cells = {행, 열} (LandView 와 같은 좌표) */
-    public static final class RegionView { public String id, name; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
+    public static final class RegionView { public String id, name; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; /** 길 고르기: 거친 지역, 이제 갈 수 없는 지역, 설명 줄들 */ public boolean harsh, gone; public List<String> info = new ArrayList<>(); public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
     private static LakeView lake(Game g) {
         LakeView v = new LakeView(); Lake k = g.lake;
-        v.idx = k.idx(); v.count = k.all().size(); v.round = Math.min(k.regionRounds(), k.roundIn(g.round)); // 다음 지역을 고르는 동안은 라운드가 하나 넘어가 있다
+        v.idx = k.idx(); v.count = k.steps(); v.round = Math.min(k.regionRounds(), k.roundIn(g.round)); // 다음 지역을 고르는 동안은 라운드가 하나 넘어가 있다
         v.rounds = k.regionRounds(); v.front = k.front().name;
         for (Lake.Region r : k.all()) {
             RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.open = k.order.contains(r); w.front = r == k.front();
             for (LandDef d : r.lands) if (g.byId.containsKey(d.id)) w.left += g.byId.get(d.id).invaders();
             w.calm = w.open && w.left == 0 && (!w.front || k.cleared);
             for (LandDef d : r.lands) { w.cells.add(new int[]{d.row, d.col}); w.lands.add(d.id); }
+            if (k.route != null) { w.harsh = k.route.trait(r).harsh(); w.gone = !w.open && !k.route.reach(k.front().id, r.id); w.info = k.route.info(r); }
             v.regions.add(w);
         }
-        if (k.atCenter()) v.bridges.addAll(k.bridges);
+        if (k.route != null) roads(g, k, v); else if (k.atCenter()) v.bridges.addAll(k.bridges);
         return v;
+    }
+    private static void roads(Game g, Lake k, LakeView v) {
+        v.roads = new ArrayList<>(); v.note = k.cleared || k.left(g.round) < 0 ? "" : g.roundNote(); // 다음 지역을 고르는 동안은 비움
+        for (String x : k.route.legacies) v.legacies.add(Route.legacy(x));
+        for (Route.Road r : k.route.roads) {
+            RoadView w = new RoadView(); w.a = cell(k, r.a); w.b = cell(k, r.b); w.place = Route.placeName(r.place);
+            int i = k.order.indexOf(k.byId(r.from)); w.passed = i >= 0 && i + 1 < k.order.size() && k.order.get(i + 1).id.equals(r.to);
+            w.open = !w.passed && k.route.reach(k.front().id, r.from);
+            if (w.passed) v.bridges.add(new int[]{r.a, r.b});
+            v.roads.add(w);
+        }
+    }
+    private static int[] cell(Lake k, int land) { for (LandDef d : k.regionOf(land).lands) if (d.id == land) return new int[]{d.row, d.col}; return null; }
+    private static String mark(Game g, Land l) {
+        Route r = g.lake == null ? null : g.lake.route; if (r == null) return "";
+        if (l.id == r.mushroom || l.id == r.spore) return "버섯 ×2";
+        return l.id == r.mushroomNext ? "다음 버섯" : l == g.stompTarget() ? "밟을 땅" : "";
     }
     public static final class SpiritView {
         public int idx; public String name;
@@ -146,8 +170,9 @@ public final class Snapshot {
             v.explorers = l.explorers; v.towns = l.towns; v.forts = l.forts; v.natives = l.natives; v.blight = l.blight; v.defend = l.defend;
             v.wilds = l.wilds; v.disease = l.disease; v.strife = l.strife; v.beasts = l.beasts;
             v.presence = l.presence.clone();
-            v.ravageNext = g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
-            v.buildNext = g.buildSlot != null && g.matchesCard(l, g.buildSlot);
+            boolean rest = g.aliceRests() && g.beforeInvaders(); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
+            v.ravageNext = !rest && g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
+            v.buildNext = !rest && g.buildSlot != null && g.matchesCard(l, g.buildSlot); v.mark = mark(g, l);
             v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
             int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;
