@@ -410,7 +410,7 @@ public class IslandApp extends ApplicationAdapter {
         panel = new ActionPanel(theme, this, lay);
         root.add(panel).growX().height(lay.panelH);
 
-        tension = new TensionOverlay(theme); stage.addActor(tension);
+        tension = new TensionOverlay(theme); stage.addActor(tension); mapArea.below(tension.box);
         tension.listener = new TensionOverlay.Listener() { public void raised(int level) { sfx.play("warn"); sfx.vibrate(level == 2 ? 250 : 120); } };
 
         coach = new Coach(theme, panel, mapArea.map, topBar); stage.addActor(coach);
@@ -440,7 +440,7 @@ public class IslandApp extends ApplicationAdapter {
             @Override public void showState(Snapshot s) { mapArea.map.setSnapshot(s); topBar.update(s); tension.update(s); }
             @Override public void onEvent(GdxIo.Event e) { eventFeedback(e); panel.event(e); }
         });
-        stage.addActor(fx);
+        stage.addActor(fx); mapArea.below(fx.chip);
         resultScreen = new ResultScreen(theme); stage.addActor(resultScreen);
         start = new StartScreen(theme, catalog, profile, new StartScreen.Listener() {
             @Override public void start(final GameSpec spec) { replaceSave("새로 시작", new Runnable() { public void run() { begin(spec); } }); }
