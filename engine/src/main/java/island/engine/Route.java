@@ -76,7 +76,7 @@ final class Route {
     /** 지역 설명 줄들 (갈림길에서 고를 때와 지도에서 눌러 볼 때) */
     List<String> info(Lake.Region r) {
         List<String> l = new ArrayList<>(); Trait t = traits.get(r.id);
-        if (t == null) { l.add(r.center ? "마지막 지역. 되찾으면 완주" : "시작 지역. 특별한 룰 없음"); if (r.hp > 0) l.add(hpText(r)); return l; }
+        if (t == null) { l.add(r.center ? "마지막 지역, 되찾으면 완주" : "시작 지역. 특별한 룰 없음"); if (r.hp > 0) l.add(hpText(r)); return l; }
         l.add("룰: " + ruleText(t.rule));
         if (t.harsh()) l.add("위협: " + threatText(t.threat));
         if (r.hp > 0) l.add(hpText(r));

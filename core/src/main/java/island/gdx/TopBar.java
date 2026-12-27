@@ -112,6 +112,7 @@ class TopBar extends Table {
 
     /** 승리가 가까울 때 한 줄: 다음 공포 카드로 바로 이기거나, 남은 목표가 2개 이하 */
     static String winPreview(Snapshot s) {
+        if (s.lake != null && s.winLeft == 0) return null; // 이미 되찾음
         if (s.terrorLevel < 3) {
             int more = s.stageAt[s.terrorLevel] - s.terrorEarned; // 다음 단계까지 공포 카드
             if (more == 1 && s.stageGoal[s.terrorLevel] == 0)
@@ -125,7 +126,7 @@ class TopBar extends Table {
     void update(Snapshot s) {
         threat.setVisible(true);
         boolean lake = s.lake != null, mid = lake && s.runCross >= 0; // 거울 호수: 마지막 지역 전에는 승리 대신 다음 지역이 열림
-        goalLabel.setText(s.winGoal.replace("·침식", "·") + " " + s.winLeft + (mid ? "개 없애면 되찾음" : "개 없애면 승리"));
+        goalLabel.setText(mid && s.winLeft == 0 ? "지역을 되찾았어요" : s.winGoal.replace("·침식", "·") + " " + s.winLeft + (mid ? "개 없애면 되찾음" : "개 없애면 승리"));
         if (lake) roundLabel.setText((s.lake.idx + 1) + "지역 " + s.lake.round + (s.lake.rounds > 0 ? "/" + s.lake.rounds : "라운드"));
         else roundLabel.setText(s.round + (s.runRounds > 0 ? "/" + s.runRounds : s.holdRounds > 0 ? "/" + s.holdRounds : "") + "라운드");
         fearBar.set(s.fear, s.fearCap);

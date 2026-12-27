@@ -899,7 +899,9 @@ public class IslandApp extends ApplicationAdapter {
         } else if (r.pause && r.snap != null && r.snap.roundSummary != null) {
             notice.showSummary(r.snap.roundSummary, cont);
         } else if (r.recent != null && !r.recent.trim().isEmpty() && (r.pause || r.recent.contains("게임 시작!"))) {
-            notice.show(NoticePopup.titleFor(r.recent), null, NoticePopup.split(r.recent), cont);
+            String head = NoticePopup.titleFor(r.recent);
+            int from = r.recent.indexOf("\n===== " + head + " ====="); // 새 지역 안내에 앞서 고른 보상 글이 섞이지 않게
+            notice.show(head, null, NoticePopup.split(from < 0 ? r.recent : r.recent.substring(from + 1)), cont);
         }
     }
 
