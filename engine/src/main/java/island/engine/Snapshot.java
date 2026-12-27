@@ -181,7 +181,7 @@ public final class Snapshot {
             v.explorers = l.explorers; v.towns = l.towns; v.forts = l.forts; v.natives = l.natives; v.blight = l.blight; v.defend = l.defend;
             v.wilds = l.wilds; v.disease = l.disease; v.strife = l.strife; v.beasts = l.beasts;
             v.presence = l.presence.clone();
-            boolean rest = g.aliceRests() && g.beforeInvaders(); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
+            boolean rest = g.aliceRests() && !g.phase.equals("slow"); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
             v.ravageNext = !rest && g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
             v.buildNext = !rest && g.buildSlot != null && g.matchesCard(l, g.buildSlot); v.mark = mark(g, l); v.past = g.frozen(l);
             v.fearHere = l.fearHere;
