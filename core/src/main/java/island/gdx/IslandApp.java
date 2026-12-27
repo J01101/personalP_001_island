@@ -733,7 +733,7 @@ public class IslandApp extends ApplicationAdapter {
         mapArea.map.flash(ids, 2.2f);
         String msg = kind.equals("explore") ? snap.deckLeft == 0 ? snap.runRounds > 0 ? "마지막 라운드라 등장이 없어요"
                     : snap.holdRounds > 0 ? "다음 등장 차례까지 버티면 승리예요" : "현실 덱이 비었어요. 다음 등장 차례가 되면 패배해요"
-                : "다음 등장 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드, 남은 " + snap.deckLeft + "장)"
+                : "다음 등장 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드" + (snap.lake != null && snap.lake.roads != null ? ")" : ", 남은 " + snap.deckLeft + "장)")
                 : ids.isEmpty() ? (kind.equals("build") ? "이번 라운드 강화될 땅이 없어요" : "이번 라운드 공격될 땅이 없어요")
                 : (kind.equals("build") ? "이번 라운드 강화: " : "이번 라운드 공격: ") + ids.size() + "곳 (깜빡이는 땅)";
         bubble.flash(msg, 3);

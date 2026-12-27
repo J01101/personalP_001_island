@@ -396,7 +396,7 @@ class ActionPanel extends Table {
         t.setBackground(theme.box(on ? Theme.SELECTED : Theme.PANEL_LIGHT, on ? Theme.HIGHLIGHT : Theme.LINE, 10, on ? 3 : 1.5f));
         for (String part : a.labels.get(i).split(", ")) {
             String s = part.trim();
-            String img = s.contains("회수") ? "act_reclaim" : s.startsWith("카드") || s.contains("새 카드") || s.contains("능력") ? "act_card"
+            String img = s.contains("막기") ? "act_noattack" : s.contains("회수") ? "act_reclaim" : s.startsWith("카드") || s.contains("새 카드") || s.contains("능력") ? "act_card"
                     : s.startsWith("꿈조각") ? "presence_" + Math.min(2, Math.max(0, snap.current)) : s.startsWith("에너지") ? "act_energy" : null;
             TextureRegion r = img == null ? null : theme.image(img);
             Table row = new Table(); row.left();

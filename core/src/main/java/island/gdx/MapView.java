@@ -290,7 +290,7 @@ public class MapView extends Actor {
             boolean opt = regionOptions != null && regionOptions.contains(r.id); if (!r.open && !opt && !r.id.equals("hole") && !routed()) continue;
             if (regionOptions == null && r.open) continue; // 싸우는 중에는 말이 보여야 하므로 닫힌 토끼굴만
             float x = 0, y = 0; for (int[] c : r.cells) { x += cx(c); y += cy(c); } x = ox + x / r.cells.size(); y = oy + y / r.cells.size();
-            boolean tag = routed() && !r.open && r.info.size() > 1;
+            boolean tag = routed() && !r.open && !r.id.equals("hole");
             label(batch, r.calm ? "✓ " + r.name : r.open ? r.name + " · 침식 " + r.left : tag ? r.name + (r.harsh ? " · 거침" : " · 순함") : r.name,
                     r.gone ? Theme.TEXT_DIM : tag ? r.harsh ? HARSH : MILD : opt ? Theme.HIGHLIGHT : r.calm ? Theme.CALM : r.open ? Theme.TEXT : Theme.TEXT_DIM, x, y);
         }

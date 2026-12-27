@@ -126,7 +126,7 @@ class TopBar extends Table {
         threat.setVisible(true);
         boolean lake = s.lake != null, mid = lake && s.runCross >= 0; // 거울 호수: 마지막 지역 전에는 승리 대신 다음 지역이 열림
         goalLabel.setText(s.winGoal.replace("·침식", "·") + " " + s.winLeft + (mid ? "개 없애면 되찾음" : "개 없애면 승리"));
-        if (lake) roundLabel.setText((s.lake.idx + 1) + "지역 " + s.lake.round + "/" + s.lake.rounds);
+        if (lake) roundLabel.setText((s.lake.idx + 1) + "지역 " + s.lake.round + (s.lake.rounds > 0 ? "/" + s.lake.rounds : "라운드"));
         else roundLabel.setText(s.round + (s.runRounds > 0 ? "/" + s.runRounds : s.holdRounds > 0 ? "/" + s.holdRounds : "") + "라운드");
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 혼란 카드 직전
@@ -167,7 +167,7 @@ class TopBar extends Table {
         if (!turning && preview != null) alertLabel.setText(preview);
         boolean last = run && s.round >= s.runRounds && s.runUncleared > 0; // 마지막 라운드: 지금 끝나면 넘어갈 침식이나 생길 얼룩
         if (last && mid && s.round > s.runRounds) last = false; // 다음 지역을 고르는 중
-        if (last && mid && !turning) alertLabel.setText(s.lake.roads != null ? "이 지역의 마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")" : "이 지역의 마지막 라운드 · 다음 라운드에 새 지역이 열려요");
+        if (last && mid && !turning) alertLabel.setText("이 지역의 마지막 라운드 · 다음 라운드에 새 지역이 열려요");
         else if (last && !turning) alertLabel.setText(s.runCross >= 0 ? "마지막 라운드 · 침식Ⅱ·Ⅲ " + s.runCross + "개가 다음 지역으로 넘어가요"
                 : "마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")");
         // 얼룩이 넘치면 바로 지는 판: 지금 그대로면 다가올 공격에서 넘치는지. 다른 알림보다 먼저
@@ -179,7 +179,7 @@ class TopBar extends Table {
         showNotes(r, !s.over && shown);
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 (버티기 판은 승리) -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
-        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계 · 덱 " + s.deckLeft : run ? "등장 없음" : s.holdRounds > 0 ? "덱 0: 버티면 승리" : "덱 0: 등장 때 패배");
+        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계" + (s.lake != null && s.lake.roads != null ? "" : " · 덱 " + s.deckLeft) : run ? "등장 없음" : s.holdRounds > 0 ? "덱 0: 버티면 승리" : "덱 0: 등장 때 패배");
         exploreBox.setWarn(!run && s.holdRounds == 0 && s.deckLeft <= 2);
         buildBox.setText("강화 " + slot(s.buildSlot));
         ravageBox.setText("공격 " + slot(s.ravageSlot));
