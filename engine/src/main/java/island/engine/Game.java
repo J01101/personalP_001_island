@@ -381,17 +381,19 @@ public class Game {
         }
         sb.append("  혼란 +").append(rFear).append(rTerror > 0 ? " · 혼란 카드 " + rTerror + "장!" : "").append(" · 다음 카드까지 ").append(fearCap - fear).append("\n");
         String goal = winGoalName(); int remain = winGoalLeft();
-        sb.append("  승리까지: ").append(goal).append(" ").append(remain).append("개 (혼란 단계 ").append(terrorLevel()).append(")\n");
+        boolean mid = lake != null && !lake.atCenter(), done = mid && remain == 0;
+        if (done) sb.append("  ").append(lake.front().name).append(" 되찾음\n");
+        else sb.append(mid ? "  되찾기까지: " : "  승리까지: ").append(goal).append(" ").append(remain).append("개 (혼란 단계 ").append(terrorLevel()).append(")\n");
         int roundsLeft = run != null ? runLeft() : invaderDeck.size() + 1; // 덱이 0이어도 다음 등장 차례까지 한 라운드가 더 있음
         if (holdRounds > 0) sb.append("  ").append(roundsLeft).append("라운드 더 버티면 승리\n");
-        else sb.append("  남은 라운드 약 ").append(roundsLeft).append("\n");
+        else if (!done) sb.append("  남은 라운드 약 ").append(roundsLeft).append("\n");
         sb.append("##################################");
         io.println(sb.toString());
         // 화면용 정리 (라운드 결과 창이 칸으로 그림)
         summaryData = "round=" + round + ";killed=" + killed + ";kp=" + String.join(", ", kp) + ";invFrom=" + rInvadersStart + ";invTo=" + inv
                 + ";blight=" + rBlight + ";prevented=" + rPrevented + ";bUsed=" + (blightCap - blightPool) + ";bCap=" + blightCap
                 + ";natLost=" + rNativesLost + ";preLost=" + rPresenceLost + ";fear=" + rFear + ";terror=" + rTerror + ";fearLeft=" + (fearCap - fear)
-                + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + ";rounds=" + roundsLeft + (run != null ? ";run=1" : "") + (lake != null && !lake.atCenter() ? ";region=1" : "") + (holdRounds > 0 ? ";hold=1" : "");
+                + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + ";rounds=" + roundsLeft + (run != null ? ";run=1" : "") + (mid ? ";region=1" : "") + (done ? ";done=" + lake.front().name : "") + (holdRounds > 0 ? ";hold=1" : "");
         try { io.pause(); } finally { summaryData = null; }
     }
     /** 덱 끝까지 버티면 이기는 판(win_deck_out)에서 버텨야 하는 라운드. 0 = 그런 규칙 없음 */
@@ -825,7 +827,7 @@ public class Game {
             if (over) break;
             resolvePowers(true);
             if (checkEnd()) break;
-            invaderPhase();
+            if (!regionDone()) invaderPhase();
             if (checkEnd()) break;
             resolvePowers(false);
             if (checkEnd()) break;
@@ -1426,8 +1428,16 @@ public class Game {
     }
 
     // ---------------------------------------------------------------- 능력 해결
+    /** 이번 빠름/느림 차례에 아직 안 쓴 카드와 선천 능력 */
+    private List<Object> pendingPowers(Spirit s, boolean fast) {
+        boolean now = fast && s.haste; List<Object> pending = new ArrayList<>();
+        for (CardDef cd : s.played) if ((cd.fast == fast || now) && !s.resolved.contains(cd)) pending.add(cd);
+        for (InnateDef in : s.def.innates) if ((in.fast == fast || now) && !s.resolved.contains(in) && !in.req.isEmpty() && s.meets(in.req.get(0))) pending.add(in);
+        return pending;
+    }
     void resolvePowers(boolean fast) {
         phase = fast ? "fast" : "slow";
+        if (regionDone()) { boolean any = false; for (Spirit s : spirits) any |= worthUsing(pendingPowers(s, fast)); if (!any) return; }
         phaseFx(false, fast ? "빠른 능력 해결" : "느린 능력 해결", "");
         io.println("\n====== " + (fast ? "빠른" : "느린") + " 능력 단계 ======");
         tut(phase, fast ? Tutorial.FAST : Tutorial.SLOW);
@@ -1438,13 +1448,12 @@ public class Game {
             if (over) break;
             current = s;
             boolean now = fast && s.haste;
-            List<Object> pending = new ArrayList<>();
-            for (CardDef cd : s.played) if ((cd.fast == fast || now) && !s.resolved.contains(cd)) pending.add(cd);
-            for (InnateDef in : s.def.innates) if ((in.fast == fast || now) && !s.resolved.contains(in) && !in.req.isEmpty() && s.meets(in.req.get(0))) pending.add(in);
+            List<Object> pending = pendingPowers(s, fast);
             if (!pending.isEmpty()) again = true;
             if (now && pending.stream().anyMatch(o -> o instanceof CardDef ? !((CardDef) o).fast : !((InnateDef) o).fast))
                 io.println("  (" + s.def.name + ": 동료 덕에 느린 능력도 지금 해결)");
             while (!pending.isEmpty() && !over) {
+                if (regionDone() && !worthUsing(pending)) { s.resolved.addAll(pending); break; }
                 List<String> names = new ArrayList<>();
                 for (Object o : pending) names.add(o instanceof CardDef ? "카드: " + ((CardDef) o).name + " - " + ((CardDef) o).text
                         : "선천 능력: " + ((InnateDef) o).name + " (" + innateLevels(s, (InnateDef) o) + "단계) - " + innateEffects(s, (InnateDef) o));
@@ -2200,7 +2209,7 @@ public class Game {
         if (!io.visual()) { io.println(forecast()); io.pause(); }
         // 이벤트 (첫 라운드 제외)
         blightRoundEffect(); if (checkEnd()) return;
-        if (round >= c("events_from") && c("events") > 0 && !allEvents.isEmpty()) { drawEvent(); if (checkEnd()) return; }
+        if (round >= c("events_from") && c("events") > 0 && !allEvents.isEmpty()) { drawEvent(); if (checkEnd() || regionDone()) return; }
         // 공포 카드
         while (!pendingTerror.isEmpty() && !over) {
             TerrorDef t = pendingTerror.remove(0);
@@ -2210,10 +2219,11 @@ public class Game {
             io.pauseStep("혼란 카드: " + t.name);
             apply(t.effect[lv - 1], null, null);
             if (checkEnd()) return;
-            chooseReward(); if (checkEnd()) return;
+            chooseReward(); if (checkEnd() || regionDone()) return;
         }
         // 약탈 -> 건설 -> 탐험
         if (ravageSlot != null) { io.println("\n-- 공격: " + slotText(ravageSlot)); for (Land l : lands) if (matchesCard(l, ravageSlot)) { ravage(l); if (over) return; } ravageDone = true; io.pauseStep("공격 결과"); }
+        if (regionDone()) { ravageSlot = null; return; } // 공격은 끝났고, 못 한 강화는 다음 라운드로
         if (buildSlot != null) { io.println("\n-- 강화: " + slotText(buildSlot)); for (Land l : lands) if (matchesCard(l, buildSlot)) build(l); }
         if (checkEnd()) return;
         if (run != null && invaderDeck.isEmpty()) { ravageSlot = null; buildSlot = null; io.pauseStep("강화 결과"); return; } // 회차 시험판: 느린 능력까지 쓰고 끝남 (endOfTime)
@@ -2916,9 +2926,25 @@ public class Game {
         ruleNotes.add("카드는 " + lake.cards + "장까지 가져요");
     }
 
+    /** 옛 기록 재생용: 끄면 지역을 되찾아도 라운드를 끝까지 진행 */
+    boolean lakeSkip = true;
+    /** 지금 지역을 이번 라운드에 되찾았는지. 되찾으면 앨리스의 남은 차례를 건너뛰고 다음 지역으로 간다 */
+    private boolean regionDone() {
+        if (!lakeSkip || lake == null || over || lake.atCenter()) return false;
+        if (!lake.cleared && winGoalLeft() == 0) { lake.cleared = true; String t = j(lake.front().name, "을") + " 되찾았어요!"; io.println("\n** " + t); phaseFx(false, t, ""); }
+        return lake.cleared;
+    }
+    /** 되찾은 뒤에도 쓸 데가 있는 능력이 남았는지: 지나온 지역에 침식이 남았거나, 얼룩을 치우거나 에너지를 주는 카드 */
+    private boolean worthUsing(List<Object> pending) {
+        if (pending.isEmpty()) return false;
+        boolean blight = false; for (Land l : lands) { if (l.invaders() > 0) return true; blight |= l.blight > 0; }
+        for (Object o : pending) if (o instanceof CardDef) { String e = ((CardDef) o).effect; if (blight && e.contains("remove_blight") || e.contains("energy:")) return true; }
+        return false;
+    }
+
     /** 라운드 시작: 지금 지역을 되찾았거나 시간이 다 됐으면 다음 지역을 연다 */
     private void nextRegion() {
-        boolean clear = winGoalLeft() == 0;
+        boolean clear = lake.cleared || winGoalLeft() == 0;
         if (lake.atCenter() || !clear && lake.left(round) >= 0) return;
         final Spirit s = spirits.get(0); current = s;
         String before = lake.front().name; int left = winGoalLeft(1);
@@ -2928,7 +2954,8 @@ public class Game {
             for (Lake.Region r : opts) { a.ids.add(r.id); a.labels.add(r.name + " (" + r.terrains() + ")"); }
             to = opts.get(io.ask(a));
         }
-        lake.order.add(to); lake.start = round;
+        lake.log.add(new int[]{clear ? 1 : 0, round - lake.start, blightUsed()});
+        lake.order.add(to); lake.start = round; lake.cleared = false;
         for (int i = 0; i < lake.deckOf.size(); ) if (lake.deckOf.get(i) < lake.idx()) { lake.deckOf.remove(i); invaderDeck.remove(i); deckStage.remove(i); } else i++; // 일찍 되찾은 지역의 남은 카드는 버림
         for (Land l : lands) l.def.coastal = false; // 현실은 새 지역으로만 들어온다
         int board = 100 + lake.idx(); List<Land> fresh = new ArrayList<>();
@@ -2999,6 +3026,8 @@ public class Game {
     public int cardCount() { Spirit s = spirits.get(0); return s.hand.size() + s.discard.size() + s.played.size(); }
     public boolean growthFull() { return tracksFull(spirits.get(0)); }
     public String dealName() { return taken == null ? "" : taken.name; }
+    /** 봇 측정용: 지나온 지역마다 {되찾았는지, 라운드 수, 떠날 때 얼룩} */
+    public List<int[]> lakeLog() { return lake.log; }
     public int blightUsed() { return blightCap - blightPool; }
     /** 받은 거래 (거울 호수). 3지역 시험판의 거래는 Run 이 맡는다 */
     private Run.Deal taken;

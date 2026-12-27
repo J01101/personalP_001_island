@@ -25,6 +25,10 @@ final class Lake {
     int rounds, last, limit, cards, close, midRound, entryExplorer, finalHp; int[] stages;
 
     // ---- 진행 상태
+    /** 지금 지역을 되찾아 다음 지역으로 넘어가는 중 */
+    boolean cleared;
+    /** 봇 측정용 (Game.lakeLog) */
+    final List<int[]> log = new ArrayList<>();
     /** 열린 순서. 마지막이 지금 싸우는 지역 */
     final List<Region> order = new ArrayList<>();
     /** 지금 지역이 열린 라운드 */
