@@ -2775,8 +2775,9 @@ public class Game {
         String e = r[1];
         if (e.contains(":blight:") && lands.stream().noneMatch(l -> l.blight > 0)) v -= 5;
         if (e.contains(":ravage:") && (ravageSlot == null || lands.stream().noneMatch(l -> matchesCard(l, ravageSlot) && l.invaders() > 0))) v -= 5;
-        if (e.contains(":build:") && (buildSlot == null || lands.stream().noneMatch(l -> matchesCard(l, buildSlot)))) v -= 5;
+        if (e.contains(":build:") && (buildSlot == null || lands.stream().noneMatch(l -> matchesCard(l, buildSlot) && l.invaders() > 0 && !buildBlocked(l) && !buildFizzles(l)))) v -= 5; // 실제로 강화될 땅이 있을 때만
         if (e.contains(":building:") && lands.stream().noneMatch(Land::hasBuilding)) v -= 5;
+        if (e.contains(":natives:") && lands.stream().noneMatch(l -> l.natives > 0)) v -= 5;
         if (e.contains("remove_blight") && blightPool <= 2) v += 2;
         return v;
     }

@@ -40,7 +40,7 @@ effect=fear:2
 score=2
 
 [reward]
-name=침식Ⅱ 1개를 침식Ⅰ로
+name=침식Ⅱ·Ⅲ 1개 낮추기 (Ⅲ부터)
 effect=pick:building:downgrade:1
 score=3
 
