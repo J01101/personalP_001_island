@@ -18,4 +18,8 @@ for box, left in ((x0, mid), True), ((mid, x1), False):
     o = np.maximum(o, np.array(c.convert('RGBA')))
 y, x = np.mgrid[0:H, 0:W] + .5
 o[np.abs(y - H / 2) > H / 2 - np.abs(x - W / 2) * H / 2 / W] = 0                        # 육각형 밖
-Image.fromarray(o).save(out)
+f, lum = o.astype(float), o[..., :3].mean(-1)                                             # 어두운 바닥을 밝은 콘크리트로 (금은 어둡게). 종이의 크림색은 그대로
+paper = ((f[..., 0] - f[..., 2] > 22) & (lum > 110))[..., None]
+low, high = np.array([44, 48, 56]), np.array([206, 211, 217])
+f[..., :3] = np.where(paper, f[..., :3], low + (high - low) * np.clip((lum - 28) / 50, 0, 1)[..., None] ** 1.3)
+Image.fromarray(f.clip(0, 255).astype(np.uint8)).save(out)

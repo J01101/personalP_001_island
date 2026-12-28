@@ -713,7 +713,7 @@ public class MapView extends Actor {
             if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
             else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
             if (calm.contains(l.id)) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
-            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.62f); tear(b, l.id, x, y); }
+            if (l.reality) { tear(b, l.id, x, y); }
             if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
             else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
         }
@@ -724,6 +724,7 @@ public class MapView extends Actor {
             if (alert.contains(id)) part(b, "tile_rim", x, y, TILE, Theme.RAVAGE, 0.3f + 0.7f * pulse);
             if (selectable.contains(id)) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.4f * pulse);
             part(b, "tile_line", x, y, TILE, Color.WHITE, 1);
+            if (l.reality && !picking) part(b, "tile_rim", x, y, TILE * 0.93f, Color.WHITE, flicker());
             if (flash.contains(id)) part(b, "tile_rim", x, y, TILE * 0.9f, Color.WHITE, 0.35f + 0.65f * pulse);
             if (id == recommended) part(b, "tile_rim", x, y, TILE * 0.9f, Color.WHITE, 0.6f + 0.4f * pulse);
             if (id == hover && !selectable.contains(id)) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.6f);
@@ -736,14 +737,16 @@ public class MapView extends Actor {
     /** 칸보다 조금 크게 그려 이웃과 테두리 한 줄을 겹쳐 쓴다 */
     private static final float TILE = 1.045f;
     private static final Color SIDE = Color.valueOf("3b2437");
-    /** 현실화: 땅 색을 흐리는 회색. 찢어진 종이는 테두리 안쪽에 맞춘다 */
-    private static final Color REAL = Color.valueOf("8a8a8c"); private static final float TEAR = TILE * 0.93f;
+    /** 현실화: 찢어진 종이는 테두리 안쪽에 맞춘다 */
+    private static final float TEAR = TILE * 0.93f;
     private final Color tint = new Color();
     private void part(Batch b, String name, float x, float y, float k, Color c, float a) { part(b, name, x, y, k, c, a, false); }
     private void part(Batch b, String name, float x, float y, float k, Color c, float a, boolean flip) {
         TextureRegion r = theme.image(name); if (r == null) return;
         b.setColor(c.r, c.g, c.b, a); float w = R * k * (flip ? -SQ3 : SQ3); b.draw(r, x - w / 2, y - R * k * sy, w, R * k * 2 * sy);
     }
+    /** 현실화된 땅의 안쪽 테두리: 형광등처럼 켜져 있다가 가끔 깜빡인다 */
+    private float flicker() { float t = time % 2.6f; return t < 0.07f || t > 0.16f && t < 0.24f ? 0.15f : 0.95f; }
     /** 현실화된 땅의 찢어진 모서리. 땅마다 모양이 다르다: 양쪽 / 오른쪽이 크게 / 왼쪽이 크게 (뒤집은 그림) */
     private void tear(Batch b, int id, float x, float y) {
         int v = id % 3; part(b, v == 0 ? "land_reality_1" : "land_reality_2", x, y, TEAR, Color.WHITE, 1, v == 2);
@@ -870,7 +873,7 @@ public class MapView extends Actor {
             List<Tab> tabs = tabs(); batch.end(); shapes(batch);
             drawTabs(tabs); drawMini(); sr.end();
             batch.begin(); tabText(tabs, batch);
-            Snapshot.RegionView on = shownRegion(); if (on != null) label(batch, on.front ? on.name : "지나온 지역 · " + on.name, on.front ? Theme.TEXT_DIM : Theme.GOLD, getX() + getWidth() / 2, getY() + bottom() + (low() || tabs.isEmpty() ? 14 : TAB + 16));
+            Snapshot.RegionView on = shownRegion(); if (on != null) label(batch, on.front ? on.name : "지나온 지역 · " + on.name, on.front ? Theme.TEXT_DIM : Theme.GOLD, getX() + getWidth() / 2, getY() + bottom() + (low() ? 14 : TAB + 16));
         }
         fxText(batch, ox, oy);
         batch.flush();
@@ -896,7 +899,7 @@ public class MapView extends Actor {
         Tag(String text, Color bg, Color fg, String img, int n, int hp, int base) { this(text, bg, fg, img, n); this.hp = hp; hpUp = hp > base; }
         /** 접힌 상태 글자: 이름까지 쓰는 토큰은 "덤불 2", 아니면 개수만 */
         String brief() { return word ? text : count(); }
-        boolean foe() { return img != null && (img.equals("piece_explorer") || img.equals("piece_town") || img.equals("piece_fort")); }
+        boolean foe() { return img == null ? text.startsWith("쌓임") : (img.equals("piece_explorer") || img.equals("piece_town") || img.equals("piece_fort")); }
         String count() { return n > 1 ? String.valueOf(n) : null; }
         Tag(String text, Color bg, Color fg, String img, int n) {
             this.text = text; this.bg = bg; this.fg = fg; this.img = img; this.n = n;
@@ -1001,8 +1004,8 @@ public class MapView extends Actor {
         List<List<Tag>> rows = new ArrayList<>(); List<Tag> cur = new ArrayList<>(); float w = 0;
         for (Tag t : items) {
             if (t == null) continue;
-            float tw = tagWidth(t);
-            if (!cur.isEmpty() && w + gap + tw > right - left) { rows.add(cur); cur = new ArrayList<>(); w = 0; }
+            float tw = tagWidth(t); // 침식은 따로 한 줄. 룰 표시(공격 +1, 밟을 땅)만 침식과 같은 줄에 선다
+            if (!cur.isEmpty() && (w + gap + tw > right - left || routed() && cur.get(0).foe() && !t.foe() && !(t.word && t.img == null))) { rows.add(cur); cur = new ArrayList<>(); w = 0; }
             w += (cur.isEmpty() ? 0 : gap) + tw; cur.add(t);
         }
         if (!cur.isEmpty()) rows.add(cur);
@@ -1010,18 +1013,28 @@ public class MapView extends Actor {
         for (List<Tag> row : rows) {
             float rw = 0; for (Tag t : row) rw += tagWidth(t) + gap; rw -= gap;
             float xx = x + (r.width - rw) / 2;
-            if (shapes && lowOut == null && routed() && !expanded) { sr.setColor(0.05f, 0.03f, 0.09f, 0.55f); float pad = Math.max(1, Math.min(5, (R * SQ3 * 0.92f - rw) / 2)); bar(xx - pad, yy - 1, rw + 2 * pad, h + 2); foeBar(row, xx, yy, h, gap); }
+            boolean foes = routed() && row.get(0).foe();
+            if (shapes && lowOut == null && foes && !expanded) foeBar(l.id, x + r.width / 2, yy, h);
+            else if (shapes && lowOut == null && routed() && !expanded) { sr.setColor(0.05f, 0.03f, 0.09f, 0.55f); float pad = Math.max(1, Math.min(5, (R * SQ3 * 0.92f - rw) / 2)); bar(xx - pad, yy - 1, rw + 2 * pad, h + 2); }
             for (Tag t : row) { float tw = tagWidth(t); if (lowOut != null) lowOut[0] = Math.min(lowOut[0], yy); else drawTag(t, xx, yy, tw, h, shapes, batch); xx += tw + gap; }
-            yy -= h + gap;
+            yy -= h + gap + (foes ? R * 0.06f : 0);
         }
     }
 
-    /** 한 줄에서 침식이 놓인 구간만 새까만 띠로: 우리 편 말과 섞여 있어도 적의 자리가 갈라져 보이게 */
-    private void foeBar(List<Tag> row, float x, float y, float h, float gap) {
-        float from = -1, to = 0;
-        for (Tag t : row) { float w = tagWidth(t); if (t.foe()) { if (from < 0) from = x; to = x + w; } x += w + gap; }
-        if (from >= 0) { sr.setColor(0.02f, 0.02f, 0.035f, 1); bar(from - 4, y - 2, to - from + 8, h + 4); }
+    /** 침식이 놓인 줄: 땅을 가로질러 찢긴 새까만 틈. 우리 편 말의 둥근 띠와 모양부터 다르게 */
+    private void foeBar(int id, float x, float y, float h) {
+        float w = R * SQ3 * 0.945f; int n = 26; float step = w / n;
+        for (int pass = 0; pass < 2; pass++) {
+            sr.setColor(pass == 0 ? TORN : VOID); float e = pass == 0 ? Math.max(1.2f, R * 0.028f) : 0;
+            for (int i = 0; i < n; i++) {
+                float x0 = x - w / 2 + i * step, up0 = jag(id, i) + e, up1 = jag(id, i + 1) + e, dn0 = jag(id + 7, i) + e, dn1 = jag(id + 7, i + 1) + e, x1 = x0 + step;
+                sr.triangle(x0, y - dn0, x1, y - dn1, x1, y + h + up1); sr.triangle(x0, y - dn0, x1, y + h + up1, x0, y + h + up0);
+            }
+        }
     }
+    private static final Color TORN = Color.valueOf("efe0c4"), VOID = Color.valueOf("07070b");
+    /** 찢긴 가장자리의 들쭉날쭉한 높이 (땅마다 늘 같다) */
+    private float jag(int seed, int i) { int k = (seed * 7919 + i * 104729) * 31; k ^= k >>> 13; return R * (0.012f + 0.062f * ((k * 1274126177 >>> 24) & 255) / 255f); }
 
     /** 침식Ⅱ·Ⅲ 뒤에 붙는 체력 칩의 너비 (앞 간격 포함) */
     private float hpWidth(Tag t) {
