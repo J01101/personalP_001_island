@@ -693,23 +693,16 @@ public class MapView extends Actor {
         float r = h / 2; sr.rect(x + r, y, w - h, h);
         sr.arc(x + r, y + r, r, 90, 180, 12); sr.arc(x + w - r, y + r, r, 270, 180, 12);
     }
-    /** 지도 아래에 펼친 책. 땅보다 튀지 않게 어둡게 물들인다 */
+    /** 땅 아래에 펼친 팝업북 한 장: 지역 그림(map_book_<지역 id>)이 있으면 그것, 없으면 map_book. 빈 책장 가운데가 지도 가운데에 온다 */
     private void book(Batch batch, float ox, float oy) {
-        TextureRegion r = theme.image("map_book"); if (r == null) return;
-        float w = Math.min(getWidth() * 1.06f, effH() * 1.5f) * zoom, h = Math.min(w * 0.78f, effH() * zoom * 0.95f), cx = ox + getWidth() * zoom / 2, cy = oy + bottom() + effH() * zoom / 2 - h * 0.05f;
-        Snapshot.RegionView on = shownRegion(); batch.setColor(PROP); // 뒤쪽 장식은 책장 너머에서 올라온다
-        if (on != null) prop(batch, "prop_" + on.id, cx + w * 0.27f, cy + h * 0.27f, w * 0.36f);
-        prop(batch, "prop_rose", cx - w * 0.28f, cy + h * 0.33f, w * 0.36f);
-        batch.setColor(BOOK); batch.draw(r, cx - w / 2, cy - h / 2, w, h); batch.setColor(PROP);
-        prop(batch, "prop_rose", cx - w * 0.38f, cy - h * 0.46f, w * 0.36f);
-        prop(batch, "prop_rose", cx + w * 0.37f, cy - h * 0.46f, w * 0.40f);
-        batch.setColor(Color.WHITE);
+        Snapshot.RegionView on = shownRegion(); TextureRegion r = on == null ? null : theme.image("map_book_" + on.id);
+        if (r == null) r = theme.image("map_book"); if (r == null) return;
+        float w = Math.min(getWidth() * 1.08f, effH() * 1.35f) * zoom, h = w * r.getRegionHeight() / r.getRegionWidth() * 1.08f;
+        batch.setColor(BOOK); batch.draw(r, ox + getWidth() * zoom / 2 - w / 2, oy + bottom() + effH() * zoom / 2 - h * (1 - PAGE), w, h); batch.setColor(Color.WHITE);
     }
-    private void prop(Batch batch, String name, float x, float y, float w) {
-        TextureRegion r = theme.image(name); if (r != null) batch.draw(r, x - w / 2, y, w, w * r.getRegionHeight() / r.getRegionWidth());
-    }
-    private static final Color PROP = Color.valueOf("ece6e2");
-    private static final Color BOOK = Color.valueOf("dcd2c8");
+    /** 책 그림에서 빈 책장의 가운데가 위에서 얼마나 내려온 곳인지 */
+    private static final float PAGE = 0.6f;
+    private static final Color BOOK = Color.valueOf("e6deda");
     /** 책 위에 맞춰 놓은 판 조각들: 그림자, 두께, 지형, 그리고 이웃과 한 줄을 함께 쓰는 색 테두리. 부품 그림은 tools/art/tile_parts.py */
     private void tiles(Batch b, float ox, float oy) {
         float d = R * DEPTH, pulse = 0.55f + 0.45f * (float) Math.sin(time * 5); boolean picking = !selectable.isEmpty() || !hinted.isEmpty();
