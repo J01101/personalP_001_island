@@ -98,7 +98,7 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 새 게임 (길 고르기): 고를 것은 수호자뿐
-    private static final String[] ROUTE_LINES = {"재판정에서 시작해 갈림길을 고르며 토끼굴까지 가요 (지역 4곳)", "지역마다 룰, 위협, 보상이 다르고, 처음부터 다 보여요", "되찾으면 보상을 받고 다음 지역으로 가요", "얼룩이 한도를 넘으면 끝나요"};
+    private static final String[] ROUTE_LINES = {"재판정에서 토끼굴까지 6칸을 가요. 갈림길에서 다음 칸을 골라요", "전투가 많은 길은 위험하지만 보상이 많고, 적은 길은 안전하지만 덜 강해져요", "전투 지역은 되찾아야 지나가요. 보상과 위협은 처음부터 보여요", "얼룩이 한도를 넘으면 끝나요"};
     private String routeSpirit;
     private void showRoute() {
         clear();

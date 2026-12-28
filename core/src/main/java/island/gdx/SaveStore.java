@@ -29,11 +29,10 @@ class SaveStore {
     Saved load() {
         try {
             String text = LocalStore.read(name);
-            if (text == null || PlayRecord.removed(text)) return null; // 없어진 모드의 판은 이어갈 수 없음
+            if (text == null || PlayRecord.removed(text)) return null; // 없어진 모드나 예전 지도의 판은 이어갈 수 없음
             Saved s = new Saved();
             s.spec = GameSpec.read(text);
             if (!s.spec.campaignRegion.isEmpty() && !GameSpec.CAMPAIGN) return null; // 캠페인을 숨긴 동안
-            if (s.spec.route && s.spec.rules < 14) return null; // 되찾아야 넘어가는 규칙이 되기 전의 길 고르기 판
             for (String line : text.split("\n")) {
                 if (line.startsWith("answers=")) {
                     String v = line.substring(8).trim();
