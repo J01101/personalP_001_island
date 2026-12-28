@@ -4,12 +4,18 @@ import java.util.*;
 
 /**
  * 길 고르기 (data/route.txt): 재판정에서 갈림길을 지나 토끼굴까지 가는 한 판. 싸우는 지역(전선)이 옮겨 간다.
- * 이 클래스는 지도와 갈림길, 지역마다의 룰·위협·보상, 길 위의 장소, 어느 지역이 열렸는지, 되찾아 얻은 유산을 맡는다. 진행은 Game 이 한다.
+ * 지도의 칸은 전투 지역이거나 비전투 칸(쉼터, 보물, 카드 강화, 거래)이고, 고른 길에 따라 전투 수가 달라진다.
+ * 이 클래스는 지도와 갈림길, 칸마다의 내용, 지나온 길, 되찾아 얻은 유산을 맡는다. 진행은 Game 이 한다.
  * 갈림길의 배치는 판 씨앗으로 섞고, 섞인 결과는 처음부터 모두 보여 준다.
  */
 public final class Route {
+    /** 지도의 칸 하나. stop 이 빈 글이면 전투 지역, 아니면 비전투 칸 (땅이 없음) */
     static final class Region {
-        String id, name; boolean center; int forts, towns, explorers, natives; /** 이 지역에서 침식Ⅱ·Ⅲ 체력 +, 열릴 때 경계마다 침식Ⅰ + (거친 지역) */ int hp, entry;
+        String id, name, stop = ""; boolean center; /** 갈림길 층 (0 = 시작) */ int layer; /** 지도에서 차지하는 자리 {행, axial 열} */ List<int[]> cells = new ArrayList<>();
+        boolean battle() { return stop.isEmpty(); }
+        /** 지도에서 한가운데 {행, 열} */
+        float[] mid() { float[] m = new float[2]; for (int[] c : cells) { m[0] += c[0]; m[1] += c[1]; } m[0] /= cells.size(); m[1] /= cells.size(); return m; }
+        int forts, towns, explorers, natives; /** 이 지역에서 침식Ⅱ·Ⅲ 체력 +, 열릴 때 경계마다 침식Ⅰ + (거친 지역) */ int hp, entry;
         final List<LandDef> lands = new ArrayList<>();
         /** 시작 말 (자리는 열릴 때 섞음) */
         void startPieces() {
@@ -20,7 +26,7 @@ public final class Route {
             lands.get(0).disease++; lands.get(1).beasts++; lands.get(2).blight++;
         }
         Region copy() {
-            Region c = new Region(); c.id = id; c.name = name; c.center = center; c.forts = forts; c.towns = towns; c.explorers = explorers; c.natives = natives; c.hp = hp; c.entry = entry;
+            Region c = new Region(); c.id = id; c.name = name; c.center = center; c.forts = forts; c.towns = towns; c.explorers = explorers; c.natives = natives; c.hp = hp; c.entry = entry; c.stop = stop; c.layer = layer; c.cells = cells;
             for (LandDef d : lands) c.lands.add(d.copy());
             return c;
         }
@@ -34,8 +40,8 @@ public final class Route {
     static final class Person { String id, name, line; final List<Offer> offers = new ArrayList<>(); }
 
     static final String CROQUET = "croquet", TEA = "tea", MUSHROOM = "mushroom", RABBIT = "rabbithouse";
-    /** 길 위의 장소 */
-    static final String REST = "rest", DEAL = "deal", TREASURE = "treasure";
+    /** 비전투 칸 */
+    static final String REST = "rest", DEAL = "deal", TREASURE = "treasure", UPGRADE = "upgrade";
     /** 위협: 침식Ⅱ 1개 더 / 등장 때마다 침식Ⅰ 1개 더 / 주민 없음 */
     static final String TOWN = "town", EXPLORE = "explore", NO_NATIVE = "nonative";
 
@@ -44,21 +50,21 @@ public final class Route {
         String rule = "", threat = "", reward = "";
         boolean harsh() { return !threat.isEmpty(); }
     }
-    /** 두 지역을 잇는 길. a·b = 다리 끝의 땅 번호 */
-    static final class Road { String from, to, place = REST; int a, b; }
+    /** 두 칸을 잇는 길. a·b = 길 끝의 땅 번호 (비전투 칸 쪽은 0), from·to 쪽 끝의 지도 자리 {행, 열} */
+    static final class Road { String from, to; int a, b; float[] aAt, bAt; }
 
     // ---- 판이 도는 동안 바뀌지 않는 것 (route.txt 와 씨앗에서)
     private long seed;
-    /** 토끼굴을 뺀 지역들 (첫째 = 시작 지역), 마지막 지역 */
+    /** 토끼굴을 뺀 칸들 (첫째 = 시작 지역), 마지막 지역 */
     final List<Region> ring = new ArrayList<>(); Region center;
     /** 이 모드에서만 덮어쓰는 settings.txt 의 값 */
     final Map<String, Integer> settings = new LinkedHashMap<>();
     /** 대표 카드의 갈래 (CardDef.base 가 있음) */
     final List<CardDef> variants = new ArrayList<>();
     private final List<Person> persons = new ArrayList<>();
-    /** 얼룩 한도, 가질 수 있는 카드 수, 새 지역이 열릴 때 경계마다 침식Ⅰ, 순서대로 현실 카드 단계 */
+    /** 얼룩 한도, 가질 수 있는 카드 수, 새 지역이 열릴 때 경계마다 침식Ⅰ, 층마다 현실 카드 단계 */
     int limit, cards, entryExplorer; int[] stages;
-    /** 한 지역에 lateFrom 라운드보다 오래 머물면 등장하는 땅마다 침식Ⅰ + / 지역마다 급한 불 끄기 횟수 / 침식이 남은 지역마다 토끼굴에 더 나오는 침식Ⅱ / 새 지역에서 버린 카드를 돌려받는지 / 두 번째 갈림길에서 대형 카드를 고르는지 */
+    /** 한 지역에 lateFrom 라운드보다 오래 머물면 등장하는 땅마다 침식Ⅰ + / 지역마다 급한 불 끄기 횟수 / 침식이 남은 지역마다 토끼굴에 더 나오는 침식Ⅱ / 새 지역에서 버린 카드를 돌려받는지 / 이 층부터 되찾을 때 대형 카드도 고름 (0 = 없음) */
     int lateFrom, lateExtra, holds, leftover, refresh, deepMajor;
     /** 이 모드에서만 바꾸는 성장 선택지 (수호자 id → 줄들) */
     final Map<String, List<String>> growth = new HashMap<>();
@@ -68,13 +74,19 @@ public final class Route {
     final Map<String, Trait> traits = new HashMap<>();
 
     // ---- 진행 상태
-    /** 열린 순서. 마지막이 지금 싸우는 지역 */
+    /** 싸운 지역이 열린 순서. 마지막이 지금 싸우는 (또는 방금 되찾은) 지역. 비전투 칸은 넣지 않는다 */
     final List<Region> order = new ArrayList<>();
+    /** 비전투 칸까지 넣은 지나온 길. 마지막이 지금 있는 칸 */
+    final List<Region> path = new ArrayList<>();
+    /** 지나온 두 전투 지역을 잇는 땅 번호 둘. 사이에 비전투 칸이 있어도 바로 이어진다 */
+    final List<int[]> bridges = new ArrayList<>();
+    /** 봇 비교용: 중간 전투가 꼭 이만큼인 길만 고르게 함 (0 = 제한 없음) */
+    int battles;
     /** 지금 지역을 되찾아 다음 지역으로 넘어가는 중 */
     boolean cleared;
     /** 지금 지역이 열린 라운드, 지금 지역에서 급한 불 끄기를 고른 횟수 (holds 번까지) */
     int start = 1, held;
-    /** 현실 덱 카드마다 몇 번째 지역 몫인지 (Game.invaderDeck 과 나란히) */
+    /** 현실 덱 카드마다 몇 번째 층 몫인지 (Game.invaderDeck 과 나란히) */
     final List<Integer> deckOf = new ArrayList<>();
     /** 봇 측정용 (Game.regionLog) */
     final List<int[]> log = new ArrayList<>();
@@ -89,11 +101,13 @@ public final class Route {
     /** 앨리스의 차례가 이번 라운드의 두 번째인지 (다과회) */
     boolean second;
 
-    /** 한 판에서 들르는 지역 수, 지역마다 준비하는 등장 카드 수 */
-    static final int STEPS = 4, DECK = 60;
+    /** 지역마다 준비하는 등장 카드 수 */
+    static final int DECK = 60;
+    /** 한 판에서 들르는 칸 수 (층 수) */
+    int steps() { return center.layer + 1; }
 
-    static String placeName(String p) { return p.equals(REST) ? "쉼터" : p.equals(DEAL) ? "거래" : "보물"; }
-    static String placeText(String p) { return p.equals(REST) ? "얼룩 2 치우기 또는 카드 강화" : p.equals(DEAL) ? "인물의 제안, 거절 가능" : "카드 3장 중 1장"; }
+    static String placeName(String p) { return p.equals(REST) ? "쉼터" : p.equals(DEAL) ? "거래" : p.equals(UPGRADE) ? "카드 강화" : "보물"; }
+    static String placeText(String p) { return p.equals(REST) ? "얼룩 2 치우기 또는 카드 1장 강화" : p.equals(DEAL) ? "인물의 제안, 거절 가능" : p.equals(UPGRADE) ? "카드 2장 강화 또는 대표 카드 바꾸기" : "카드 3장 중 1장"; }
     static String threatText(String t) { return t.equals(TOWN) ? "침식Ⅱ 1개 더" : t.equals(EXPLORE) ? "등장 때마다 침식Ⅰ 1개 더" : t.equals(NO_NATIVE) ? "주민 없음" : "없음"; }
     static String rewardText(String r) {
         switch (r) {
@@ -130,25 +144,32 @@ public final class Route {
 
     /** 지역 설명 줄들 (갈림길에서 고를 때와 지도에서 눌러 볼 때) */
     List<String> info(Region r) {
+        if (!r.battle()) return new ArrayList<>(Arrays.asList(placeText(r.stop), "싸우지 않는 칸이에요"));
         List<String> l = new ArrayList<>(); Trait t = traits.get(r.id);
         if (t == null) { l.add(r.center ? "마지막 지역, 되찾으면 완주" : "시작 지역. 특별한 룰 없음"); if (r.hp > 0) l.add(hpText(r)); return l; }
         l.add("룰: " + ruleText(t.rule));
         if (t.harsh()) l.add("위협: " + threatText(t.threat));
         if (r.hp > 0) l.add(hpText(r));
-        l.add("보상: " + rewardText(t.reward));
+        l.add("보상: " + rewards(r));
         l.add("유산: " + (t.rule.isEmpty() ? "없음" : legacy(t.rule)[0] + " · " + legacy(t.rule)[1]));
         return l;
     }
-    /** 갈림길 선택지의 글: 이름과 위협, 룰, 보상과 유산, 가는 길 */
-    String choice(Region g, Road w) {
+    /** 이 지역을 되찾으면 대형 카드도 고르는지 */
+    boolean deep(Region r) { return deepMajor > 0 && r.layer >= deepMajor && !r.center; }
+    private String rewards(Region r) { return rewardText(trait(r).reward) + (deep(r) ? ", 대형 카드 1장" : ""); }
+    /** 갈림길 선택지의 글: 전투 지역은 이름과 위협, 룰, 보상과 유산. 비전투 칸은 하는 일 */
+    String choice(Region g) {
+        if (!g.battle()) return g.name + " · 비전투\n" + placeText(g.stop);
         Trait t = trait(g);
-        return g.name + (t.harsh() ? " · 거친 지역 (" + threatText(t.threat) + ")" : " · 순한 지역") + "\n" + (t.rule.isEmpty() ? "" : "룰: " + ruleText(t.rule) + "\n")
-                + "보상: " + rewardText(t.reward) + (t.rule.isEmpty() ? "" : " + 유산 " + legacy(t.rule)[0]) + "\n가는 길: " + placeName(w.place) + " (" + placeText(w.place) + ")";
+        return g.name + " · 전투, " + (t.harsh() ? "거친 지역 (" + threatText(t.threat) + ")" : "순한 지역") + "\n" + (t.rule.isEmpty() ? "" : "룰: " + ruleText(t.rule) + "\n")
+                + "보상: " + rewards(g) + (t.rule.isEmpty() ? "" : " + 유산 " + legacy(t.rule)[0]);
     }
 
     // ---------------------------------------------------------------- 상태
     /** 열린 지역 수 - 1 (0 = 첫 지역) */
     int idx() { return order.size() - 1; }
+    /** 지금 있는 칸 (비전투 칸일 수도 있음) */
+    Region here() { return path.get(path.size() - 1); }
     Region front() { return order.get(order.size() - 1); }
     boolean atCenter() { return front().center; }
     /** 지금 지역의 몇 번째 라운드인지 */
@@ -159,8 +180,19 @@ public final class Route {
     List<Region> all() { List<Region> l = new ArrayList<>(ring); l.add(center); return l; }
     Region regionOf(int land) { for (Region r : all()) for (LandDef d : r.lands) if (d.id == land) return r; return null; }
     Region byId(String id) { for (Region r : all()) if (r.id.equals(id)) return r; return null; }
-    /** 지금 지역에서 갈 수 있는 다음 지역들 */
-    List<Region> options() { List<Region> out = new ArrayList<>(); for (Road w : roads) if (w.from.equals(front().id)) out.add(byId(w.to)); return out; }
+    /** 지금 칸에서 갈 수 있는 다음 칸들 */
+    List<Region> options() {
+        List<Region> out = new ArrayList<>(); int left = battles; for (Region r : path) if (r.battle() && r.layer > 0) left--;
+        for (Road w : roads) if (w.from.equals(here().id)) { Region g = byId(w.to); if (battles == 0 || leaves(g, left)) out.add(g); }
+        return out;
+    }
+    /** r 부터 토끼굴까지 중간 전투가 꼭 n번인 길이 있는지 */
+    private boolean leaves(Region r, int n) {
+        if (r.center) return n == 0;
+        if (r.battle()) n--;
+        for (Road w : roads) if (w.from.equals(r.id) && leaves(byId(w.to), n)) return true;
+        return false;
+    }
 
     private long mix(int salt) { return Dice.of(seed * 1000003L + salt).nextLong(); }
     /** cycle 번째로 섞은 혼란 카드 순서 */
@@ -174,13 +206,15 @@ public final class Route {
         k.limit = limit; k.cards = cards; k.entryExplorer = entryExplorer; k.stages = stages;
         k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor;
         for (Region r : ring) k.ring.add(r.copy());
-        k.center = center.copy(); k.order.add(k.ring.get(0));
+        k.center = center.copy(); k.battles = battles; k.order.add(k.ring.get(0)); k.path.add(k.ring.get(0));
         return k;
     }
 
     /** 한 판의 설정. 갈림길의 배치는 씨앗으로 정해진다 */
-    public static Setup.Options options(DataSource ds, String spiritId, long seed) {
-        Campaign world = Campaign.load(ds); Route r = load(ds, world, seed); Region first = r.front();
+    public static Setup.Options options(DataSource ds, String spiritId, long seed) { return options(ds, spiritId, seed, 0); }
+    /** battles : 봇 비교용. 중간 전투가 꼭 이만큼인 길만 (0 = 제한 없음) */
+    public static Setup.Options options(DataSource ds, String spiritId, long seed, int battles) {
+        Campaign world = Campaign.load(ds); Route r = load(ds, world, seed); r.battles = battles; Region first = r.front();
         Setup.Options o = new Setup.Options();
         o.autoPick = true; o.difficulty = 1; o.players = 1; o.spiritIds = Collections.singletonList(spiritId); o.scenId = "none"; o.advId = "none";
         o.regionMap = new ArrayList<>(first.lands); for (LandDef d : o.regionMap) d.board = 1;
@@ -188,20 +222,55 @@ public final class Route {
         return o;
     }
 
+    /** 이 씨앗의 지도가 규칙에 맞는지. 맞으면 null, 아니면 무엇이 틀렸는지 (자동 테스트용) */
+    public static String check(DataSource ds, long seed) {
+        Route k = load(ds, Campaign.load(ds), seed).fresh(); List<Region> all = k.all(); Set<String> cells = new HashSet<>(); Map<String, Integer> kinds = new TreeMap<>(); int fights = 0;
+        for (Region g : all) {
+            for (int[] c : g.cells) if (!cells.add(c[0] + "," + c[1])) return g.id + " 의 자리가 겹침";
+            if (!g.battle()) { kinds.merge(g.stop, 1, Integer::sum); continue; }
+            if (g != k.center && g.layer > 0) fights++;
+            if (g.lands.size() != g.cells.size()) return g.id + " 의 땅 수가 모양과 다름";
+            Set<Integer> in = new HashSet<>(Collections.singleton(g.lands.get(0).id)); Set<String> terrain = new HashSet<>(); int edge = 0;
+            for (int n = 0; n < g.lands.size(); n++) for (LandDef d : g.lands) if (in.contains(d.id)) in.addAll(d.adj);
+            for (LandDef d : g.lands) { terrain.add(d.terrain); if (d.coastal) edge++; for (int a : d.adj) if (!k.regionOf(a).id.equals(g.id)) return g.id + " 의 땅이 다른 지역과 붙어 있음"; }
+            if (in.size() != g.lands.size()) return g.id + " 의 땅이 끊겨 있음";
+            if (terrain.size() != 4 || edge != 3) return g.id + " 의 지형이나 경계 수가 다름";
+            if (k.trait(g).rule.equals(RABBIT) && k.trait(g).threat.equals(NO_NATIVE)) return "토끼의 집에 주민이 없음";
+        }
+        if (all.size() != 14 || fights != FIGHTS) return "칸 수가 다름: " + all.size() + ", 전투 " + fights;
+        boolean[] seen = new boolean[FORKS + 1]; String bad = k.follow(k.here(), 0, 0, seen);
+        if (bad != null) return bad;
+        for (int n = MIN_FIGHTS; n <= MAX_FIGHTS; n++) if (!seen[n]) return "전투 " + n + "번인 길이 없음";
+        for (Region g : all) if (!k.reach(k.here().id, g.id) || !k.reach(g.id, k.center.id)) return g.id + " 에 갈 수 없거나 막다른 길";
+        return null;
+    }
+    private String follow(Region r, int n, int quiet, boolean[] seen) {
+        if (r.center) { if (n < MIN_FIGHTS || n > MAX_FIGHTS) return "중간 전투가 " + n + "번인 길이 있음"; seen[n] = true; return null; }
+        if (r.battle()) { quiet = 0; if (r.layer > 0) n++; } else if (++quiet > 2) return "비전투 칸이 세 번 이어짐";
+        int next = 0;
+        for (Road w : roads) if (w.from.equals(r.id)) {
+            Region g = byId(w.to); next++; if (g.layer != r.layer + 1) return "층을 건너뛰는 길이 있음";
+            if ((w.a == 0) == r.battle() || (w.b == 0) == g.battle()) return "길 끝의 땅이 없음";
+            String bad = follow(g, n, quiet, seen); if (bad != null) return bad;
+        }
+        return next < (r.layer < FORKS ? 2 : 1) ? "고를 칸이 모자람" : null;
+    }
+
     // ---------------------------------------------------------------- 읽기
-    private static final class Slot { String id; int layer; final List<int[]> cells = new ArrayList<>(); Region region; }
+    /** 지도의 자리. row·col = 왼쪽 위 칸 (row 는 짝수) */
+    private static final class Slot { String id; int layer, row, col; Region region; }
 
     static Route load(DataSource ds, Campaign world, long seed) {
         Route k = new Route(); k.seed = seed;
         Random rnd = Dice.of(seed * 1000003L + 77);
-        Map<String, Slot> slots = new LinkedHashMap<>(); List<Region> pool = new ArrayList<>(); List<String> roads = new ArrayList<>();
-        Map<String, String> rules = new HashMap<>(); Region first = null; int deep = 0; int[] hp = new int[STEPS]; int hardHp = 0, hardEntry = 0;
+        Map<String, Slot> slots = new LinkedHashMap<>(); List<Region> pool = new ArrayList<>(); List<String> stops = new ArrayList<>();
+        Map<String, String> rules = new HashMap<>(); Region first = null; Map<Integer, List<List<int[]>>> shapes = new TreeMap<>(); int deep = 0, deepFrom = 0; int[] hp = {0}; int hardHp = 0, hardEntry = 0; int[] sizeNative = new int[3], sizeTown = new int[3];
         for (Data.Block b : Data.require(ds, "route.txt")) switch (b.type) {
             case "route": {
                 k.limit = b.getInt("limit", 10); k.cards = b.getInt("cards", 10);
-                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.refresh = b.getInt("refresh", 0); k.deepMajor = b.getInt("deep_major", 0);
-                String[] h = b.get("hp", "0,0,0,0").split(","); for (int i = 0; i < STEPS; i++) hp[i] = Integer.parseInt(h[i].trim());
-                String[] s = b.req("stages").split(","); k.stages = new int[s.length]; for (int i = 0; i < s.length; i++) k.stages[i] = Integer.parseInt(s[i].trim());
+                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); deepFrom = b.getInt("deep_from", 1); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.refresh = b.getInt("refresh", 0); k.deepMajor = b.getInt("deep_major", 0) > 0 ? deepFrom : 0;
+                hp = ints(b.req("hp")); sizeNative = ints(b.get("size_natives", "0,0,0")); sizeTown = ints(b.get("size_towns", "0,0,0")); k.stages = ints(b.req("stages"));
+                for (String x : b.req("stops").split(",")) { String[] f = x.trim().split(":"); for (int i = 0; i < Integer.parseInt(f[1]); i++) stops.add(f[0]); }
                 break;
             }
             case "settings": for (Map.Entry<String, List<String>> e : b.values.entrySet()) k.settings.put(e.getKey(), Integer.parseInt(e.getValue().get(0))); break;
@@ -212,16 +281,19 @@ public final class Route {
             }
             case "slot": {
                 Slot s = new Slot(); s.id = b.req("id"); s.layer = b.getInt("layer", 0);
-                for (String c : b.req("cells").trim().split(" +")) { String[] f = c.split(","); s.cells.add(new int[] {Integer.parseInt(f[0]), Integer.parseInt(f[1])}); }
+                int[] c = ints(b.req("at")); s.row = c[0]; s.col = c[1];
                 slots.put(s.id, s); break;
             }
-            case "link": roads.addAll(b.all("road")); break;
+            case "shape": {
+                List<int[]> l = new ArrayList<>(); for (String c : b.req("cells").trim().split(" +")) l.add(ints(c));
+                shapes.computeIfAbsent(l.size(), x -> new ArrayList<>()).add(l); break;
+            }
             case "region": {
                 Region g = new Region(); g.id = b.req("id"); g.name = b.get("name", null) != null ? b.get("name", null) : world.region(g.id).name;
                 g.forts = b.getInt("forts", 0); g.towns = b.getInt("towns", 0); g.explorers = b.getInt("explorers", 0); g.natives = b.getInt("natives", 0);
                 for (String x : b.all("land")) { String[] f = x.split("\\|"); LandDef d = new LandDef(); d.terrain = f[0].trim(); d.name = f[1].trim(); g.lands.add(d); }
-                int layer = b.getInt("layer", 1); g.center = layer == 3;
-                if (layer == 0) first = g; else if (layer == 3) k.center = g; else { pool.add(g); rules.put(g.id, b.get("rule", "")); }
+                String at = b.get("at", ""); g.center = at.equals("end");
+                if (at.equals("start")) first = g; else if (g.center) k.center = g; else { pool.add(g); rules.put(g.id, b.get("rule", "")); }
                 break;
             }
             case "person": {
@@ -239,72 +311,147 @@ public final class Route {
         }
         Set<String> known = new HashSet<>(); for (Data.Block b : Data.require(ds, "cards.txt")) if (b.type.equals("card")) known.add(b.req("id"));
         for (CardDef c : k.variants) if (!known.contains(c.base)) throw new IllegalArgumentException("route.txt: " + c.id + " 의 base 카드가 없습니다: " + c.base);
-        place(slots, pool, rules, first, k.center, k, rnd);
+        int end = 0; for (Slot s : slots.values()) end = Math.max(end, s.layer);
+        if (hp.length <= end || k.stages.length <= end) throw new IllegalStateException("route.txt: hp 와 stages 는 층마다 하나씩 있어야 합니다.");
+        List<List<Slot>> rows = new ArrayList<>(); for (int i = 0; i <= end; i++) rows.add(new ArrayList<>());
+        for (Slot s : slots.values()) rows.get(s.layer).add(s);
+        rows.get(0).get(0).region = first; rows.get(end).get(0).region = k.center;
+        List<String[]> roads = arrange(rows, pool, rules, stops, k, rnd);
+        // 지역의 모양: 중간 지역은 4·5·6칸이 두 곳씩, 시작 지역은 5칸. 한 판에 같은 모양이 두 번 나오지 않는다
+        for (List<List<int[]>> l : shapes.values()) Collections.shuffle(l, rnd);
+        List<Integer> sizes = new ArrayList<>(Arrays.asList(4, 4, 5, 5, 6, 6)); Collections.shuffle(sizes, rnd);
         int no = 0; Map<String, LandDef> at = new HashMap<>();
         for (Slot s : slots.values()) {
-            Region g = s.region; Trait t = k.trait(g);
-            if (s.cells.size() != g.lands.size()) throw new IllegalStateException("route.txt: " + g.id + " 의 땅 수가 자리 " + s.id + " 와 다릅니다.");
-            for (int i = 0; i < s.cells.size(); i++) {
-                LandDef d = g.lands.get(i); int[] c = s.cells.get(i);
-                d.id = no * 10 + i + 1; d.row = c[0]; d.col = axial(c[0], c[1]); d.coastal = i < 3; at.put(d.row + "," + d.col, d);
+            Region g = s.region; Trait t = k.trait(g); g.layer = s.layer;
+            for (int[] c : !g.battle() ? STOP : shapes.get(g.center ? g.lands.size() : g == first ? 5 : sizes.remove(0)).remove(0)) g.cells.add(new int[] {s.row + c[0], axial(s.row + c[0], s.col + c[1])});
+            if (g.battle()) {
+                fit(g, rnd); int n = g.lands.size();
+                for (int i = 0; i < n; i++) {
+                    LandDef d = g.lands.get(i); int[] c = g.cells.get(i);
+                    d.id = no * 10 + i + 1; d.row = c[0]; d.col = c[1]; d.coastal = i < 3; at.put(d.row + "," + d.col, d);
+                }
+                g.hp = hp[s.layer] + (t.harsh() ? hardHp : 0); g.entry = t.harsh() ? hardEntry : 0;
+                if (!g.center) { // 말 수는 땅 수에 맞춤
+                    if (n != 5) { g.natives += sizeNative[n - 4]; g.towns += sizeTown[n - 4]; }
+                    if (s.layer >= deepFrom) g.towns += deep;
+                }
+                if (t.threat.equals(TOWN)) g.towns++;
+                if (t.threat.equals(NO_NATIVE)) g.natives = 0;
+                g.startPieces();
             }
-            g.hp = hp[s.layer] + (t.harsh() ? hardHp : 0); g.entry = t.harsh() ? hardEntry : 0;
-            if (s.layer == 2) g.towns += deep;
-            if (t.threat.equals(TOWN)) g.towns++;
-            if (t.threat.equals(NO_NATIVE)) g.natives = 0;
-            g.startPieces();
             if (!g.center) k.ring.add(g);
             no++;
         }
         for (LandDef d : at.values()) for (int[] n : DIRS) { LandDef e = at.get((d.row + n[0]) + "," + (d.col + n[1])); if (e != null) d.adj.add(e.id); }
-        for (String x : roads) {
-            String[] p = x.trim().split("-"); Slot a = slots.get(p[0].split("\\.")[0]), b = slots.get(p[1].split("\\.")[0]);
-            Road w = new Road(); w.from = a.region.id; w.to = b.region.id;
-            LandDef la = a.region.lands.get(Integer.parseInt(p[0].split("\\.")[1])), lb = b.region.lands.get(Integer.parseInt(p[1].split("\\.")[1]));
-            w.a = la.id; w.b = lb.id; la.adj.add(lb.id); lb.adj.add(la.id); k.roads.add(w);
+        for (String[] x : roads) {
+            Region a = slots.get(x[0]).region, b = slots.get(x[1]).region; Road w = new Road(); w.from = a.id; w.to = b.id;
+            LandDef la = nearest(a, b), lb = nearest(b, a);
+            w.a = la == null ? 0 : la.id; w.b = lb == null ? 0 : lb.id;
+            w.aAt = la == null ? a.mid() : new float[] {la.row, la.col}; w.bAt = lb == null ? b.mid() : new float[] {lb.row, lb.col};
+            k.roads.add(w);
         }
-        places(k, first.id, rnd);
-        k.order.add(k.ring.get(0));
+        k.order.add(first); k.path.add(first);
         return k;
     }
+    /** 비전투 칸이 차지하는 자리 (누르는 곳과 가운데를 정할 때만) */
+    private static final List<int[]> STOP = Arrays.asList(new int[] {0, 1}, new int[] {1, 0}, new int[] {1, 1}, new int[] {2, 1});
+    /** 땅을 모양에 맞춘다: 4칸이면 겹치는 지형 하나를 빼고, 여섯째 땅은 6칸일 때만. 같은 지형끼리 되도록 붙지 않게 섞는다 */
+    private static void fit(Region g, Random rnd) {
+        int n = g.cells.size(); if (g.lands.size() < Math.min(n, 5)) throw new IllegalStateException("route.txt: " + g.id + " 의 땅이 모자랍니다.");
+        if (n > g.lands.size()) throw new IllegalStateException("route.txt: " + g.id + " 의 여섯째 땅이 없습니다.");
+        while (g.lands.size() > Math.max(n, 5)) g.lands.remove(g.lands.size() - 1);
+        if (n < g.lands.size()) {
+            List<LandDef> twin = new ArrayList<>(); for (LandDef d : g.lands) for (LandDef e : g.lands) if (d != e && d.terrain.equals(e.terrain)) { twin.add(d); break; }
+            g.lands.remove(twin.get(rnd.nextInt(twin.size())));
+        }
+        List<LandDef> best = null; int low = Integer.MAX_VALUE;
+        for (int t = 0; t < 40 && low > 0; t++) {
+            List<LandDef> l = new ArrayList<>(g.lands); Collections.shuffle(l, rnd); int bad = 0;
+            for (int i = 0; i < n; i++) for (int j = 0; j < i; j++) if (l.get(i).terrain.equals(l.get(j).terrain) && touch(g.cells.get(i), g.cells.get(j))) bad++;
+            if (bad < low) { low = bad; best = l; }
+        }
+        g.lands.clear(); g.lands.addAll(best);
+    }
+    private static boolean touch(int[] a, int[] b) { for (int[] d : DIRS) if (a[0] + d[0] == b[0] && a[1] + d[1] == b[1]) return true; return false; }
+    private static int[] ints(String s) { String[] p = s.split(","); int[] n = new int[p.length]; for (int i = 0; i < n.length; i++) n[i] = Integer.parseInt(p[i].trim()); return n; }
+    /** a 의 땅 중 b 와 가장 가까운 땅 (같으면 앞 번호). 비전투 칸이면 null */
+    private static LandDef nearest(Region a, Region b) {
+        LandDef best = null; double top = 1e9;
+        for (LandDef d : a.lands) {
+            double near = 1e9;
+            if (b.battle()) for (LandDef e : b.lands) near = Math.min(near, dist(d.row, d.col, e.row, e.col)); else { float[] m = b.mid(); near = dist(d.row, d.col, m[0], m[1]); }
+            if (near < top - 1e-6) { top = near; best = d; }
+        }
+        return best;
+    }
+    private static double dist(double r1, double c1, double r2, double c2) { double x = Math.sqrt(3) * (c1 - c2 + (r1 - r2) / 2), y = 1.5 * (r1 - r2); return Math.sqrt(x * x + y * y); }
     private static int axial(int row, int col) { return col - (row - (row & 1)) / 2; }
     /** 이웃 칸 (행, axial 열) */
     static final int[][] DIRS = {{0, 1}, {0, -1}, {1, 0}, {-1, 0}, {-1, 1}, {1, -1}};
 
-    /** 갈림길 층마다 평범한 지역 1곳과 룰이 있는 지역 2곳. 어느 갈림길에도 순한 곳과 거친 곳이 하나씩은 있게 */
-    private static void place(Map<String, Slot> slots, List<Region> pool, Map<String, String> rules, Region first, Region last, Route r, Random rnd) {
-        List<Region> plain = new ArrayList<>(), ruled = new ArrayList<>();
-        for (Region g : pool) (rules.get(g.id).isEmpty() ? plain : ruled).add(g);
-        Collections.shuffle(plain, rnd); Collections.shuffle(ruled, rnd);
-        for (Slot s : slots.values()) if (s.layer == 0) s.region = first; else if (s.layer == 3) s.region = last;
-        for (int layer = 1; layer <= 2; layer++) {
-            List<Slot> row = new ArrayList<>(); for (Slot s : slots.values()) if (s.layer == layer) row.add(s);
-            Region p = plain.remove(0), x = ruled.remove(0), y = ruled.remove(0);
-            boolean[] harsh; Region[] in;
-            if (layer == 2 && rnd.nextBoolean()) { in = new Region[] {x, p, y}; harsh = new boolean[] {true, false, true}; } // 가운데가 순함
-            else if (layer == 2) { boolean left = rnd.nextBoolean(); in = new Region[] {left ? p : x, y, left ? x : p}; harsh = new boolean[] {false, true, false}; } // 가운데가 거침
-            else {
-                List<Region> mix = new ArrayList<>(Arrays.asList(p, x, y)); Collections.shuffle(mix, rnd);
-                in = mix.toArray(new Region[0]); harsh = new boolean[3]; for (int i = 0; i < 3; i++) harsh[i] = in[i] == y;
-            }
-            List<String> mild = new ArrayList<>(Arrays.asList("minor", "upgrade", "heal")), rich = new ArrayList<>(Arrays.asList("major", "transform", "presence", "upgrade2")), bad = new ArrayList<>(Arrays.asList(TOWN, EXPLORE, NO_NATIVE));
-            Collections.shuffle(mild, rnd); Collections.shuffle(rich, rnd); Collections.shuffle(bad, rnd);
-            for (int i = 0; i < 3; i++) {
-                Slot s = row.get(i); s.region = in[i]; Trait t = new Trait(); t.rule = rules.get(in[i].id);
-                if (harsh[i]) { t.reward = rich.remove(0); t.threat = bad.remove(0); if (t.rule.equals(RABBIT) && t.threat.equals(NO_NATIVE)) t.threat = bad.remove(0); } // 토끼의 집은 주민이 있어야 룰이 돈다
-                else t.reward = mild.remove(0);
-                r.traits.put(in[i].id, t);
-            }
+    /** 가운데 칸에서 다음 층으로 가는 길의 모양 (양 끝 칸은 늘 가까운 두 칸으로) */
+    private static final int[][] MIDDLE = {{0, 1, 2}, {0, 1}, {1, 2}, {0, 2}};
+    /** 갈림길 층 수, 중간 전투 칸 수, 어느 길로 가도 지나는 중간 전투 수의 최소와 최대 */
+    static final int FORKS = 4, FIGHTS = 6, MIN_FIGHTS = 1, MAX_FIGHTS = 3;
+
+    /**
+     * 갈림길 칸을 섞는다. 층마다 전투와 비전투가 모두 있고, 어느 길로 가도 중간 전투는 1~3번이며, 비전투가 세 번 이어지지 않는다.
+     * 한 지도에 전투 1·2·3번인 길이 모두 있다. 조건에 맞을 때까지 다시 섞는다 (평균 수백 번, 씨앗이 같으면 결과도 같다).
+     * 돌려주는 것은 이어진 자리 이름 둘씩.
+     */
+    private static List<String[]> arrange(List<List<Slot>> rows, List<Region> pool, Map<String, String> rules, List<String> stops, Route r, Random rnd) {
+        if (rows.size() != FORKS + 2 || pool.size() != FIGHTS || stops.size() != FORKS * 3 - FIGHTS) throw new IllegalStateException("route.txt: 갈림길 " + FORKS + "층, 중간 전투 지역 " + FIGHTS + "곳, 비전투 칸 " + (FORKS * 3 - FIGHTS) + "곳이어야 합니다.");
+        boolean[][] fight = new boolean[FORKS][3]; int[][][] next = new int[FORKS - 1][][];
+        do {
+            for (boolean[] row : fight) { int one = rnd.nextInt(3); boolean two = rnd.nextBoolean(); for (int i = 0; i < 3; i++) row[i] = (i == one) != two; }
+            for (int i = 0; i < next.length; i++) next[i] = new int[][] {{0, 1}, MIDDLE[rnd.nextInt(MIDDLE.length)], {1, 2}};
+        } while (!fair(fight, next));
+
+        // 전투 지역: 룰이 있는 네 곳 중 세 곳이 거친 지역 (위협과 큰 보상)
+        List<Region> fights = new ArrayList<>(pool), ruled = new ArrayList<>(); Collections.shuffle(fights, rnd);
+        for (Region g : fights) if (!rules.get(g.id).isEmpty()) ruled.add(g);
+        Collections.shuffle(ruled, rnd); Set<Region> harsh = new HashSet<>(ruled.subList(0, 3));
+        List<String> mild = new ArrayList<>(Arrays.asList("minor", "upgrade", "heal")), rich = new ArrayList<>(Arrays.asList("major", "transform", "presence", "upgrade2")), bad = new ArrayList<>(Arrays.asList(TOWN, EXPLORE, NO_NATIVE));
+        Collections.shuffle(mild, rnd); Collections.shuffle(rich, rnd); Collections.shuffle(bad, rnd);
+        for (Region g : fights) {
+            Trait t = new Trait(); t.rule = rules.get(g.id);
+            if (harsh.contains(g)) {
+                int b = 0; if (t.rule.equals(RABBIT) && bad.get(0).equals(NO_NATIVE)) b = 1; // 토끼의 집은 주민이 있어야 룰이 돈다
+                if (bad.size() == 2 && bad.contains(NO_NATIVE) && !t.rule.equals(RABBIT) && harsh.stream().anyMatch(x -> rules.get(x.id).equals(RABBIT) && !r.traits.containsKey(x.id))) b = bad.indexOf(NO_NATIVE); // 토끼의 집에 주민 없음만 남지 않게
+                t.threat = bad.remove(b); t.reward = rich.remove(0);
+            } else t.reward = mild.remove(0);
+            r.traits.put(g.id, t);
         }
+        // 비전투 칸: 한 층에 같은 칸이 둘 나오지 않게
+        List<String> kinds = new ArrayList<>(stops); boolean twin;
+        do {
+            Collections.shuffle(kinds, rnd); twin = false; int n = 0;
+            for (boolean[] row : fight) { Set<String> seen = new HashSet<>(); for (boolean f : row) if (!f) twin |= !seen.add(kinds.get(n++)); }
+        } while (twin);
+        int f = 0, n = 0; List<String[]> out = new ArrayList<>();
+        for (int i = 0; i < FORKS; i++) for (int j = 0; j < 3; j++) {
+            Slot s = rows.get(i + 1).get(j);
+            if (fight[i][j]) s.region = fights.get(f++); else { Region g = new Region(); g.id = s.id; g.stop = kinds.get(n++); g.name = placeName(g.stop); s.region = g; }
+        }
+        for (Slot s : rows.get(1)) out.add(new String[] {rows.get(0).get(0).id, s.id});
+        for (int i = 0; i < next.length; i++) for (int j = 0; j < 3; j++) for (int to : next[i][j]) out.add(new String[] {rows.get(i + 1).get(j).id, rows.get(i + 2).get(to).id});
+        for (Slot s : rows.get(FORKS)) out.add(new String[] {s.id, rows.get(FORKS + 1).get(0).id});
+        return out;
     }
-    /** 길마다 장소 하나. 토끼굴로 가는 길은 늘 쉼터, 거래는 한 길에 한 번만 */
-    private static void places(Route r, String start, Random rnd) {
-        List<String> kinds = new ArrayList<>(Arrays.asList(REST, DEAL, TREASURE)); Collections.shuffle(kinds, rnd);
-        Map<String, String> in = new HashMap<>();
-        for (Road w : r.roads) if (w.from.equals(start)) { w.place = kinds.remove(0); in.put(w.to, w.place); }
-        for (String from : new ArrayList<>(new TreeSet<>(in.keySet()))) {
-            List<String> k = new ArrayList<>(Arrays.asList(REST, TREASURE)); if (!in.get(from).equals(DEAL)) k.add(DEAL); Collections.shuffle(k, rnd);
-            int i = 0; for (Road w : r.roads) if (w.from.equals(from)) w.place = k.get(i++ % k.size());
-        }
+    private static boolean fair(boolean[][] fight, int[][][] next) {
+        int all = 0; for (boolean[] row : fight) for (boolean f : row) if (f) all++;
+        if (all != FIGHTS) return false;
+        boolean[] seen = new boolean[FORKS + 1];
+        for (int j = 0; j < 3; j++) if (!walk(fight, next, 0, j, 0, 0, seen)) return false;
+        for (int c = MIN_FIGHTS; c <= MAX_FIGHTS; c++) if (!seen[c]) return false;
+        return true;
+    }
+    /** 이 칸부터 갈 수 있는 모든 길이 조건에 맞는지. n = 지금까지의 전투 수, quiet = 이어진 비전투 칸 수 */
+    private static boolean walk(boolean[][] fight, int[][][] next, int i, int j, int n, int quiet, boolean[] seen) {
+        if (fight[i][j]) { n++; quiet = 0; } else if (++quiet > 2) return false;
+        if (n > MAX_FIGHTS) return false;
+        if (i == FORKS - 1) { seen[n] = true; return n >= MIN_FIGHTS; }
+        for (int to : next[i][j]) if (!walk(fight, next, i + 1, to, n, quiet, seen)) return false;
+        return true;
     }
 }

@@ -14,7 +14,8 @@ import java.util.concurrent.*;
  *  - summary.md : 한 쪽 요약 (사람·LLM 이 읽는 것)
  *  - games.csv  : 판마다 한 줄
  *  - logs/      : 대표 판의 짧은 기록, logs/full/ : 같은 판의 긴 기록
- * 승률이 낮다고 실패로 끝내지 않는다. 오류가 나거나 같은 판을 다시 두었을 때 결과가 다르면 실패.
+ * 먼저 지도 2000개가 배치 규칙에 맞는지 본다 (Route.check).
+ * 승률이 낮다고 실패로 끝내지 않는다. 지도가 틀리거나, 오류가 나거나 같은 판을 다시 두었을 때 결과가 다르면 실패.
  */
 final class TestMain {
     private TestMain() { }
@@ -36,6 +37,8 @@ final class TestMain {
         if (names.isEmpty()) throw new IllegalArgumentException("없는 수호자: " + pick);
         List<Long> seeds = new ArrayList<>(); Random r = new Random(seed); // 수호자가 달라도 같은 시드들
         for (int i = 0; i < Math.max(simple, smart); i++) seeds.add(r.nextLong());
+
+        for (int i = 0; i < 2000; i++) { String bad = Route.check(data, seed * 7919 + i); if (bad != null) throw new IllegalStateException("지도가 규칙과 다름 (시드 " + (seed * 7919 + i) + "): " + bad); }
 
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
         List<Row> rows = new ArrayList<>(); long t0 = System.currentTimeMillis();
@@ -97,7 +100,9 @@ final class TestMain {
         for (int[] e : g.regionLog()) { r.parts.add(new int[] {e[1], e[2] - blight}); rounds += e[1]; blight = e[2]; }
         if (r.parts.size() < r.regions.size()) r.parts.add(new int[] {g.round - rounds, g.blightUsed() - blight}); // 끝난 지역
         for (int i = 0; i < r.regions.size(); i++) way.add(r.regions.get(i) + " " + r.parts.get(i)[0] + "R");
-        r.route = String.join(" > ", way);
+        List<String> all = new ArrayList<>(g.pathNames()); int nth = 0; // 비전투 칸은 이름만
+        for (int i = 0; i < all.size() && nth < way.size(); i++) if (all.get(i).equals(r.regions.get(nth))) all.set(i, way.get(nth++));
+        r.route = String.join(" > ", all);
         if (!r.won) r.cause = g.result;
         if (!r.won) {
             Map<String, Integer> n = new LinkedHashMap<>(); int spread = 0;

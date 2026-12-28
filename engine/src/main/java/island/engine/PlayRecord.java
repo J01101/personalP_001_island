@@ -144,10 +144,11 @@ public final class PlayRecord {
         return g;
     }
 
-    /** 없어진 모드(회차 시험판, 거울 호수, 예전 연습 판)의 기록인지. 목록에는 남지만 다시 둘 수 없다 */
+    /** 없어진 모드(회차 시험판, 거울 호수, 예전 연습 판)이거나 지도가 바뀌기 전(규칙 19 전)의 길 고르기 기록인지. 목록에는 남지만 다시 둘 수 없다 */
     public boolean removed() { return removed(specMap()); }
     public static boolean removed(String specText) { return removed(map(specText)); }
-    static boolean removed(Map<String, String> m) { return "true".equals(m.get("lake")) || !m.getOrDefault("run", "").isEmpty() || "true".equals(m.get("tutorial")); }
+    static boolean removed(Map<String, String> m) { return "true".equals(m.get("lake")) || !m.getOrDefault("run", "").isEmpty() || "true".equals(m.get("tutorial"))
+            || "true".equals(m.get("route")) && Integer.parseInt(m.getOrDefault("rules", "1")) < 19; }
 
     /** 판 설정 글의 Setup.Options . 봇을 같은 섬·같은 조건으로 돌릴 때 쓴다 */
     public static Setup.Options options(DataSource ds, String specText, String campaignSave) { return options(ds, map(specText), campaignSave); }
