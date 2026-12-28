@@ -364,7 +364,7 @@ public final class Campaign {
         if (pendingReward == null) return out;
         List<String> pool = new ArrayList<>();
         for (Reward w : rewardPool) if (!rewards.contains(w.id) && (w.spirits.isEmpty() || w.spirits.contains(spiritId))) pool.add(w.id);
-        Collections.shuffle(pool, new Random(31L * reclaimed.size() + 7L * losses + (spiritId == null ? 0 : spiritId.hashCode())));
+        Collections.shuffle(pool, Dice.of(31L * reclaimed.size() + 7L * losses + (spiritId == null ? 0 : spiritId.hashCode())));
         int n = pendingCards.isEmpty() ? 3 : 2;
         for (int i = 0; i < Math.min(n, pool.size()); i++) out.add(pool.get(i));
         if (!pendingCards.isEmpty()) out.add(KEEP_CARD);

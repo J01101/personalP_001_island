@@ -138,7 +138,7 @@ public final class Run {
     public String choice() { return isOver() || pending.isEmpty() ? null : pending.get(0); }
     /** 지금 지역 판의 씨앗: 나갔다 들어와도 같은 판 */
     public long gameSeed() { return mix(1000 + stage); }
-    private long mix(int salt) { return new Random(seed * 1000003L + salt).nextLong(); }
+    private long mix(int salt) { return Dice.of(seed * 1000003L + salt).nextLong(); }
 
     private int perm(String op) {
         int n = 0;
@@ -167,12 +167,12 @@ public final class Run {
 
     /** cycle 번째로 섞은 혼란 카드 순서. 회차 씨앗으로 정해져, 지역이 바뀌어도 한 덱처럼 이어진다 */
     List<TerrorDef> terrorOrder(List<TerrorDef> all, int cycle) {
-        List<TerrorDef> l = new ArrayList<>(all); Collections.shuffle(l, new Random(mix(5000 + cycle))); return l;
+        List<TerrorDef> l = new ArrayList<>(all); Collections.shuffle(l, Dice.of(mix(5000 + cycle))); return l;
     }
 
     public Deal deal(String id) { for (Person p : persons) for (Deal d : p.deals) if (d.id.equals(id)) return d; return null; }
     /** 이번 회차에서 거래를 제안하는 인물 */
-    public Person person() { return persons.get(new Random(mix(2000)).nextInt(persons.size())); }
+    public Person person() { return persons.get(Dice.of(mix(2000)).nextInt(persons.size())); }
 
     public Snapshot.CardView cardView(String id) { CardDef c = cardDefs.get(id); return c == null ? null : Snapshot.card(upped(c) ? c.up() : c); }
     /** 강화하면 이렇게 됨 (고르는 화면) */
@@ -186,7 +186,7 @@ public final class Run {
         if (k == null || k.equals(DEAL)) return out;
         if (k.equals(LOSE)) { out.addAll(cards); return out; }
         if (k.equals(UPGRADE)) { for (String id : cards) { CardDef c = cardDefs.get(id); if (!upped(c) && c.canUp()) out.add(id); } return out; }
-        Random rnd = new Random(mix(3000 + stage * 100 + picks));
+        Random rnd = Dice.of(mix(3000 + stage * 100 + picks));
         int majors = k.equals(MAJOR) ? 3 : k.equals(REWARD) ? 1 : 0;
         draw(out, "major", majors, rnd); draw(out, "minor", 3 - majors, rnd);
         return out;

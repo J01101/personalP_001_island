@@ -21,6 +21,8 @@ final class SmartBot {
     final DataSource data; final Setup.Options opts; final long gameSeed;
     int horizon = 2, rollouts = 2, maxCandidates = 5;
     long sims;
+    /** 실제 판에서 고른 답 (판이 끝난 뒤 같은 판을 다시 두어 기록을 남길 때) */
+    List<Integer> answers = new ArrayList<>();
 
     SmartBot(DataSource data, Setup.Options opts, long gameSeed) { this.data = data; this.opts = opts; this.gameSeed = gameSeed; }
 
@@ -29,6 +31,7 @@ final class SmartBot {
         TopIo io = new TopIo();
         Game g = Setup.newGame(data, io, new Random(gameSeed), opts);
         g.run();
+        answers = io.answers;
         return g;
     }
 

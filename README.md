@@ -50,7 +50,11 @@ JDK 17 이상이 필요합니다.
   - 회차 시험판: `--run --games 48 --bot smart`
   - 거울 호수 시험판: `--lake --games 32 --bot smart`
   - 길 고르기 시험판: `--route --games 24 --bot smart`
+  - 자동 테스트: `--report out/report --games 100 --smart-games 4` (요약 `summary.md`, 판마다 한 줄 `games.csv`, 대표 판 기록 `logs/`)
+  - 폰에서 '로그 복사'한 글을 파일로 저장해 `--replay 파일 --log`로 넘기면 줄이기 전의 긴 기록이 나옵니다
   - 그 밖에 `--adversary`, `--level`, `--scen`, `--variant random`, `--auto`
+
+**자동 테스트**: master 가 바뀌면 GitHub Actions 의 "게임 테스트"가 길 고르기 시험판을 봇으로 돌립니다 (문서만 바뀌면 건너뜀). 판 수를 늘리려면 Actions 에서 수동으로 실행합니다.
 
 저장: 매 선택마다 자동 저장(이어하기)되고, 저장 칸 3개가 있습니다. PC·안드로이드는 파일, 웹은 브라우저 저장소에 남습니다.
 

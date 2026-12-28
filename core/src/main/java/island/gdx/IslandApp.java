@@ -36,6 +36,7 @@ import island.engine.DataSource;
 import island.engine.Game;
 import island.engine.Guide;
 import island.engine.Io;
+import island.engine.LogBrief;
 import island.engine.Lookahead;
 import island.engine.PlayRecord;
 import island.engine.Run;
@@ -209,6 +210,7 @@ public class IslandApp extends ApplicationAdapter {
                 io.startRecording(prev, new GdxIo.Recorder() {
                     @Override public void answered(List<Integer> all) {
                         answersSoFar.clear(); answersSoFar.addAll(all);
+                        liveRecord = PlayRecord.partial(PlayLog.now(), spec.write(), spec.campaignSave(), all);
                         save.save(spec, all, "라운드 " + gg.round + " · " + String.join(", ", gg.spiritNames()));
                         io.flushLog();
                     }
@@ -225,12 +227,16 @@ public class IslandApp extends ApplicationAdapter {
                     if (prev.isEmpty()) prev = null;
                 }
             }
-            io.stopRecording();
+            io.stopRecording(); liveRecord = null;
             io.flushLog();
             save.delete();
             pendingResult = forced || isRun(spec) || spec.longRun() ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
             if (!forced) { // 판 요약 기록 (기기 안에만). 캠페인 상태는 아직 이 판 결과를 반영하기 전 = 판을 만든 상태
-                try { PlayLog.add(PlayRecord.of(PlayLog.now(), spec.write(), spec.campaignSave(), answersSoFar, g)); }
+                try {
+                    PlayRecord pr = PlayRecord.of(PlayLog.now(), spec.write(), spec.campaignSave(), answersSoFar, g);
+                    PlayLog.add(pr);
+                    io.logOnly(pr.write()); io.flushLog(); // 짧게 복사한 기록에서도 같은 판을 다시 둘 수 있게
+                }
                 catch (Throwable t2) { io.println("(판 요약 저장 실패: " + t2 + ")"); }
             }
             String campaignLine = "";
@@ -306,11 +312,16 @@ public class IslandApp extends ApplicationAdapter {
         } catch (Throwable e) { return false; }
     }
 
-    /** 최근 한 판 기록 전체를 클립보드로 (이번 실행의 판, 없으면 웹 저장소의 지난 판) */
+    /** 진행 중인 판의 답 기록 (복사용). 판이 끝나면 완성된 판 요약이 기록에 들어가므로 null */
+    private volatile PlayRecord liveRecord;
+
+    /** 최근 한 판 기록을 짧게 줄여(LogBrief) 클립보드로 (이번 실행의 판, 없으면 웹 저장소의 지난 판) */
     String copyLastLog() {
         String t = io.logSnapshot();
         if (t == null || t.trim().isEmpty()) t = LocalStore.read(GdxIo.LAST_LOG);
         if (t == null || t.trim().isEmpty()) return "복사할 기록이 아직 없어요";
+        if (!t.contains(PlayRecord.HEAD)) { PlayRecord now = liveRecord; if (now != null) t += "\n" + now.write(); }
+        try { t = LogBrief.of(t); } catch (RuntimeException e) { Gdx.app.error("island", "log brief", e); } // 줄이지 못하면 긴 기록 그대로
         boolean ok = copyText(t);
         int lines = t.split("\n", -1).length;
         return ok ? "복사했어요 (" + lines + "줄). 대화창에 붙여 넣으세요" : "복사가 막혔어요. 다시 눌러 보세요";

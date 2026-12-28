@@ -1,0 +1,65 @@
+# 길 고르기 시험판을 봇으로 돌려 완주율, 패배 원인, 지역별 라운드 수를 남긴다 (Claude 와 GPT 의 교차 검증용).
+# 게임 코드의 봇만 쓰므로 AI 토큰은 들지 않는다. 웹 배포(web.yml)와는 따로 돌고, 배포를 막거나 늦추지 않는다.
+# 결과: 실행 화면의 요약, 그리고 Artifact (summary.md, games.csv, logs/). 저장소가 공개라 결과도 공개된다.
+name: 게임 테스트
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**/*.md', 'design/**']
+  workflow_dispatch:
+    inputs:
+      smart_games:
+        description: 수호자마다 SmartBot 판 수 (4판이면 7분, 25판이면 45분쯤)
+        default: '25'
+      simple_games:
+        description: 수호자마다 추천만 따르는 봇 판 수 (빠름)
+        default: '500'
+      seed:
+        description: 시드 묶음 (같은 숫자면 같은 판들)
+        default: '1'
+      spirit:
+        description: 수호자
+        type: choice
+        options: [전체, ember, mist, root, seed]
+        default: 전체
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-test-${{ github.event_name == 'push' && 'push' || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      SMART: ${{ inputs.smart_games || '4' }}
+      SIMPLE: ${{ inputs.simple_games || '100' }}
+      SEED: ${{ inputs.seed || '1' }}
+      SPIRIT: ${{ inputs.spirit || '전체' }}
+    steps:
+      # 이 저장소는 SHA-256 형식이라 actions/checkout 이 커밋을 못 찾는다 → 이 실행의 커밋을 git 으로 직접 받는다
+      - name: 소스 받기
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: 봇 돌리기
+        run: |
+          set -- --report out/report --smart-games "$SMART" --games "$SIMPLE" --seed "$SEED" --commit "$GITHUB_SHA"
+          if [ "$SPIRIT" != "전체" ]; then set -- "$@" --spirit "$SPIRIT"; fi
+          sh run.sh "$@"
+          cat out/report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-test-${{ github.sha }}
+          path: out/report
+          retention-days: 14

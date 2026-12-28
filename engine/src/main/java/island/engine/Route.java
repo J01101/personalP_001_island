@@ -100,7 +100,7 @@ final class Route {
 
     static Lake load(DataSource ds, Campaign world, long seed) {
         Lake k = new Lake(); Route r = new Route(); k.route = r;
-        Random rnd = new Random(seed * 1000003L + 77);
+        Random rnd = Dice.of(seed * 1000003L + 77);
         Map<String, Slot> slots = new LinkedHashMap<>(); List<Lake.Region> pool = new ArrayList<>(); List<String> roads = new ArrayList<>();
         Map<String, String> rules = new HashMap<>(); Lake.Region first = null; int deep = 0; int[] hp = new int[STEPS]; int hardHp = 0, hardEntry = 0;
         for (Data.Block b : Data.require(ds, "route.txt")) switch (b.type) {
