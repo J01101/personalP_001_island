@@ -697,8 +697,17 @@ public class MapView extends Actor {
     private void book(Batch batch, float ox, float oy) {
         TextureRegion r = theme.image("map_book"); if (r == null) return;
         float w = Math.min(getWidth() * 1.06f, effH() * 1.5f) * zoom, h = Math.min(w * 0.82f, effH() * zoom), cx = ox + getWidth() * zoom / 2, cy = oy + bottom() + effH() * zoom / 2;
-        batch.setColor(BOOK); batch.draw(r, cx - w / 2, cy - h / 2, w, h); batch.setColor(Color.WHITE);
+        batch.setColor(BOOK); batch.draw(r, cx - w / 2, cy - h / 2, w, h); batch.setColor(PROP);
+        Snapshot.RegionView on = shownRegion(); // 세워 둔 장식: 오른쪽 위 = 지역 상징, 왼쪽 위와 오른쪽 아래 = 공용
+        if (on != null) prop(batch, "prop_" + on.id, cx + w * 0.32f, cy + h * 0.24f, w * 0.26f);
+        prop(batch, "prop_rose", cx - w * 0.33f, cy + h * 0.27f, w * 0.26f);
+        prop(batch, "prop_rose", cx + w * 0.33f, cy - h * 0.37f, w * 0.26f);
+        batch.setColor(Color.WHITE);
     }
+    private void prop(Batch batch, String name, float x, float y, float w) {
+        TextureRegion r = theme.image(name); if (r != null) batch.draw(r, x - w / 2, y, w, w * r.getRegionHeight() / r.getRegionWidth());
+    }
+    private static final Color PROP = Color.valueOf("c4bcc0");
     private static final Color BOOK = Color.valueOf("9a938c");
     /** 땅의 옆면: 아래로 밀어 그린 어두운 육각형. 윗면이 나중에 덮는다 */
     private void sides(float ox, float oy) {
