@@ -582,7 +582,7 @@ class StartScreen extends Table {
                 for (String t : gains) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("b4f0c8"))).width(w).left().row();
             }
             if (!c.isOver()) {
-                body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 현실은 성벽 쪽 땅(경계)으로 스며들어요. 다섯 곳을 모두 되찾으면 성벽이 무너지고 토끼굴이 열려요. 판마다 계절 1이 지나가요. 지면 그 지역과 이웃 지역의 침식 수위가 올라요(▲).", "dim", null)).width(w).left().padTop(10).row();
+                body.add(Ui.wrap(theme, "되찾은 지역과 맞닿은 곳이 열려요. 현실은 성벽 쪽 땅(경계)으로 스며들어요. 다섯 곳을 모두 되찾으면 성벽이 무너지고 토끼굴이 열려요. 판마다 계절 1이 지나가요. 하던 판을 버려도 진 것으로 쳐요. 지면 그 지역과 이웃 지역의 침식 수위가 올라요(▲).", "dim", null)).width(w).left().padTop(10).row();
                 if (can) bottom.add(Ui.button(theme, "도전", "primary", new Runnable() { public void run() { startRegion(c, sel); } })).width(130).height(52).pad(6);
             }
             }

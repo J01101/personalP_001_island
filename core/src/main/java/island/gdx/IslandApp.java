@@ -340,10 +340,37 @@ public class IslandApp extends ApplicationAdapter {
     private void begin(GameSpec spec) {
         if (spec.seed == 0) spec.seed = seed != 0 ? seed : System.nanoTime();
         save.delete();
+        if (!spec.campaignRegion.isEmpty()) save.save(spec, new ArrayList<Integer>(), ""); // 시작 배치만 보고 나가도 이어하기로 남게
         info.resetLog();
         start.setVisible(false);
         coach.begin(spec.teach); tipQueue.clear();
         startQueue.offer(spec);
+    }
+
+    /** 하던 캠페인 판을 버리면 진 것으로 친다: 지기 직전에 나가 다시 시작해도 계절이 그대로이던 것을 막음. 버릴 캠페인 판이 없으면 null */
+    private Campaign forfeited(SaveStore.Saved s) {
+        if (s == null || s.spec.campaignRegion.isEmpty() || !CampaignStore.exists()) return null;
+        Campaign c = CampaignStore.load(new GdxData()); Campaign.Region r = c.region(s.spec.campaignRegion);
+        if (r == null || c.isOver() || c.reclaimed.contains(r.id)) return null;
+        c.record(r, false, null);
+        return c;
+    }
+
+    /** 새 판 시작. 하던 캠페인 판이 있으면 진 것으로 적은 뒤에 */
+    private void startNew(final GameSpec spec) {
+        SaveStore.Saved s = save.exists() ? save.load() : null;
+        final Campaign c = forfeited(s);
+        if (c == null) { replaceSave("새로 시작", new Runnable() { public void run() { begin(spec); } }); return; }
+        final boolean camp = !spec.campaignRegion.isEmpty();
+        Confirm.ask(stage, theme, "하던 판이 있어요", forfeitText(s, c, "새로 시작"), "새로 시작", new Runnable() { public void run() {
+            save.delete(); CampaignStore.save(c);
+            if (camp && c.isOver()) { start.clearResume(); start.showCampaign(""); return; } // 마지막 계절이었음
+            if (camp) spec.pressure = c.pressureLevel(c.region(spec.campaignRegion));
+            begin(spec);
+        } });
+    }
+    private String forfeitText(SaveStore.Saved s, Campaign after, String ok) {
+        return resumeText(s) + "\n\n" + ok + "하면 이 판은 진 것으로 쳐요. 계절 1개를 써서 " + (after.isOver() ? "캠페인이 끝나요." : after.seasonsLeft + "개가 남아요.");
     }
 
     /** 하던 판이 있으면 사라진다고 알리고 물은 뒤에, 없으면 바로 */
@@ -366,6 +393,13 @@ public class IslandApp extends ApplicationAdapter {
         if (s == null) return;
         final Runnable go = new Runnable() { public void run() { if (save.copyFrom(slot, null, null)) resumeSaved(); } };
         final String camp = s.campaign;
+        if (s.spec.campaignRegion.isEmpty()) { // 다른 모드의 판으로 갈아타면 하던 캠페인 판은 진 것
+            SaveStore.Saved now = save.exists() ? save.load() : null; final Campaign lost = forfeited(now);
+            if (lost != null) {
+                Confirm.ask(stage, theme, "하던 판이 있어요", forfeitText(now, lost, "불러오기"), "불러오기", new Runnable() { public void run() { CampaignStore.save(lost); go.run(); } });
+                return;
+            }
+        }
         if (camp == null || camp.equals(CampaignStore.text())) { replaceSave("불러오기", go); return; }
         final Runnable back = new Runnable() { public void run() { CampaignStore.write(camp); go.run(); } };
         if (!CampaignStore.exists()) { replaceSave("불러오기", back); return; }
@@ -375,7 +409,7 @@ public class IslandApp extends ApplicationAdapter {
     private void resumeSaved() {
         SaveStore.Saved s = save.load();
         if (s == null || s.spec == null) { save.delete(); showStartMenu(); return; }
-        resumeAnswers = s.answers;
+        resumeAnswers = s.answers.isEmpty() ? null : s.answers;
         info.resetLog();
         start.setVisible(false);
         coach.begin(s.spec.teach); tipQueue.clear();
@@ -449,7 +483,7 @@ public class IslandApp extends ApplicationAdapter {
         stage.addActor(fx); mapArea.below(fx.chip);
         resultScreen = new ResultScreen(theme); stage.addActor(resultScreen);
         start = new StartScreen(theme, catalog, profile, new StartScreen.Listener() {
-            @Override public void start(final GameSpec spec) { replaceSave("새로 시작", new Runnable() { public void run() { begin(spec); } }); }
+            @Override public void start(GameSpec spec) { startNew(spec); }
             @Override public void resume() { resumeSaved(); }
             @Override public void settings() { toggleInfo(InfoOverlay.SETTINGS); }
             @Override public SaveStore.Saved slot(int i) { return savedSlot(i); }

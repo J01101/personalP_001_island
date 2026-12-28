@@ -1842,7 +1842,7 @@ public class Game {
                 case "add": if (p[1].equals("strife")) strife += parseIntOr(p[2], 0); if (p[1].equals("beast")) beasts += parseIntOr(p[2], 0); other.add(effectText(op));
                     tokens += p[1].equals("wilds") || p[1].equals("disease") ? 0.8 : l.invaders() > 0 ? 0.8 : 0.3; break;
                 case "gather": { // 옆 땅에 있는 만큼만 끌어온다
-                    int have = 0; for (int a : l.adj) for (String k : kindsFor(p[1])) have += byId.get(a).count(k);
+                    int have = 0; for (int a : l.adj) for (String k : kindsFor(p[1])) if (!crossesBack(byId.get(a), l, k)) have += byId.get(a).count(k);
                     int g = Math.min(n, have);
                     if (g == 0) { other.add("끌어올 " + j(kindName(p[1]), "이") + " 없음"); break; }
                     if (p[1].equals("native")) nat += g;
@@ -1961,7 +1961,8 @@ public class Game {
             }
             int k = io.ask(ask);
             if (k < 0) return;
-            List<Land> adj = new ArrayList<>(); for (int a : l.adj) adj.add(byId.get(a));
+            List<Land> adj = new ArrayList<>(); for (int a : l.adj) if (!crossesBack(l, byId.get(a), kinds.get(k))) adj.add(byId.get(a));
+            if (adj.isEmpty()) { io.println("  [" + l.id + "] 밀어낼 곳 없음 (지나온 지역으로는 못 밀어냄)"); return; }
             boolean nat = kinds.get(k).equals("native");
             Land to = pickLand(adj, j(kindName(kinds.get(k)), "을") + " 어디로 밀어낼까요?",
                     nat ? (x -> x.invaders() * 1.0) : (x -> -targetScore(x) - x.natives - sumPresence(x) - (x.blight > 0 ? 2 : 0)));
@@ -1977,7 +1978,7 @@ public class Game {
             List<Land> src = new ArrayList<>(); List<String> kind = new ArrayList<>(); List<String> names = new ArrayList<>();
             for (int a : l.adj) {
                 Land x = byId.get(a);
-                for (String k : kindsFor(type)) if (x.count(k) > 0) { src.add(x); kind.add(k); names.add("[" + x.id + "] " + x.def.name + "의 " + kindName(k)); }
+                for (String k : kindsFor(type)) if (x.count(k) > 0 && !crossesBack(x, l, k)) { src.add(x); kind.add(k); names.add("[" + x.id + "] " + x.def.name + "의 " + kindName(k)); }
             }
             if (src.isEmpty()) return;
             Io.Ask ask = new Io.Ask("[" + l.id + "] 로 끌어올 말 (" + (i + 1) + "/" + n + "):");
@@ -2425,6 +2426,8 @@ public class Game {
     boolean pickOther = true;
     /** 혼란 카드 "주민의 결의"가 반격할 수 있는 땅만 내밀고 안 싸울 수도 있는지 (예전 저장은 아니었음) */
     boolean fightPick = true;
+    /** 길 고르기에서 침식을 지나온 지역으로 못 옮기는지 (예전 저장은 옮길 수 있었음) */
+    boolean keepAhead = true;
     /** 길 고르기의 거래에서 오는 침식을 새 지역에만 놓는지 (예전 저장은 방금 되찾은 지역에도 놓았음) */
     boolean dealAhead = true;
     /** 옛 기록 재생용: 끄면 후반 압박이 late_explore_from_round 를 기다리지 않음 */
@@ -3008,6 +3011,7 @@ public class Game {
             if (lake.holds > 0) ruleNotes.add("성장 대신 공격 1곳을 막을 수 있어요. 지역마다 " + lake.holds + "번");
             if (lake.lateExtra > 0) ruleNotes.add("한 지역에 " + lake.lateFrom + "라운드 넘게 머물면 등장하는 땅마다 침식Ⅰ " + lake.lateExtra + "개 더");
             if (lake.leftover > 0) ruleNotes.add("지나온 지역에 침식이 남아 있으면 지역마다 " + lake.center.name + "에 침식Ⅱ " + lake.leftover + "개 더");
+            ruleNotes.add("침식은 지나온 지역으로 옮길 수 없어요");
             ruleNotes.add("얼룩이 " + run.limit + "칸을 넘으면 끝나요");
             ruleNotes.add("지도의 지역을 누르면 룰과 보상이 보여요");
             return;
@@ -3092,6 +3096,10 @@ public class Game {
     /** 이벤트·혼란 카드도 지나온 지역에는 닿지 않음 (예전 저장을 이을 때만 닿음) */
     private boolean still(Land l) { return pastStill && frozen(l); }
     boolean frozen(Land l) { return lake != null && lake.route != null && !lake.inFront(l.id); }
+    /** 길 고르기: 침식을 다른 지역에서 지나온 지역으로 옮기는 것. 되찾을 침식에서 거저 빠지므로 막는다 (같은 지역 안과 지금 지역으로 옮기기는 됨) */
+    private boolean crossesBack(Land from, Land to, String kind) {
+        return keepAhead && Arrays.asList(KINDS).contains(kind) && frozen(to) && lake.regionOf(from.id) != lake.regionOf(to.id);
+    }
     /** 지금 지역의 룰이 rule 인지 */
     private boolean inRule(String rule) { return route() != null && route().trait(lake.front()).rule.equals(rule); }
     /** 거대 버섯이 있는 땅은 카드 숫자와 침식의 공격이 2배 */
@@ -3231,7 +3239,7 @@ public class Game {
         List<Land> out = new ArrayList<>(); id = id.substring(5);
         for (Land l : lands) switch (id) {
             case HORN: if (!frozen(l) && l.natives > 0) out.add(l); break;
-            case Route.CROQUET: if (l.invaders() > 0 && !l.adj.isEmpty()) out.add(l); break;
+            case Route.CROQUET: if (l.invaders() > 0) for (int a : l.adj) if (!crossesBack(l, byId.get(a), "explorer")) { out.add(l); break; } break;
             case Route.MUSHROOM: if (!frozen(l) && twice(l) == 1) out.add(l); break;
             case Route.RABBIT: if (l.invaders() > 0) out.add(l); break;
             default: break;
@@ -3273,7 +3281,7 @@ public class Game {
             double[] sc = new double[kinds.size()]; String[] why = new String[kinds.size()]; for (int i = 0; i < sc.length; i++) { sc[i] = i + 1; why[i] = "큰 침식부터"; }
             kind = kinds.size() == 1 ? kinds.get(0) : kinds.get(io.choose("칠 침식을 고르세요:", namesOf(kinds), sc, why));
         }
-        final String k = kind; final Land from = l; List<Land> adj = new ArrayList<>(); for (int a : l.adj) if (id.equals(Route.CROQUET) || !frozen(byId.get(a))) adj.add(byId.get(a));
+        final String k = kind; final Land from = l; List<Land> adj = new ArrayList<>(); for (int a : l.adj) if (id.equals(Route.CROQUET) ? !crossesBack(l, byId.get(a), k) : !frozen(byId.get(a))) adj.add(byId.get(a));
         landNoteTitle = t.name; landNote = id.equals(HORN) ? x -> { from.natives--; x.natives++; Land f = stompTarget(); from.natives++; x.natives--; return f == null ? "" : "앨리스가 밟을 땅: " + f.def.name; } : x -> x.invaders() > 0 ? "부딪힘! 둘 다 피해 1" : "옮기기만 함";
         Land to;
         try { to = pickLand(adj, id.equals(HORN) ? "주민을 어디로 부를까요?" : j(kindName(k), "을") + " 어디로 칠까요?", x -> id.equals(HORN) ? hornValue(from, x) : (x.invaders() > 0 ? 3 : 0) - lookahead(x, null) * 0.3); }
