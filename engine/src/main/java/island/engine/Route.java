@@ -50,8 +50,8 @@ public final class Route {
         String rule = "", threat = "", reward = "";
         boolean harsh() { return !threat.isEmpty(); }
     }
-    /** 두 칸을 잇는 길. a·b = 길 끝의 땅 번호 (비전투 칸 쪽은 0), from·to 쪽 끝의 지도 자리 {행, 열} */
-    static final class Road { String from, to; int a, b; float[] aAt, bAt; }
+    /** 두 칸을 잇는 길. a·b = 길 끝의 땅 번호 (비전투 칸 쪽은 0) */
+    static final class Road { String from, to; int a, b; }
 
     // ---- 판이 도는 동안 바뀌지 않는 것 (route.txt 와 씨앗에서)
     private long seed;
@@ -347,7 +347,6 @@ public final class Route {
             Region a = slots.get(x[0]).region, b = slots.get(x[1]).region; Road w = new Road(); w.from = a.id; w.to = b.id;
             LandDef la = nearest(a, b), lb = nearest(b, a);
             w.a = la == null ? 0 : la.id; w.b = lb == null ? 0 : lb.id;
-            w.aAt = la == null ? a.mid() : new float[] {la.row, la.col}; w.bAt = lb == null ? b.mid() : new float[] {lb.row, lb.col};
             k.roads.add(w);
         }
         k.order.add(first); k.path.add(first);

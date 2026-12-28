@@ -510,7 +510,7 @@ class ActionPanel extends Table {
         } else {
             int far = 0; for (Snapshot.LandView l : snap.lands) if (l.past && a.keys.contains(l.id)) far++;
             right.add(Ui.wrap(theme, "노란 땅 " + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
-            if (far > 0) { right.row(); right.add(Ui.wrap(theme, "지나온 지역에도 " + far + "곳. 작은 지도를 누르면 전체가 보여요", "small", Theme.TEXT_DIM)).width(rw).left().padTop(6); }
+            if (far > 0) { right.row(); right.add(Ui.wrap(theme, far == a.keys.size() ? "지나온 지역의 땅이에요" : "지나온 지역에도 " + far + "곳. 지도의 노란 칸을 누르면 펼쳐져요", "small", Theme.TEXT_DIM)).width(rw).left().padTop(6); }
             main = null; // 고르기 전에는 버튼을 비워 둔다 (지도에서 누르면 됨)
         }
         row.add(right).width(rw).height(h);
