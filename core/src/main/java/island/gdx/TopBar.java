@@ -125,9 +125,9 @@ class TopBar extends Table {
     private static String slot(String t) { return "-".equals(t) ? "없음" : t; }
     void update(Snapshot s) {
         threat.setVisible(true);
-        boolean run = s.route != null, mid = run && !s.route.last; // 길 고르기: 마지막 지역 전에는 승리 대신 다음 지역이 열림
+        boolean run = s.route != null, mid = run && !s.route.last; // 길 고르기: 마지막 지역 전에는 승리 대신 다음 칸으로 감
         goalLabel.setText(mid && s.winLeft == 0 ? "지역을 되찾았어요" : s.winGoal.replace("·침식", "·") + " " + s.winLeft + (mid ? "개 없애면 되찾음" : "개 없애면 승리"));
-        if (run) roundLabel.setText((s.route.idx + 1) + "지역 " + s.route.round + "라운드");
+        if (run) roundLabel.setText((s.route.step + 1) + "/" + s.route.count + "칸" + (s.route.moving ? "" : " " + s.route.round + "라운드"));
         else roundLabel.setText(s.round + (s.holdRounds > 0 ? "/" + s.holdRounds : "") + "라운드");
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 혼란 카드 직전

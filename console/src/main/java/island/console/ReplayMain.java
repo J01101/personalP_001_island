@@ -28,7 +28,7 @@ final class ReplayMain {
         if (recs.isEmpty()) { System.out.println("판 기록이 없어요 (" + PlayRecord.HEAD + " ... " + PlayRecord.TAIL + ")"); return; }
         for (PlayRecord r : recs) {
             System.out.println("== " + r.line());
-            if (r.removed()) { System.out.println("  없어진 모드의 판이라 재생할 수 없어요"); continue; }
+            if (r.removed()) { System.out.println("  없어진 모드나 예전 지도의 판이라 재생할 수 없어요"); continue; }
             System.out.println("  기록: " + r.result);
             System.out.println("  라운드: " + String.join(" ", r.rounds));
             Once pc = new Once(data, r, false, log), one = pc;

@@ -54,7 +54,9 @@ public final class Snapshot {
     /** 길 고르기: 열린 지역과 지금 지역, 갈림길 (다른 모드는 null) */
     public RouteView route;
     public static final class RouteView {
-        /** 지금 지역 번호 (0부터), 들르는 지역 수, 그 지역의 몇 번째 라운드. last = 지금이 마지막 지역 (되찾으면 완주) */
+        /** 지금 있는 칸의 순서 (0부터, 비전투 칸 포함) */
+        public int step; /** 지역을 되찾고 다음 칸으로 가는 중 (비전투 칸에 있을 때도) */ public boolean moving;
+        /** 지금 싸우는 지역 번호 (0부터), 한 판에서 들르는 칸 수, 그 지역의 몇 번째 라운드. last = 지금이 마지막 지역 (되찾으면 완주) */
         public int idx, count, round; public String front; public boolean last;
         public final List<RegionView> regions = new ArrayList<>();
         /** 지나온 다리로 이어지는 땅 두 곳씩 */
@@ -64,20 +66,20 @@ public final class Snapshot {
         /** 이 땅이 있는 지역에 남은 침식 수 */
         public int left(int land) { for (RegionView r : regions) if (r.lands.contains(land)) return r.left; return 0; }
     }
-    /** 길 하나: 다리 끝 두 칸 {행, 열}, 길 위의 장소, 지나온 길인지, 아직 갈 수 있는지 */
-    public static final class RoadView { public int[] a, b; public String place; public boolean passed, open; }
+    /** 길 하나: 양 끝 자리 {행, 열}, 지나온 길인지, 아직 갈 수 있는지 */
+    public static final class RoadView { public float[] a, b; public boolean passed, open; }
     /** 지역 하나: cells = {행, 열} (LandView 와 같은 좌표) */
-    public static final class RegionView { public String id, name; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; /** 거친 지역, 이제 갈 수 없는 지역, 설명 줄들 */ public boolean harsh, gone; public List<String> info = new ArrayList<>(); public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
+    public static final class RegionView { public String id, name; /** 비전투 칸의 종류 (빈 글 = 전투 지역), 지금 있는 칸, 한가운데 자리 {행, 열} */ public String stop = ""; public boolean here; public float[] mid; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; /** 거친 지역, 이제 갈 수 없는 지역, 설명 줄들 */ public boolean harsh, gone; public List<String> info = new ArrayList<>(); public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
     private static RouteView route(Game g) {
         RouteView v = new RouteView(); Route k = g.route;
-        v.idx = k.idx(); v.count = Route.STEPS; v.round = k.roundIn(g.round); v.last = k.atCenter();
+        v.idx = k.idx(); v.count = k.steps(); v.step = k.here().layer; v.moving = k.cleared && !k.atCenter(); v.round = k.roundIn(g.round); v.last = k.atCenter();
         v.leftover = k.leftover; v.end = k.center.name; v.front = k.front().name;
         for (Route.Region r : k.all()) {
-            RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.open = k.order.contains(r); w.front = r == k.front();
+            RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.stop = r.stop; w.mid = r.mid(); w.here = r == k.here(); w.open = k.path.contains(r); w.front = r == k.front();
             for (LandDef d : r.lands) if (g.byId.containsKey(d.id)) w.left += g.byId.get(d.id).invaders();
-            w.calm = w.open && w.left == 0 && (!w.front || k.cleared);
-            for (LandDef d : r.lands) { w.cells.add(new int[]{d.row, d.col}); w.lands.add(d.id); }
-            w.harsh = k.trait(r).harsh(); w.gone = !w.open && !k.reach(k.front().id, r.id); w.info = k.info(r);
+            w.calm = w.open && r.battle() && w.left == 0 && (!w.front || k.cleared);
+            w.cells.addAll(r.cells); for (LandDef d : r.lands) w.lands.add(d.id);
+            w.harsh = k.trait(r).harsh(); w.gone = !w.open && !k.reach(k.here().id, r.id); w.info = k.info(r);
             v.regions.add(w);
         }
         v.note = k.cleared ? "" : g.roundNote();
@@ -87,16 +89,15 @@ public final class Snapshot {
         else if (!k.cleared && k.lateExtra > 0 && k.roundIn(g.round) == k.lateFrom) more.add("다음 라운드부터 등장하는 땅마다 침식Ⅰ " + k.lateExtra + "개 더");
         v.threat = String.join("\n", more);
         for (String x : k.legacies) v.legacies.add(Route.legacy(x));
+        v.bridges.addAll(k.bridges);
         for (Route.Road r : k.roads) {
-            RoadView w = new RoadView(); w.a = cell(k, r.a); w.b = cell(k, r.b); w.place = Route.placeName(r.place);
-            int i = k.order.indexOf(k.byId(r.from)); w.passed = i >= 0 && i + 1 < k.order.size() && k.order.get(i + 1).id.equals(r.to);
-            w.open = !w.passed && k.reach(k.front().id, r.from);
-            if (w.passed) v.bridges.add(new int[]{r.a, r.b});
+            RoadView w = new RoadView(); w.a = r.aAt; w.b = r.bAt;
+            int i = k.path.indexOf(k.byId(r.from)); w.passed = i >= 0 && i + 1 < k.path.size() && k.path.get(i + 1).id.equals(r.to);
+            w.open = !w.passed && k.reach(k.here().id, r.from);
             v.roads.add(w);
         }
         return v;
     }
-    private static int[] cell(Route k, int land) { for (LandDef d : k.regionOf(land).lands) if (d.id == land) return new int[]{d.row, d.col}; return null; }
     private static String mark(Game g, Land l) {
         Route r = g.route; if (r == null) return "";
         if (l.id == r.mushroom || l.id == r.spore) return "버섯 ×2";

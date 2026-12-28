@@ -1,20 +1,23 @@
-# 길 고르기 (메인 게임): 재판정에서 시작해 갈림길을 두 번 지나 토끼굴에서 끝나는 한 판.
+# 길 고르기 (메인 게임): 재판정에서 시작해 갈림길 네 층을 지나 토끼굴에서 끝나는 한 판 (1-3-3-3-3-1).
+# 갈림길 12칸은 전투 지역 6곳과 비전투 칸 6곳. 판마다 섞고, 어느 길로 가도 중간 전투가 1~3번이 되게 한다 (Route.arrange).
 # 지역 이름과 장면 글은 campaign.txt (name 을 적으면 그 이름).
 # [route]
-#   지역은 되찾아야만 넘어간다 (라운드 제한 없음). late_from / late_extra : 한 지역에 이 라운드보다 오래 머물면 등장하는 땅마다 침식Ⅰ 이만큼 더, stages : 순서대로 현실 카드 단계
-#   limit : 얼룩 한도, cards : 가질 수 있는 카드 수, entry_explorer : 새 지역이 열릴 때 경계마다 침식Ⅰ, hp : 순서대로 침식Ⅱ·Ⅲ 체력 +
+#   지역은 되찾아야만 넘어간다 (라운드 제한 없음). late_from / late_extra : 한 지역에 이 라운드보다 오래 머물면 등장하는 땅마다 침식Ⅰ 이만큼 더, stages : 층마다 현실 카드 단계 (시작부터 토끼굴까지 6개)
+#   limit : 얼룩 한도, cards : 가질 수 있는 카드 수, entry_explorer : 새 지역이 열릴 때 경계마다 침식Ⅰ, hp : 층마다 침식Ⅱ·Ⅲ 체력 + (6개)
 #   refresh : 1 이면 새 지역에서 버린 카드를 손으로, leftover : 침식이 남은 지나온 지역마다 토끼굴에 더 나오는 침식Ⅱ
-#   deep_major : 1 이면 두 번째 갈림길에서 대형 카드 3장 중 1장
+#   stops : 비전투 칸의 종류와 수. rest 쉼터 / treasure 보물 / upgrade 카드 강화 / deal 거래
+#   deep_from : 이 층부터 깊은 곳 (아래 둘이 적용됨). deep_major : 1 이면 깊은 지역을 되찾을 때 대형 카드 3장 중 1장도
 #   harsh_hp / harsh_entry : 거친 지역에서 침식Ⅱ·Ⅲ 체력 / 열릴 때 경계마다 침식Ⅰ 이만큼 더
-#   deep_towns : 두 번째 갈림길의 지역마다 침식Ⅱ 더
+#   deep_towns : 깊은 지역마다 침식Ⅱ 더
+#   size_natives / size_towns : 4·5·6칸짜리 지역에서 주민과 침식Ⅱ를 이만큼 더 (작은 지역이 쉽고 넓은 지역이 어려워지지 않게)
 # [growth] : 이 모드에서만 바꾸는 수호자의 성장 선택지
 # [settings] : 이 모드에서만 settings.txt 를 덮어쓰는 값
-# [slot] : 지도의 자리. layer 0 = 시작, 1·2 = 갈림길, 3 = 마지막. cells = 행,열 (odd-r: 홀수 행은 반 칸 오른쪽). 앞의 3칸이 경계
-# [region] : 자리에 들어갈 지역. 갈림길의 지역은 판마다 섞는다 (갈림길마다 룰 없는 지역 하나)
-#   rule : croquet / tea / mushroom / rabbithouse (없으면 평범한 지역), land : 지형|이름 (slot 의 cells 순서)
-#   forts·towns·explorers·natives : 시작 말 수 (자리는 판마다 섞음)
-# [link] road : 이어진 두 자리와 다리 끝의 칸 번호 (0부터) "a1.1-b1.4"
-# [person] : 길 위에서 거래하는 인물 (판마다 한 명 무작위). line : 한 마디, option=id|이름|효과|설명
+# [slot] : 지도의 자리. layer 0 = 시작, 1~4 = 갈림길 (층마다 3자리, 왼쪽부터), 5 = 마지막. at = 왼쪽 위 칸의 행,열 (odd-r: 홀수 행은 반 칸 오른쪽. 행은 짝수)
+# [shape] : 지역의 모양. cells = 자리에서의 행,열 (행은 0~2, 열은 0~2). 앞의 3칸이 경계. 모든 칸이 이어져 있어야 한다. 중간 지역은 판마다 4·5·6칸이 두 곳씩
+# [region] : 자리에 들어갈 지역. 갈림길의 지역은 판마다 섞는다. at : start = 시작 지역, end = 마지막 지역
+#   rule : croquet / tea / mushroom / rabbithouse (없으면 평범한 지역), land : 지형|이름. 여섯째는 6칸짜리 모양일 때만 쓰고, 4칸이면 겹치는 지형 하나를 뺀다
+#   forts·towns·explorers·natives : 시작 말 수 (자리는 판마다 섞음. 중간 지역은 땅 수에 맞춰 조금 바뀜)
+# [person] : 거래 칸의 인물 (판마다 한 명 무작위). line : 한 마디, option=id|이름|효과|설명
 #   효과 (; 로 여러 개): blight:N (얼룩 ±) / major (대형 3장 중 1장 받기) / minor (소형 3장 중 1장 받기) / lose (가진 카드 1장 버리기)
 #     남은 판 내내: limit:N (얼룩 한도 ±) / income:N plays:N (매 라운드 에너지·카드 수) / energy:N (새 지역마다 에너지) / presence:N (새 지역마다 꿈조각)
 #                   enemy:N (새 지역마다 경계에 침식Ⅰ N)
@@ -23,17 +26,21 @@
 [route]
 late_from=4
 late_extra=1
-stages=1,3,3,3
+stages=1,3,3,3,3,3
 limit=5
 cards=10
 entry_explorer=3
 deep_towns=3
-hp=0,0,1,3
+hp=0,0,0,1,1,3
 refresh=1
 leftover=1
+deep_from=3
 deep_major=1
+stops=rest:2,treasure:2,upgrade:1,deal:1
 harsh_hp=1
 harsh_entry=1
+size_natives=-2,0,3
+size_towns=1,0,-1
 
 # 급한 불 끄기: 공격받을 땅이 있을 때 모든 수호자에게 더해지는 선택지 (성장 대신). hold:N = 지역마다 N번
 [growth]
@@ -57,61 +64,124 @@ late_explore_extra=0
 [slot]
 id=start
 layer=0
-cells=10,4 10,5 10,6 11,4 11,5
+at=20,6
 
 [slot]
 id=a1
 layer=1
-cells=7,0 7,1 7,2 8,1 8,2
+at=16,0
 
 [slot]
 id=a2
 layer=1
-cells=7,4 7,5 7,6 8,5 8,6
+at=16,6
 
 [slot]
 id=a3
 layer=1
-cells=7,8 7,9 7,10 8,9 8,10
+at=16,12
 
 [slot]
 id=b1
 layer=2
-cells=4,0 4,1 4,2 5,0 5,1
+at=12,0
 
 [slot]
 id=b2
 layer=2
-cells=4,4 4,5 4,6 5,4 5,5
+at=12,6
 
 [slot]
 id=b3
 layer=2
-cells=4,8 4,9 4,10 5,8 5,9
+at=12,12
+
+[slot]
+id=c1
+layer=3
+at=8,0
+
+[slot]
+id=c2
+layer=3
+at=8,6
+
+[slot]
+id=c3
+layer=3
+at=8,12
+
+[slot]
+id=d1
+layer=4
+at=4,0
+
+[slot]
+id=d2
+layer=4
+at=4,6
+
+[slot]
+id=d3
+layer=4
+at=4,12
 
 [slot]
 id=end
-layer=3
-cells=0,4 0,5 1,3 1,4 1,5 2,4 2,5
+layer=5
+at=0,6
 
-[link]
-road=start.0-a1.4
-road=start.1-a2.3
-road=start.2-a3.3
-road=a1.1-b1.4
-road=a1.2-b2.3
-road=a2.0-b1.4
-road=a2.1-b2.4
-road=a2.2-b3.3
-road=a3.0-b2.4
-road=a3.1-b3.4
-road=b1.2-end.5
-road=b2.0-end.5
-road=b3.0-end.6
+# 4 마름모
+[shape]
+cells=0,1 1,0 1,1 2,1
+
+# 4 비탈길
+[shape]
+cells=0,0 1,0 1,1 2,2
+
+# 4 부채
+[shape]
+cells=0,0 0,1 0,2 1,1
+
+# 5 위가 넓음
+[shape]
+cells=0,0 0,1 0,2 1,0 1,1
+
+# 5 모래시계
+[shape]
+cells=0,0 0,1 1,0 2,0 2,1
+
+# 5 바람개비
+[shape]
+cells=0,1 1,0 1,1 1,2 2,2
+
+# 5 갈고리
+[shape]
+cells=0,1 0,2 1,0 2,0 2,1
+
+# 6 두 줄
+[shape]
+cells=0,0 0,1 1,0 1,1 2,0 2,1
+
+# 6 고리 (가운데가 빔)
+[shape]
+cells=0,1 0,2 1,0 1,2 2,1 2,2
+
+# 6 깔때기
+[shape]
+cells=0,0 0,1 0,2 1,0 1,1 2,1
+
+# 6 계단
+[shape]
+cells=0,1 1,0 1,1 2,0 2,1 2,2
+
+# 7 토끼굴
+[shape]
+cells=0,0 0,1 1,-1 1,0 1,1 2,0 2,1
 
 [region]
 id=court
-layer=0
+at=start
 forts=1
 towns=1
 explorers=1
@@ -134,6 +204,7 @@ land=정원|크로켓 잔디밭
 land=체스판|고슴도치 굴
 land=웅덩이|홍학 망치 창고
 land=버섯숲|흰 장미 화단
+land=체스판|여왕의 관람석
 
 [region]
 id=tea
@@ -147,6 +218,7 @@ land=웅덩이|당밀 우물
 land=체스판|긴 식탁
 land=버섯숲|겨울잠쥐의 찻주전자
 land=체스판|깨진 찻잔 더미
+land=정원|빈 의자 줄
 
 [region]
 id=mushroom
@@ -160,6 +232,7 @@ land=웅덩이|물담배 그늘
 land=버섯숲|돼지 아기 숲길
 land=정원|후추 연기 골목
 land=버섯숲|커지는 쪽
+land=체스판|작아지는 쪽
 
 [region]
 id=rabbithouse
@@ -173,6 +246,7 @@ land=정원|오이 온상
 land=웅덩이|자갈 비 내린 뜰
 land=버섯숲|강아지 엉겅퀴밭
 land=체스판|작은 창문
+land=정원|빌이 떨어진 화단
 
 [region]
 id=meadow
@@ -186,6 +260,7 @@ land=버섯숲|낮은 울타리
 land=웅덩이|개구리 연못
 land=체스판|갈림길 이정표
 land=정원|클로버 풀밭
+land=웅덩이|이슬 고인 못
 
 [region]
 id=lane
@@ -199,10 +274,11 @@ land=체스판|낡은 돌다리
 land=정원|빈 벤치
 land=웅덩이|얕은 개울
 land=버섯숲|밤나무 그늘
+land=체스판|이끼 낀 돌계단
 
 [region]
 id=hole
-layer=3
+at=end
 forts=1
 towns=2
 explorers=1

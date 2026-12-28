@@ -662,7 +662,7 @@ public class IslandApp extends ApplicationAdapter {
     void showRegion(String id) {
         if (snap == null || snap.route == null) return;
         for (Snapshot.RegionView r : snap.route.regions) if (r.id.equals(id))
-            tipPopup.show(r.name + (r.open || r.info.size() < 2 ? "" : r.harsh ? " · 거친 지역" : " · 순한 지역"), Theme.HIGHLIGHT, r.info, null);
+            tipPopup.show(r.name + (r.open || !r.stop.isEmpty() || r.info.size() < 3 ? "" : r.harsh ? " · 거친 지역" : " · 순한 지역"), Theme.HIGHLIGHT, r.info, null);
     }
 
     /** 땅 정보 창 */

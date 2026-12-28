@@ -38,7 +38,7 @@ class GoalPopup extends Table {
         if (s.holdRounds > 0) row("버티기", s.holdRounds + "라운드까지 버티면 승리", "지금 " + s.round + "라운드", false);
         line("혼란 " + s.fearCap + "칸이 차면 혼란 카드 1장 (모은 카드 " + s.terrorEarned + "장)" + (s.route != null ? ". 다음 지역에서도 이어져요" : ""));
         if (s.route != null) {
-            line(s.route.last ? "위 조건을 채우면 완주예요 (지금 " + s.route.round + "라운드째)" : "위는 " + s.route.front + "를 되찾는 조건이에요. 되찾아야 다음 지역으로 가요 (지금 " + s.route.round + "라운드째)");
+            line(s.route.last ? "위 조건을 채우면 완주예요 (지금 " + s.route.round + "라운드째)" : "위는 " + s.route.front + "를 되찾는 조건이에요. 되찾아야 다음 칸으로 가요 (지금 " + s.route.round + "라운드째)");
             for (String[] l : s.route.legacies) line("유산 · " + l[0] + ": " + l[1]);
             line("얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배");
         } else line(s.blightFlipped ? "바랜 얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배" : "얼룩 " + s.blightCap + "칸이 차고 더 생기면 나라가 바래요");
