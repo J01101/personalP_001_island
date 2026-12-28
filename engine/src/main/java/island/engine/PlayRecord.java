@@ -162,7 +162,7 @@ public final class PlayRecord {
     private static Setup.Options baseOptions(DataSource ds, Map<String, String> m, String campaignSave) {
         if ("true".equals(m.get("route"))) {
             long seed = Long.parseLong(m.getOrDefault("seed", "0"));
-            return Integer.parseInt(m.getOrDefault("rules", "1")) < 20 ? Route.optionsBefore20(ds, m.get("spirits"), seed) : Route.options(ds, m.get("spirits"), seed);
+            return Route.options(ds, m.get("spirits"), seed, m.getOrDefault("rules", "1"));
         }
         if (removed(m)) throw new IllegalStateException("없어진 모드의 판이라 다시 만들 수 없어요");
         String campaignRegion = m.getOrDefault("campaign", ""); boolean lesson = Boolean.parseBoolean(m.getOrDefault("teach", "false"));

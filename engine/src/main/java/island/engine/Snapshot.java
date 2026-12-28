@@ -18,8 +18,10 @@ public final class Snapshot {
         public int fearHere;
         public int[] presence;
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
-        /** 길 고르기의 지역 룰 표시: "버섯 ×2", "다음 버섯", "밟을 땅" (없으면 빈 글) */
+        /** 길 고르기의 지역 룰 표시: "버섯 ×2", "다음 버섯", "밟을 땅", "넘칠 땅" 등. 여러 개면 줄바꿈 (없으면 빈 글) */
         public String mark = "";
+        /** 비좁은 집: 라운드 끝에 여기서 밀려날 침식과 갈 땅 (없으면 빈 글) */
+        public String spill = "";
         /** 길 고르기의 지나온 지역: 침식이 남아 있어도 움직이지 않음 */
         public boolean past;
         /** 다가올 공격에 얼룩이 안 생김 (공격이 막혔거나, 침식이 없거나, 방어 뺀 피해가 얼룩 기준보다 작음) */
@@ -103,11 +105,6 @@ public final class Snapshot {
         }
         return v;
     }
-    private static String mark(Game g, Land l) {
-        Route r = g.route; if (r == null) return "";
-        if (l.id == r.mushroom || l.id == r.spore) return "버섯 ×2";
-        return l.id == r.mushroomNext ? "다음 버섯" : l == g.stompTarget() ? "밟을 땅" : "";
-    }
     public static final class SpiritView {
         public int idx; public String name;
         /** 고유 규칙 한 줄 ("[이름] 설명"), 없으면 "" */
@@ -178,14 +175,14 @@ public final class Snapshot {
             v.wilds = l.wilds; v.disease = l.disease; v.strife = l.strife; v.beasts = l.beasts;
             v.presence = l.presence.clone();
             boolean rest = g.aliceRests() && !g.phase.equals("slow"); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
-            v.ravageNext = !rest && g.ravageSlot != null && g.matchesCard(l, g.ravageSlot);
-            v.buildNext = !rest && g.buildSlot != null && g.matchesCard(l, g.buildSlot); v.mark = mark(g, l); v.past = g.frozen(l);
+            v.ravageNext = !rest && g.hits(l);
+            v.buildNext = !rest && g.grows(l); v.mark = g.mark(l); v.spill = g.spillText(l); v.past = g.frozen(l);
             v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
             int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;
             if (ahead != null) { v.ravageHit = ahead[0]; v.ravageNatives = ahead[2]; v.ravageSpread = ahead[1] > 0 && l.blight > 0 && g.cascades(); }
             if (ahead != null && ahead[1] > 0) {
-                s.ravageBlights += v.ravageSpread ? 2 : 1;
+                s.ravageBlights += (v.ravageSpread ? 2 : 1) + (g.hitsTwice(l) ? 1 : 0);
                 v.ravageDream = new int[l.presence.length];
                 for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.special(sp, "relight") && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
             }

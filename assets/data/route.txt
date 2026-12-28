@@ -5,6 +5,8 @@
 #   지역은 되찾아야만 넘어간다 (라운드 제한 없음). late_from / late_extra : 한 지역에 이 라운드보다 오래 머물면 등장하는 땅마다 침식Ⅰ 이만큼 더, stages : 층마다 현실 카드 단계 (시작부터 토끼굴까지 6개)
 #   limit : 얼룩 한도, cards : 가질 수 있는 카드 수, entry_explorer : 새 지역이 열릴 때 경계마다 침식Ⅰ, hp : 층마다 침식Ⅱ·Ⅲ 체력 + (6개)
 #   refresh : 1 이면 새 지역에서 버린 카드를 손으로, leftover : 침식이 남은 지나온 지역마다 토끼굴에 더 나오는 침식Ⅱ
+#   crowd : 토끼의 집에서 침식이 이만큼 모인 땅은 라운드 끝에 넘침 (한 개 모자라게 남고 나머지는 옆 땅으로, 피해 1)
+#   reality_every : 토끼굴에서 이 라운드마다 현실화 하나 (0 = 없음), reality_explorer : 강제 현실화로 나오는 침식Ⅰ
 #   stops : 비전투 칸의 종류와 수. rest 쉼터 / treasure 보물 / upgrade 카드 강화 / deal 거래
 #   deep_from : 이 층부터 깊은 곳 (아래 둘이 적용됨). deep_major : 1 이면 깊은 지역을 되찾을 때 대형 카드 3장 중 1장도
 #   harsh_hp / harsh_entry : 거친 지역에서 침식Ⅱ·Ⅲ 체력 / 열릴 때 경계마다 침식Ⅰ 이만큼 더
@@ -34,6 +36,9 @@ deep_towns=3
 hp=0,0,0,1,1,3
 refresh=1
 leftover=1
+crowd=4
+reality_every=2
+reality_explorer=2
 deep_from=3
 deep_major=1
 stops=rest:2,treasure:2,upgrade:1,deal:1
