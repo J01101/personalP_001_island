@@ -841,7 +841,10 @@ public class MapView extends Actor {
         if (l.forts > 0) t.add(new Tag(named("침식Ⅲ", l.forts), C_FORT, Color.WHITE, "piece_fort", l.forts, snap.foeHp[2], 3));
         int stack = l.towns + l.forts; // 한 땅에 쌓이면 지는 규칙: 3개 이하로 남으면 늘 보임
         if (snap.stackLimit > 0 && stack >= snap.stackLimit - 3) t.add(new Tag("쌓임 " + stack + "/" + snap.stackLimit, Theme.RAVAGE, Color.WHITE, null, stack));
-        if (!l.mark.isEmpty()) { Tag w = new Tag(l.mark, Color.valueOf(l.mark.startsWith("밟") ? "8a2f3f" : l.mark.startsWith("다") ? "4a3a66" : "a0467c"), Color.WHITE, null, 1); w.word = true; t.add(w); }
+        if (!l.mark.isEmpty()) for (String m : l.mark.split("\n")) {
+            String c = m.startsWith("밟") || m.startsWith("넘") ? "8a2f3f" : m.startsWith("다") || m.startsWith("밀") ? "4a3a66" : m.startsWith("버") ? "a0467c" : "35566e"; // 나머지는 현실화
+            Tag w = new Tag(m, Color.valueOf(c), Color.WHITE, null, 1); w.word = true; t.add(w);
+        }
         t.add(null);
         if (l.natives > 0) t.add(new Tag(named("주민", l.natives), C_NATIVE, Color.BLACK, "piece_native", l.natives));
         if (l.blight > 0) t.add(new Tag(named("얼룩", l.blight), C_BLIGHT, Color.valueOf("d9b38c"), "piece_blight", l.blight));

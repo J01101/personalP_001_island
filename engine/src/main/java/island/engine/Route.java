@@ -66,6 +66,10 @@ public final class Route {
     int limit, cards, entryExplorer; int[] stages;
     /** 한 지역에 lateFrom 라운드보다 오래 머물면 등장하는 땅마다 침식Ⅰ + / 지역마다 급한 불 끄기 횟수 / 침식이 남은 지역마다 토끼굴에 더 나오는 침식Ⅱ / 새 지역에서 버린 카드를 돌려받는지 / 이 층부터 되찾을 때 대형 카드도 고름 (0 = 없음) */
     int lateFrom, lateExtra, holds, leftover, refresh, deepMajor;
+    /** 비좁은 집: 침식이 이만큼 모인 땅은 라운드 끝에 넘침 / 토끼굴: 이 라운드마다 현실화 (0 = 없음), 강제 현실화의 침식Ⅰ */
+    int crowd, realityEvery, realityExplorers;
+    /** 규칙 21 전의 저장: 짓밟기가 토끼의 집에 있고 (침식을 모두 없앰) 비좁은 집과 현실화가 없음 */
+    boolean stompHouse;
     /** 이 모드에서만 바꾸는 성장 선택지 (수호자 id → 줄들) */
     final Map<String, List<String>> growth = new HashMap<>();
     /** growth 에서 모든 수호자에게 더하는 급한 불 끄기 */
@@ -96,6 +100,8 @@ public final class Route {
     final Set<String> used = new HashSet<>();
     /** 거대 버섯이 있는 땅과 다음에 갈 땅 (없으면 -1), 포자로 심은 땅 (이번 라운드만) */
     int mushroom = -1, mushroomNext = -1, spore = -1;
+    /** 이번 라운드에 앨리스가 쓸 현실화 (Game.BUILD 등, 없거나 쓴 뒤면 -1)와 그 땅 */
+    int reality = -1, realityAt;
     /** 멈춘 시계: 이번 라운드 앨리스의 차례를 건너뜀 */
     boolean stopped;
     /** 앨리스의 차례가 이번 라운드의 두 번째인지 (다과회) */
@@ -115,12 +121,13 @@ public final class Route {
             case "major": return "대형 카드 1장"; case "transform": return "대표 카드 바꾸기"; case "presence": return "꿈조각 2개"; default: return "카드 2장 강화";
         }
     }
-    static String ruleText(String r) {
+    String ruleText(String r) {
         switch (r) {
             case CROQUET: return "밀린 침식이 계속 굴러가요. 부딪히면 둘 다 피해 1, 맞은 침식도 굴러가요. 라운드마다 홍학 망치 1번";
             case TEA: return "홀수 라운드는 앨리스가 쉬고, 짝수 라운드는 두 번 와요";
             case MUSHROOM: return "거대 버섯 땅에서는 카드 숫자도, 침식의 공격도 2배. 버섯은 라운드마다 옮겨 가요";
-            case RABBIT: return "라운드 끝마다 앨리스가 주민이 가장 많은 땅을 밟아요. 침식은 사라지고 얼룩 1. 라운드마다 나팔로 주민 1명을 옮겨요";
+            case RABBIT: if (!stompHouse) return "라운드 끝에 침식이 " + crowd + "개 이상인 땅은 " + (crowd - 1) + "개만 남아요. 나머지는 옆 땅으로 밀려나며 피해 1";
+                return "라운드 끝마다 앨리스가 주민이 가장 많은 땅을 밟아요. 침식은 사라지고 얼룩 1. 라운드마다 나팔로 주민 1명을 옮겨요";
             default: return "특별한 룰 없음";
         }
     }
@@ -146,7 +153,13 @@ public final class Route {
     List<String> info(Region r) {
         if (!r.battle()) return new ArrayList<>(Arrays.asList(placeText(r.stop), "싸우지 않는 칸이에요"));
         List<String> l = new ArrayList<>(); Trait t = traits.get(r.id);
-        if (t == null) { l.add(r.center ? "마지막 지역, 되찾으면 완주" : "시작 지역. 특별한 룰 없음"); if (r.hp > 0) l.add(hpText(r)); return l; }
+        if (t == null) {
+            l.add(r.center ? "마지막 지역, 되찾으면 완주" : "시작 지역. 특별한 룰 없음");
+            if (r.center && !stompHouse) {
+                l.add("라운드 끝마다 앨리스가 주민이 가장 많은 땅을 밟아요. 침식Ⅰ은 사라지고 얼룩 1. 나팔로 주민 1명을 옮길 수 있어요");
+                if (realityEvery > 0) l.add(realityEvery + "라운드마다 앨리스가 현실화를 써요. 공격, 강화, 등장 중 하나가 늘고, 라운드 시작에 알려 줘요");
+            }
+            if (r.hp > 0) l.add(hpText(r)); return l; }
         l.add("룰: " + ruleText(t.rule));
         if (t.harsh()) l.add("위협: " + threatText(t.threat));
         if (r.hp > 0) l.add(hpText(r));
@@ -204,7 +217,7 @@ public final class Route {
     Route fresh() {
         Route k = new Route(); k.seed = seed; k.settings.putAll(settings); k.variants.addAll(variants); k.persons.addAll(persons); k.growth.putAll(growth); k.roads.addAll(roads); k.traits.putAll(traits);
         k.limit = limit; k.cards = cards; k.entryExplorer = entryExplorer; k.stages = stages;
-        k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor;
+        k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor; k.crowd = crowd; k.realityEvery = realityEvery; k.realityExplorers = realityExplorers; k.stompHouse = stompHouse;
         for (Region r : ring) k.ring.add(r.copy());
         k.center = center.copy(); k.battles = battles; k.order.add(k.ring.get(0)); k.path.add(k.ring.get(0));
         return k;
@@ -216,9 +229,11 @@ public final class Route {
     public static Setup.Options options(DataSource ds, String spiritId, long seed, int battles) {
         return options(ds, spiritId, load(ds, Campaign.load(ds), seed), battles);
     }
-    /** 규칙 20 에서 1회차를 쉽게 하기 전의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게) */
-    static Setup.Options optionsBefore20(DataSource ds, String spiritId, long seed) {
-        Route r = load(ds, Campaign.load(ds), seed); r.limit = 5; r.entryExplorer = 3; r.stages[1] = 3;
+    /** 예전 규칙의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게). 20 = 1회차를 쉽게, 21 = 짓밟기를 토끼굴로 옮기고 비좁은 집과 현실화를 넣음 */
+    static Setup.Options options(DataSource ds, String spiritId, long seed, String rules) {
+        int at = Integer.parseInt(rules); Route r = load(ds, Campaign.load(ds), seed);
+        if (at < 20) { r.limit = 5; r.entryExplorer = 3; r.stages[1] = 3; }
+        if (at < 21) { r.stompHouse = true; r.realityEvery = 0; }
         return options(ds, spiritId, r, 0);
     }
     private static Setup.Options options(DataSource ds, String spiritId, Route r, int battles) {
@@ -276,7 +291,7 @@ public final class Route {
         for (Data.Block b : Data.require(ds, "route.txt")) switch (b.type) {
             case "route": {
                 k.limit = b.getInt("limit", 10); k.cards = b.getInt("cards", 10);
-                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); deepFrom = b.getInt("deep_from", 1); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.refresh = b.getInt("refresh", 0); k.deepMajor = b.getInt("deep_major", 0) > 0 ? deepFrom : 0;
+                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); deepFrom = b.getInt("deep_from", 1); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.crowd = b.getInt("crowd", 4); k.realityEvery = b.getInt("reality_every", 0); k.realityExplorers = b.getInt("reality_explorer", 2); k.refresh = b.getInt("refresh", 0); k.deepMajor = b.getInt("deep_major", 0) > 0 ? deepFrom : 0;
                 hp = ints(b.req("hp")); sizeNative = ints(b.get("size_natives", "0,0,0")); sizeTown = ints(b.get("size_towns", "0,0,0")); k.stages = ints(b.req("stages"));
                 for (String x : b.req("stops").split(",")) { String[] f = x.trim().split(":"); for (int i = 0; i < Integer.parseInt(f[1]); i++) stops.add(f[0]); }
                 break;
