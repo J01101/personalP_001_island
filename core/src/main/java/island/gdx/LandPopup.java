@@ -56,8 +56,8 @@ class LandPopup extends Table {
         Table grid = new Table();
         int n = 0;
         n += item(grid, n, "piece_explorer", "침식Ⅰ", l.explorers);
-        n += item(grid, n, "piece_town", "침식Ⅱ", l.towns);
-        n += item(grid, n, "piece_fort", "침식Ⅲ", l.forts);
+        n += item(grid, n, "piece_town", "침식Ⅱ", l.towns, s.foeHp[1]);
+        n += item(grid, n, "piece_fort", "침식Ⅲ", l.forts, s.foeHp[2]);
         n += item(grid, n, "piece_native", "주민", l.natives);
         n += item(grid, n, "piece_blight", "얼룩", l.blight);
         for (int i = 0; i < l.presence.length; i++) {
@@ -94,12 +94,13 @@ class LandPopup extends Table {
     }
 
     /** 아이콘 + 이름 + 개수 한 칸 (2열) */
-    private int item(Table grid, int index, String img, String name, int count) {
+    private int item(Table grid, int index, String img, String name, int count) { return item(grid, index, img, name, count, 0); }
+    private int item(Table grid, int index, String img, String name, int count, int hp) {
         if (count <= 0) return 0;
         Table cell = new Table(); cell.left();
         TextureRegion r = theme.image(img);
         if (r != null) cell.add(new Image(r)).size(26).padRight(6);
-        cell.add(Ui.label(theme, name + " " + count, "default", null)).left();
+        cell.add(Ui.label(theme, name + " " + count + (hp > 0 ? " · 체력 " + hp : ""), "default", null)).left();
         grid.add(cell).width(W / 2).left().padTop(3);
         if (index % 2 == 1) grid.row();
         return 1;

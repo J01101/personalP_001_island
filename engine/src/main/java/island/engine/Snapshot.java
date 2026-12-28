@@ -49,6 +49,8 @@ public final class Snapshot {
     public int fearScare;
     /** 한 땅에 침식Ⅱ·Ⅲ이 이만큼이면 패배 (0 = 규칙 없음) */
     public int stackLimit;
+    /** 침식Ⅰ·Ⅱ·Ⅲ 의 지금 체력 (지역·제약·변주로 늘어난 값 포함) */
+    public int[] foeHp;
     /** 회차 시험판: 이 지역의 라운드 수 (0 = 회차가 아닌 판), 지금 끝나면 얼룩이 생길 땅 수, 일찍 되찾으면 라운드마다 치우는 얼룩, 지금 끝나면 다음 지역으로 넘어갈 침식Ⅱ·Ⅲ 수 (마지막 지역이면 -1) */
     public int runRounds, runUncleared, runHeal, runCross;
     /** 거울 호수: 열린 지역과 지금 지역 (아닌 판은 null) */
@@ -167,7 +169,7 @@ public final class Snapshot {
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size(); s.holdRounds = g.holdRounds;
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
-        s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
+        s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.foeHp = g.hpArr(); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
         if (g.lake != null) { s.lake = lake(g); s.runRounds = g.lake.route != null ? NO_LIMIT : g.lake.start + g.lake.regionRounds() - 1; s.runUncleared = g.unclearedLands(); s.runCross = g.lastRegion() ? -1 : g.winGoalLeft(1); }
         else if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; s.runCross = g.run.lastRegion() ? -1 : g.winGoalLeft(2); }
         s.forecast = g.forecast();
