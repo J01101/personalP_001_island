@@ -214,7 +214,15 @@ public final class Route {
     public static Setup.Options options(DataSource ds, String spiritId, long seed) { return options(ds, spiritId, seed, 0); }
     /** battles : 봇 비교용. 중간 전투가 꼭 이만큼인 길만 (0 = 제한 없음) */
     public static Setup.Options options(DataSource ds, String spiritId, long seed, int battles) {
-        Campaign world = Campaign.load(ds); Route r = load(ds, world, seed); r.battles = battles; Region first = r.front();
+        return options(ds, spiritId, load(ds, Campaign.load(ds), seed), battles);
+    }
+    /** 규칙 20 에서 1회차를 쉽게 하기 전의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게) */
+    static Setup.Options optionsBefore20(DataSource ds, String spiritId, long seed) {
+        Route r = load(ds, Campaign.load(ds), seed); r.limit = 5; r.entryExplorer = 3; r.stages[1] = 3;
+        return options(ds, spiritId, r, 0);
+    }
+    private static Setup.Options options(DataSource ds, String spiritId, Route r, int battles) {
+        Campaign world = Campaign.load(ds); r.battles = battles; Region first = r.front();
         Setup.Options o = new Setup.Options();
         o.autoPick = true; o.difficulty = 1; o.players = 1; o.spiritIds = Collections.singletonList(spiritId); o.scenId = "none"; o.advId = "none";
         o.regionMap = new ArrayList<>(first.lands); for (LandDef d : o.regionMap) d.board = 1;
