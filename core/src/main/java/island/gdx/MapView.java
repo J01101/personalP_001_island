@@ -713,7 +713,7 @@ public class MapView extends Actor {
             if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
             else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
             if (calm.contains(l.id)) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
-            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.5f); tear(b, l.id, x, y); }
+            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.62f); tear(b, l.id, x, y); }
             if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
             else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
         }
@@ -897,6 +897,7 @@ public class MapView extends Actor {
         Tag(String text, Color bg, Color fg, String img, int n, int hp, int base) { this(text, bg, fg, img, n); this.hp = hp; hpUp = hp > base; }
         /** 접힌 상태 글자: 이름까지 쓰는 토큰은 "덤불 2", 아니면 개수만 */
         String brief() { return word ? text : count(); }
+        boolean foe() { return img != null && (img.equals("piece_explorer") || img.equals("piece_town") || img.equals("piece_fort")); }
         String count() { return n > 1 ? String.valueOf(n) : null; }
         Tag(String text, Color bg, Color fg, String img, int n) {
             this.text = text; this.bg = bg; this.fg = fg; this.img = img; this.n = n;
@@ -1010,10 +1011,17 @@ public class MapView extends Actor {
         for (List<Tag> row : rows) {
             float rw = 0; for (Tag t : row) rw += tagWidth(t) + gap; rw -= gap;
             float xx = x + (r.width - rw) / 2;
-            if (shapes && lowOut == null && routed() && !expanded) { sr.setColor(0.05f, 0.03f, 0.09f, 0.55f); float pad = Math.max(1, Math.min(5, (R * SQ3 * 0.92f - rw) / 2)); bar(xx - pad, yy - 1, rw + 2 * pad, h + 2); }
+            if (shapes && lowOut == null && routed() && !expanded) { sr.setColor(0.05f, 0.03f, 0.09f, 0.55f); float pad = Math.max(1, Math.min(5, (R * SQ3 * 0.92f - rw) / 2)); bar(xx - pad, yy - 1, rw + 2 * pad, h + 2); foeBar(row, xx, yy, h, gap); }
             for (Tag t : row) { float tw = tagWidth(t); if (lowOut != null) lowOut[0] = Math.min(lowOut[0], yy); else drawTag(t, xx, yy, tw, h, shapes, batch); xx += tw + gap; }
             yy -= h + gap;
         }
+    }
+
+    /** 한 줄에서 침식이 놓인 구간만 새까만 띠로: 우리 편 말과 섞여 있어도 적의 자리가 갈라져 보이게 */
+    private void foeBar(List<Tag> row, float x, float y, float h, float gap) {
+        float from = -1, to = 0;
+        for (Tag t : row) { float w = tagWidth(t); if (t.foe()) { if (from < 0) from = x; to = x + w; } x += w + gap; }
+        if (from >= 0) { sr.setColor(0.02f, 0.02f, 0.035f, 1); bar(from - 4, y - 2, to - from + 8, h + 4); }
     }
 
     /** 침식Ⅱ·Ⅲ 뒤에 붙는 체력 칩의 너비 (앞 간격 포함) */
