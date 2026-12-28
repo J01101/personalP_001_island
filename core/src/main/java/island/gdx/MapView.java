@@ -696,49 +696,52 @@ public class MapView extends Actor {
     /** 지도 아래에 펼친 책. 땅보다 튀지 않게 어둡게 물들인다 */
     private void book(Batch batch, float ox, float oy) {
         TextureRegion r = theme.image("map_book"); if (r == null) return;
-        float w = Math.min(getWidth() * 1.06f, effH() * 1.5f) * zoom, h = Math.min(w * 0.82f, effH() * zoom), cx = ox + getWidth() * zoom / 2, cy = oy + bottom() + effH() * zoom / 2;
+        float w = Math.min(getWidth() * 1.06f, effH() * 1.5f) * zoom, h = Math.min(w * 0.78f, effH() * zoom * 0.95f), cx = ox + getWidth() * zoom / 2, cy = oy + bottom() + effH() * zoom / 2 - h * 0.05f;
+        Snapshot.RegionView on = shownRegion(); batch.setColor(PROP); // 뒤쪽 장식은 책장 너머에서 올라온다
+        if (on != null) prop(batch, "prop_" + on.id, cx + w * 0.27f, cy + h * 0.27f, w * 0.36f);
+        prop(batch, "prop_rose", cx - w * 0.28f, cy + h * 0.33f, w * 0.36f);
         batch.setColor(BOOK); batch.draw(r, cx - w / 2, cy - h / 2, w, h); batch.setColor(PROP);
-        Snapshot.RegionView on = shownRegion(); // 세워 둔 장식: 오른쪽 위 = 지역 상징, 왼쪽 위와 오른쪽 아래 = 공용
-        if (on != null) prop(batch, "prop_" + on.id, cx + w * 0.32f, cy + h * 0.24f, w * 0.26f);
-        prop(batch, "prop_rose", cx - w * 0.33f, cy + h * 0.27f, w * 0.26f);
-        prop(batch, "prop_rose", cx + w * 0.33f, cy - h * 0.37f, w * 0.26f);
+        prop(batch, "prop_rose", cx - w * 0.38f, cy - h * 0.46f, w * 0.36f);
+        prop(batch, "prop_rose", cx + w * 0.37f, cy - h * 0.46f, w * 0.40f);
         batch.setColor(Color.WHITE);
     }
     private void prop(Batch batch, String name, float x, float y, float w) {
         TextureRegion r = theme.image(name); if (r != null) batch.draw(r, x - w / 2, y, w, w * r.getRegionHeight() / r.getRegionWidth());
     }
-    private static final Color PROP = Color.valueOf("c4bcc0");
-    private static final Color BOOK = Color.valueOf("9a938c");
-    /** 책 위에 얹은 볼록한 타일: 그림자, 두께, 지형, 테두리, 빛. 부품 그림은 tools/art/tile_parts.py */
+    private static final Color PROP = Color.valueOf("ece6e2");
+    private static final Color BOOK = Color.valueOf("dcd2c8");
+    /** 책 위에 맞춰 놓은 판 조각들: 그림자, 두께, 지형, 그리고 이웃과 한 줄을 함께 쓰는 색 테두리. 부품 그림은 tools/art/tile_parts.py */
     private void tiles(Batch b, float ox, float oy) {
         float d = R * DEPTH, pulse = 0.55f + 0.45f * (float) Math.sin(time * 5); boolean picking = !selectable.isEmpty() || !hinted.isEmpty();
-        for (LandView l : lands) { float[] c = centers.get(l.id); part(b, "tile_shadow", ox + c[0] + d * 0.35f, oy + c[1] - d * 1.7f, 1.12f, Color.WHITE, 1); }
-        for (LandView l : lands) { // 옆면: 아래에서 위로 겹쳐 그린다
-            float[] c = centers.get(l.id); Color k = calm.contains(l.id) ? Theme.CALM : l.coastal ? Theme.SHALLOW : Theme.terrainColor(l.terrain);
-            for (float s = d; s > 0; s -= 1) { float f = 0.62f - 0.3f * s / d; tint.set(k.r * f, k.g * f, k.b * f, 1); part(b, "tile_mask", ox + c[0], oy + c[1] - s, TILE, tint, 1); }
-        }
+        for (LandView l : lands) { float[] c = centers.get(l.id); part(b, "tile_shadow", ox + c[0], oy + c[1] - d * 1.9f, 1.2f, Color.WHITE, 1); }
+        for (LandView l : lands) { float[] c = centers.get(l.id); for (float s = d; s > 0; s -= 1) part(b, "tile_mask", ox + c[0], oy + c[1] - s, TILE, s > d - 1.5f ? DARK : SIDE, 1); }
         for (LandView l : lands) {
-            float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1]; int id = l.id;
-            boolean sel = selectable.contains(id), hint = hinted.contains(id), can = sel || hint, quiet = calm.contains(id);
+            float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1]; boolean can = selectable.contains(l.id) || hinted.contains(l.id);
             if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
             else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
-            if (quiet) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
-            if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (sel ? 0.06f * pulse : 0));
-            // 테두리: 고를 수 있음 > 공격 > 강화 > 경계
-            Color rim = can ? Theme.HIGHLIGHT : quiet ? Theme.CALM : l.ravageNext ? Theme.RAVAGE : l.buildNext ? Theme.BUILD : l.coastal ? EDGE : null;
-            if (rim != null) part(b, "tile_rim", x, y, TILE, rim, sel ? 0.8f + 0.2f * pulse : 1);
-            if (picking && !can) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
-            part(b, "tile_gloss", x, y, TILE, Color.WHITE, picking && !can ? 0.4f : 1);
+            if (calm.contains(l.id)) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
+            if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
+            else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
+        }
+        for (int rank = 0; rank < RIMS.length; rank++) for (LandView l : lands) if (rim(l) == rank) { // 급한 표시가 나중에: 함께 쓰는 변은 급한 쪽 색
+            float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1]; int id = l.id; tint.set(RIMS[rank]);
+            if (picking && rank < 5) tint.lerp(DARK, 0.5f);
+            part(b, "tile_rim", x, y, TILE, tint, 1);
             if (alert.contains(id)) part(b, "tile_rim", x, y, TILE, Theme.RAVAGE, 0.3f + 0.7f * pulse);
+            if (selectable.contains(id)) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.4f * pulse);
+            part(b, "tile_line", x, y, TILE, Color.WHITE, 1);
             if (flash.contains(id)) part(b, "tile_rim", x, y, TILE * 0.9f, Color.WHITE, 0.35f + 0.65f * pulse);
-            if (id == recommended) part(b, "tile_rim", x, y, TILE * 0.88f, Color.WHITE, 0.6f + 0.4f * pulse);
-            if (id == hover && !sel) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.6f);
+            if (id == recommended) part(b, "tile_rim", x, y, TILE * 0.9f, Color.WHITE, 0.6f + 0.4f * pulse);
+            if (id == hover && !selectable.contains(id)) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.6f);
         }
         b.setColor(Color.WHITE);
     }
-    /** 타일 사이로 책이 조금 보이게 칸보다 살짝 작게 */
-    private static final float TILE = 0.965f;
-    private static final Color EDGE = Theme.SHALLOW.cpy().lerp(Color.WHITE, 0.2f);
+    /** 테두리 색: 안쪽 땅, 되찾은 땅, 경계, 강화, 공격, 고를 수 있음 */
+    private static final Color[] RIMS = {Color.valueOf("8d7a66"), Theme.CALM, Color.valueOf("a566e0"), Theme.BUILD, Theme.RAVAGE, Theme.HIGHLIGHT};
+    private int rim(LandView l) { return selectable.contains(l.id) || hinted.contains(l.id) ? 5 : calm.contains(l.id) ? 1 : l.ravageNext ? 4 : l.buildNext ? 3 : l.coastal ? 2 : 0; }
+    /** 칸보다 조금 크게 그려 이웃과 테두리 한 줄을 겹쳐 쓴다 */
+    private static final float TILE = 1.045f;
+    private static final Color SIDE = Color.valueOf("3b2437");
     private final Color tint = new Color();
     private void part(Batch b, String name, float x, float y, float k, Color c, float a) {
         TextureRegion r = theme.image(name); if (r == null) return;
