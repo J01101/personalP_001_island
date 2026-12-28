@@ -41,7 +41,7 @@ public final class Snapshot {
         public CardView was;
     }
     /** 캠페인: 판 밖의 나머지 지도 (흐리게 그림). 좌표는 LandView 와 같은 지도판 1 기준 */
-    public static final class GhostView { public String terrain; public int row, col; /** 회차에서 이미 되찾은 지역의 이름 (아니면 null) */ public String kept; }
+    public static final class GhostView { public String terrain; public int row, col; }
     public final List<GhostView> ghosts = new ArrayList<>();
     /** 라운드 결과 ("키=값;...") - 결과 창이 뜰 때만, 아니면 null */
     public String roundSummary;
@@ -51,61 +51,54 @@ public final class Snapshot {
     public int stackLimit;
     /** 침식Ⅰ·Ⅱ·Ⅲ 의 지금 체력 (지역·제약·변주로 늘어난 값 포함) */
     public int[] foeHp;
-    /** 회차 시험판: 이 지역의 라운드 수 (0 = 회차가 아닌 판), 지금 끝나면 얼룩이 생길 땅 수, 일찍 되찾으면 라운드마다 치우는 얼룩, 지금 끝나면 다음 지역으로 넘어갈 침식Ⅱ·Ⅲ 수 (마지막 지역이면 -1) */
-    public int runRounds, runUncleared, runHeal, runCross;
-    /** 거울 호수: 열린 지역과 지금 지역 (아닌 판은 null) */
-    public LakeView lake;
-    public static final class LakeView {
-        /** 지금 지역 번호 (0부터), 지역 수, 그 지역의 몇 번째 라운드 / 라운드 수 */
-        public int idx, count, round, rounds; public String front;
+    /** 길 고르기: 열린 지역과 지금 지역, 갈림길 (다른 모드는 null) */
+    public RouteView route;
+    public static final class RouteView {
+        /** 지금 지역 번호 (0부터), 들르는 지역 수, 그 지역의 몇 번째 라운드. last = 지금이 마지막 지역 (되찾으면 완주) */
+        public int idx, count, round; public String front; public boolean last;
         public final List<RegionView> regions = new ArrayList<>();
-        /** 토끼굴이 열리면 다리로 이어지는 땅 두 곳씩 */
+        /** 지나온 다리로 이어지는 땅 두 곳씩 */
         public final List<int[]> bridges = new ArrayList<>();
-        /** 길 고르기 시험판이면 갈림길의 길들 (거울 호수면 null), 이번 라운드에 지역 룰이 하는 일, 얻은 유산 {이름, 설명} */
-        public List<RoadView> roads; public String note = "", threat = "", end = ""; /** 침식이 남은 지나온 지역마다 마지막 지역(end)에 더 나오는 침식Ⅱ */ public int leftover; public final List<String[]> legacies = new ArrayList<>();
+        /** 갈림길의 길들, 이번 라운드에 지역 룰이 하는 일, 얻은 유산 {이름, 설명} */
+        public final List<RoadView> roads = new ArrayList<>(); public String note = "", threat = "", end = ""; /** 침식이 남은 지나온 지역마다 마지막 지역(end)에 더 나오는 침식Ⅱ */ public int leftover; public final List<String[]> legacies = new ArrayList<>();
         /** 이 땅이 있는 지역에 남은 침식 수 */
         public int left(int land) { for (RegionView r : regions) if (r.lands.contains(land)) return r.left; return 0; }
     }
     /** 길 하나: 다리 끝 두 칸 {행, 열}, 길 위의 장소, 지나온 길인지, 아직 갈 수 있는지 */
     public static final class RoadView { public int[] a, b; public String place; public boolean passed, open; }
     /** 지역 하나: cells = {행, 열} (LandView 와 같은 좌표) */
-    public static final class RegionView { public String id, name; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; /** 길 고르기: 거친 지역, 이제 갈 수 없는 지역, 설명 줄들 */ public boolean harsh, gone; public List<String> info = new ArrayList<>(); public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
-    /** 라운드 제한이 없는 회차의 runRounds */
-    static final int NO_LIMIT = 9999;
-    private static LakeView lake(Game g) {
-        LakeView v = new LakeView(); Lake k = g.lake;
-        v.idx = k.idx(); v.count = k.steps(); v.round = k.route != null ? k.roundIn(g.round) : Math.min(k.regionRounds(), k.roundIn(g.round)); // 다음 지역을 고르는 동안은 라운드가 하나 넘어가 있다
-        v.rounds = k.route != null ? 0 : k.regionRounds(); v.leftover = k.leftover; v.end = k.center.name; v.front = k.front().name;
-        for (Lake.Region r : k.all()) {
+    public static final class RegionView { public String id, name; /** 지난 지역에 침식이 하나도 없음, 지역에 있는 침식 수 */ public boolean open, front, calm; /** 거친 지역, 이제 갈 수 없는 지역, 설명 줄들 */ public boolean harsh, gone; public List<String> info = new ArrayList<>(); public int left; public final List<int[]> cells = new ArrayList<>(); public final List<Integer> lands = new ArrayList<>(); }
+    private static RouteView route(Game g) {
+        RouteView v = new RouteView(); Route k = g.route;
+        v.idx = k.idx(); v.count = Route.STEPS; v.round = k.roundIn(g.round); v.last = k.atCenter();
+        v.leftover = k.leftover; v.end = k.center.name; v.front = k.front().name;
+        for (Route.Region r : k.all()) {
             RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.open = k.order.contains(r); w.front = r == k.front();
             for (LandDef d : r.lands) if (g.byId.containsKey(d.id)) w.left += g.byId.get(d.id).invaders();
             w.calm = w.open && w.left == 0 && (!w.front || k.cleared);
             for (LandDef d : r.lands) { w.cells.add(new int[]{d.row, d.col}); w.lands.add(d.id); }
-            if (k.route != null) { w.harsh = k.route.trait(r).harsh(); w.gone = !w.open && !k.route.reach(k.front().id, r.id); w.info = k.route.info(r); }
+            w.harsh = k.trait(r).harsh(); w.gone = !w.open && !k.reach(k.front().id, r.id); w.info = k.info(r);
             v.regions.add(w);
         }
-        if (k.route != null) roads(g, k, v); else if (k.atCenter()) v.bridges.addAll(k.bridges);
-        return v;
-    }
-    private static void roads(Game g, Lake k, LakeView v) {
-        v.roads = new ArrayList<>(); v.note = k.cleared ? "" : g.roundNote();
+        v.note = k.cleared ? "" : g.roundNote();
         List<String> more = new ArrayList<>(); // 다음 지역을 고르는 동안은 비움
-        if (!k.cleared && k.route.trait(k.front()).threat.equals(Route.EXPLORE)) more.add("등장 때마다 침식Ⅰ 1개 더");
+        if (!k.cleared && k.trait(k.front()).threat.equals(Route.EXPLORE)) more.add("등장 때마다 침식Ⅰ 1개 더");
         if (!k.cleared && k.late(g.round)) more.add("오래 머물러 등장하는 땅마다 침식Ⅰ " + k.lateExtra + "개 더");
         else if (!k.cleared && k.lateExtra > 0 && k.roundIn(g.round) == k.lateFrom) more.add("다음 라운드부터 등장하는 땅마다 침식Ⅰ " + k.lateExtra + "개 더");
         v.threat = String.join("\n", more);
-        for (String x : k.route.legacies) v.legacies.add(Route.legacy(x));
-        for (Route.Road r : k.route.roads) {
+        for (String x : k.legacies) v.legacies.add(Route.legacy(x));
+        for (Route.Road r : k.roads) {
             RoadView w = new RoadView(); w.a = cell(k, r.a); w.b = cell(k, r.b); w.place = Route.placeName(r.place);
             int i = k.order.indexOf(k.byId(r.from)); w.passed = i >= 0 && i + 1 < k.order.size() && k.order.get(i + 1).id.equals(r.to);
-            w.open = !w.passed && k.route.reach(k.front().id, r.from);
+            w.open = !w.passed && k.reach(k.front().id, r.from);
             if (w.passed) v.bridges.add(new int[]{r.a, r.b});
             v.roads.add(w);
         }
+        return v;
     }
-    private static int[] cell(Lake k, int land) { for (LandDef d : k.regionOf(land).lands) if (d.id == land) return new int[]{d.row, d.col}; return null; }
+    private static int[] cell(Route k, int land) { for (LandDef d : k.regionOf(land).lands) if (d.id == land) return new int[]{d.row, d.col}; return null; }
     private static String mark(Game g, Land l) {
-        Route r = g.lake == null ? null : g.lake.route; if (r == null) return "";
+        Route r = g.route; if (r == null) return "";
         if (l.id == r.mushroom || l.id == r.spore) return "버섯 ×2";
         return l.id == r.mushroomNext ? "다음 버섯" : l == g.stompTarget() ? "밟을 땅" : "";
     }
@@ -154,13 +147,9 @@ public final class Snapshot {
         Snapshot s = new Snapshot();
         for (String[] gh : g.ghosts) {
             GhostView v = new GhostView(); v.terrain = gh[0]; v.row = Integer.parseInt(gh[1]); v.col = Integer.parseInt(gh[2]);
-            if (gh.length > 3) v.kept = gh[3];
             s.ghosts.add(v);
         }
-        if (g.lake != null) {
-            for (Lake.Region r : g.lake.all()) if (!g.lake.order.contains(r)) for (LandDef d : r.lands) s.ghosts.add(ghost(d.terrain, d.row, d.col));
-            for (int[] w : g.lake.water) s.ghosts.add(ghost(Campaign.LAKE, w[0], w[1]));
-        }
+        if (g.route != null) for (Route.Region r : g.route.all()) if (!g.route.order.contains(r)) for (LandDef d : r.lands) s.ghosts.add(ghost(d.terrain, d.row, d.col));
         s.round = g.round; s.phase = g.phase; s.roundSummary = g.summaryData;
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
@@ -170,8 +159,7 @@ public final class Snapshot {
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.foeHp = g.hpArr(); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
-        if (g.lake != null) { s.lake = lake(g); s.runRounds = g.lake.route != null ? NO_LIMIT : g.lake.start + g.lake.regionRounds() - 1; s.runUncleared = g.unclearedLands(); s.runCross = g.lastRegion() ? -1 : g.winGoalLeft(1); }
-        else if (g.run != null) { s.runRounds = g.run.region().rounds; s.runUncleared = g.unclearedLands(); s.runHeal = g.run.earlyHeal; s.runCross = g.run.lastRegion() ? -1 : g.winGoalLeft(2); }
+        if (g.route != null) s.route = route(g);
         s.forecast = g.forecast();
         s.over = g.over; s.won = g.won; s.result = g.result;
         s.current = g.current != null ? g.current.idx : -1;

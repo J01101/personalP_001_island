@@ -7,11 +7,11 @@ public final class Guide {
     private Guide() { }
     /** 주제 이름 -> 설명. 순서대로 탭이 된다. */
     public static LinkedHashMap<String, String> topics(Snapshot s) {
-        int at2 = s != null ? s.stageAt[1] : 4, at3 = s != null ? s.stageAt[2] : 7; // 회차 시험판은 더 적은 장수로 오름
-        boolean run = s != null && s.runRounds > 0, route = run && s.lake != null && s.lake.roads != null; // 여러 지역을 이어 가는 판은 승패가 다름
+        int at2 = s != null ? s.stageAt[1] : 4, at3 = s != null ? s.stageAt[2] : 7; // 길 고르기는 더 적은 장수로 오름
+        boolean route = s != null && s.route != null; // 여러 지역을 이어 가는 판은 승패가 다름
         LinkedHashMap<String, String> m = new LinkedHashMap<>();
         String[] intro = Tutorial.INTRO.split("\n");
-        if (run) { intro[1] = route ? Tutorial.GOAL_ROUTE : Tutorial.GOAL_RUN; intro[2] = Tutorial.LOSS_RUN; }
+        if (route) { intro[1] = Tutorial.GOAL_ROUTE; intro[2] = Tutorial.LOSS_ROUTE; }
         m.put("기본 규칙", String.join("\n", intro));
         m.put("지도", Tutorial.BOARD_VISUAL);
         m.put("성장", Tutorial.GROWTH);
@@ -19,8 +19,8 @@ public final class Guide {
         m.put("카드", Tutorial.PLAY);
         m.put("능력 해결", Tutorial.FAST + "\n\n" + Tutorial.SLOW);
         m.put("침식", Tutorial.INVADER);
-        String win = run ? "이면 되찾음" : "이면 승리";
-        m.put("혼란·승리", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n" + (run ? "" : "혼란 카드 " + (s != null ? s.terrorEarned + s.terrorLeft : 9) + "장을 모두 얻으면 즉시 승리\n") + "\n"
+        String win = route ? "이면 되찾음" : "이면 승리";
+        m.put("혼란·승리", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n" + (route ? "" : "혼란 카드 " + (s != null ? s.terrorEarned + s.terrorLeft : 9) + "장을 모두 얻으면 즉시 승리\n") + "\n"
                 + "1단계: 침식 0" + win + "\n2단계 (혼란 카드 " + at2 + "장): 침식Ⅱ·침식Ⅲ 0" + win + "\n3단계 (혼란 카드 " + at3 + "장): 침식Ⅲ 0" + win);
         m.put("병정", Tips.BEASTS_LONG);
         m.put("토큰", Tutorial.TOKENS);

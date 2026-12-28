@@ -43,8 +43,6 @@ final class Tips {
     static final String INNATE = "낸 카드의 원소가 모이면 열려요.\n에너지 없이 쓸 수 있어요.";
     static final String EVENT = "앨리스의 차례 전에 한 번씩 일어나요.\n좋은 일도, 나쁜 일도 있어요.";
     static final String WIN_ROUTE = "이 지역의 침식을 모두 없애면 보상을 받고 다음 길을 골라요.\n토끼굴까지 되찾으면 완주예요.";
-    static String winLake(int last) { return "이 지역의 침식을 모두 없애면 다음 지역이 열려요.\n토끼굴에서 " + last + "라운드를 버티면 완주예요."; }
-    static final String WIN_RUN = "침식을 모두 없애거나 라운드를 버티면 다음 지역으로 가요.\n토끼굴까지 넘기면 완주예요.";
     static final String WIN = "침식을 모두 없애면 승리예요.\n혼란 카드를 모으면 더 쉬워져요.";
     /** 혼란 단계가 오른 순간. 단계별 조건 전체는 위쪽 막대를 누르면 나오는 창(GoalPopup)에 있다 */
     static String level(String goal) { return "승리 조건이 쉬워졌어요.\n이제 " + goal + "만 없애면 승리예요."; }

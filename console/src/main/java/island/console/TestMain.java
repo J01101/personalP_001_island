@@ -9,7 +9,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 /**
- * 길 고르기 시험판 자동 테스트 (--report 폴더). .github/workflows/game-test.yml 이 부른다.
+ * 길 고르기 자동 테스트 (--report 폴더). .github/workflows/game-test.yml 이 부른다.
  * 수호자마다 같은 시드 묶음으로 돌리므로 같은 커밋이면 결과가 늘 같고, 커밋끼리는 같은 판을 견줄 수 있다.
  *  - summary.md : 한 쪽 요약 (사람·LLM 이 읽는 것)
  *  - games.csv  : 판마다 한 줄
@@ -74,12 +74,12 @@ final class TestMain {
     }
 
     // ---------------------------------------------------------------- 판 돌리기
-    private static Io simpleBot(long gs) { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; return io; } // RunMain.simulateRoute 와 같은 기본 봇
-    private static Game newGame(DataSource data, String spirit, long gs, Io io) { Game g = Setup.newGame(data, io, new Random(gs), Run.routeOptions(data, spirit, gs)); g.run(); return g; }
+    private static Io simpleBot(long gs) { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; return io; } // RouteMain.simulate 와 같은 기본 봇
+    private static Game newGame(DataSource data, String spirit, long gs, Io io) { Game g = Setup.newGame(data, io, new Random(gs), Route.options(data, spirit, gs)); g.run(); return g; }
     private static Row play(DataSource data, String spirit, long gs, boolean smart) {
         try {
             Row r; List<Integer> answers;
-            if (smart) { SmartBot b = new SmartBot(data, Run.routeOptions(data, spirit, gs), gs); r = result(b.play(), spirit, gs, true); answers = b.answers; }
+            if (smart) { SmartBot b = new SmartBot(data, Route.options(data, spirit, gs), gs); r = result(b.play(), spirit, gs, true); answers = b.answers; }
             else { LogIo.Keep io = new LogIo.Keep(simpleBot(gs)); r = result(newGame(data, spirit, gs, io), spirit, gs, false); answers = io.answers; }
             r.answers = answers; return r;
         } catch (RuntimeException e) { throw new IllegalStateException("판이 멈춤: " + spirit + ", " + bot(smart) + ", 판 시드 " + gs, e); }
@@ -94,7 +94,7 @@ final class TestMain {
     private static Row result(Game g, String spirit, long gs, boolean smart) {
         Row r = new Row(); r.spirit = spirit; r.seed = gs; r.smart = smart; r.won = g.won; r.rounds = g.round; r.blight = g.blightUsed(); r.harsh = g.harshCount(); r.legacy = g.legacyCount(); r.log = new ArrayList<>(g.roundLog);
         r.regions.addAll(g.visitedNames()); int rounds = 0, blight = 0; List<String> way = new ArrayList<>();
-        for (int[] e : g.lakeLog()) { r.parts.add(new int[] {e[1], e[2] - blight}); rounds += e[1]; blight = e[2]; }
+        for (int[] e : g.regionLog()) { r.parts.add(new int[] {e[1], e[2] - blight}); rounds += e[1]; blight = e[2]; }
         if (r.parts.size() < r.regions.size()) r.parts.add(new int[] {g.round - rounds, g.blightUsed() - blight}); // 끝난 지역
         for (int i = 0; i < r.regions.size(); i++) way.add(r.regions.get(i) + " " + r.parts.get(i)[0] + "R");
         r.route = String.join(" > ", way);

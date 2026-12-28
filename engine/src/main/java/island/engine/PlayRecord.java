@@ -79,7 +79,7 @@ public final class PlayRecord {
     /** names: id → 보여 줄 이름 (지역·수호자, 없으면 id 그대로) */
     public String line(Map<String, String> names) {
         Map<String, String> m = specMap();
-        String where = "true".equals(m.get("route")) ? "길 고르기" : "true".equals(m.get("lake")) ? "거울 호수" : !m.getOrDefault("run", "").isEmpty() ? "회차 " + (1 + Integer.parseInt(map(m.get("run").replace('^', ';').replace('@', '=')).get("stage"))) + "번째 지역"
+        String where = "true".equals(m.get("route")) ? "길 고르기" : "true".equals(m.get("lake")) ? "거울 호수" : !m.getOrDefault("run", "").isEmpty() ? "회차 시험판"
                 : !m.getOrDefault("campaign", "").isEmpty() ? "캠페인 " + name(names, m.get("campaign"))
                 : "true".equals(m.get("tutorial")) ? "튜토리얼"
                 : !"none".equals(m.getOrDefault("region", "none")) ? "단판 " + name(names, m.get("region")) : "단판";
@@ -139,11 +139,15 @@ public final class PlayRecord {
         Map<String, String> m = map(specText);
         Random rnd = Dice.of(Long.parseLong(m.getOrDefault("seed", "0")));
         int rules = Integer.parseInt(m.getOrDefault("rules", "1")); boolean pass = rules >= 2;
-        if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) throw new IllegalStateException("없어진 예전 연습 판이라 다시 만들 수 없어요");
         Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));
-        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4; g.stackSplit = rules >= 5; g.startSkip = rules >= 6; g.stayable = rules >= 9; g.pastStill = rules >= 13; g.reclaimPlayed = rules >= 8; g.wardFirst = rules >= 10; g.lateDelay = rules >= 11; g.lakeSkip = rules >= 12; g.threatFirst = g.dealAhead = rules >= 15; g.strikeTwice = g.pickOther = rules >= 16; g.fightPick = rules >= 17; g.keepAhead = rules >= 18;
+        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4; g.stackSplit = rules >= 5; g.startSkip = rules >= 6; g.stayable = rules >= 9; g.pastStill = rules >= 13; g.reclaimPlayed = rules >= 8; g.wardFirst = rules >= 10; g.lateDelay = rules >= 11; g.threatFirst = g.dealAhead = rules >= 15; g.strikeTwice = g.pickOther = rules >= 16; g.fightPick = rules >= 17; g.keepAhead = rules >= 18;
         return g;
     }
+
+    /** 없어진 모드(회차 시험판, 거울 호수, 예전 연습 판)의 기록인지. 목록에는 남지만 다시 둘 수 없다 */
+    public boolean removed() { return removed(specMap()); }
+    public static boolean removed(String specText) { return removed(map(specText)); }
+    static boolean removed(Map<String, String> m) { return "true".equals(m.get("lake")) || !m.getOrDefault("run", "").isEmpty() || "true".equals(m.get("tutorial")); }
 
     /** 판 설정 글의 Setup.Options . 봇을 같은 섬·같은 조건으로 돌릴 때 쓴다 */
     public static Setup.Options options(DataSource ds, String specText, String campaignSave) { return options(ds, map(specText), campaignSave); }
@@ -155,9 +159,8 @@ public final class PlayRecord {
     }
 
     private static Setup.Options baseOptions(DataSource ds, Map<String, String> m, String campaignSave) {
-        if ("true".equals(m.get("route"))) return Run.routeOptions(ds, m.get("spirits"), Long.parseLong(m.getOrDefault("seed", "0")));
-        if ("true".equals(m.get("lake"))) return Run.lakeOptions(ds, m.get("spirits"), Long.parseLong(m.getOrDefault("seed", "0")));
-        if (!m.getOrDefault("run", "").isEmpty()) return Run.fromToken(ds, m.get("run")).options();
+        if ("true".equals(m.get("route"))) return Route.options(ds, m.get("spirits"), Long.parseLong(m.getOrDefault("seed", "0")));
+        if (removed(m)) throw new IllegalStateException("없어진 모드의 판이라 다시 만들 수 없어요");
         String campaignRegion = m.getOrDefault("campaign", ""); boolean lesson = Boolean.parseBoolean(m.getOrDefault("teach", "false"));
         if (!campaignRegion.isEmpty()) {
             Campaign c = Campaign.load(ds, campaignSave);

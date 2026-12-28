@@ -25,7 +25,7 @@ import island.engine.PlayRecord;
 import island.engine.Setup;
 import island.engine.Snapshot;
 
-/** 시작 화면: 처음 메뉴(이어하기 / 캠페인 / 단판 대전)와 단판 대전 설정(수호자·난이도·지역 특수 룰·제약). */
+/** 시작 화면: 처음 메뉴(이어하기 / 새 게임 / 배우기·기록·설정), 새 게임의 수호자 고르기, 설정에서 여는 단판 대전과 불러오기, 기록. */
 class StartScreen extends Table {
     interface Listener {
         void start(GameSpec spec); void resume(); void settings();
@@ -33,23 +33,13 @@ class StartScreen extends Table {
         SaveStore.Saved slot(int i); void load(int i); void deleteSlot(int i);
         /** 캠페인 포기 (한 번 확인한 뒤 새 캠페인 화면으로) */
         void giveUpCampaign();
-        /** 회차 포기 (한 번 확인) / 이어하기 저장이 이 회차 상태에서 시작한 판인지 / 카드 크게 보기 */
-        void giveUpRun(); boolean savedRun(String token); void zoom(Snapshot.CardView c);
     }
     private final Theme theme; private final Listener listener; private final Setup.Catalog cat; private final Profile profile;
     private final GameSpec spec = new GameSpec();
     private String resumeInfo;
     void clearResume() { resumeInfo = null; }
-    private final RunScreen runScreen;
-    /** 회차 시험판 화면 */
-    void showRun() { runScreen.show(); }
-    void showLake() { runScreen.showLake(); }
-    void showRoute() { runScreen.showRoute(); }
-    void backToMenu() { showMenu(resumeInfo); }
-
     StartScreen(Theme theme, Setup.Catalog cat, Profile profile, Listener listener) {
         this.theme = theme; this.cat = cat; this.listener = listener; this.profile = profile;
-        runScreen = new RunScreen(this, theme, cat, listener);
         setFillParent(true);
         setBackground(theme.tint(Theme.BG));
         setTouchable(Touchable.enabled);
@@ -86,21 +76,15 @@ class StartScreen extends Table {
             box.add(back).width(W).padBottom(5).row();
             box.add(Ui.button(theme, "이어하기", "primary", new Runnable() { public void run() { listener.resume(); } })).width(W).height(84).row();
         }
-        box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", resume == null ? "primary" : "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();
-        box.add(Ui.button(theme, RunStore.exists() ? "회차 시험판 이어가기" : "회차 시험판", "menu", new Runnable() { public void run() { showRun(); } })).width(W).height(66).padTop(11).row();
-        box.add(Ui.button(theme, "길 고르기 시험판 (4지역)", "menu", new Runnable() { public void run() { showRoute(); } })).width(W).height(66).padTop(11).row();
-        box.add(Ui.button(theme, "거울 호수 시험판 (6지역)", "menu", new Runnable() { public void run() { showLake(); } })).width(W).height(66).padTop(11).row();
-        box.add(Ui.button(theme, "단판 대전", "menu", new Runnable() { public void run() { showSetup(); } })).width(W).height(66).padTop(11).row();
-        // 배우기: 캠페인을 건드리지 않고 배우는 판만 (캠페인 첫 판과 맨 처음 단판은 시작할 때 묻는다)
+        box.add(Ui.button(theme, "새 게임", resume == null ? "primary" : "menu", new Runnable() { public void run() { showRoute(); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();
+        if (GameSpec.CAMPAIGN) box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(66).padTop(11).row();
+        // 배우기: 배우는 판만 (맨 처음 하는 판은 시작할 때도 묻는다). 단판 대전과 불러오기는 설정 안에 있다
         Table small = new Table(); small.defaults().growX().uniformX().height(60);
         small.add(Ui.button(theme, "배우기", new Runnable() { public void run() { listener.start(GameSpec.lesson(cat.spirits.get(0).id)); } })).padRight(8);
-        boolean anySlot = false;
-        for (int i = 0; i < SaveStore.SLOTS; i++) if (listener.slot(i) != null) anySlot = true;
-        if (anySlot) small.add(Ui.button(theme, "불러오기", new Runnable() { public void run() { showLoad(-1); } })).padRight(8);
         small.add(Ui.button(theme, "기록", new Runnable() { public void run() { showRecords(); } })).padRight(8);
         small.add(Ui.button(theme, "설정", new Runnable() { public void run() { listener.settings(); } }));
         box.add(small).width(W).padTop(11).row();
-        box.add(Ui.label(theme, profile.games == 0 ? "" : profile.games + "판 " + profile.wins + "승 · 최고 점수 " + profile.bestScore + " · 업적 " + profile.achieved.size() + "/" + Profile.ACHIEVEMENTS.length, "small", Theme.TEXT_DIM)).height(26).padTop(10).row();
+        box.add(Ui.label(theme, profile.route[0] == 0 ? "" : profile.route[0] + "판 " + profile.route[1] + "번 완주 · 최고 점수 " + profile.route[2] + " · 업적 " + profile.achievedShown() + "/" + profile.achievements().size(), "small", Theme.TEXT_DIM)).height(26).padTop(10).row();
         add(box).padBottom(26);
         if (IslandApp.fullscreen != null) { // 오른쪽 위 전체화면 버튼 (켜져 있으면 숨김. 끄기는 게임 메뉴나 뒤로 가기)
             final TextButton full = Ui.button(theme, "전체화면", new Runnable() { public void run() { IslandApp.fullscreen.toggle(); } });
@@ -113,8 +97,49 @@ class StartScreen extends Table {
         toFront();
     }
 
-    // ---------------------------------------------------------------- 새 게임 설정
-    private void showSetup() {
+    // ---------------------------------------------------------------- 새 게임 (길 고르기): 고를 것은 수호자뿐
+    private static final String[] ROUTE_LINES = {"재판정에서 시작해 갈림길을 고르며 토끼굴까지 가요 (지역 4곳)", "지역마다 룰, 위협, 보상이 다르고, 처음부터 다 보여요", "되찾으면 보상을 받고 다음 지역으로 가요", "얼룩이 한도를 넘으면 끝나요"};
+    private String routeSpirit;
+    private void showRoute() {
+        clear();
+        Table body = new Table(); body.top().left().pad(12);
+        float w = Ui.VW - 24;
+        body.add(Ui.label(theme, "새 게임", "big", null)).left().row();
+        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, "· " + t, "small", null)).width(w).left().padTop(4).row();
+        body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(14).row();
+        if (routeSpirit == null) routeSpirit = cat.spirits.get(0).id;
+        for (final Setup.Catalog.Item it : cat.spirits) {
+            Color sc = Theme.spiritColor(cat.spirits.indexOf(it));
+            Table card = new Table();
+            card.setBackground(theme.box(it.id.equals(routeSpirit) ? Ui.dark(sc, 0.28f) : Theme.PANEL, it.id.equals(routeSpirit) ? sc : Theme.LINE, 10)); card.pad(6);
+            card.add(Ui.label(theme, it.name, "default", sc)).left().expandX().row();
+            card.add(Ui.wrap(theme, it.desc, "small", Theme.TEXT_DIM)).width(w - 24).left();
+            card.setTouchable(Touchable.enabled);
+            card.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (Ui.clickSound != null) Ui.clickSound.run(); routeSpirit = it.id; showRoute(); } });
+            body.add(card).width(w).padTop(4).row();
+        }
+        ScrollPane sc = new ScrollPane(body, theme.skin);
+        sc.setScrollingDisabled(true, false); sc.setFadeScrollBars(false);
+        add(sc).grow().row();
+        Table bottom = new Table();
+        bottom.setBackground(theme.tint(Theme.PANEL));
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
+        bottom.add().expandX();
+        bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() { startOrLearn(GameSpec.route(routeSpirit)); } })).width(200).height(52).pad(6);
+        add(bottom).growX();
+        setVisible(true);
+        toFront();
+    }
+
+    /** 판 시작. 맨 처음 하는 판이면 배우며 할지 먼저 묻는다 */
+    private void startOrLearn(final GameSpec g) {
+        if (profile.games > 0) { listener.start(g); return; }
+        Confirm.askLesson(getStage(), theme, new Runnable() { public void run() { listener.start(g); } },
+                new Runnable() { public void run() { listener.start(GameSpec.lesson(g.spiritIds.get(0))); } });
+    }
+
+    // ---------------------------------------------------------------- 단판 대전 (설정 > 연습)
+    void showSetup() {
         if (keepSetupScroll && setupScroll != null) setupScrollY = setupScroll.getScrollY();
         clear();
         Table body = new Table();
@@ -166,10 +191,7 @@ class StartScreen extends Table {
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
         bottom.add().expandX();
         bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() {
-            final GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks();
-            if (profile.games > 0) { listener.start(g); return; }
-            Confirm.askLesson(getStage(), theme, new Runnable() { public void run() { listener.start(g); } },
-                    new Runnable() { public void run() { listener.start(GameSpec.lesson(g.spiritIds.get(0))); } }); } })).width(200).height(52).pad(6);
+            final GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks(); startOrLearn(g); } })).width(200).height(52).pad(6);
         add(bottom).growX();
         setVisible(true);
         toFront();
@@ -190,7 +212,7 @@ class StartScreen extends Table {
         }
         body.add(diffs).width(w).row();
         if (spec.difficulty < cat.difficulties.size()) body.add(Ui.wrap(theme, cat.difficulties.get(spec.difficulty).desc, "dim", null)).width(w).left().row();
-        if (!profile.difficultyUnlocked(2)) body.add(Ui.wrap(theme, "어려움은 한 번 승리하면 열립니다.", "dim", null)).width(w).left().row();
+        if (!profile.difficultyUnlocked(2)) body.add(Ui.wrap(theme, "어려움은 한 번 이기거나 완주하면 열려요.", "dim", null)).width(w).left().row();
 
         // 섬 크기
         body.add(Ui.label(theme, "나라 크기", "small", Theme.TEXT_DIM)).left().padTop(8).row();
@@ -228,7 +250,7 @@ class StartScreen extends Table {
             body.add(Ui.wrap(theme, selR.name + " 지도 (땅 " + selR.lands.size() + "칸) · " + selR.desc, "dim", null)).width(w).left().row();
             for (String t : selR.ruleTexts) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
             body.add(Ui.wrap(theme, "나라 크기는 이 지역 지도를 따라요.", "dim", null)).width(w).left().row();
-        } else body.add(Ui.wrap(theme, "캠페인 지역의 지도와 규칙으로 한 판 해요.", "dim", null)).width(w).left().row();
+        } else body.add(Ui.wrap(theme, "고른 지역의 지도와 규칙으로 한 판 해요.", "dim", null)).width(w).left().row();
 
         // 제약: 캠페인에서 질 때 받는 침식 수위 패널티를 안고 시작
         body.add(Ui.section(theme, "제약 (침식 수위 패널티를 안고 시작)")).left().padTop(12).row();
@@ -241,7 +263,7 @@ class StartScreen extends Table {
         for (String t : wc.pressureNotes(spec.pressure)) body.add(Ui.wrap(theme, "· " + t, "small", Color.valueOf("ffb4a8"))).width(w).left().row();
 
         // 강화: 캠페인에서 지역을 되찾을 때 고르는 보상. 여러 개 고를 수 있음
-        body.add(Ui.section(theme, "강화 (캠페인 보상, 여러 개 선택 가능)")).left().padTop(12).row();
+        body.add(Ui.section(theme, "강화 (여러 개 선택 가능)")).left().padTop(12).row();
         for (final Campaign.Reward rw : wc.rewardPool) {
             if (!perkFits(rw)) continue;
             final boolean on = spec.perks.contains(rw.id);
@@ -312,17 +334,19 @@ class StartScreen extends Table {
         body.top().left().pad(12);
         float w = Ui.VW - 24;
         body.add(Ui.label(theme, "기록 · 업적", "big", null)).left().row();
+        final int[] rt = profile.route;
         Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
-        String[][] st = {{"판", profile.games + ""}, {"승리", profile.wins + ""}, {"승률", profile.games == 0 ? "-" : (profile.wins * 100 / profile.games) + "%"}, {"최고 점수", profile.bestScore + ""}};
+        String[][] st = {{"판", rt[0] + ""}, {"완주", rt[1] + ""}, {"완주율", rt[0] == 0 ? "-" : (rt[1] * 100 / rt[0]) + "%"}, {"최고 점수", rt[2] + ""}};
         for (String[] x : st) {
             Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10));
             b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
             tot.add(b).minWidth(0);
         }
         body.add(tot).width(w).padTop(8).row();
+        if (profile.games > rt[0]) body.add(Ui.wrap(theme, "단판 대전 등 다른 판까지 모두 " + profile.games + "판 " + profile.wins + "승", "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
         playLogSection(body, w);
 
-        body.add(Ui.section(theme, "수호자별")).left().padTop(14).row();
+        body.add(Ui.section(theme, "수호자별 (모든 판)")).left().padTop(14).row();
         for (Setup.Catalog.Item it : cat.spirits) {
             int[] a = profile.spirit.get(it.id);
             int idx = cat.spirits.indexOf(it);
@@ -332,21 +356,8 @@ class StartScreen extends Table {
             body.add(r).width(w).padTop(3).row();
         }
 
-        body.add(Ui.section(theme, "적대 세력별")).left().padTop(14).row();
-        List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"none", "적대 세력 없음"});
-        for (Setup.Catalog.Item it : cat.adversaries) rows.add(new String[]{it.id, it.name});
-        for (String[] row : rows) {
-            int[] a = profile.adv.get(row[0]);
-            Table r = new Table(); r.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); r.pad(6);
-            r.add(Ui.label(theme, row[1], "default", null)).left().expandX();
-            String txt = a == null ? "아직 없음" : a[0] + "판 " + a[1] + "승" + (!row[0].equals("none") ? " · 이긴 최고 단계 " + a[2] : "") + " · 최고 " + a[3] + "점";
-            r.add(Ui.label(theme, txt, "small", null)).right();
-            body.add(r).width(w).padTop(3).row();
-        }
-
-        body.add(Ui.section(theme, "업적 " + profile.achieved.size() + " / " + Profile.ACHIEVEMENTS.length)).left().padTop(14).row();
-        for (String[] a : Profile.ACHIEVEMENTS) {
+        body.add(Ui.section(theme, "업적 " + profile.achievedShown() + " / " + profile.achievements().size())).left().padTop(14).row();
+        for (String[] a : profile.achievements()) {
             boolean got = profile.achieved.contains(a[0]);
             Table r = new Table(); r.setBackground(theme.box(got ? Color.valueOf("2d2147") : Theme.PANEL, Theme.LINE, 10)); r.pad(6);
             r.add(Ui.label(theme, got ? "★" : "☆", "default", got ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).padRight(8).top();
@@ -371,6 +382,7 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 불러오기 (설정 > 저장 으로 만든 슬롯)
+    void showLoad() { showLoad(-1); }
     /** armedDelete: 지우기 확인 중인 슬롯 (-1 없음) */
     private void showLoad(final int armedDelete) {
         clear();
@@ -378,7 +390,7 @@ class StartScreen extends Table {
         body.top().left().pad(12);
         float w = Ui.VW - 24;
         body.add(Ui.label(theme, "불러오기", "big", null)).left().row();
-        body.add(Ui.wrap(theme, "설정 > 저장으로 남긴 판", "dim", null)).width(w).left().padTop(4).row();
+        body.add(Ui.wrap(theme, "게임 중에 설정 > 저장으로 남긴 판", "dim", null)).width(w).left().padTop(4).row();
         for (int i = 0; i < SaveStore.SLOTS; i++) {
             final int idx = i;
             SaveStore.Saved sv = listener.slot(i);

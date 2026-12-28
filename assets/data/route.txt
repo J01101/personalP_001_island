@@ -1,5 +1,5 @@
-# 길 고르기 시험판: 재판정에서 시작해 갈림길을 두 번 지나 토끼굴에서 끝나는 한 판.
-# 보상 카드·인물 거래·대표 카드 갈래는 run.txt 것을 같이 쓴다. 지역 이름은 campaign.txt (name 을 적으면 그 이름).
+# 길 고르기 (메인 게임): 재판정에서 시작해 갈림길을 두 번 지나 토끼굴에서 끝나는 한 판.
+# 지역 이름과 장면 글은 campaign.txt (name 을 적으면 그 이름).
 # [route]
 #   지역은 되찾아야만 넘어간다 (라운드 제한 없음). late_from / late_extra : 한 지역에 이 라운드보다 오래 머물면 등장하는 땅마다 침식Ⅰ 이만큼 더, stages : 순서대로 현실 카드 단계
 #   limit : 얼룩 한도, cards : 가질 수 있는 카드 수, entry_explorer : 새 지역이 열릴 때 경계마다 침식Ⅰ, hp : 순서대로 침식Ⅱ·Ⅲ 체력 +
@@ -8,12 +8,17 @@
 #   harsh_hp / harsh_entry : 거친 지역에서 침식Ⅱ·Ⅲ 체력 / 열릴 때 경계마다 침식Ⅰ 이만큼 더
 #   deep_towns : 두 번째 갈림길의 지역마다 침식Ⅱ 더
 # [growth] : 이 모드에서만 바꾸는 수호자의 성장 선택지
-# [settings] : 이 모드에서만 덮어쓰는 값 (run.txt 의 settings 위에)
+# [settings] : 이 모드에서만 settings.txt 를 덮어쓰는 값
 # [slot] : 지도의 자리. layer 0 = 시작, 1·2 = 갈림길, 3 = 마지막. cells = 행,열 (odd-r: 홀수 행은 반 칸 오른쪽). 앞의 3칸이 경계
 # [region] : 자리에 들어갈 지역. 갈림길의 지역은 판마다 섞는다 (갈림길마다 룰 없는 지역 하나)
 #   rule : croquet / tea / mushroom / rabbithouse (없으면 평범한 지역), land : 지형|이름 (slot 의 cells 순서)
 #   forts·towns·explorers·natives : 시작 말 수 (자리는 판마다 섞음)
 # [link] road : 이어진 두 자리와 다리 끝의 칸 번호 (0부터) "a1.1-b1.4"
+# [person] : 길 위에서 거래하는 인물 (판마다 한 명 무작위). line : 한 마디, option=id|이름|효과|설명
+#   효과 (; 로 여러 개): blight:N (얼룩 ±) / major (대형 3장 중 1장 받기) / minor (소형 3장 중 1장 받기) / lose (가진 카드 1장 버리기)
+#     남은 판 내내: limit:N (얼룩 한도 ±) / income:N plays:N (매 라운드 에너지·카드 수) / energy:N (새 지역마다 에너지) / presence:N (새 지역마다 꿈조각)
+#                   enemy:N (새 지역마다 경계에 침식Ⅰ N)
+# [card] : 대표 카드의 두 갈래. base = 바꿀 카드. 나머지는 cards.txt 와 같은 형식
 
 [route]
 late_from=4
@@ -44,6 +49,7 @@ line=presence:2,energy:2
 line=gain_power,reclaim1
 
 [settings]
+fear_base=4
 terror_level2_at=5
 terror_level3_at=9
 late_explore_extra=0
@@ -208,3 +214,243 @@ land=버섯숲|지도와 그림 벽
 land=정원|작은 문
 land=체스판|끝없는 낙하
 land=웅덩이|눈물 웅덩이
+
+[person]
+id=hatter
+name=모자 장수
+line="시간이랑 싸웠거든. 너라도 좀 가져갈래?"
+option=hatter_tea|끝나지 않는 티타임|plays:1;blight:2|매 라운드 카드 1장 더 내기. 대신 얼룩 +2
+option=hatter_hour|남는 한 시간|energy:3;enemy:1|지역마다 시작 에너지 +3. 대신 지역마다 경계에 침식Ⅰ 1
+
+[person]
+id=duchess
+name=공작부인
+line="무슨 일에든 교훈은 있어. 찾기만 하면."
+option=duchess_pepper|후추 한 움큼|major;lose|대형 카드 1장 받기. 대신 가진 카드 1장 버리기
+option=duchess_moral|비싼 교훈|limit:3;income:-1|얼룩 한도 +3. 대신 매 라운드 에너지 -1
+
+[person]
+id=rabbit
+name=흰 토끼
+line="늦었어, 늦었어! 지름길을 알려 줄 테니 어서!"
+option=rabbit_path|토끼의 지름길|presence:2;blight:2|지역마다 꿈조각 2개 더 놓고 시작. 대신 얼룩 +2
+option=rabbit_watch|회중시계|income:2;lose|매 라운드 에너지 +2. 대신 가진 카드 1장 버리기
+
+[person]
+id=turtle
+name=가짜 거북
+line="나도 한때는 진짜 거북이었어. 흑흑."
+option=turtle_song|거북의 노래|minor;minor;enemy:1|소형 카드 2장 받기. 대신 지역마다 경계에 침식Ⅰ 1
+option=turtle_tears|눈물 한 양동이|limit:2;lose|얼룩 한도 +2. 대신 가진 카드 1장 버리기
+
+# ---------------- 재버워크: 모아서 태우기 / 흩어서 버티기
+[card]
+id=ember_wildfire_wide
+base=ember_wildfire
+name=번지는 포효
+type=unique
+cost=3
+speed=slow
+elements=불꽃,불꽃,별
+range=0
+target=invaders
+effect=damage:2;spread:2:2
+text=피해 2. 내 꿈조각이 있는 다른 땅 2곳까지 피해 2씩
+
+[card]
+id=ember_wildfire_deep
+base=ember_wildfire
+name=내리꽂는 포효
+type=unique
+cost=3
+speed=slow
+elements=불꽃,불꽃,별
+range=0
+target=invaders
+effect=damage:4
+text=피해 4
+
+[card]
+id=ember_ash_in
+base=ember_ash
+name=들이마시기
+type=unique
+cost=1
+speed=fast
+elements=불꽃,시간
+range=1
+target=any
+effect=gather:explorer:2;damage:1
+text=침식Ⅰ 2개 끌어오기, 피해 1
+
+[card]
+id=ember_ash_out
+base=ember_ash
+name=내뿜기
+type=unique
+cost=1
+speed=fast
+elements=불꽃,시간
+range=1
+target=invaders
+effect=push:town:1;fear:1
+text=침식Ⅱ 1개 밀어내기, 혼란 1
+
+# ---------------- 체셔 고양이: 홀려서 끌어오기 / 겁줘서 막기
+[card]
+id=mist_shade_lure
+base=mist_shade
+name=홀리는 웃음
+type=unique
+cost=1
+speed=fast
+elements=그림자,눈물
+range=2
+target=any
+effect=gather:town:1;fear:1
+text=침식Ⅱ 1개 끌어오기, 혼란 1
+
+[card]
+id=mist_shade_near
+base=mist_shade
+name=코앞의 웃음
+type=unique
+cost=2
+speed=fast
+elements=그림자,눈물
+range=0
+target=invaders
+effect=fear:3
+text=혼란 3 (한 땅에 혼란 3이면 다음 강화를 건너뜀)
+
+[card]
+id=mist_sunken_back
+base=mist_sunken
+name=돌아오는 꼬리
+type=unique
+cost=1
+speed=fast
+elements=눈물,체스
+range=1
+target=any
+effect=defend:2;reclaim:1
+text=방어 2, 버린 카드 1장 회수
+
+[card]
+id=mist_sunken_gone
+base=mist_sunken
+name=땅째로 사라지기
+type=unique
+cost=2
+speed=fast
+elements=눈물,체스
+range=1
+target=any
+effect=skip_build;add:wilds:1
+text=다음 강화 무효, 미로 1
+
+# ---------------- 하트 여왕: 신하를 아끼기 / 신하를 쓰기
+[card]
+id=root_roar_all
+base=root_roar
+name=모두 모여라!
+type=unique
+cost=2
+speed=fast
+elements=체스,버섯
+range=1
+target=any
+effect=gather:native:2;native_strike
+text=주민 2명 끌어온 뒤 주민이 맞서 싸움
+
+[card]
+id=root_roar_one
+base=root_roar
+name=본보기
+type=unique
+cost=1
+speed=fast
+elements=체스,버섯
+range=1
+target=natives&building
+effect=destroy:town:1;remove:native:1
+text=침식Ⅱ 1개 파괴. 주민 1명 희생
+
+[card]
+id=root_return_rose
+base=root_return
+name=장미 정원사
+type=unique
+cost=2
+speed=slow
+elements=버섯,체스
+range=1
+target=any
+effect=remove_blight:1;add_native:1
+text=얼룩 1개 제거, 주민 1명 추가
+
+[card]
+id=root_return_guard
+base=root_return
+name=카드 병사
+type=unique
+cost=2
+speed=slow
+elements=버섯,체스
+range=1
+target=any
+effect=add:beast:1;beast_strike
+text=병정 1, 이 땅의 병정 1마리당 피해 2
+
+# ---------------- 애벌레: 한 곳에서 크게 자라기 / 멀리 빨리 퍼지기
+[card]
+id=seed_scatter_big
+base=seed_scatter
+name=커지는 쪽
+type=unique
+cost=1
+speed=slow
+elements=버섯,시간
+range=0
+target=noblight
+effect=add_presence:1;energy:2
+text=내 꿈조각 1 놓기, 에너지 2
+
+[card]
+id=seed_scatter_small
+base=seed_scatter
+name=작아지는 쪽
+type=unique
+cost=2
+speed=slow
+elements=버섯,시간
+range=3
+target=noblight
+effect=add_presence:1;add:wilds:1
+text=내 꿈조각 1 놓기, 미로 1
+
+[card]
+id=seed_flower_big
+base=seed_flower
+name=큰 날개
+type=unique
+cost=4
+speed=slow
+elements=버섯,시간,별
+range=0
+target=invaders
+effect=damage_per_presence:2;fear:1
+text=이 땅의 내 꿈조각 1개당 피해 2, 혼란 1
+
+[card]
+id=seed_flower_early
+base=seed_flower
+name=이른 날개
+type=unique
+cost=3
+speed=fast
+elements=버섯,시간,별
+range=1
+target=invaders
+effect=damage:3
+text=피해 3

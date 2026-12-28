@@ -12,6 +12,8 @@ import island.engine.Setup;
 
 /** 시작 화면에서 고른 판 설정. 저장 파일에 글로 적어 두었다가 이어하기 때 같은 판을 다시 만든다. */
 class GameSpec {
+    /** 캠페인을 메뉴에 보일지. 숨긴 동안에는 캠페인 판을 이어 하거나 불러올 수 없다 (저장 파일과 코드는 그대로 둠) */
+    static final boolean CAMPAIGN = false;
     /** 배우는 판: 재판정의 시작 배치가 정해져 있고(Setup.Options.lesson) 첫 3라운드 동안 말풍선(Coach)이 누를 곳을 가리킨다 */
     boolean teach;
     int difficulty = 1;
@@ -32,14 +34,8 @@ class GameSpec {
     int rules = RULES;
     /** 캠페인 지역 id (빈 문자열 = 캠페인 아님). 판 설정은 저장된 캠페인 상태에서 다시 만든다 */
     String campaignRegion = "";
-    /** 회차 시험판: 판을 시작할 때의 회차 상태 (Run.token, 빈 문자열 = 회차 아님) */
-    String run = "";
-    /** 거울 호수 시험판: 6지역이 이어진 한 판. 수호자와 씨앗만으로 정해진다 */
-    boolean lake;
-    /** 길 고르기 시험판: 갈림길을 지나 토끼굴까지 한 판. 수호자와 씨앗만으로 정해진다 */
+    /** 길 고르기 (메인 게임): 갈림길을 지나 토끼굴까지 한 판. 수호자와 씨앗만으로 정해진다. false 면 단판 대전이나 캠페인 판 */
     boolean route;
-    /** 지역이 한 지도에 이어진 한 판 (기록·업적에는 안 남김) */
-    boolean longRun() { return lake || route; }
 
     /** 판 만들기 (콘솔 재생과 같은 코드: PlayRecord.build). 캠페인 판은 저장된 캠페인 상태로 */
     Game build(DataSource ds, Io io) { return PlayRecord.build(ds, io, write(), campaignSave()); }
@@ -49,7 +45,7 @@ class GameSpec {
 
     String write() {
         return "teach=" + teach + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
-                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n" + (run.isEmpty() ? "" : "run=" + run + "\n") + (lake ? "lake=true\n" : "") + (route ? "route=true\n" : "");
+                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n" + (route ? "route=true\n" : "");
     }
 
     /** 배우기 버튼으로 여는 판: 첫 지역, 연습 난이도 */
@@ -57,6 +53,9 @@ class GameSpec {
         GameSpec g = new GameSpec(); g.teach = true; g.region = Setup.LESSON_REGION; g.difficulty = 0; g.spiritIds.add(spirit);
         return g;
     }
+
+    /** 길 고르기 새 판 */
+    static GameSpec route(String spirit) { GameSpec g = new GameSpec(); g.route = true; g.spiritIds.add(spirit); return g; }
 
     static GameSpec read(String text) {
         GameSpec g = new GameSpec(); g.rules = 1;
@@ -76,8 +75,6 @@ class GameSpec {
                 case "spirits": g.spiritIds = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
                 case "seed": g.seed = Long.parseLong(v); break;
                 case "rules": g.rules = Integer.parseInt(v); break;
-                case "run": g.run = v; break;
-                case "lake": g.lake = Boolean.parseBoolean(v); break;
                 case "route": g.route = Boolean.parseBoolean(v); break;
                 case "campaign": g.campaignRegion = v; break;
                 case "perks": g.perks = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
