@@ -44,6 +44,14 @@ public final class PlayRecord {
         return r;
     }
 
+    /** 아직 끝나지 않은 판: 지금까지의 답만 */
+    public static PlayRecord partial(String when, String specText, String campaignSave, List<Integer> answers) {
+        PlayRecord r = new PlayRecord();
+        r.when = when; r.spec = flat(specText); r.campaign = campaignSave == null ? "" : flat(campaignSave);
+        r.answers.addAll(answers); r.result = "진행 중";
+        return r;
+    }
+
     private static String flat(String text) {
         List<String> out = new ArrayList<>();
         for (String line : text.split("\n")) if (!line.trim().isEmpty()) out.add(clean(line.trim()));
@@ -129,7 +137,7 @@ public final class PlayRecord {
     /** 판 설정 글(key=value)과 캠페인 저장 글로 판을 만든다. 같은 글이면 같은 판 */
     public static Game build(DataSource ds, Io io, String specText, String campaignSave) {
         Map<String, String> m = map(specText);
-        Random rnd = new Random(Long.parseLong(m.getOrDefault("seed", "0")));
+        Random rnd = Dice.of(Long.parseLong(m.getOrDefault("seed", "0")));
         int rules = Integer.parseInt(m.getOrDefault("rules", "1")); boolean pass = rules >= 2;
         if (Boolean.parseBoolean(m.getOrDefault("tutorial", "false"))) throw new IllegalStateException("없어진 예전 연습 판이라 다시 만들 수 없어요");
         Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));

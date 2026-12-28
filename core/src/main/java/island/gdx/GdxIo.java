@@ -7,6 +7,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 
 import island.engine.Io;
+import island.engine.LogBrief;
 import island.engine.PlayRecord;
 import island.engine.Snapshot;
 
@@ -98,6 +99,8 @@ public class GdxIo extends Io {
     static final String LAST_LOG = "island-lastlog.txt";
     /** 지금(또는 방금 끝난) 판의 기록 전체 */
     String logSnapshot() { synchronized (lock) { return logText.toString(); } }
+    /** 복사용 기록에만 덧붙인다 (판이 끝난 뒤의 판 요약) */
+    void logOnly(String text) { synchronized (lock) { logText.append(text); } }
     void flushLog() {
         String text; FileHandle f;
         synchronized (lock) { f = logFile; text = logText.toString(); }
@@ -109,6 +112,7 @@ public class GdxIo extends Io {
     @Override public void println(String s) {
         synchronized (lock) {
             logText.append(s).append('\n');
+            String more = LogBrief.extra(s, game); if (more != null) logText.append(more).append('\n'); // 복사용 기록에만 (화면에는 안 나옴)
             newLines.add(s);
             for (String line : s.split("\n", -1)) {
                 // 판 구분선, 라운드 머리말, "의 차례" 줄은 기록 창에만 (화면 위쪽 줄과 흐름 표시에 이미 보임)
@@ -233,20 +237,10 @@ public class GdxIo extends Io {
         }
     }
 
-    /** 기록 창에 남길 선택 줄 머리표 */
-    public static final String CHOICE_MARK = "▶ ";
-
     /** 플레이어가 고른 것을 기록 창에만 남긴다 (진행 메시지에는 넣지 않음). lock 안에서 부른다. */
     private void logChoice(Ask a, int v, boolean pause) {
         if (pause || KIND_END.equals(a.kind)) return;
-        String what;
-        if (v == -1) what = a.skipLabel != null ? a.skipLabel : "건너뛰기";
-        else if (v < 0 || v >= a.labels.size()) return;
-        else if (KIND_LAND.equals(a.kind) && a.names != null && v < a.names.size()) what = a.names.get(v);
-        else what = a.labels.get(v);
-        String q = a.prompt == null ? "" : a.prompt.split("\n")[0].trim();
-        if (q.endsWith(":")) q = q.substring(0, q.length() - 1).trim();
-        String choice = CHOICE_MARK + (q.isEmpty() ? "" : q + (q.endsWith("?") ? " " : ": ")) + what.replaceAll(" ?인접:\\[[^\\]]*\\]", "").trim();
+        String choice = choiceLine(a, v); if (choice == null) return;
         newLines.add(choice);
         logText.append(choice).append('\n');
     }

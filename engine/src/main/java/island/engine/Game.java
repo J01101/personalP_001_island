@@ -742,7 +742,7 @@ public class Game {
         }
         Collections.shuffle(eventDeck, r); Collections.shuffle(terrorDeck, r);
         Collections.shuffle(minorDeck, r); Collections.shuffle(majorDeck, r);
-        rnd = new Random(r.nextLong()); // 앞으로의 무작위(보상 선택지 등)도 실제 판과 다르게
+        rnd = Dice.of(r.nextLong()); // 앞으로의 무작위(보상 선택지 등)도 실제 판과 다르게
     }
     public boolean isOver() { return over; }
     /** 봇 평가: 지금 판이 얼마나 좋은지 (높을수록 좋음). 시뮬레이션 끝에서 비교용. */
@@ -3354,6 +3354,7 @@ public class Game {
     }
     /** 봇 측정용: 들른 지역 id 들, 얻은 유산 수, 거친 지역 수 */
     public List<String> visited() { List<String> l = new ArrayList<>(); for (Lake.Region g : lake.order) l.add(g.id); return l; }
+    public List<String> visitedNames() { List<String> l = new ArrayList<>(); for (Lake.Region g : lake.order) l.add(g.name); return l; }
     public int legacyCount() { return lake.route.legacies.size(); }
     public int harshCount() { int n = 0; for (Lake.Region g : lake.order) if (lake.route.trait(g).harsh()) n++; return n; }
 

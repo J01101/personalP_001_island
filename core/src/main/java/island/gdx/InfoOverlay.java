@@ -285,7 +285,7 @@ class InfoOverlay extends Table {
     private void copyRow() {
         Table t = new Table();
         t.add(Ui.button(theme, "로그 복사", "choice", new Runnable() { public void run() { copyNote = host.copyLog(); fill(kind, null, 0, null, null, true); } })).width(130).height(44);
-        t.add(Ui.wrap(theme, copyNote != null ? copyNote : "최근 한 판 기록 전체를 복사해요", "small", copyNote != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
+        t.add(Ui.wrap(theme, copyNote != null ? copyNote : "최근 한 판 기록을 짧게 줄여 복사해요", "small", copyNote != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
         row(t, 4);
     }
 

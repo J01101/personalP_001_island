@@ -94,6 +94,20 @@ public abstract class Io {
     /** 그래픽 화면이면 true. 화면에 이미 보이는 정보(상태 숫자, 트랙, 손패 목록, 땅 상세, 예보)는 글로 다시 출력하지 않는다. */
     public boolean visual() { return drawsMap(); }
 
+    /** 기록에 남길 선택 줄 머리표 */
+    public static final String CHOICE_MARK = "▶ ";
+    /** 기록에 남길 선택 한 줄 ("▶ 질문: 고른 것"). 적을 것이 없으면 null */
+    public static String choiceLine(Ask a, int v) {
+        String what;
+        if (v == -1) what = a.skipLabel != null ? a.skipLabel : "건너뛰기";
+        else if (v < 0 || v >= a.labels.size()) return null;
+        else if (KIND_LAND.equals(a.kind) && a.names != null && v < a.names.size()) what = a.names.get(v);
+        else what = a.labels.get(v);
+        String q = a.prompt == null ? "" : a.prompt.split("\n")[0].trim();
+        if (q.endsWith(":")) q = q.substring(0, q.length() - 1).trim();
+        return CHOICE_MARK + (q.isEmpty() ? "" : q + (q.endsWith("?") ? " " : ": ")) + what.replaceAll(" ?인접:\\[[^\\]]*\\]", "").trim();
+    }
+
     public int choose(String prompt, List<String> options) {
         Ask a = new Ask(prompt); a.labels.addAll(options); return ask(a);
     }
