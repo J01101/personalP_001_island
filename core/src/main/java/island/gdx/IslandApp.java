@@ -39,7 +39,6 @@ import island.engine.Io;
 import island.engine.LogBrief;
 import island.engine.Lookahead;
 import island.engine.PlayRecord;
-import island.engine.Run;
 import island.engine.Setup;
 import island.engine.Snapshot;
 
@@ -101,10 +100,6 @@ public class IslandApp extends ApplicationAdapter {
     private volatile String pendingTitle;
     /** 캠페인 판이 끝나면 처음 화면 대신 지역 지도로. 되찾은 지역의 장면 글 */
     private volatile boolean backToCampaign; private volatile String campaignStory = "";
-    /** 회차 시험판의 판이 끝나면 회차 화면으로 */
-    private volatile boolean backToRun;
-    /** 거울 호수 판이 끝나면 그 시작 화면으로 */
-    private volatile boolean backToLake, backToRoute;
     /** 결과 화면에서 "다시 하기"를 눌렀을 때 바로 시작할 판 */
     private GameSpec retry;
     private final Profile profile = new Profile();
@@ -171,13 +166,10 @@ public class IslandApp extends ApplicationAdapter {
                         runOne(spec, prev);
                         Gdx.app.postRunnable(new Runnable() { public void run() {
                             GameSpec again = retry; retry = null;
-                            if (giveUp && stopped) { if (isRun(curSpec)) dropRun(); else dropCampaign(); }
+                            if (giveUp && stopped) dropCampaign();
                             giveUp = false;
                             if (again != null) { backToCampaign = false; clearBoard(); begin(again); }
                             else if (backToCampaign) { backToCampaign = false; clearBoard(); start.showCampaign(campaignStory); campaignStory = ""; }
-                            else if (backToLake) { backToLake = false; clearBoard(); start.showLake(); }
-                            else if (backToRoute) { backToRoute = false; clearBoard(); start.showRoute(); }
-                            else if (backToRun) { backToRun = false; clearBoard(); start.showRun(); }
                             else showStartMenu();
                         } });
                     }
@@ -230,7 +222,7 @@ public class IslandApp extends ApplicationAdapter {
             io.stopRecording(); liveRecord = null;
             io.flushLog();
             save.delete();
-            pendingResult = forced || isRun(spec) || spec.longRun() ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
+            pendingResult = forced ? null : profile.record(spec, g.summary(), catalog); // 테스트 승리는 기록·업적에 안 남김
             if (!forced) { // 판 요약 기록 (기기 안에만). 캠페인 상태는 아직 이 판 결과를 반영하기 전 = 판을 만든 상태
                 try {
                     PlayRecord pr = PlayRecord.of(PlayLog.now(), spec.write(), spec.campaignSave(), answersSoFar, g);
@@ -252,23 +244,10 @@ public class IslandApp extends ApplicationAdapter {
                 }
                 backToCampaign = true;
             }
-            String head = g.won ? "승리! " : "패배... ";
-            if (isRun(spec)) { // 회차 시험판: 성장과 얼룩을 잇는다. 기록·업적에는 안 남김
-                Run run = Run.fromToken(new GdxData(), spec.run);
-                run.record(g);
-                RunStore.save(run);
-                head = run.isWon() ? "완주! " : g.won ? "지역 통과! " : "회차 끝. ";
-                campaignLine = "\n얼룩 " + run.blight + "/" + run.limit;
-                backToRun = true;
-            }
-            if (spec.longRun()) { // 기록·업적에는 안 남김
-                head = g.won ? "완주! " : "회차 끝. ";
-                campaignLine = "\n" + g.round + "라운드 · 얼룩 " + g.blightUsed() + " · 연 지역 " + g.lakeRegions() + "곳" + (spec.route ? " · 유산 " + g.legacyCount() + "개" : "");
-                if (spec.route) backToRoute = true; else backToLake = true;
-            }
-            Io.Ask a = new Io.Ask(head + g.result + campaignLine + (isRun(spec) || spec.longRun() ? "" : "\n(결과 요약: 설정 > 게임 기록)"));
+            String head = !g.won ? "패배... " : spec.route ? "완주! " : "승리! ";
+            Io.Ask a = new Io.Ask(head + g.result + campaignLine + "\n(결과 요약: 설정 > 게임 기록)");
             a.kind = GdxIo.KIND_END;
-            a.labels.add(isRun(spec) || spec.longRun() ? "계속" : spec.campaignRegion.isEmpty() ? "처음 화면으로" : "지역 지도로");
+            a.labels.add(spec.campaignRegion.isEmpty() ? "처음 화면으로" : "지역 지도로");
             io.ask(a);
         } catch (GdxIo.Shutdown e) {
             throw e;
@@ -350,8 +329,6 @@ public class IslandApp extends ApplicationAdapter {
             Campaign.Region r = CampaignStore.load(new GdxData()).region(spec.campaignRegion);
             if (r != null) return r.name;
         }
-        if (isRun(spec)) return Run.fromToken(new GdxData(), spec.run).region().name;
-        if (spec.lake) return "거울 호수";
         if (spec.route) return "길 고르기";
         return spec.teach ? "배우는 판" : "단판 대전";
     }
@@ -458,7 +435,7 @@ public class IslandApp extends ApplicationAdapter {
                 if (snap != null && e.getTarget().firstAscendant(TextButton.class) == null) goalPopup.show(snap); // 메뉴 버튼은 따로
             }
         });
-        topBar.onRule = new Runnable() { public void run() { if (snap != null && snap.lake != null) for (Snapshot.RegionView r : snap.lake.regions) if (r.front) showRegion(r.id); } };
+        topBar.onRule = new Runnable() { public void run() { if (snap != null && snap.route != null) for (Snapshot.RegionView r : snap.route.regions) if (r.front) showRegion(r.id); } };
         topBar.onTrack = new Consumer<String>() { public void accept(String k) { flashTrack(k); } };
         root.add(topBar).growX().height(TopBar.H).row();
         mapArea = new MapArea(theme, sr, this, lay, topBar);
@@ -482,6 +459,9 @@ public class IslandApp extends ApplicationAdapter {
             @Override public String copyLog() { return copyLastLog(); }
             @Override public LogUpload upload() { return upload; }
             @Override public String logText() { return lastLogText(); }
+            @Override public boolean atMenu() { return start.isVisible(); }
+            @Override public void openPractice() { start.showSetup(); }
+            @Override public void openLoad() { start.showLoad(); }
             @Override public boolean inGame() { return !start.isVisible() && shown != null && !GdxIo.KIND_END.equals(shown.ask.kind); }
             @Override public SaveStore.Saved slot(int i) { return savedSlot(i); }
             @Override public boolean saveSlot(int i) {
@@ -513,11 +493,6 @@ public class IslandApp extends ApplicationAdapter {
             @Override public void giveUpCampaign() {
                 Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { dropCampaign(); if (!save.exists()) start.clearResume(); start.showCampaign(""); } });
             }
-            @Override public void giveUpRun() {
-                Confirm.giveUpRun(stage, theme, new Runnable() { public void run() { dropRun(); if (!save.exists()) start.clearResume(); start.showRun(); } });
-            }
-            @Override public boolean savedRun(String token) { SaveStore.Saved s = save.exists() ? save.load() : null; return s != null && s.spec != null && token.equals(s.spec.run); }
-            @Override public void zoom(Snapshot.CardView c) { zoomCard(c); }
             @Override public void deleteSlot(int i) { SaveStore.slot(i).delete(); }
         });
         stage.addActor(start);
@@ -563,9 +538,6 @@ public class IslandApp extends ApplicationAdapter {
         if (canFullscreen()) menu.item(fullscreen.on() ? "전체화면 끄기" : "전체화면", new Runnable() { public void run() { fullscreen.toggle(); } });
         if (info.host.inGame()) {
             menu.item("처음 화면으로 (저장됨)", new Runnable() { public void run() { info.host.quitToMenu(); } });
-            if (isRun(curSpec)) menu.item("회차 포기", new Runnable() { public void run() {
-                Confirm.giveUpRun(stage, theme, new Runnable() { public void run() { info.host.quitToMenu(); giveUp = true; } });
-            } });
             if (curSpec != null && !curSpec.campaignRegion.isEmpty()) menu.item("캠페인 포기", new Runnable() { public void run() {
                 Confirm.giveUpCampaign(stage, theme, new Runnable() { public void run() { info.host.quitToMenu(); giveUp = true; } });
             } });
@@ -576,13 +548,6 @@ public class IslandApp extends ApplicationAdapter {
     private boolean giveUp;
     /** 지난 판이 끝까지 가지 않고 처음 화면으로 멈췄는지 */
     private volatile boolean stopped;
-    private static boolean isRun(GameSpec s) { return s != null && !s.run.isEmpty(); }
-    /** 회차 진행과, 그 회차에서 하던 판의 이어하기 저장을 지운다 */
-    private void dropRun() {
-        RunStore.delete();
-        SaveStore.Saved s = save.exists() ? save.load() : null;
-        if (s != null && isRun(s.spec)) save.delete();
-    }
     /** 캠페인 진행과, 그 캠페인에서 하던 판의 이어하기 저장을 지운다 */
     private void dropCampaign() {
         CampaignStore.delete();
@@ -695,8 +660,8 @@ public class IslandApp extends ApplicationAdapter {
 
     /** 길 고르기: 지도의 지역을 누르면 룰·위협·보상 */
     void showRegion(String id) {
-        if (snap == null || snap.lake == null) return;
-        for (Snapshot.RegionView r : snap.lake.regions) if (r.id.equals(id))
+        if (snap == null || snap.route == null) return;
+        for (Snapshot.RegionView r : snap.route.regions) if (r.id.equals(id))
             tipPopup.show(r.name + (r.open || r.info.size() < 2 ? "" : r.harsh ? " · 거친 지역" : " · 순한 지역"), Theme.HIGHLIGHT, r.info, null);
     }
 
@@ -726,7 +691,7 @@ public class IslandApp extends ApplicationAdapter {
             // 차례가 바뀌면 그 정령의 존재가 있는 곳으로 지도 이동
             List<Integer> mine = new ArrayList<>();
             for (Snapshot.LandView l : s.lands) if (l.presence[s.current] > 0) mine.add(l.id);
-            if (s.lake == null) mapArea.map.focus(mine); // 거울 호수는 싸우는 지역을 보여 준다
+            if (s.route == null) mapArea.map.focus(mine); // 길 고르기는 싸우는 지역을 보여 준다
         }
         lastCurrent = s.current;
         if (viewSpirit >= s.spirits.size()) viewSpirit = 0;
@@ -770,7 +735,7 @@ public class IslandApp extends ApplicationAdapter {
         mapArea.map.setChosen(id);
     }
 
-    /** 거울 호수: 지도에서 다음 지역을 누름. 처음은 고르기, 한 번 더 누르면 확정 */
+    /** 길 고르기: 지도에서 다음 지역을 누름. 처음은 고르기, 한 번 더 누르면 확정 */
     void pickRegion(String id) {
         if (shown != null && Io.KIND_REGION.equals(shown.ask.kind)) panel.pick(shown.ask.ids.indexOf(id));
     }
@@ -808,9 +773,8 @@ public class IslandApp extends ApplicationAdapter {
         List<Integer> ids = new ArrayList<>();
         for (Snapshot.LandView l : snap.lands) if (kind.equals("build") ? l.buildNext : kind.equals("ravage") && l.ravageNext) if (!mapArea.map.isCalm(l.id)) ids.add(l.id);
         mapArea.map.flash(ids, 2.2f);
-        String msg = kind.equals("explore") ? snap.deckLeft == 0 ? snap.runRounds > 0 ? "마지막 라운드라 등장이 없어요"
-                    : snap.holdRounds > 0 ? "다음 등장 차례까지 버티면 승리예요" : "현실 덱이 비었어요. 다음 등장 차례가 되면 패배해요"
-                : "다음 등장 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드" + (snap.lake != null && snap.lake.roads != null ? ")" : ", 남은 " + snap.deckLeft + "장)")
+        String msg = kind.equals("explore") ? snap.deckLeft == 0 ? snap.holdRounds > 0 ? "다음 등장 차례까지 버티면 승리예요" : "현실 덱이 비었어요. 다음 등장 차례가 되면 패배해요"
+                : "다음 등장 카드는 아직 몰라요 (" + snap.nextStage + "단계 카드" + (snap.route != null ? ")" : ", 남은 " + snap.deckLeft + "장)")
                 : ids.isEmpty() ? (kind.equals("build") ? "이번 라운드 강화될 땅이 없어요" : "이번 라운드 공격될 땅이 없어요")
                 : (kind.equals("build") ? "이번 라운드 강화: " : "이번 라운드 공격: ") + ids.size() + "곳 (깜빡이는 땅)";
         bubble.flash(msg, 3);

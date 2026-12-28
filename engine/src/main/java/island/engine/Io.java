@@ -28,7 +28,7 @@ public abstract class Io {
     public static final String KIND_TRACK = "track";
     /** 카드 내기를 마치고 턴을 넘기는 확인 (선택지 하나라도 화면에서 직접 누름) */
     public static final String KIND_DONE = "done";
-    /** 거울 호수: 다음에 열 지역 고르기. ids 가 지역 id. 콘솔은 일반 목록과 같다. */
+    /** 길 고르기: 다음에 열 지역 고르기. ids 가 지역 id. 콘솔은 일반 목록과 같다. */
     public static final String KIND_REGION = "region";
     /** previewTitle 이 이 글로 시작하면 이벤트·혼란 카드의 효과를 적용할 땅 고르기 (뒤가 효과 글) */
     public static final String EFFECT = "효과: ";

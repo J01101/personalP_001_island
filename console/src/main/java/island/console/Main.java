@@ -12,11 +12,9 @@ import java.util.concurrent.*;
  *   --games N   : 자동으로 N판을 돌려 승률만 출력 (밸런스 확인용)
  *   --replay 파일 : 휴대폰 '판 요약'에서 복사한 기록을 다시 두어 확인 (--bot smart 와 함께 쓰면 같은 섬으로 봇 결과도)
  *   --campaign  : 캠페인 (지역 6곳). --games N 과 함께 쓰면 봇 캠페인 N번 (--new = 저장 무시하고 새로)
- *   --run --games N : 회차 시험판 (지역 3곳 이어서) 봇 N번
- *   --route --games N : 길 고르기 시험판 봇 N번
+ *   --route --games N : 길 고르기 봇 N번
  *   --route --game-seed 시드 --spirit 수호자 [--bot smart] [--log] : 길 고르기 한 판의 짧은 기록 (--log 는 긴 기록)
  *   --report 폴더 --games N --smart-games M [--commit SHA] : 길 고르기 자동 테스트. 수호자마다 N판 / M판을 돌려 요약과 대표 판 기록을 폴더에 씀 (GitHub Actions 용)
- *   --lake --games N : 거울 호수 시험판 (6지역이 이어진 한 판) 봇 N번
  */
 public class Main {
     /** 봇으로 여러 판 (판마다 스레드 하나). 난이도·수호자별 승률을 출력 */
@@ -69,7 +67,7 @@ public class Main {
     public static void main(String[] args) throws Exception {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         String dataDir = "assets/data"; long seed = System.nanoTime(); boolean auto = false, smartBot = false; List<String> spiritPick = null; int games = 0;
-        int difficulty = -1, players = 0; boolean lesson = false, campaign = false, fresh = false, run = false, lake = false, route = false;
+        int difficulty = -1, players = 0; boolean lesson = false, campaign = false, fresh = false, route = false;
         String advId = null, scenId = null, variantId = null, mapSize = null, replayFile = null, reportDir = null, commit = ""; Long gameSeed = null; int smartGames = 0; boolean fullLog = false; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
@@ -87,8 +85,6 @@ public class Main {
                 case "--map": mapSize = args[++i]; break;
                 case "--bot": smartBot = args[++i].equals("smart"); break;
                 case "--campaign": campaign = true; break;
-                case "--run": run = true; break;
-                case "--lake": lake = true; break;
                 case "--route": route = true; break;
                 case "--new": fresh = true; break;
                 case "--replay": replayFile = args[++i]; break;
@@ -105,9 +101,7 @@ public class Main {
         if (replayFile != null) { ReplayMain.run(new CachedData(dir), replayFile, smartBot, fullLog); return; }
         if (reportDir != null) { TestMain.run(dir, seed, Math.max(0, games), smartGames, spiritPick, reportDir, commit); return; }
         if (route && gameSeed != null) { TestMain.one(dir, gameSeed, smartBot, spiritPick, fullLog); return; }
-        if (route) { RunMain.simulateRoute(dir, seed, Math.max(1, games), smartBot, spiritPick); return; }
-        if (lake) { RunMain.simulateLake(dir, seed, Math.max(1, games), smartBot, spiritPick); return; }
-        if (run) { RunMain.simulate(dir, seed, Math.max(1, games), smartBot, spiritPick); return; }
+        if (route) { RouteMain.simulate(dir, seed, Math.max(1, games), smartBot, spiritPick); return; }
         if (campaign) {
             if (games > 0) CampaignMain.simulate(dir, seed, games, smartBot, difficulty, spiritPick);
             else CampaignMain.interactive(dir, seed, auto, fresh, difficulty, spiritPick);

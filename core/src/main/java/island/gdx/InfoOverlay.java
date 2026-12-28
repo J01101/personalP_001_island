@@ -37,6 +37,8 @@ class InfoOverlay extends Table {
         String logText();
         /** 처음 화면으로 (진행은 저장되어 있음). 게임 중이 아니면 null 을 돌려주지 않고 false */
         boolean inGame();
+        /** 처음 화면에서 연 설정인지 / 단판 대전 설정 / 불러오기 화면 열기 */
+        boolean atMenu(); void openPractice(); void openLoad();
         void quitToMenu();
         /** 테스트용: 지금 판 승리 처리 */
         void forceWin();
@@ -213,6 +215,14 @@ class InfoOverlay extends Table {
         open.add(Ui.button(theme, "게임 기록", new Runnable() { public void run() { host.openLog(); } })).growX().uniformX().height(52).pad(3);
         row(open, 0);
         copyRow();
+        // 처음 화면: 단판 대전과 불러오기 (첫 화면에는 길 고르기만 크게 둔다)
+        if (host.atMenu()) {
+            Table more = new Table();
+            more.add(Ui.button(theme, "단판 대전", new Runnable() { public void run() { setVisible(false); host.openPractice(); } })).growX().uniformX().height(52).pad(3);
+            more.add(Ui.button(theme, "불러오기", new Runnable() { public void run() { setVisible(false); host.openLoad(); } })).growX().uniformX().height(52).pad(3);
+            row(Ui.section(theme, "연습 · 저장한 판"), 14);
+            row(more, 4);
+        }
         // 설명 말풍선
         row(Ui.section(theme, "설명 말풍선"), 14);
         Table ht = new Table();
@@ -256,7 +266,7 @@ class InfoOverlay extends Table {
         row(Ui.wrap(theme, "글자 크기는 앱을 다시 켜면 적용됩니다.", "dim", null), 2);
         // 저장 (게임 중일 때)
         if (host.inGame()) {
-            row(Ui.section(theme, "저장 (나중에 처음 화면 > 불러오기)"), 14);
+            row(Ui.section(theme, "저장 (나중에 처음 화면의 설정 > 불러오기)"), 14);
             for (int i = 0; i < SaveStore.SLOTS; i++) {
                 final int idx = i;
                 SaveStore.Saved sv = host.slot(i);

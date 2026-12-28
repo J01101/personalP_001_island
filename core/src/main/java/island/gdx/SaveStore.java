@@ -5,6 +5,8 @@ import java.util.List;
 
 import com.badlogic.gdx.Gdx;
 
+import island.engine.PlayRecord;
+
 /**
  * 진행 중인 판 저장. 판 설정(시드 포함)과 지금까지 고른 답 번호들만 적어 두고,
  * 이어하기 때 같은 시드로 판을 다시 만든 뒤 답을 차례로 넣어 그 자리까지 되돌린다.
@@ -13,7 +15,7 @@ import com.badlogic.gdx.Gdx;
 class SaveStore {
     static final class Saved { GameSpec spec; List<Integer> answers = new ArrayList<>(); String info = "", time = ""; /** 슬롯: 저장한 때의 캠페인 글 (캠페인 판이 아니거나 예전 슬롯이면 null) */ String campaign; }
 
-    /** 수동 저장 슬롯 수 (설정 > 저장, 처음 화면 > 불러오기) */
+    /** 수동 저장 슬롯 수 (설정 > 저장, 처음 화면의 설정 > 불러오기) */
     static final int SLOTS = 3;
     private final String name;
     /** 자동 저장 (이어하기) */
@@ -27,10 +29,10 @@ class SaveStore {
     Saved load() {
         try {
             String text = LocalStore.read(name);
-            if (text == null || text.contains("tutorial=true")) return null; // 없어진 예전 연습 판은 이어갈 수 없음
+            if (text == null || PlayRecord.removed(text)) return null; // 없어진 모드의 판은 이어갈 수 없음
             Saved s = new Saved();
             s.spec = GameSpec.read(text);
-            if (!s.spec.run.isEmpty() && s.spec.rules < 9) return null; // 회차 규칙이 바뀌기 전의 판은 이어지지 않음: 그 지역을 처음부터
+            if (!s.spec.campaignRegion.isEmpty() && !GameSpec.CAMPAIGN) return null; // 캠페인을 숨긴 동안
             if (s.spec.route && s.spec.rules < 14) return null; // 되찾아야 넘어가는 규칙이 되기 전의 길 고르기 판
             for (String line : text.split("\n")) {
                 if (line.startsWith("answers=")) {

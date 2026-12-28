@@ -112,23 +112,23 @@ class TopBar extends Table {
 
     /** 승리가 가까울 때 한 줄: 다음 공포 카드로 바로 이기거나, 남은 목표가 2개 이하 */
     static String winPreview(Snapshot s) {
-        if (s.lake != null && s.winLeft == 0) return null; // 이미 되찾음
+        if (s.route != null && s.winLeft == 0) return null; // 이미 되찾음
         if (s.terrorLevel < 3) {
             int more = s.stageAt[s.terrorLevel] - s.terrorEarned; // 다음 단계까지 공포 카드
             if (more == 1 && s.stageGoal[s.terrorLevel] == 0)
-                return "혼란 " + Math.max(1, s.fearCap - s.fear) + " 더 모으면 바로 " + (s.lake != null && s.runCross >= 0 ? "되찾음" : "승리") + "! (다음 단계 목표가 이미 0)";
+                return "혼란 " + Math.max(1, s.fearCap - s.fear) + " 더 모으면 바로 " + (s.route != null && !s.route.last ? "되찾음" : "승리") + "! (다음 단계 목표가 이미 0)";
         }
-        if (s.winLeft > 0 && s.winLeft <= 2) return (s.lake != null && s.runCross >= 0 ? "되찾기까지 " : "승리까지 ") + s.winGoal + " " + s.winLeft + "개!";
+        if (s.winLeft > 0 && s.winLeft <= 2) return (s.route != null && !s.route.last ? "되찾기까지 " : "승리까지 ") + s.winGoal + " " + s.winLeft + "개!";
         return null;
     }
 
     private static String slot(String t) { return "-".equals(t) ? "없음" : t; }
     void update(Snapshot s) {
         threat.setVisible(true);
-        boolean lake = s.lake != null, mid = lake && s.runCross >= 0; // 거울 호수: 마지막 지역 전에는 승리 대신 다음 지역이 열림
+        boolean run = s.route != null, mid = run && !s.route.last; // 길 고르기: 마지막 지역 전에는 승리 대신 다음 지역이 열림
         goalLabel.setText(mid && s.winLeft == 0 ? "지역을 되찾았어요" : s.winGoal.replace("·침식", "·") + " " + s.winLeft + (mid ? "개 없애면 되찾음" : "개 없애면 승리"));
-        if (lake) roundLabel.setText((s.lake.idx + 1) + "지역 " + s.lake.round + (s.lake.rounds > 0 ? "/" + s.lake.rounds : "라운드"));
-        else roundLabel.setText(s.round + (s.runRounds > 0 ? "/" + s.runRounds : s.holdRounds > 0 ? "/" + s.holdRounds : "") + "라운드");
+        if (run) roundLabel.setText((s.route.idx + 1) + "지역 " + s.route.round + "라운드");
+        else roundLabel.setText(s.round + (s.holdRounds > 0 ? "/" + s.holdRounds : "") + "라운드");
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 혼란 카드 직전
         // 다음 단계가 되면 승리 조건이 쉬워진다: 몇 장 남았는지 (자세한 것은 눌러서)
@@ -141,9 +141,9 @@ class TopBar extends Table {
                 pips.add(p).size(13, 19).padRight(4);
             }
             nextLabel.setText("혼란 카드 " + (need - got) + (s.holdRounds > 0 ? "장 더 · " + s.holdRounds + "라운드까지 버텨도 승리" : mid ? "장 더 모으면 되찾기가 쉬워져요" : "장 더 모으면 승리가 쉬워져요"));
-        } else if (s.runRounds > 0) nextLabel.setText("혼란 카드 " + s.terrorEarned + "장 · 가장 쉬운 " + (mid ? "되찾기" : "승리") + " 조건");
+        } else if (run) nextLabel.setText("혼란 카드 " + s.terrorEarned + "장 · 가장 쉬운 " + (mid ? "되찾기" : "승리") + " 조건");
         else nextLabel.setText("혼란 카드 " + s.terrorLeft + (s.holdRounds > 0 ? "장 더 또는 " + s.holdRounds + "라운드까지 버티면 승리" : "장 더 모으면 바로 승리"));
-        int used = s.blightCap - s.blightPool; boolean run = s.runRounds > 0, danger = s.blightFlipped || run; // 회차 시험판: 한도를 넘으면 바로 끝
+        int used = s.blightCap - s.blightPool; boolean danger = s.blightFlipped || run; // 길 고르기: 한도를 넘으면 바로 끝
         boolean near = danger ? s.blightPool <= 2 : s.blightPool <= 1;
         blightLabel.setText((s.blightFlipped ? "바랜 얼룩 " : "얼룩 ") + used + "/" + s.blightCap);
         blightLabel.setColor(near ? danger ? Color.valueOf("ff9a94") : Theme.BUILD : Color.WHITE);
@@ -153,12 +153,12 @@ class TopBar extends Table {
         String msg = null;
         if (prevLevel > 0 && s.terrorLevel > prevLevel) msg = "혼란 단계 " + s.terrorLevel + "! 이제 " + s.winGoal + (mid ? "만 없애면 되찾음 (남은 " : "만 없애면 승리 (남은 ") + s.winLeft + "개)";
         else if (prevLevel == s.terrorLevel && prevLeft > 1 && s.winLeft == 1) msg = (mid ? "되찾기까지 " : "승리까지 ") + s.winGoal + " 1개 남았어요";
-        else if (run && prevPool > 0 && s.blightPool == 0) msg = "얼룩이 꽉 찼어요. 하나만 더 생기면 회차 끝";
+        else if (run && prevPool > 0 && s.blightPool == 0) msg = "얼룩이 꽉 찼어요. 하나만 더 생기면 패배해요";
         else if (!run && prevPool > 1 && s.blightPool == 1 && prevFlipped == s.blightFlipped)
             msg = s.blightFlipped ? "얼룩이 1개만 더 생기면 패배해요" : "얼룩이 1개 더 생기면 나라가 바래요";
         if (msg != null) { turnMsg = msg; alertRound = s.round; alertBlight = msg.startsWith("얼룩"); }
         boolean valid = !alertBlight || (s.blightPool == (run ? 0 : 1) && s.blightFlipped == prevFlipped); // 황폐 알림은 그 상황일 때만
-        int region = lake ? s.lake.idx : -1;
+        int region = run ? s.route.idx : -1;
         if (!valid || region != prevRegion) alertRound = -99; // 새 지역에서는 지난 지역의 알림을 지움
         prevRegion = region;
         boolean turning = s.round <= alertRound + 1 && !s.over && !(mid && s.winLeft == 0); // 되찾은 뒤에는 "1개 남았어요"를 지움
@@ -166,21 +166,16 @@ class TopBar extends Table {
         String preview = winPreview(s);
         if (turning) alertLabel.setText(turnMsg);
         if (!turning && preview != null) alertLabel.setText(preview);
-        boolean last = run && s.round >= s.runRounds && s.runUncleared > 0; // 마지막 라운드: 지금 끝나면 넘어갈 침식이나 생길 얼룩
-        if (last && mid && s.round > s.runRounds) last = false; // 다음 지역을 고르는 중
-        if (last && mid && !turning) alertLabel.setText("이 지역의 마지막 라운드 · 다음 라운드에 새 지역이 열려요");
-        else if (last && !turning) alertLabel.setText(s.runCross >= 0 ? "마지막 라운드 · 침식Ⅱ·Ⅲ " + s.runCross + "개가 다음 지역으로 넘어가요"
-                : "마지막 라운드 · 침식Ⅱ·Ⅲ 남은 땅 " + s.runUncleared + "곳 (얼룩 +" + s.runUncleared + ")");
         // 얼룩이 넘치면 바로 지는 판: 지금 그대로면 다가올 공격에서 넘치는지. 다른 알림보다 먼저
         boolean doom = danger && s.ravageBlights > s.blightPool;
         if (doom) alertLabel.setText("이대로면 다음 공격에서 패배할 수 있어요\n얼룩 여유 " + s.blightPool + "칸 · 생길 얼룩 " + s.ravageBlights + "개");
         alertLabel.setColor(doom ? Color.valueOf("ff9a94") : Theme.HIGHLIGHT);
-        boolean shown = turning || preview != null || last || doom;
-        String r = !lake || s.over ? "" : s.lake.note + (s.lake.note.isEmpty() || s.lake.threat.isEmpty() ? "" : "\n") + s.lake.threat;
+        boolean shown = turning || preview != null || doom;
+        String r = !run || s.over ? "" : s.route.note + (s.route.note.isEmpty() || s.route.threat.isEmpty() ? "" : "\n") + s.route.threat;
         showNotes(r, !s.over && shown);
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 (버티기 판은 승리) -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑
-        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계" + (s.lake != null && s.lake.roads != null ? "" : " · 덱 " + s.deckLeft) : run ? "등장 없음" : s.holdRounds > 0 ? "덱 0: 버티면 승리" : "덱 0: 등장 때 패배");
+        exploreBox.setText(s.deckLeft > 0 ? "등장 " + s.nextStage + "단계" + (run ? "" : " · 덱 " + s.deckLeft) : s.holdRounds > 0 ? "덱 0: 버티면 승리" : "덱 0: 등장 때 패배");
         exploreBox.setWarn(!run && s.holdRounds == 0 && s.deckLeft <= 2);
         buildBox.setText("강화 " + slot(s.buildSlot));
         ravageBox.setText("공격 " + slot(s.ravageSlot));

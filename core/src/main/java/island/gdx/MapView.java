@@ -81,10 +81,10 @@ public class MapView extends Actor {
         });
         addListener(new ActorGestureListener(14, 0.4f, 1.1f, Integer.MAX_VALUE) {
             @Override public void tap(InputEvent e, float x, float y, int count, int button) {
-                if (snap != null && snap.lake != null) {
+                if (routed()) {
                     if (inMini(x, y)) { if (zoom > 1.05f) { auto = false; zoomAt(1f, x, y); } else frameFront(); return; }
                     if (regionOptions != null) { String r = hitRegion(x, y, true); if (r != null && listener != null) { listener.regionTapped(r); return; } }
-                    if (routed() && listener != null) { String r = hitRegion(x, y, false); if (r != null) { listener.regionInfo(r); return; } }
+                    if (listener != null) { String r = hitRegion(x, y, false); if (r != null) { listener.regionInfo(r); return; } }
                     if (regionOptions != null) return;
                 }
                 int at = hit(x, y);
@@ -143,10 +143,6 @@ public class MapView extends Actor {
             for (int id : ids) { float[] c = centers.get(id); if (c == null || !shown(c)) { auto = true; focusAt(ids); return; } }
             return;
         }
-        if (snap != null && snap.lake != null) { // 넓은 지도: 다 안 들어오면 들어올 만큼 줄여서 보여 준다 (backToFront 가 되돌림)
-            float fit = Math.min(getWidth() / (maxX - minX + 30), effH() / (maxY - minY + 30));
-            if (fit < 1) { zoomAt(zoom * fit, 0, 0); auto = true; focusAt(ids); return; }
-        }
         boolean visible = minX + panX >= 0 && maxX + panX <= getWidth() && minY + panY >= bottomInset && maxY + panY <= getHeight() - topInset;
         if (visible) { panAnim = false; return; }
         float nx = getWidth() / 2 - (minX + maxX) / 2, ny = bottomInset + effH() / 2 - (minY + maxY) / 2;
@@ -156,12 +152,12 @@ public class MapView extends Actor {
     }
     private float tgtX, tgtY; private boolean panAnim;
 
-    // ---------------------------------------------------------------- 거울 호수: 전선을 따라가는 화면
+    // ---------------------------------------------------------------- 길 고르기: 전선을 따라가는 화면
     /** 지금 화면이 지도가 알아서 줄인 상태인지 (사람이 옮기거나 확대하면 false) */
     private boolean auto;
     /** 싸우는 지역으로 옮겨 가는 중 남은 시간. 새 지역이 열리면 needFrame */
     private float frameT; private boolean needFrame; private int lastRegion = -1;
-    private List<Integer> frontLands() { for (Snapshot.RegionView r : snap.lake.regions) if (r.front) return r.lands; return new ArrayList<>(); }
+    private List<Integer> frontLands() { for (Snapshot.RegionView r : snap.route.regions) if (r.front) return r.lands; return new ArrayList<>(); }
     /** 이 땅들을 가운데에, 배율은 그대로 */
     private void focusAt(Collection<Integer> ids) {
         layout(); float[] b = box(ids); if (b == null) return;
@@ -180,8 +176,7 @@ public class MapView extends Actor {
     private void frameFront() { camZoom = frontZoom(); camIds = new ArrayList<>(frontLands()); camRestore = false; panAnim = false; auto = false; frameT = 1.2f; }
     /** 땅 고르기가 끝남: 지도가 알아서 줄였으면 싸우는 지역으로 돌아간다 */
     void backToFront() {
-        if (routed() && !frontShown()) { auto = false; needFrame = true; return; }
-        if (auto && snap != null && snap.lake != null) { auto = false; needFrame = true; }
+        if (routed() && (auto || !frontShown())) { auto = false; needFrame = true; }
     }
     private boolean shown(float[] c) { float x = c[0] + panX, y = c[1] + panY; return x >= 0 && x <= getWidth() && y >= bottomInset && y <= bottomInset + effH(); }
     /** 지금 지역이 확대된 채로 보이는지 */
@@ -200,10 +195,10 @@ public class MapView extends Actor {
     void setRegionChosen(String id) { regionChosen = id; }
     private float cx(int[] cell) { return orgX + R * SQ3 * (cell[1] + cell[0] / 2f); }
     private float cy(int[] cell) { return orgY - R * 1.5f * cell[0]; }
-    private boolean routed() { return snap != null && snap.lake != null && snap.lake.roads != null; }
+    private boolean routed() { return snap != null && snap.route != null; }
     /** option = 고를 수 있는 지역, 아니면 (길 고르기) 땅을 누를 수 없는 지역: 닫힌 지역, 고르는 중이면 모든 지역 */
     private String hitRegion(float x, float y, boolean option) {
-        for (Snapshot.RegionView r : snap.lake.regions) if (option ? regionOptions.contains(r.id) : !r.open || regionOptions != null) for (int[] c : r.cells) {
+        for (Snapshot.RegionView r : snap.route.regions) if (option ? regionOptions.contains(r.id) : !r.open || regionOptions != null) for (int[] c : r.cells) {
             float dx = cx(c) - (x - panX), dy = cy(c) - (y - panY); if (dx * dx + dy * dy <= R * R) return r.id;
         }
         return null;
@@ -213,7 +208,7 @@ public class MapView extends Actor {
     /** 고를 땅을 가리면 숨긴다 */
     private boolean miniOn() {
         if (regionOptions != null) return false;
-        List<Integer> front = routed() && zoom > 1.05f ? frontLands() : null; // 길 고르기: 지나온 땅은 작은 지도로 전체를 열어 고르므로 가려도 됨
+        List<Integer> front = zoom > 1.05f ? frontLands() : null; // 길 고르기: 지나온 땅은 작은 지도로 전체를 열어 고르므로 가려도 됨
         for (int id : selectable) { float[] c = centers.get(id); if (c != null && (front == null || front.contains(id)) && c[0] + panX > getWidth() - MINI - 6 - R * 0.5f && c[1] + panY < bottomInset + MINI + R * 0.5f) return false; }
         return true;
     }
@@ -241,7 +236,7 @@ public class MapView extends Actor {
     boolean isCalm(int land) { return calm.contains(land); }
     /** 토끼굴로 이어지는 다리 */
     private void drawBridges(float ox, float oy) {
-        for (int[] b : snap.lake.bridges) {
+        for (int[] b : snap.route.bridges) {
             float[] a = centers.get(b[0]), h = centers.get(b[1]); if (a == null || h == null) continue;
             float dx = h[0] - a[0], dy = h[1] - a[1], len = (float) Math.sqrt(dx * dx + dy * dy), t = R * 0.8f / len;
             float x1 = ox + a[0] + dx * t, y1 = oy + a[1] + dy * t, x2 = ox + h[0] - dx * t, y2 = oy + h[1] - dy * t;
@@ -253,7 +248,7 @@ public class MapView extends Actor {
     }
     /** 길 고르기: 아직 안 지난 길. 갈 수 있는 길은 밝게 */
     private void drawRoads(float ox, float oy) {
-        for (Snapshot.RoadView w : snap.lake.roads) if (!w.passed) {
+        for (Snapshot.RoadView w : snap.route.roads) if (!w.passed) {
             float x1 = ox + cx(w.a), y1 = oy + cy(w.a), x2 = ox + cx(w.b), y2 = oy + cy(w.b), dx = x2 - x1, dy = y2 - y1, t = R * 0.85f / (float) Math.sqrt(dx * dx + dy * dy);
             Color c = w.open ? Theme.GOLD : Theme.TEXT_DIM; sr.setColor(c.r, c.g, c.b, w.open ? 0.75f : 0.18f);
             sr.rectLine(x1 + dx * t, y1 + dy * t, x2 - dx * t, y2 - dy * t, Math.max(2.5f, R * 0.12f));
@@ -262,7 +257,7 @@ public class MapView extends Actor {
     /** 길 위의 장소 이름: 전체가 보일 때만 */
     private void roadNames(Batch batch, float ox, float oy) {
         if (zoom > 1.15f) return;
-        for (Snapshot.RoadView w : snap.lake.roads) if (w.open) {
+        for (Snapshot.RoadView w : snap.route.roads) if (w.open) {
             float dx = cx(w.b) - cx(w.a), dy = cy(w.b) - cy(w.a), t = Math.abs(dx) > Math.abs(dy) * 0.6f ? 0.2f : 0.62f; // 비스듬한 길은 서로 엇갈리므로 시작 쪽에
             label(batch, w.place, "거래".equals(w.place) ? Theme.EVENT : Theme.GOLD, ox + cx(w.a) + dx * t, oy + cy(w.a) + dy * t);
         }
@@ -277,7 +272,7 @@ public class MapView extends Actor {
     /** 다음에 열 수 있는 지역을 밝게 */
     private void drawOptions(float ox, float oy, float pulse) {
         for (LandView l : snap.lands) if (l.explorers + l.towns + l.forts > 0) { float[] c = centers.get(l.id); sr.setColor(Theme.RAVAGE); sr.circle(ox + c[0], oy + c[1] + R * 0.45f, R * 0.18f, 12); } // 남은 침식
-        for (Snapshot.RegionView r : snap.lake.regions) if (regionOptions.contains(r.id)) for (int[] c : r.cells) {
+        for (Snapshot.RegionView r : snap.route.regions) if (regionOptions.contains(r.id)) for (int[] c : r.cells) {
             boolean on = r.id.equals(regionChosen);
             sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, on ? 0.6f : 0.22f + 0.1f * pulse); hex(ox + cx(c), oy + cy(c), R * 0.94f);
             sr.setColor(Theme.HIGHLIGHT); hexOutline(ox + cx(c), oy + cy(c), R * 0.92f, on ? 4 : 2);
@@ -286,11 +281,11 @@ public class MapView extends Actor {
     /** 지역 이름표: 전체가 보일 때만 (확대했을 때는 땅 이름을 가리지 않게) */
     private void regionNames(Batch batch, float ox, float oy) {
         if (zoom > 1.15f) return;
-        for (Snapshot.RegionView r : snap.lake.regions) {
-            boolean opt = regionOptions != null && regionOptions.contains(r.id); if (!r.open && !opt && !r.id.equals("hole") && !routed()) continue;
+        for (Snapshot.RegionView r : snap.route.regions) {
+            boolean opt = regionOptions != null && regionOptions.contains(r.id);
             if (regionOptions == null && r.open) continue; // 싸우는 중에는 말이 보여야 하므로 닫힌 토끼굴만
             float x = 0, y = 0; for (int[] c : r.cells) { x += cx(c); y += cy(c); } x = ox + x / r.cells.size(); y = oy + y / r.cells.size();
-            boolean tag = routed() && !r.open && !r.id.equals("hole");
+            boolean tag = !r.open && !r.id.equals("hole");
             label(batch, r.calm ? "✓ " + r.name : r.open ? r.name + " · 침식 " + r.left : tag ? r.name + (r.harsh ? " · 거침" : " · 순함") : r.name,
                     r.gone ? Theme.TEXT_DIM : tag ? r.harsh ? HARSH : MILD : opt ? Theme.HIGHLIGHT : r.calm ? Theme.CALM : r.open ? Theme.TEXT : Theme.TEXT_DIM, x, y);
         }
@@ -299,12 +294,12 @@ public class MapView extends Actor {
     public void setListener(Listener l) { listener = l; }
     public void setSnapshot(Snapshot s) {
         snap = s; byId.clear(); calm.clear();
-        if (s != null && s.lake != null) for (Snapshot.RegionView r : s.lake.regions) if (r.calm) calm.addAll(r.lands);
+        if (s != null && s.route != null) for (Snapshot.RegionView r : s.route.regions) if (r.calm) calm.addAll(r.lands);
         if (s != null) for (LandView l : s.lands) byId.put(l.id, l);
         // 새 판(섬판 수가 바뀜)이면 기본 배율로
         int boards = 0;
         if (s != null) { Set<Integer> b = new HashSet<>(); for (LandView l : s.lands) b.add(l.board); boards = b.size(); }
-        int region = s == null || s.lake == null ? -1 : s.lake.idx;
+        int region = s == null || s.route == null ? -1 : s.route.idx;
         if (region != lastRegion) { lastRegion = region; needFrame = region >= 0; auto = false; if (region < 0) { regionOptions = null; frameT = 0; camIds = null; } }
         if (boards != lastBoards) {
             lastBoards = boards;
@@ -349,7 +344,7 @@ public class MapView extends Actor {
     @Override public void act(float delta) {
         super.act(delta); time += delta;
         if (flashTime > 0) { flashTime -= delta; if (flashTime <= 0) flash.clear(); }
-        if (needFrame && snap != null && snap.lake != null && !cinema && !camRestore && regionOptions == null && getWidth() > 0) { needFrame = false; frameFront(); }
+        if (needFrame && routed() && !cinema && !camRestore && regionOptions == null && getWidth() > 0) { needFrame = false; frameFront(); }
         camStep(delta); actHits(delta);
         if (frameT > 0 && !cinema && (frameT -= delta) <= 0) camIds = null; // 다 옮겨 갔으면 손으로 움직일 수 있게
         if (panAnim) {
@@ -371,7 +366,7 @@ public class MapView extends Actor {
         if (land >= 0) {
             List<Integer> ids = new ArrayList<>(); ids.add(land); if (to >= 0) ids.add(to);
             if (routed()) return; // 길 고르기: 연출이 나와도 보던 화면을 그대로
-            if (cinema) { camIds = ids; camZoom = snap != null && snap.lake != null ? Math.max(FX_ZOOM, frontZoom()) : FX_ZOOM; camRestore = false; panAnim = false; }
+            if (cinema) { camIds = ids; camZoom = FX_ZOOM; camRestore = false; panAnim = false; }
             else focus(ids, true);
         }
     }
@@ -552,8 +547,6 @@ public class MapView extends Actor {
     private final List<float[]> wild = new ArrayList<>();           // 황무지 칸 중심
     /** 캠페인: 판 밖 나머지 지도 칸 {x, y, r, g, b} (흐리게) */
     private final List<float[]> ghostCells = new ArrayList<>();
-    /** 회차에서 되찾은 이웃 지역: 이름 -> 칸 중심들 */
-    private final Map<String, List<float[]>> keptCells = new LinkedHashMap<>();
     private static final Color GHOST = Color.valueOf("1b1528");
     private float orgX, orgY; // 칸 (0,0) 의 중심 (내용 좌표)
     private float R; // 육각형 반지름 (중심~꼭짓점)
@@ -568,7 +561,7 @@ public class MapView extends Actor {
         if (laidFor == snap && laidW == getWidth() && laidH == effH() && laidZoom == zoom) return;
         laidFor = snap; laidW = getWidth(); laidH = effH(); laidZoom = zoom;
         float aw = getWidth() * zoom, ah = effH() * zoom; // 확대된 내용 크기 (아래 질문 띠 높이는 빼고)
-        rects.clear(); centers.clear(); cellLand.clear(); wild.clear(); ghostCells.clear(); keptCells.clear();
+        rects.clear(); centers.clear(); cellLand.clear(); wild.clear(); ghostCells.clear();
         for (LandView l : snap.lands) cellLand.put(key(hq(l), hr(l)), l.id);
         Set<Long> ghostKeys = new HashSet<>();
         for (Snapshot.GhostView gv : snap.ghosts) ghostKeys.add(key(gv.col, gv.row));
@@ -582,7 +575,7 @@ public class MapView extends Actor {
             float x = SQ3 * (hq(l) + hr(l) / 2f), y = -1.5f * hr(l);
             minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
-        if (snap.lake != null) for (Snapshot.RegionView rv : snap.lake.regions) for (int[] c : rv.cells) { // 거울 호수: 닫힌 지역까지 늘 같은 자리에
+        if (snap.route != null) for (Snapshot.RegionView rv : snap.route.regions) for (int[] c : rv.cells) { // 길 고르기: 닫힌 지역까지 늘 같은 자리에
             float x = SQ3 * (c[1] + c[0] / 2f), y = -1.5f * c[0];
             minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
         }
@@ -600,10 +593,9 @@ public class MapView extends Actor {
         for (Snapshot.GhostView gv : snap.ghosts) {
             // 지금 판이 아닌 지역은 한 색으로 흐리게 (게임에 방해 안 되게). 호수는 물색, 성벽은 보라 (경계가 성벽 쪽이라)
             String tr = gv.terrain;
-            Color c = gv.kept != null ? Theme.terrainColor(tr).cpy().lerp(GHOST, 0.45f) : Campaign.LAKE.equals(tr) ? Theme.LAKE
-                    : snap.lake != null ? GHOST.cpy().lerp(Theme.terrainColor(tr), 0.14f) : Campaign.WALL.equals(tr) ? Theme.WALL : Campaign.WALL_DOWN.equals(tr) ? Theme.RUBBLE : GHOST;
+            Color c = Campaign.LAKE.equals(tr) ? Theme.LAKE
+                    : snap.route != null ? GHOST.cpy().lerp(Theme.terrainColor(tr), 0.14f) : Campaign.WALL.equals(tr) ? Theme.WALL : Campaign.WALL_DOWN.equals(tr) ? Theme.RUBBLE : GHOST;
             ghostCells.add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row, c.r, c.g, c.b, Campaign.WALL.equals(tr) ? 1 : 0});
-            if (gv.kept != null) keptCells.computeIfAbsent(gv.kept, k -> new ArrayList<>()).add(new float[]{cx + R * SQ3 * (gv.col + gv.row / 2f), cy - R * 1.5f * gv.row});
         }
         for (long k : wildCells) {
             int q = (int) (k >> 32), r = (int) k;
@@ -617,7 +609,7 @@ public class MapView extends Actor {
             Set<Integer> geo = new TreeSet<>(), data = new TreeSet<>();
             for (int[] d : DIRS) { Integer o = cellLand.get(key(hq(l) + d[0], hr(l) + d[1])); if (o != null) geo.add(o); }
             for (int a : l.adj) data.add(a);
-            if (snap.lake != null) for (int[] b : snap.lake.bridges) { if (b[0] == l.id) data.remove(b[1]); if (b[1] == l.id) data.remove(b[0]); } // 다리는 칸이 맞닿지 않음
+            if (snap.route != null) for (int[] b : snap.route.bridges) { if (b[0] == l.id) data.remove(b[1]); if (b[1] == l.id) data.remove(b[0]); } // 다리는 칸이 맞닿지 않음
             if (!geo.equals(data)) bad.append(l.id).append(": 그림 ").append(geo).append(" / 데이터 ").append(data).append("; ");
         }
         String w = bad.length() == 0 ? null : bad.toString();
@@ -667,8 +659,7 @@ public class MapView extends Actor {
         sr.setColor(snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY_EDGE);
         for (LandView l : snap.lands) if (l.coastal) { float[] c = centers.get(l.id); hex(ox + c[0], oy + c[1], R * 1.1f); }
         sr.setColor(Theme.CALM); for (int id : calm) { float[] c = centers.get(id); if (c != null) hex(ox + c[0], oy + c[1], R * 1.1f); }
-        if (routed()) drawRoads(ox, oy);
-        if (snap.lake != null) drawBridges(ox, oy);
+        if (routed()) { drawRoads(ox, oy); drawBridges(ox, oy); }
         // 내륙 황무지
         sr.setColor(Theme.WILD);
         for (float[] c : wild) hex(ox + c[0], oy + c[1], R);
@@ -729,7 +720,7 @@ public class MapView extends Actor {
             pieces(l, ox + r.x, oy + r.y, r, true, batch);
         }
         fxShapes(ox, oy);
-        if (regionOptions != null && snap.lake != null) drawOptions(ox, oy, pulse);
+        if (regionOptions != null && snap.route != null) drawOptions(ox, oy, pulse);
         sr.end();
         batch.begin();
         // 글자
@@ -746,14 +737,12 @@ public class MapView extends Actor {
             float[] c = centers.get(l.id);
             if (!calm.contains(l.id) && (l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) badges(l, ox + c[0], oy + c[1], false, batch);
         }
-        keptNames(batch, ox, oy);
-        if (routed()) roadNames(batch, ox, oy);
-        if (snap.lake != null) regionNames(batch, ox, oy);
+        if (routed()) { roadNames(batch, ox, oy); regionNames(batch, ox, oy); }
         if (chosen >= 0 && centers.containsKey(chosen)) again(batch, ox + centers.get(chosen)[0], oy + centers.get(chosen)[1]);
         drawHits(batch, ox, oy);
         fxText(batch, ox, oy);
         f.setColor(Color.WHITE);
-        if (snap.lake != null && miniOn()) { // 땅 글자 위에
+        if (routed() && miniOn()) { // 땅 글자 위에
             batch.end();
             Gdx.gl.glEnable(GL20.GL_BLEND); Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
             sr.begin(ShapeRenderer.ShapeType.Filled); drawMini(); sr.end();
@@ -761,22 +750,6 @@ public class MapView extends Actor {
         }
         batch.flush();
         clipEnd();
-    }
-
-    /** 되찾은 이웃 지역의 이름표: 화면에 가장 많이 보이는 칸 위에, 화면 밖으로 나가지 않게 */
-    private void keptNames(Batch batch, float ox, float oy) {
-        BitmapFont f = theme.mapTagSmall;
-        float midX = getX() + getWidth() / 2, midY = getY() + bottomInset + effH() / 2;
-        for (Map.Entry<String, List<float[]>> e : keptCells.entrySet()) {
-            float[] best = null; float bd = Float.MAX_VALUE;
-            for (float[] c : e.getValue()) { float dx = ox + c[0] - midX, dy = oy + c[1] - midY, d = dx * dx + dy * dy; if (d < bd) { bd = d; best = c; } }
-            gl.setText(f, "★ " + e.getKey(), Theme.HIGHLIGHT, 0, Align.left, false);
-            float w = gl.width + 12, h = gl.height + 10;
-            float x = Math.max(getX() + 4, Math.min(getX() + getWidth() - w - 4, ox + best[0] - w / 2));
-            float y = Math.max(getY() + bottomInset + 4, Math.min(getY() + bottomInset + effH() - h, oy + best[1] - h / 2));
-            batch.setColor(0, 0, 0, 0.7f); batch.draw(theme.whiteRegion(), x, y, w, h); batch.setColor(Color.WHITE);
-            f.draw(batch, gl, x + 6, y + h - 5);
-        }
     }
 
     /** 칸이 작으면 작은 글꼴. */

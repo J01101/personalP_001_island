@@ -5,7 +5,7 @@ import java.util.*;
 /** 데이터 파일에서 읽어 온 정의들. */
 class CardDef {
     String id, name, type, text, target, source, effect;
-    /** 회차 시험판: 이 카드로 바뀌기 전의 대표 카드 id (보통 카드는 null) */
+    /** 길 고르기: 이 카드로 바뀌기 전의 대표 카드 id (보통 카드는 null) */
     String base;
     /** 원소 강화: {조건, 효과, "replace" 또는 "add"}. 조건 "동료" = 다른 정령을 대상으로 함. */
     final List<String[]> bonuses = new ArrayList<>();
@@ -54,7 +54,7 @@ class CardDef {
         return String.join("|", alts);
     }
     boolean canUp() { return cost > 0 || !raise(effect).equals(effect); }
-    /** 회차 시험판의 카드 강화: 효과 숫자 +1, 커질 숫자가 없으면 비용 -1. 이 정의는 그대로 두고 새 정의를 돌려준다 */
+    /** 카드 강화 (길 고르기): 효과 숫자 +1, 커질 숫자가 없으면 비용 -1. 이 정의는 그대로 두고 새 정의를 돌려준다 */
     CardDef up() {
         CardDef c = new CardDef();
         c.id = id; c.name = name + "+"; c.base = base; c.type = type; c.source = source; c.target = target; c.sacred = sacred;
