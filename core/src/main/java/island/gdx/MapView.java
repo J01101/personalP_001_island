@@ -709,15 +709,40 @@ public class MapView extends Actor {
     }
     private static final Color PROP = Color.valueOf("c4bcc0");
     private static final Color BOOK = Color.valueOf("9a938c");
-    /** 땅의 옆면: 아래로 밀어 그린 어두운 육각형. 윗면이 나중에 덮는다 */
-    private void sides(float ox, float oy) {
-        float d = R * DEPTH;
-        for (LandView l : lands) {
-            float[] c = centers.get(l.id); boolean edge = l.coastal || calm.contains(l.id);
-            Color k = calm.contains(l.id) ? Theme.CALM : edge ? snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY_EDGE : Theme.terrainColor(l.terrain);
-            sr.setColor(k.r * 0.5f, k.g * 0.5f, k.b * 0.5f, 1); float rad = R * (edge ? 1.1f : 1);
-            hex(ox + c[0], oy + c[1] - d, rad); sr.rect(ox + c[0] - rad * SQ3 / 2, oy + c[1] - d - rad * sy / 2, rad * SQ3, d + rad * sy / 2);
+    /** 책 위에 얹은 볼록한 타일: 그림자, 두께, 지형, 테두리, 빛. 부품 그림은 tools/art/tile_parts.py */
+    private void tiles(Batch b, float ox, float oy) {
+        float d = R * DEPTH, pulse = 0.55f + 0.45f * (float) Math.sin(time * 5); boolean picking = !selectable.isEmpty() || !hinted.isEmpty();
+        for (LandView l : lands) { float[] c = centers.get(l.id); part(b, "tile_shadow", ox + c[0] + d * 0.35f, oy + c[1] - d * 1.7f, 1.12f, Color.WHITE, 1); }
+        for (LandView l : lands) { // 옆면: 아래에서 위로 겹쳐 그린다
+            float[] c = centers.get(l.id); Color k = calm.contains(l.id) ? Theme.CALM : l.coastal ? Theme.SHALLOW : Theme.terrainColor(l.terrain);
+            for (float s = d; s > 0; s -= 1) { float f = 0.62f - 0.3f * s / d; tint.set(k.r * f, k.g * f, k.b * f, 1); part(b, "tile_mask", ox + c[0], oy + c[1] - s, TILE, tint, 1); }
         }
+        for (LandView l : lands) {
+            float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1]; int id = l.id;
+            boolean sel = selectable.contains(id), hint = hinted.contains(id), can = sel || hint, quiet = calm.contains(id);
+            if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
+            else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
+            if (quiet) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
+            if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (sel ? 0.06f * pulse : 0));
+            // 테두리: 고를 수 있음 > 공격 > 강화 > 경계
+            Color rim = can ? Theme.HIGHLIGHT : quiet ? Theme.CALM : l.ravageNext ? Theme.RAVAGE : l.buildNext ? Theme.BUILD : l.coastal ? EDGE : null;
+            if (rim != null) part(b, "tile_rim", x, y, TILE, rim, sel ? 0.8f + 0.2f * pulse : 1);
+            if (picking && !can) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
+            part(b, "tile_gloss", x, y, TILE, Color.WHITE, picking && !can ? 0.4f : 1);
+            if (alert.contains(id)) part(b, "tile_rim", x, y, TILE, Theme.RAVAGE, 0.3f + 0.7f * pulse);
+            if (flash.contains(id)) part(b, "tile_rim", x, y, TILE * 0.9f, Color.WHITE, 0.35f + 0.65f * pulse);
+            if (id == recommended) part(b, "tile_rim", x, y, TILE * 0.88f, Color.WHITE, 0.6f + 0.4f * pulse);
+            if (id == hover && !sel) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.6f);
+        }
+        b.setColor(Color.WHITE);
+    }
+    /** 타일 사이로 책이 조금 보이게 칸보다 살짝 작게 */
+    private static final float TILE = 0.965f;
+    private static final Color EDGE = Theme.SHALLOW.cpy().lerp(Color.WHITE, 0.2f);
+    private final Color tint = new Color();
+    private void part(Batch b, String name, float x, float y, float k, Color c, float a) {
+        TextureRegion r = theme.image(name); if (r == null) return;
+        b.setColor(c.r, c.g, c.b, a); b.draw(r, x - R * k * SQ3 / 2, y - R * k * sy, R * k * SQ3, R * k * 2 * sy);
     }
     private String title(LandView l) { return (calm.contains(l.id) ? "✓ " : "") + l.name + (l.grove ? " ★" : ""); }
     /** 땅 이름 뒤의 이름판 */
@@ -745,17 +770,16 @@ public class MapView extends Actor {
         if (overview()) { drawOverview(batch); batch.flush(); clipEnd(); return; }
         shapes(batch); sy = tilt();
         sr.setColor(Theme.SEA); sr.rect(getX(), getY(), getWidth(), getHeight());
-        if (routed()) { sr.end(); batch.begin(); book(batch, ox, oy); batch.end(); shapes(batch); }
+        if (routed()) { sr.end(); batch.begin(); book(batch, ox, oy); batch.end(); shapes(batch); drawBridges(ox, oy); sr.end(); batch.begin(); tiles(batch, ox, oy); batch.end(); shapes(batch); }
+        else {
         // 나머지 지도 (캠페인, 흐리게)
         for (float[] gc : ghostCells) { sr.setColor(gc[2], gc[3], gc[4], 1); hex(ox + gc[0], oy + gc[1], R * 0.96f); }
         sr.setColor(Theme.WALL_LINE); // 성벽: 벽돌 줄
         for (float[] gc : ghostCells) if (gc[5] > 0) bricks(sr, ox + gc[0], oy + gc[1], R);
-        if (routed()) sides(ox, oy);
         // 경계 땅 둘레 (현실이 스며드는 보라. 캠페인은 더 밝게)
         sr.setColor(snap.ghosts.isEmpty() ? Theme.SHALLOW : Theme.ENEMY_EDGE);
         for (LandView l : lands) if (l.coastal) { float[] c = centers.get(l.id); hex(ox + c[0], oy + c[1], R * 1.1f); }
         sr.setColor(Theme.CALM); for (int id : calm) { float[] c = centers.get(id); if (c != null) hex(ox + c[0], oy + c[1], R * 1.1f); }
-        if (routed()) drawBridges(ox, oy);
         // 내륙 황무지
         sr.setColor(Theme.WILD);
         for (float[] c : wild) hex(ox + c[0], oy + c[1], R);
@@ -783,11 +807,12 @@ public class MapView extends Actor {
         for (LandView l : lands) { float[] c = centers.get(l.id); hexOutline(ox + c[0], oy + c[1], R, Math.max(2.5f, R * 0.055f)); }
         sr.setColor(0.07f, 0.05f, 0.114f, 0.5f);
         for (float[] c : wild) hexOutline(ox + c[0], oy + c[1], R, 1);
+        }
         // 선택 가능 / 마우스 / 약탈·건설
         float pulse = 0.55f + 0.45f * (float) Math.sin(time * 5);
         // 땅을 고르는 중: 고를 수 있는 땅은 노란색으로 채우고, 나머지는 어둡게
         boolean picking = !selectable.isEmpty() || !hinted.isEmpty();
-        if (picking) for (LandView l : lands) {
+        if (picking && !routed()) for (LandView l : lands) {
             float[] c = centers.get(l.id);
             boolean can = selectable.contains(l.id) || hinted.contains(l.id);
             if (can) sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, 0.36f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
@@ -796,17 +821,19 @@ public class MapView extends Actor {
         }
         for (LandView l : lands) {
             float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1];
+            if (!routed()) {
             if (selectable.contains(l.id)) { sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, 0.8f + 0.2f * pulse); hexOutline(x, y, R * 0.93f, Math.max(3, R * 0.075f)); }
             else if (hinted.contains(l.id)) { sr.setColor(Theme.HIGHLIGHT.r, Theme.HIGHLIGHT.g, Theme.HIGHLIGHT.b, 0.85f); hexOutline(x, y, R * 0.93f, Math.max(3, R * 0.06f)); }
             if (alert.contains(l.id)) { sr.setColor(Theme.RAVAGE.r, Theme.RAVAGE.g, Theme.RAVAGE.b, 0.3f + 0.7f * pulse); hexOutline(x, y, R * 0.97f, Math.max(3, R * 0.08f)); }
             if (flash.contains(l.id)) { sr.setColor(1, 1, 1, 0.35f + 0.65f * pulse); hexOutline(x, y, R * 0.86f, Math.max(4, R * 0.12f)); }
             if (l.id == recommended) { sr.setColor(1, 1, 1, 0.6f + 0.4f * pulse); hexOutline(x, y, R * 0.80f, Math.max(4, R * 0.11f)); }
             if (l.id == hover && !selectable.contains(l.id)) { sr.setColor(1, 1, 1, 0.7f); hexOutline(x, y, R * 0.94f, Math.max(2, R * 0.05f)); }
+            }
             // 약탈/건설 대상: 땅 아래쪽에 글자 표시판
             if (!calm.contains(l.id) && (l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) { // 풀어 쓴 땅은 표시판을 잠시 숨김 (테두리 색은 남김)
                 badges(l, x, y, true, batch);
                 // 테두리도 그 색으로 (선택 가능 표시와 겹치지 않게 조금 안쪽)
-                if (!selectable.contains(l.id) && !hinted.contains(l.id)) { Color b = l.ravageNext ? Theme.RAVAGE : Theme.BUILD; sr.setColor(b.r, b.g, b.b, picking ? 0.4f : 1); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
+                if (!routed() && !selectable.contains(l.id) && !hinted.contains(l.id)) { Color b = l.ravageNext ? Theme.RAVAGE : Theme.BUILD; sr.setColor(b.r, b.g, b.b, picking ? 0.4f : 1); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
             }
         }
         // 말 도형
