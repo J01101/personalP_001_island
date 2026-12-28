@@ -20,6 +20,8 @@ public final class Snapshot {
         public boolean ravageNext, buildNext, skipBuild, skipRavage;
         /** 길 고르기의 지역 룰 표시: "버섯 ×2", "다음 버섯", "밟을 땅", "넘칠 땅" 등. 여러 개면 줄바꿈 (없으면 빈 글) */
         public String mark = "";
+        /** 이번 라운드에 현실화가 쓰일 땅 (쓰고 나면 false) */
+        public boolean reality;
         /** 비좁은 집: 라운드 끝에 여기서 밀려날 침식과 갈 땅 (없으면 빈 글) */
         public String spill = "";
         /** 길 고르기의 지나온 지역: 침식이 남아 있어도 움직이지 않음 */
@@ -176,7 +178,7 @@ public final class Snapshot {
             v.presence = l.presence.clone();
             boolean rest = g.aliceRests() && !g.phase.equals("slow"); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
             v.ravageNext = !rest && g.hits(l);
-            v.buildNext = !rest && g.grows(l); v.mark = g.mark(l); v.spill = g.spillText(l); v.past = g.frozen(l);
+            v.buildNext = !rest && g.grows(l); v.mark = g.mark(l); v.reality = g.reality(l); v.spill = g.spillText(l); v.past = g.frozen(l);
             v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
             int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;

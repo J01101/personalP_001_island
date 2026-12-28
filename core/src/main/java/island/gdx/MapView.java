@@ -713,6 +713,7 @@ public class MapView extends Actor {
             if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
             else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
             if (calm.contains(l.id)) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
+            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.5f); part(b, "land_reality", x, y, TEAR, Color.WHITE, 1); }
             if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
             else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
         }
@@ -735,6 +736,8 @@ public class MapView extends Actor {
     /** 칸보다 조금 크게 그려 이웃과 테두리 한 줄을 겹쳐 쓴다 */
     private static final float TILE = 1.045f;
     private static final Color SIDE = Color.valueOf("3b2437");
+    /** 현실화: 땅 색을 흐리는 회색. 찢어진 종이는 테두리 안쪽에 맞춘다 */
+    private static final Color REAL = Color.valueOf("8a8a8c"); private static final float TEAR = TILE * 0.93f;
     private final Color tint = new Color();
     private void part(Batch b, String name, float x, float y, float k, Color c, float a) {
         TextureRegion r = theme.image(name); if (r == null) return;
@@ -888,7 +891,8 @@ public class MapView extends Actor {
         int hp; boolean hpUp;
         Tag(String text, Color bg, Color fg, String img, int n, int hp, int base) { this(text, bg, fg, img, n); this.hp = hp; hpUp = hp > base; }
         /** 접힌 상태 글자: 이름까지 쓰는 토큰은 "덤불 2", 아니면 개수만 */
-        String brief() { return word ? text : n > 1 ? String.valueOf(n) : null; }
+        String brief() { return word ? text : count(); }
+        String count() { return n > 1 ? String.valueOf(n) : null; }
         Tag(String text, Color bg, Color fg, String img, int n) {
             this.text = text; this.bg = bg; this.fg = fg; this.img = img; this.n = n;
             this.name = text.replaceAll(" \\d+$", "");
@@ -948,7 +952,7 @@ public class MapView extends Actor {
         TextureRegion img = t.img != null ? theme.image(t.img) : null;
         if (img != null) {
             if (expanded) { gl.setText(tagFont(), t.full()); return iconH() + 2 + gl.width; }
-            String b = t.brief();
+            String b = (terse ? t.count() : t.brief());
             if (b == null) return iconH() + hpWidth(t); gl.setText(tagFont(), b); return iconH() + 1 + gl.width + hpWidth(t);
         }
         gl.setText(tagFont(), t.text);
@@ -961,15 +965,18 @@ public class MapView extends Actor {
         boolean hovered = l.id == hover && !zoomLabels;
         float bottom = !hovered && (l.ravageNext || l.buildNext) ? y + r.height / 2 - badgeDrop(badgesOf(l)) + badgeH() + 2 : y;
         for (float k : ICON_SIZES) { icon = Math.max(14, Math.min(ICON_MAX, R * 0.33f) * k); if (layoutBottom(l, x, y, r) >= bottom) break; }
+        terse = !hovered && layoutBottom(l, x, y, r) < bottom;
         if (shapes && l.id == hover && !zoomLabels) { // 풀어 쓴 땅: 글이 지형 색에 묻히지 않게 어두운 바탕
             float top = y + r.height - lineH(font()) - 4, low = layoutBottom(l, x, y, r);
             if (low < top) { sr.setColor(0, 0, 0, 0.6f); sr.rect(x, low - 3, r.width, top - low + 3); }
         }
         placeTags(l, x, y, r, shapes, batch);
-        expanded = false;
+        expanded = false; terse = false;
     }
     /** 이 땅의 말을 "아이콘 (이름) 숫자"로 풀어 쓰는 중 (마우스를 올렸거나 누르고 있는 땅, 또는 크게 확대) */
     private boolean expanded;
+    /** 가장 작게 해도 아래 표시판과 겹치는 땅: 그림이 있는 말은 이름을 빼고 개수만 */
+    private boolean terse;
     /** 충분히 확대해서 모든 땅을 풀어 쓴다 */
     private boolean zoomLabels;
     /** 배치했을 때 마지막 줄 아래 끝 y */
@@ -1035,7 +1042,7 @@ public class MapView extends Actor {
                 if ((drawing + t.img).equals(shake)) x += Math.sin(shakeT * 60) * h * 0.16f * shakeT / 0.35f;
                 batch.draw(img, x, y, h, h);
                 if (t.hp > 0 && !expanded) hpChip(t, x + w, y + h / 2, batch);
-                String label = expanded ? t.full() : t.brief();
+                String label = expanded ? t.full() : (terse ? t.count() : t.brief());
                 if (label != null) { f.setColor(Theme.TEXT); f.draw(batch, label, x + h + (expanded ? 2 : 1), y + h / 2 + f.getCapHeight() / 2); }
             }
             return;
