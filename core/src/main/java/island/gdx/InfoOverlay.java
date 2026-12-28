@@ -32,6 +32,9 @@ class InfoOverlay extends Table {
         void openLog();
         /** 최근 한 판 기록 전체를 클립보드로. 결과 안내 한 줄을 돌려줌 */
         String copyLog();
+        /** 기록 저장소에 올리기와 올릴 글 (없으면 null) */
+        LogUpload upload();
+        String logText();
         /** 처음 화면으로 (진행은 저장되어 있음). 게임 중이 아니면 null 을 돌려주지 않고 false */
         boolean inGame();
         void quitToMenu();
@@ -280,13 +283,30 @@ class InfoOverlay extends Table {
             body.getCells().peek().height(44);
         }
     }
-    /** '로그 복사' 버튼 + 결과 한 줄 (설정과 기록 창 맨 위) */
+    /** '로그 복사' 버튼 + 결과 한 줄 (설정과 기록 창 맨 위). 토큰을 넣은 기기는 '로그 올리기', 올리지 못하면 다시 복사 */
     private String copyNote;
     private void copyRow() {
+        final LogUpload up = host.upload();
+        final Runnable again = new Runnable() { public void run() { if (isVisible() && (kind.equals(SETTINGS) || kind.equals(LOG))) fill(kind, null, 0, null, null, true); } };
+        final boolean send = up.ready() && !up.failed;
+        String note = up.note != null ? up.note : copyNote;
         Table t = new Table();
-        t.add(Ui.button(theme, "로그 복사", "choice", new Runnable() { public void run() { copyNote = host.copyLog(); fill(kind, null, 0, null, null, true); } })).width(130).height(44);
-        t.add(Ui.wrap(theme, copyNote != null ? copyNote : "최근 한 판 기록을 짧게 줄여 복사해요", "small", copyNote != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
+        t.add(Ui.button(theme, up.busy ? "올리는 중" : send ? "로그 올리기" : "로그 복사", "choice", new Runnable() { public void run() {
+            if (up.busy) return;
+            if (send) { copyNote = null; up.send(host.logText(), again); } else { up.failed = false; up.note = null; copyNote = host.copyLog(); }
+            again.run();
+        } })).width(130).height(44);
+        t.add(Ui.wrap(theme, note != null ? note : send ? "최근 한 판 기록을 내 기록 저장소에 올려요" : "최근 한 판 기록을 짧게 줄여 복사해요", "small", note != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
         row(t, 4);
+        if (!up.available() || !kind.equals(SETTINGS)) return;
+        Table k = new Table();
+        k.add(Ui.button(theme, up.ready() ? "토큰 지우기" : "토큰 넣기", "choice", new Runnable() { public void run() {
+            if (up.busy) return;
+            copyNote = null; if (up.ready()) up.forget(); else up.askToken(again);
+            again.run();
+        } })).width(130).height(44);
+        k.add(Ui.wrap(theme, up.ready() ? "이 기기에만 저장돼 있어요" : "GitHub 토큰을 넣으면 복사 대신 올려요", "small", Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
+        row(k, 4);
     }
 
     private void changed() { host.profile().save(); fill(SETTINGS, null, 0, null, null, true); }
