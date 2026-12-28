@@ -501,7 +501,7 @@ public class IslandApp extends ApplicationAdapter {
         menu.clearItems();
         menu.item("현실 예보", new Runnable() { public void run() { toggleInfo(InfoOverlay.FORECAST); } });
         menu.item("수호자 상태", new Runnable() { public void run() { toggleInfo(InfoOverlay.SPIRIT); } });
-        menu.item("아이콘 설명", new Runnable() { public void run() { mapArea.toggleLegend(); } });
+        menu.item("아이콘 설명", new Runnable() { public void run() { mapArea.toggleLegend(snap); } });
         menu.item("도움말", new Runnable() { public void run() { toggleInfo(InfoOverlay.HELP); } });
         menu.item("설정 · 저장", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } });
         if (canFullscreen()) menu.item(fullscreen.on() ? "전체화면 끄기" : "전체화면", new Runnable() { public void run() { fullscreen.toggle(); } });

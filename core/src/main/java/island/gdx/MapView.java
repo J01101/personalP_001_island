@@ -793,6 +793,9 @@ public class MapView extends Actor {
         boolean ring;
         /** 특수 토큰(덤불·열병·분열): 아이콘만으로는 잘 안 보여서 이름을 늘 같이 씀 */
         boolean word;
+        /** 침식Ⅱ·Ⅲ 의 지금 체력 (0 = 표시 안 함), 기본값보다 늘었는지 */
+        int hp; boolean hpUp;
+        Tag(String text, Color bg, Color fg, String img, int n, int hp, int base) { this(text, bg, fg, img, n); this.hp = hp; hpUp = hp > base; }
         /** 접힌 상태 글자: 이름까지 쓰는 토큰은 "덤불 2", 아니면 개수만 */
         String brief() { return word ? text : n > 1 ? String.valueOf(n) : null; }
         Tag(String text, Color bg, Color fg, String img, int n) {
@@ -800,7 +803,7 @@ public class MapView extends Actor {
             this.name = text.replaceAll(" \\d+$", "");
         }
         /** 풀어 쓴 글: "(정찰대) 2" */
-        String full() { return "(" + name + ") " + n; }
+        String full() { return "(" + name + ") " + n + (hp > 0 ? " 체력 " + hp : ""); }
     }
     private static final Color C_EXPLORER = Theme.ENEMY, C_TOWN = Theme.ENEMY, C_FORT = Theme.ENEMY,
             C_NATIVE = Color.valueOf("e0b83c"), C_BLIGHT = Color.valueOf("221d2e"), C_TOKEN = Color.valueOf("33404f");
@@ -812,8 +815,8 @@ public class MapView extends Actor {
     private List<Tag> tags(LandView l) {
         List<Tag> t = new ArrayList<>();
         if (l.explorers > 0) t.add(new Tag(named("침식Ⅰ", l.explorers), C_EXPLORER, Color.WHITE, "piece_explorer", l.explorers));
-        if (l.towns > 0) t.add(new Tag(named("침식Ⅱ", l.towns), C_TOWN, Color.WHITE, "piece_town", l.towns));
-        if (l.forts > 0) t.add(new Tag(named("침식Ⅲ", l.forts), C_FORT, Color.WHITE, "piece_fort", l.forts));
+        if (l.towns > 0) t.add(new Tag(named("침식Ⅱ", l.towns), C_TOWN, Color.WHITE, "piece_town", l.towns, snap.foeHp[1], 2));
+        if (l.forts > 0) t.add(new Tag(named("침식Ⅲ", l.forts), C_FORT, Color.WHITE, "piece_fort", l.forts, snap.foeHp[2], 3));
         int stack = l.towns + l.forts; // 한 땅에 쌓이면 지는 규칙: 3개 이하로 남으면 늘 보임
         if (snap.stackLimit > 0 && stack >= snap.stackLimit - 3) t.add(new Tag("쌓임 " + stack + "/" + snap.stackLimit, Theme.RAVAGE, Color.WHITE, null, stack));
         if (!l.mark.isEmpty()) { Tag w = new Tag(l.mark, Color.valueOf(l.mark.startsWith("밟") ? "8a2f3f" : l.mark.startsWith("다") ? "4a3a66" : "a0467c"), Color.WHITE, null, 1); w.word = true; t.add(w); }
@@ -852,7 +855,7 @@ public class MapView extends Actor {
         if (img != null) {
             if (expanded) { gl.setText(tagFont(), t.full()); return iconH() + 2 + gl.width; }
             String b = t.brief();
-            if (b == null) return iconH(); gl.setText(tagFont(), b); return iconH() + 1 + gl.width;
+            if (b == null) return iconH() + hpWidth(t); gl.setText(tagFont(), b); return iconH() + 1 + gl.width + hpWidth(t);
         }
         gl.setText(tagFont(), t.text);
         return gl.width + padX() * 2;
@@ -906,6 +909,23 @@ public class MapView extends Actor {
         }
     }
 
+    /** 침식Ⅱ·Ⅲ 뒤에 붙는 체력 칩의 너비 (앞 간격 포함) */
+    private float hpWidth(Tag t) {
+        if (t.hp == 0 || expanded) return 0;
+        gl.setText(theme.mapHp, String.valueOf(t.hp)); return Math.max(hpH(), gl.width + 6) + 2;
+    }
+    private float hpH() { return theme.mapHp.getCapHeight() + 5; }
+    /** 체력 칩. 기본은 흰 바탕, 기본보다 늘었으면 금색 바탕 */
+    private void hpChip(Tag t, float right, float midY, Batch batch) {
+        if (hpBox == null) { hpBox = theme.box(Theme.TEXT, HP_INK, 4); hpUpBox = theme.box(SACRED, HP_INK, 4); }
+        float w = hpWidth(t) - 2, h = hpH(); BitmapFont f = theme.mapHp;
+        (t.hpUp ? hpUpBox : hpBox).draw(batch, right - w, midY - h / 2, w, h);
+        String s = String.valueOf(t.hp); gl.setText(f, s); f.setColor(HP_INK);
+        f.draw(batch, s, right - w + (w - gl.width) / 2, midY + f.getCapHeight() / 2);
+    }
+    private com.badlogic.gdx.scenes.scene2d.utils.Drawable hpBox, hpUpBox;
+    private static final Color HP_INK = Color.valueOf("150d22");
+
     private void drawTag(Tag t, float x, float y, float w, float h, boolean shapes, Batch batch) {
         BitmapFont f = tagFont();
         TextureRegion img = t.img != null ? theme.image(t.img) : null;
@@ -919,6 +939,7 @@ public class MapView extends Actor {
                 if (c != null) drawnAt.put(drawing + t.img, new float[]{(x - getX() - panX - c[0]) / R, (y - getY() - panY - c[1]) / R, h / R});
                 if ((drawing + t.img).equals(shake)) x += Math.sin(shakeT * 60) * h * 0.16f * shakeT / 0.35f;
                 batch.draw(img, x, y, h, h);
+                if (t.hp > 0 && !expanded) hpChip(t, x + w, y + h / 2, batch);
                 String label = expanded ? t.full() : t.brief();
                 if (label != null) { f.setColor(Theme.TEXT); f.draw(batch, label, x + h + (expanded ? 2 : 1), y + h / 2 + f.getCapHeight() / 2); }
             }

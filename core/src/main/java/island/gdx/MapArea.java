@@ -51,9 +51,9 @@ class MapArea extends Table {
 
     // ---------------------------------------------------------------- 아이콘 설명 (메뉴에서 엶)
     private static final String[][] LEGEND = {
-        {"piece_explorer", "침식Ⅰ", "체력 1"},
-        {"piece_town", "침식Ⅱ", "체력 2 · 파괴 혼란 +1"},
-        {"piece_fort", "침식Ⅲ", "체력 3 · 파괴 혼란 +2"},
+        {"piece_explorer", "침식Ⅰ", "체력 %d"},
+        {"piece_town", "침식Ⅱ", "체력 %d · 파괴 혼란 +1"},
+        {"piece_fort", "침식Ⅲ", "체력 %d · 파괴 혼란 +2"},
         {"piece_native", "주민", "체력 2 · 침식과 싸움"},
         {"piece_blight", "얼룩", "망가진 땅"},
         {"presence_0", "꿈조각", "수호자의 꿈조각 (색 = 수호자)"},
@@ -65,7 +65,12 @@ class MapArea extends Table {
     };
     private Table legendPanel;
     /** 메뉴 > 아이콘 설명 */
-    void toggleLegend() { legendPanel.setVisible(!legendPanel.isVisible()); }
+    void toggleLegend(Snapshot s) {
+        for (int i = 0; i < foeText.length; i++) if (foeText[i] != null) foeText[i].setText(LEGEND[i][2].replace("%d", String.valueOf(s.foeHp[i])));
+        legendPanel.setVisible(!legendPanel.isVisible());
+    }
+    /** 침식Ⅰ·Ⅱ·Ⅲ 설명 글 (LEGEND 앞의 셋). 체력이 지역마다 달라서 열 때 채운다 */
+    private final Label[] foeText = new Label[3];
 
     private Table legendLayer(final Theme theme) {
         Table layer = new Table();
@@ -73,7 +78,7 @@ class MapArea extends Table {
         legendPanel = new Table();
         legendPanel.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 12));
         legendPanel.pad(12, 14, 12, 14);
-        int col = 0;
+        int col = 0, at = 0;
         for (String[] e : LEGEND) {
             TextureRegion r = theme.image(e[0]);
             if (r != null) legendPanel.add(new Image(r)).size(20).padRight(6);
@@ -83,8 +88,10 @@ class MapArea extends Table {
                 if (++col % 3 == 0) legendPanel.row();
             } else {
                 legendPanel.add(Ui.label(theme, e[1], "small", null)).left().padRight(8);
-                legendPanel.add(Ui.label(theme, e[2], "small", Theme.TEXT_DIM)).left().row();
+                Label what = Ui.label(theme, e[2], "small", Theme.TEXT_DIM); if (at < foeText.length) foeText[at] = what;
+                legendPanel.add(what).left().row();
             }
+            at++;
         }
         if (compact) legendPanel.row();
         final int span = compact ? 6 : 3;

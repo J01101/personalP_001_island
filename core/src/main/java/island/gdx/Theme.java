@@ -92,7 +92,7 @@ public final class Theme implements Disposable {
     /** 제목용 명조: 목표·땅 이름·카드 이름·주 버튼 / 처음 화면 게임 이름 */
     public final BitmapFont head, headBig, title;
     /** 지도 위 글자: 굵은 글꼴 + 어두운 테두리 (색 바탕 위에서도 읽히게) */
-    public final BitmapFont mapTitle, mapTag, mapTagSmall, mapBadge, mapFx;
+    public final BitmapFont mapTitle, mapTag, mapTagSmall, mapBadge, mapFx, mapHp;
     public final Skin skin = new Skin();
     private final FreeTypeFontGenerator generator, bold, serif;
     /** 글자 크기 배율 (설정: 보통 1 / 크게 1.12 / 아주 크게 1.25) */
@@ -112,7 +112,7 @@ public final class Theme implements Disposable {
         head = font(serif, 23, 0); headBig = font(serif, 29, 0); title = font(serif, 72, 0);
         tiny = font(generator, 16, 0); small = font(generator, 18, 0); normal = font(generator, 21, 0); big = font(serif, 27, 0);
         tinyBold = font(bold, 16, 0); smallBold = font(bold, 18, 0); normalBold = font(bold, 21, 0);
-        mapTitle = font(bold, 16, 1.5f); mapTag = font(bold, 16, 1.5f); mapTagSmall = font(bold, 14, 1.2f);
+        mapTitle = font(bold, 16, 1.5f); mapTag = font(bold, 16, 1.5f); mapTagSmall = font(bold, 14, 1.2f); mapHp = font(bold, 14, 0);
         mapBadge = font(bold, 15, 0); mapFx = font(bold, 24, 2.2f);
 
         Pixmap p = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
@@ -242,7 +242,7 @@ public final class Theme implements Disposable {
         head.dispose(); headBig.dispose(); title.dispose(); serif.dispose();
         tiny.dispose(); small.dispose(); normal.dispose(); big.dispose();
         tinyBold.dispose(); smallBold.dispose(); normalBold.dispose();
-        mapTitle.dispose(); mapTag.dispose(); mapTagSmall.dispose(); mapBadge.dispose(); mapFx.dispose();
+        mapTitle.dispose(); mapTag.dispose(); mapTagSmall.dispose(); mapBadge.dispose(); mapFx.dispose(); mapHp.dispose();
         generator.dispose(); bold.dispose();
         white.dispose();
         for (TextureRegion r : images.values()) if (r != null) r.getTexture().dispose();
