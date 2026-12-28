@@ -713,7 +713,7 @@ public class MapView extends Actor {
             if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
             else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
             if (calm.contains(l.id)) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
-            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.5f); part(b, "land_reality", x, y, TEAR, Color.WHITE, 1); }
+            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.5f); tear(b, l.id, x, y); }
             if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
             else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
         }
@@ -739,9 +739,14 @@ public class MapView extends Actor {
     /** 현실화: 땅 색을 흐리는 회색. 찢어진 종이는 테두리 안쪽에 맞춘다 */
     private static final Color REAL = Color.valueOf("8a8a8c"); private static final float TEAR = TILE * 0.93f;
     private final Color tint = new Color();
-    private void part(Batch b, String name, float x, float y, float k, Color c, float a) {
+    private void part(Batch b, String name, float x, float y, float k, Color c, float a) { part(b, name, x, y, k, c, a, false); }
+    private void part(Batch b, String name, float x, float y, float k, Color c, float a, boolean flip) {
         TextureRegion r = theme.image(name); if (r == null) return;
-        b.setColor(c.r, c.g, c.b, a); b.draw(r, x - R * k * SQ3 / 2, y - R * k * sy, R * k * SQ3, R * k * 2 * sy);
+        b.setColor(c.r, c.g, c.b, a); float w = R * k * (flip ? -SQ3 : SQ3); b.draw(r, x - w / 2, y - R * k * sy, w, R * k * 2 * sy);
+    }
+    /** 현실화된 땅의 찢어진 모서리. 땅마다 모양이 다르다: 양쪽 / 오른쪽이 크게 / 왼쪽이 크게 (뒤집은 그림) */
+    private void tear(Batch b, int id, float x, float y) {
+        int v = id % 3; part(b, v == 0 ? "land_reality_1" : "land_reality_2", x, y, TEAR, Color.WHITE, 1, v == 2);
     }
     private String title(LandView l) { return (calm.contains(l.id) ? "✓ " : "") + l.name + (l.grove ? " ★" : ""); }
     /** 땅 이름 뒤의 이름판 */
