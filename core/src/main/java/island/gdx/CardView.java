@@ -118,6 +118,11 @@ class CardView extends Table {
     private static final float BAND = 26;
     /** 띠에 넣는 그림의 폭 (높이 20) */
     private float pic(String name) { TextureRegion r = theme.image(name); return r == null ? 0 : 20f * r.getRegionWidth() / r.getRegionHeight(); }
+    /** 띠에 넣는 그림. 말은 크림색 테두리라 노란 띠에 묻히므로 어두운 바탕을 깐다 */
+    private Actor bandPic(String name) {
+        Image i = new Image(theme.image(name)); if (!name.startsWith("piece_")) return i;
+        Table b = new Table(); b.setBackground(theme.box(Theme.INK, Theme.INK, 4, 0)); b.add(i).size(pic(name) - 2, 18); return b;
+    }
     private static float width(BitmapFont f, String s) { return new GlyphLayout(f, s).width; }
     /** 쓸 수 있는 땅 띠: 땅·말 그림 + "버섯숲·웅덩이만". 노란 띠 = 지도에 켜지는 노란 땅. text 가 false 면 그림만 (그림이 없으면 글) */
     private Table band(String only, boolean text) {
@@ -135,12 +140,12 @@ class CardView extends Table {
         if (text) { // 좁은 카드: 글을 조금 작게, 그래도 넘치면 그림을 빼서 띠 안에 글이 다 들어가게
             float room = w - pad * 2 - 12; boolean big = width(theme.smallBold, only) + pw <= room;
             if (!big && width(theme.tinyBold, only) + pw > room) { pics.clear(); big = width(theme.smallBold, only) <= room; }
-            for (String s : pics) t.add(new Image(theme.image(s))).size(pic(s), 20).padRight(3);
+            for (String s : pics) t.add(bandPic(s)).size(pic(s), 20).padRight(3);
             Label l = Ui.label(theme, only, big ? "smallBold" : "tinyBold", Theme.INK); l.setEllipsis(true);
             t.add(l).minWidth(0).growX().left();
             return t;
         }
-        for (String s : pics) t.add(new Image(theme.image(s))).size(pic(s), 20).padRight(3);
+        for (String s : pics) t.add(bandPic(s)).size(pic(s), 20).padRight(3);
         if (pics.isEmpty()) t.add(Ui.label(theme, only, "smallBold", Theme.INK)).left();
         return t;
     }
