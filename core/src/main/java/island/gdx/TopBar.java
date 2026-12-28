@@ -3,6 +3,7 @@ package island.gdx;
 import java.util.function.Consumer;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
@@ -122,6 +123,13 @@ class TopBar extends Table {
         return null;
     }
 
+    /** 승리 조건이 라운드 글 옆 자리를 넘으면 한 단계 작은 글꼴로 (끝이 잘리지 않게) */
+    private void fitGoal() {
+        float room = Ui.VW - 36 - 48 - 8 - roundLabel.getPrefWidth(); // 좌우 여백, 메뉴 버튼, 사이 간격
+        boolean big = new GlyphLayout(theme.headBig, goalLabel.getText()).width <= room;
+        goalLabel.setStyle(theme.skin.get(big ? "headBig" : "head", Label.LabelStyle.class));
+    }
+
     private static String slot(String t) { return "-".equals(t) ? "없음" : t; }
     void update(Snapshot s) {
         threat.setVisible(true);
@@ -131,6 +139,7 @@ class TopBar extends Table {
         else roundLabel.setText(s.round + (s.holdRounds > 0 ? "/" + s.holdRounds : "") + "라운드");
         fearBar.set(s.fear, s.fearCap);
         fearBar.glow = s.fearCap - s.fear <= Math.max(1, s.fearCap / 4); // 혼란 카드 직전
+        fitGoal();
         // 다음 단계가 되면 승리 조건이 쉬워진다: 몇 장 남았는지 (자세한 것은 눌러서)
         fearLabel.setText("혼란 " + s.fear + "/" + s.fearCap);
         pips.clearChildren();
