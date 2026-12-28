@@ -58,9 +58,9 @@ public class MapView extends Actor {
     /** 길 고르기는 행동 띠 아래에 지역 룰 한 줄이 늘 있다 */
     private float top() { return topInset + (routed() && !low() ? 34 : 0); }
     void setInsets(float bottom, float top) { bottomInset = bottom; topInset = top; laidFor = null; clampPan(); }
-    /** 땅을 그리는 자리의 아래 끝. 길 고르기는 그 아래에 접어 둔 지역과 작은 전체 지도의 띠가 있다 */
-    private float bottom() { return bottomInset + (routed() && !low() ? STRIP : 0); }
-    /** 짧은 화면: 지도가 낮아 띠를 따로 두지 않고, 접어 둔 지역은 왼쪽에 쌓고 땅은 그 사이에 그린다 */
+    /** 땅을 그리는 자리의 아래 끝. 접어 둔 지역과 작은 전체 지도는 자리를 따로 두지 않고 책 아래쪽 위에 떠 있다 */
+    private float bottom() { return bottomInset; }
+    /** 짧은 화면: 지도가 낮아 접어 둔 지역은 왼쪽에 쌓고 땅은 그 사이에 그린다 */
     private boolean low() { return getHeight() < 420; }
     private float effH() { return Math.max(40, getHeight() - bottom() - top()); }
     private float zoom = 1f, panX, panY;      // panX/panY: 내용 왼쪽 아래 모서리의 위치 (0 이하)
@@ -193,7 +193,7 @@ public class MapView extends Actor {
         if (regionOptions == null && inMini(x, y)) { mapOpen = !mapOpen; return true; }
         if (!overview()) {
             for (Tab b : tabs()) if (b.at.contains(x, y)) { open(b.r); return true; }
-            return y < bottom();
+            return false;
         }
         for (Snapshot.RegionView r : snap.route.regions) {
             float[] c = node(r); if (Math.abs(c[0] - x) > nodeW() / 2 || Math.abs(c[1] - y) > nodeH() / 2) continue;
@@ -265,8 +265,8 @@ public class MapView extends Actor {
         f.draw(batch, gl, x + w / 2, y + h / 2 - 5);
     }
 
-    // ---- 필드 아래 띠: 접어 둔 지역들과 오른쪽의 작은 전체 지도
-    private static final float STRIP = 66, MINI = 84;
+    // ---- 책 위에 뜨는 것: 왼쪽 아래의 접어 둔 지역들과 오른쪽 아래의 작은 전체 지도
+    private static final float STRIP = 66, MINI = 58, TAB = 44;
     private boolean inMini(float x, float y) { return x >= getWidth() - MINI - 8 && y <= bottomInset + STRIP; }
     /** 작은 전체 지도. 전체 지도를 펼친 동안에는 되돌아가는 버튼 */
     private void drawMini() {
@@ -286,8 +286,8 @@ public class MapView extends Actor {
     private List<Tab> tabs() {
         List<Tab> out = new ArrayList<>(); Snapshot.RegionView on = shownRegion();
         for (Snapshot.RegionView r : snap.route.regions) if (r != on && r.open && !r.lands.isEmpty() && (r.front || r.left > 0 || can(r))) { Tab b = new Tab(); b.r = r; if (r.front) out.add(0, b); else out.add(b); }
-        float w = low() ? 124 : Math.min(124, (getWidth() - MINI - 14) / Math.max(1, out.size()) - 6);
-        for (int i = 0; i < out.size(); i++) out.get(i).at = low() ? new Rectangle(6, bottomInset + 2 + i * STRIP, w, STRIP - 6) : new Rectangle(6 + i * (w + 6), bottomInset + 2, w, STRIP - 6);
+        float w = low() ? 124 : Math.min(108, (getWidth() - MINI - 14) / Math.max(1, out.size()) - 6);
+        for (int i = 0; i < out.size(); i++) out.get(i).at = low() ? new Rectangle(6, bottomInset + 2 + i * STRIP, w, STRIP - 6) : new Rectangle(6 + i * (w + 6), bottomInset + 2, w, TAB);
         return out;
     }
     private void drawTabs(List<Tab> tabs) {
@@ -298,7 +298,7 @@ public class MapView extends Actor {
             // 지역 모양: 침식이 있는 땅은 빨갛게, 고를 수 있는 땅은 노랗게
             float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
             for (int[] c : b.r.cells) { float u = SQ3 * (c[1] + c[0] / 2f), v = -1.5f * c[0]; minX = Math.min(minX, u); maxX = Math.max(maxX, u); minY = Math.min(minY, v); maxY = Math.max(maxY, v); }
-            float s = Math.min(28 / (maxX - minX + SQ3), 28 / (maxY - minY + 2)), ax = x + 21 - s * (minX + maxX) / 2, ay = y + 18 - s * (minY + maxY) / 2;
+            float s = Math.min(22 / (maxX - minX + SQ3), 22 / (maxY - minY + 2)), ax = x + 17 - s * (minX + maxX) / 2, ay = y + 14 - s * (minY + maxY) / 2;
             for (int id : b.r.lands) {
                 LandView l = byId.get(id); if (l == null) continue;
                 sr.setColor(selectable.contains(id) || hinted.contains(id) ? Theme.HIGHLIGHT : l.explorers + l.towns + l.forts > 0 ? Theme.RAVAGE : Theme.terrainColor(l.terrain));
@@ -310,8 +310,8 @@ public class MapView extends Actor {
         BitmapFont f = theme.mapTagSmall;
         for (Tab b : tabs) {
             float x = getX() + b.at.x, y = getY() + b.at.y; Color c = can(b.r) ? Theme.HIGHLIGHT : Theme.TEXT;
-            gl.setText(f, b.r.name, 0, b.r.name.length(), c, b.at.width - 8, Align.center, false, ".."); f.draw(batch, gl, x + 4, y + b.at.height - 7);
-            gl.setText(f, b.r.left > 0 ? "침식 " + b.r.left : "침식 없음", c, 0, Align.left, false); f.draw(batch, gl, x + 40, y + 18 + f.getCapHeight() / 2);
+            gl.setText(f, b.r.name, 0, b.r.name.length(), c, b.at.width - 8, Align.center, false, ".."); f.draw(batch, gl, x + 4, y + b.at.height - 5);
+            gl.setText(f, b.r.left > 0 ? "침식 " + b.r.left : "침식 없음", c, 0, Align.left, false); f.draw(batch, gl, x + 32, y + 14 + f.getCapHeight() / 2);
         }
     }
     /** 되찾아 침식이 하나도 없는 지역의 땅 */
@@ -389,7 +389,7 @@ public class MapView extends Actor {
     }
 
     private int hit(float x, float y) {
-        if (overview() || routed() && y < bottom()) return -1;
+        if (overview()) return -1;
         float px = x - panX, py = y - panY; int best = -1; float bd = Float.MAX_VALUE;
         for (Map.Entry<Integer, float[]> e : centers.entrySet()) {
             float dx = e.getValue()[0] - px, dy = (e.getValue()[1] - py) / tilt(), d = dx * dx + dy * dy;
@@ -642,7 +642,7 @@ public class MapView extends Actor {
         float left = snap.route != null && low() ? 132 * zoom : 0, right = snap.route != null && low() ? (MINI + 8) * zoom : 0; // 양옆의 접어 둔 지역과 작은 지도
         R = Math.min((aw - 16 - left - right) / uw, (ah - 16) / uh);
         if (snap.route != null) R = Math.min(R, 100 * zoom); // 작은 지역이 너무 커지지 않게
-        float cx = (aw + left - right) / 2 - R * (minX + maxX) / 2, cy = bottom() + ah / 2 - R * tilt() * (minY + maxY) / 2 + (routed() ? 5 * zoom : 0);
+        float cx = (aw + left - right) / 2 - R * (minX + maxX) / 2, cy = bottom() + ah / 2 - R * tilt() * (minY + maxY) / 2 + (routed() ? (low() ? 5 : 17) * zoom : 0); // 아래에 떠 있는 것들과 겹치지 않게 조금 위로
         for (LandView l : lands) {
             float x = cx + R * SQ3 * (hq(l) + hr(l) / 2f), y = cy - R * 1.5f * tilt() * hr(l);
             centers.put(l.id, new float[]{x, y});
@@ -697,8 +697,8 @@ public class MapView extends Actor {
     private void book(Batch batch, float ox, float oy) {
         Snapshot.RegionView on = shownRegion(); TextureRegion r = on == null ? null : theme.image("map_book_" + on.id);
         if (r == null) r = theme.image("map_book"); if (r == null) return;
-        float w = Math.min(getWidth() * 1.08f, effH() * 1.35f) * zoom, h = w * r.getRegionHeight() / r.getRegionWidth() * 1.08f;
-        batch.setColor(BOOK); batch.draw(r, ox + getWidth() * zoom / 2 - w / 2, oy + bottom() + effH() * zoom / 2 - h * (1 - PAGE) - w * 0.055f, w, h); batch.setColor(Color.WHITE);
+        float w = Math.min(getWidth() * 1.02f, effH() * 1.35f) * zoom, h = w * r.getRegionHeight() / r.getRegionWidth() * 1.08f;
+        batch.setColor(BOOK); batch.draw(r, ox + getWidth() * zoom / 2 - w / 2, oy + bottom() + effH() * zoom / 2 - h * (1 - PAGE) - w * 0.055f + (low() ? 0 : 12 * zoom), w, h); batch.setColor(Color.WHITE);
     }
     /** 책 그림에서 빈 책장의 가운데가 위에서 얼마나 내려온 곳인지 */
     private static final float PAGE = 0.6f;
@@ -868,10 +868,9 @@ public class MapView extends Actor {
         f.setColor(Color.WHITE);
         if (routed()) { // 아래 띠: 확대한 땅 위에
             List<Tab> tabs = tabs(); batch.end(); shapes(batch);
-            sr.setColor(Theme.SEA); sr.rect(getX(), getY(), getWidth(), bottom());
             drawTabs(tabs); drawMini(); sr.end();
             batch.begin(); tabText(tabs, batch);
-            Snapshot.RegionView on = shownRegion(); if (on != null) label(batch, on.front ? on.name : "지나온 지역 · " + on.name, on.front ? Theme.TEXT_DIM : Theme.GOLD, getX() + getWidth() / 2, getY() + bottom() + 14);
+            Snapshot.RegionView on = shownRegion(); if (on != null) label(batch, on.front ? on.name : "지나온 지역 · " + on.name, on.front ? Theme.TEXT_DIM : Theme.GOLD, getX() + getWidth() / 2, getY() + bottom() + (low() || tabs.isEmpty() ? 14 : TAB + 16));
         }
         fxText(batch, ox, oy);
         batch.flush();
