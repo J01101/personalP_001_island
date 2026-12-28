@@ -172,7 +172,7 @@ public class Game {
                 case "disease": out.add("다과회 땅"); break; case "strife": out.add("말다툼 땅"); break;
                 case "ravage": out.add("공격 지형"); break; case "build": out.add("강화 지형"); break;
                 case "grove": out.add("성소"); break; case "nobuilding": out.add("침식Ⅱ·Ⅲ 없는 땅"); break; case "presence": out.add("내 꿈조각 땅"); break;
-                case "natives&building": out.add("주민+침식Ⅱ·Ⅲ 땅"); break;
+                case "natives&building": out.add("주민+침식Ⅱ·Ⅲ 땅"); break; case "natives&invaders": out.add("주민+침식 땅"); break;
                 default: out.add(targetText(a));
             }
         }
