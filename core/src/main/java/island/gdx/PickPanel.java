@@ -50,6 +50,7 @@ class PickPanel extends Table {
             @Override public void select(HandRow.Item it) { }
             @Override public void zoom(HandRow.Item it) { app.zoomCard(it.card); }
             @Override public void act(HandRow.Item it) { }
+            @Override public void aim(HandRow.Item it) { }
         });
         setVisible(false);
     }
