@@ -12,6 +12,8 @@ import org.teavm.jso.JSObject;
 /** 웹(브라우저) 실행기. 폰 브라우저에서 열면 화면 전체를 쓴다. */
 public class WebLauncher {
     public static void main(String[] args) {
+        // 웹에서는 시간대를 몰라 세계 표준시로 찍힌다: 기록과 저장 시각이 폰 시계와 같게 브라우저의 시간대를 쓴다
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zoneName()));
         WebApplicationConfiguration config = new WebApplicationConfiguration();
         config.width = 0;   // 0 = 브라우저 창 전체
         config.height = 0;
@@ -64,6 +66,13 @@ public class WebLauncher {
           + "try { var c = document.querySelector('canvas'); if (c) c.focus(); } catch (e) { }"
           + "return ok;")
     private static native boolean copyText(String t);
+
+    /** 이 브라우저의 시간대를 자바가 읽는 이름으로 (한국은 GMT+09:00) */
+    @JSBody(script =
+            "var mins = -new Date().getTimezoneOffset(), size = Math.abs(mins);"
+          + "var pad = function (num) { return (num < 10 ? '0' : '') + num; };"
+          + "return 'GMT' + (mins < 0 ? '-' : '+') + pad(Math.floor(size / 60)) + ':' + pad(size % 60);")
+    private static native String zoneName();
 
     @JSFunctor
     interface TextBack extends JSObject { void call(String s); }
