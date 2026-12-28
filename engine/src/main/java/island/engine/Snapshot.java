@@ -35,6 +35,11 @@ public final class Snapshot {
         public String brief = "";
         /** 범위 ("범위 1", "범위 0 (거점)", "정령") · 대상 짧게 ("침략자 땅") · 길게 */
         public String range = "", target = "", targetLong = "";
+        /** 쓸 수 있는 땅이 정해진 카드면 짧게 ("버섯숲·웅덩이만"). 아무 땅·침식 땅·수호자 대상이면 "" */
+        public String only() {
+            if (target.isEmpty() || target.equals("아무 땅") || target.equals("침식 땅") || target.equals("수호자")) return "";
+            return target.replace("침식Ⅱ·침식Ⅲ", "침식Ⅱ·Ⅲ").replace("/", "·") + "만";
+        }
         /** 추가 조건 (원소 강화 등) 한 줄씩. 없으면 빈 목록 */
         public List<String> conds = new ArrayList<>();
         /** 이 카드로 바뀌기 전의 카드 (강화, 대표 카드 바꾸기를 고를 때만) */

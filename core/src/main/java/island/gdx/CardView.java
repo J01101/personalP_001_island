@@ -29,7 +29,7 @@ import island.engine.Snapshot;
 class CardView extends Table {
     final Snapshot.CardView card;
     private final Theme theme; private final Color edge;
-    private final Table cost, speed; private Table chip;
+    private final Table cost, speed; private Table chip, where;
     private final float w, h, pad;
     /** 그림칸 높이 (자리가 없으면 0: 비용과 속도만 한 줄로) */
     private float artH;
@@ -62,10 +62,13 @@ class CardView extends Table {
         String owner = owner(card.name), own = card.name.substring(owner.length()).trim();
         float nameH = height(nf, own, tw) + (owner.isEmpty() ? 0 : height(theme.tiny, owner, tw)), foot = 0;
         boolean els = !card.elements.isEmpty() && !card.elements.equals("-");
-        String range = card.range == null || card.range.isEmpty() ? "" : detail ? card.range + " · 대상: " + card.targetLong
+        // 쓸 땅이 정해진 카드: 그림칸 바로 아래에 띠로. 윗부분만 보이는 낮은 카드는 이름이 밀리지 않게 띠는 맨 아래, 위에는 그림 꼬리표만
+        String only = card.only(); boolean low = !detail && maxArt <= 60, band = !only.isEmpty() && !low;
+        String range = card.range == null || card.range.isEmpty() ? "" : !only.isEmpty() && !detail ? card.range : detail ? card.range + " · 대상: " + card.targetLong
                 : card.range.equals("수호자 대상") ? card.range : card.range + " · " + card.target;
         if (els || card.cost < 0) foot += 24;
         if (!range.isEmpty()) foot += height(theme.smallBold, range, tw);
+        if (!only.isEmpty()) foot += BAND + 5;
         float room = h - pad * 2 - nameH - foot - 14; // 그림칸을 뺀 글 자리
         Fit fit;
         if (detail) fit = new Fit(card.text, "default");
@@ -88,6 +91,7 @@ class CardView extends Table {
             addActor(speed); speed.pack();
         } else { add().height(cs - 6).padBottom(4).row(); addActor(speed); speed.pack(); }
 
+        if (band) add(band(only, true)).width(tw).height(BAND).padBottom(5).row();
         if (!owner.isEmpty()) add(Ui.label(theme, owner, "tiny", Theme.INK_DIM)).left().row();
         Label name = Ui.label(theme, own, nameStyle, Theme.INK);
         name.setWrap(true); name.setAlignment(Align.left);
@@ -101,9 +105,31 @@ class CardView extends Table {
         else if (card.cost < 0) add(ink(tool(card) ? "유산 · 도구" : "선천 능력", "small", Color.valueOf("7a4f10"))).width(tw).height(24).left().row();
         if (!range.isEmpty()) add(ink(range, "smallBold", Theme.INK)).width(tw).left().row();
 
+        if (!only.isEmpty() && low) {
+            add(band(only, true)).width(tw).height(BAND).padTop(5).row();
+            where = band(only, false); addActor(where); where.pack();
+        }
+
         if (mark != null) { chip = Ui.chip(theme, mark, markColor, Color.WHITE); addActor(chip); chip.pack(); chip.setTouchable(Touchable.disabled); }
         addActor(cost);
         costRight(false);
+    }
+
+    private static final float BAND = 26;
+    /** 쓸 수 있는 땅 띠: 땅·말 그림 + "버섯숲·웅덩이만". 노란 띠 = 지도에 켜지는 노란 땅. text 가 false 면 그림만 (그림이 없으면 글) */
+    private Table band(String only, boolean text) {
+        Table t = new Table(); t.setBackground(theme.box(Theme.HIGHLIGHT, Theme.INK, 6, 2)); t.left().pad(0, 6, 0, 6); t.setTouchable(Touchable.disabled);
+        List<String> pics = new ArrayList<>();
+        for (String s : card.target.split("/")) {
+            String k = Theme.terrainKey(s);
+            if (k != null && theme.image("terrain_" + k) != null) pics.add("terrain_" + k);
+            else if (s.startsWith("주민")) pics.add("piece_native");
+            else if (s.startsWith("침식Ⅱ")) { pics.add("piece_town"); pics.add("piece_fort"); }
+            else if (s.equals("얼룩 땅")) pics.add("piece_blight");
+        }
+        for (String s : pics) { TextureRegion r = theme.image(s); if (r != null) t.add(new Image(r)).size(20 * r.getRegionWidth() / r.getRegionHeight(), 20).padRight(3); }
+        if (text || pics.isEmpty()) t.add(Ui.label(theme, only, "smallBold", Theme.INK)).left();
+        return t;
     }
 
     /** 제약 조건 줄 (★ 원소 조건, 거점에서만): 굵게, 갈색으로 */
@@ -147,6 +173,7 @@ class CardView extends Table {
         float o = 5, cy = h - o - cost.getHeight();
         cost.setPosition(r ? w - o - cost.getWidth() : o, cy);
         speed.setPosition(r ? pad + 4 : w - pad - speed.getWidth() - 4, artH > 0 ? h - pad - artH + 4 : cy + 4);
+        if (where != null) where.setPosition(artH > 0 ? r ? pad + 4 : w - pad - where.getWidth() - 4 : r ? pad + speed.getWidth() + 8 : w - pad - speed.getWidth() - where.getWidth() - 8, artH > 0 ? h - pad - where.getHeight() - 3 : cy + 4);
         // 꼬리표: 겹쳐 있을 때는 카드 위쪽 모서리에 걸치고, 올라온 카드는 비용 옆에. 어느 쪽도 그림과 이름을 가리지 않는다
         if (tag != null) tag.setPosition(raised ? o + cost.getWidth() + 5 : r ? w - tag.getWidth() - 2 : 2, raised ? h - 5 - tag.getHeight() : h - 6);
         if (chip != null) chip.setPosition(r ? o + 6 : w - 11 - chip.getWidth(), h - 5 - chip.getHeight());

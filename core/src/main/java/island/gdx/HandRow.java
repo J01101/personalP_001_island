@@ -41,7 +41,7 @@ class HandRow extends WidgetGroup {
         String mark; Color markColor = Theme.RAVAGE;
         Item(Snapshot.CardView c) { card = c; }
     }
-    interface Listener { void select(Item it); void zoom(Item it); void act(Item it); }
+    interface Listener { void select(Item it); void zoom(Item it); void act(Item it); /** 끌어 올리는 동안 그 카드, 도로 놓으면 null */ void aim(Item it); }
 
     static final float CARD_W = 204;
     /** 끌기 판정: 이만큼 움직이면 훑기·들기 시작, DROP 만큼 올리면 내기 */
@@ -232,7 +232,7 @@ class HandRow extends WidgetGroup {
         @Override public void touchDragged(InputEvent e, float x, float y, int p) {
             float dx = x - sx; dy = y - sy;
             if (mode == 0) {
-                if (!peek && dy > SLOP && dy > Math.abs(dx)) { mode = 2; cards.get(start).toFront(); cards.get(start).clearActions(); cards.get(start).setRotation(0); if (small(start)) { sel = start; arrange(); cards.get(start).clearActions(); cards.get(start).setPosition(xs[start], FOOT); cards.get(start).setScale(1); } }
+                if (!peek && dy > SLOP && dy > Math.abs(dx)) { mode = 2; listener.aim(items.get(start)); cards.get(start).toFront(); cards.get(start).clearActions(); cards.get(start).setRotation(0); if (small(start)) { sel = start; arrange(); cards.get(start).clearActions(); cards.get(start).setPosition(xs[start], FOOT); cards.get(start).setScale(1); } }
                 else if (Math.abs(dx) > SLOP) mode = 1;
             }
             if (mode == 1) {
@@ -251,12 +251,13 @@ class HandRow extends WidgetGroup {
         }
         @Override public void touchUp(InputEvent e, float x, float y, int p, int b) {
             held = -1;
+            if (mode == 2 && e.isTouchFocusCancel()) listener.aim(null);
             if (mode == 3 || e.isTouchFocusCancel() || start >= items.size()) return;
             if (peek) { if (mode == 1) { sel = -1; arrange(); } else listener.zoom(items.get(start)); return; }
             if (mode == 1) { if (sel >= 0) listener.select(items.get(sel)); return; }
             if (mode == 2) {
                 cards.get(start).setScale(1);
-                if (dy >= DROP) listener.act(items.get(start)); else arrange();
+                if (dy >= DROP) listener.act(items.get(start)); else { listener.aim(null); arrange(); }
                 return;
             }
             if (start == sel) { if (items.get(start).action != null) listener.act(items.get(start)); else listener.zoom(items.get(start)); }

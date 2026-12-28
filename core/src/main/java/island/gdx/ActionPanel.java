@@ -82,6 +82,7 @@ class ActionPanel extends Table {
         hand = new HandRow(theme, new HandRow.Listener() {
             @Override public void select(HandRow.Item it) { endAsked = false; selCard = it.card.id; rebuild(); }
             @Override public void zoom(HandRow.Item it) { app.zoomCard(it.card); }
+            @Override public void aim(HandRow.Item it) { hintFor(it == null ? selCard : it.card.id); }
             @Override public void act(HandRow.Item it) {
                 if (!settled()) return;
                 int i = cardIndex(it.card.id); if (i < 0) i = cardIndex(Game.CANCEL + it.card.id);
@@ -431,7 +432,7 @@ class ActionPanel extends Table {
             HandRow.Item it = new HandRow.Item(c);
             int i = ask ? a.ids.indexOf(c.id) : -1;
             it.usable = i >= 0 || !live;
-            if (i >= 0) { it.action = "내기 확정"; if (a.notes != null) it.mark = a.notes.get(i); tag(it, i); }
+            if (i >= 0) { it.action = "내기 확정"; if (a.notes != null) it.mark = a.notes.get(i); if (a.lands != null && i < a.lands.size() && a.lands.get(i).isEmpty() && !c.target.equals("수호자")) { it.mark = "지금 쓸 땅 없음"; it.markColor = Theme.INK_DIM; } tag(it, i); }
             else if (c.cost > sv.energy) { it.mark = (c.cost - sv.energy) + " 부족"; it.markColor = Theme.INK_DIM; }
             list.add(it);
         }
@@ -448,10 +449,16 @@ class ActionPanel extends Table {
         body.add(hand).width(W).height(bodyH - RES - 8).top();
     }
 
+    /** 이 카드를 쓸 수 있는 땅을 지도에 노랗게 (null 이면 지움) */
+    private void hintFor(String id) {
+        if (req == null) return;
+        int i = id == null ? -1 : cardIndex(id); List<List<Integer>> lands = req.ask.lands;
+        app.hintLands(i >= 0 && lands != null && i < lands.size() ? lands.get(i) : null);
+    }
+
     private void cards(Io.Ask a) {
         resources(); handBody(true);
-        int i = selCard == null ? -1 : cardIndex(selCard);
-        if (i >= 0 && a.lands != null && i < a.lands.size()) app.hintLands(a.lands.get(i)); // 이 카드를 쓸 수 있는 땅
+        hintFor(selCard);
         if (!mine()) { buttons(null, null, "다른 수호자의 차례예요", null); return; }
         if (Io.KIND_ORDER.equals(a.kind)) { mainCalm = !endAsked; buttons(null, null, a.skipLabel == null ? null : twiceText(a.skipLabel, "안 쓰기 확정"), a.skipLabel == null ? null : twice()); return; }
         // 아직 낼 수 있는 카드가 있으면 눈에 덜 띄게. 카드를 냈거나 낼 것이 없으면 한 번에 넘기고, 낼 수 있는데 한 장도 안 냈을 때만 한 번 더 확인
