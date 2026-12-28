@@ -950,7 +950,7 @@ public class Game {
                 String[] why = new String[1]; sc.add(cardScore(s, cd, why)); rs.add(why[0]);
             }
             if (afford.isEmpty()) {
-                io.println("에너지가 모자라 더 낼 카드가 없어요.");
+                io.println(s.hand.isEmpty() ? "손에 남은 카드가 없어요." : "에너지가 모자라 더 낼 카드가 없어요.");
                 int c = confirmEnd(s, "더 낼 수 있는 카드가 없어요");
                 if (c < 0) break;
                 plays += cancelPlayed(s, c); continue;
@@ -1631,13 +1631,16 @@ public class Game {
                     if (p[0].equals("all")) { for (Land x : cand) if (usefulFor(rest, x)) apply(rest, s, x); }
                     else {
                         // 효과가 아무 일도 하지 않는 땅은 후보에서 뺀다 (모두 빠지면 원래 후보 그대로)
-                        List<Land> useful = new ArrayList<>(); for (Land x : cand) if (usefulFor(rest, x)) useful.add(x);
+                        boolean fight = fightPick && rest.startsWith("native_strike"); // 주민이 다 쓰러져 반격도 못 할 땅은 빼고, 안 싸울 수도 있게
+                        List<Land> useful = new ArrayList<>(); for (Land x : cand) if (usefulFor(rest, x) && !(fight && !canStrike(x))) useful.add(x);
+                        if (fight && useful.isEmpty()) { io.println("  주민이 반격할 수 있는 땅이 없음"); break; }
                         if (!useful.isEmpty()) cand = useful;
                         else if (pickOther && rest.startsWith("skip_")) { io.println("  막을 땅이 더 없음"); break; }
                         final String what = rest; Land x;
                         if (io.visual()) { landNoteTitle = Io.EFFECT + effectText(what).replaceAll("(주민|병정|다과회|미로|말다툼|방어|혼란|꿈조각) (\\d+)", "$1 +$2"); landNote = y -> preview(Collections.singletonList(what), y); } // 무슨 효과인지, 그 땅에서 어떻게 되는지
+                        if (fight) landSkip = "안 싸우기";
                         try { x = pickLand(cand, "효과를 적용할 땅을 고르세요 (" + targetText(filter) + "):"); }
-                        finally { landNote = null; landNoteTitle = null; }
+                        finally { landNote = null; landNoteTitle = null; if (fight) landSkip = null; }
                         if (x != null) apply(rest, s, x);
                     }
                     break;
@@ -2420,6 +2423,8 @@ public class Game {
     boolean threatFirst = true;
     /** "땅 두 곳의 강화 무효"가 같은 땅을 두 번 고르지 않는지 (예전 저장은 고를 수 있었음) */
     boolean pickOther = true;
+    /** 혼란 카드 "주민의 결의"가 반격할 수 있는 땅만 내밀고 안 싸울 수도 있는지 (예전 저장은 아니었음) */
+    boolean fightPick = true;
     /** 길 고르기의 거래에서 오는 침식을 새 지역에만 놓는지 (예전 저장은 방금 되찾은 지역에도 놓았음) */
     boolean dealAhead = true;
     /** 옛 기록 재생용: 끄면 후반 압박이 late_explore_from_round 를 기다리지 않음 */
@@ -2430,13 +2435,17 @@ public class Game {
     /** 능력으로 부른 반격에 나서는 원주민 수 (settings native_strike_max, 0 = 제한 없음) */
     int strikers(int nat) { int m = c("native_strike_max"); return m > 0 ? Math.min(nat, m) : nat; }
 
+    /** 맞서 싸울 때 먼저 받는 피해와 그때 쓰러지는 주민 수 */
+    private int strikeHit(Land l) { return nativeHit(l, Math.max(0, ravageDamageOf(l.explorers, l.towns, l.forts, 0, 0) - guard(l))); }
+    private int strikeLost(Land l) { return l.shelter ? 0 : Math.min(l.natives, strikeHit(l) / c("native_hp")); }
+    /** 맞서 싸우면 반격할 주민이 남는 땅 */
+    private boolean canStrike(Land l) { return l.natives > strikeLost(l); }
+
     /** 원주민이 맞서 싸움: 침략자가 먼저 원주민을 공격하고(방어만큼 줄고, 황폐는 생기지 않음), 살아남은 원주민이 1명당 피해를 준다. */
     void nativeFight(Land l, int times) {
         if (l.natives == 0) { io.println("  [" + l.id + "] 주민 없음"); return; }
         if (l.invaders() == 0) { io.println("  [" + l.id + "] 싸울 침식 없음"); return; }
-        int hit = Math.max(0, ravageDamageOf(l.explorers, l.towns, l.forts, 0, 0) - guard(l));
-        hit = nativeHit(l, hit);
-        int lost = l.shelter ? 0 : Math.min(l.natives, hit / c("native_hp"));
+        int hit = strikeHit(l), lost = strikeLost(l);
         io.println("  [" + l.id + "] 주민 " + l.natives + "명이 침식에 맞서 싸웁니다. (침식 피해 " + hit + (l.shelter ? ", 피난처라 주민 무사" : "") + ")");
         if (lost > 0) { l.natives -= lost; rNativesLost += lost; totalNativesLost += lost; io.println("    주민 " + lost + "명 희생"); ev("native_lost", l, "주민 " + lost + "명 희생"); }
         if (l.natives > 0) { int f = strikers(l.natives); io.println("    살아남은 주민 " + l.natives + "명" + (f < l.natives ? " 중 " + f + "명" : "") + "이 반격!"); ev("strike", l, "주민 반격!"); damage(l, f * c("native_damage") * times); }
