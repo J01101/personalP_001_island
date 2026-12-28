@@ -642,7 +642,7 @@ public class MapView extends Actor {
         float left = snap.route != null && low() ? 132 * zoom : 0, right = snap.route != null && low() ? (MINI + 8) * zoom : 0; // 양옆의 접어 둔 지역과 작은 지도
         R = Math.min((aw - 16 - left - right) / uw, (ah - 16) / uh);
         if (snap.route != null) R = Math.min(R, 100 * zoom); // 작은 지역이 너무 커지지 않게
-        float cx = (aw + left - right) / 2 - R * (minX + maxX) / 2, cy = bottom() + ah / 2 - R * tilt() * (minY + maxY) / 2;
+        float cx = (aw + left - right) / 2 - R * (minX + maxX) / 2, cy = bottom() + ah / 2 - R * tilt() * (minY + maxY) / 2 + (routed() ? 5 * zoom : 0);
         for (LandView l : lands) {
             float x = cx + R * SQ3 * (hq(l) + hr(l) / 2f), y = cy - R * 1.5f * tilt() * hr(l);
             centers.put(l.id, new float[]{x, y});
@@ -693,12 +693,12 @@ public class MapView extends Actor {
         float r = h / 2; sr.rect(x + r, y, w - h, h);
         sr.arc(x + r, y + r, r, 90, 180, 12); sr.arc(x + w - r, y + r, r, 270, 180, 12);
     }
-    /** 땅 아래에 펼친 팝업북 한 장: 지역 그림(map_book_<지역 id>)이 있으면 그것, 없으면 map_book. 빈 책장 가운데가 지도 가운데에 온다 */
+    /** 땅 아래에 펼친 팝업북 한 장: 지역 그림(map_book_<지역 id>)이 있으면 그것, 없으면 map_book. 빈 책장 가운데가 지도 가운데보다 조금 아래에 온다 (아래쪽 땅이 책 밖으로 나가지 않게) */
     private void book(Batch batch, float ox, float oy) {
         Snapshot.RegionView on = shownRegion(); TextureRegion r = on == null ? null : theme.image("map_book_" + on.id);
         if (r == null) r = theme.image("map_book"); if (r == null) return;
         float w = Math.min(getWidth() * 1.08f, effH() * 1.35f) * zoom, h = w * r.getRegionHeight() / r.getRegionWidth() * 1.08f;
-        batch.setColor(BOOK); batch.draw(r, ox + getWidth() * zoom / 2 - w / 2, oy + bottom() + effH() * zoom / 2 - h * (1 - PAGE), w, h); batch.setColor(Color.WHITE);
+        batch.setColor(BOOK); batch.draw(r, ox + getWidth() * zoom / 2 - w / 2, oy + bottom() + effH() * zoom / 2 - h * (1 - PAGE) - w * 0.055f, w, h); batch.setColor(Color.WHITE);
     }
     /** 책 그림에서 빈 책장의 가운데가 위에서 얼마나 내려온 곳인지 */
     private static final float PAGE = 0.6f;
