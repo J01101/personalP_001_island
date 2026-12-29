@@ -2283,7 +2283,7 @@ public class Game {
         String card = invaderDeck.remove(0);
         curStage = deckStage.remove(0); if (route != null) route.deckOf.remove(0);
         if (lateExtra(curStage) > 0) io.tip("late", "현실 " + curStage + "단계", Tips.LATE);
-        io.event("draw_invader", -1, -1, slotText(card) + " 지형에 침식이 들어와요|" + (invaderDeck.size() + 1) + "|" + slotText(card));
+        io.event("draw_invader", -1, -1, slotText(card) + (exploreTargets(card).isEmpty() ? ": 길이 끊겨서 침식이 못 들어와요|" : " 지형에 침식이 들어와요|") + (invaderDeck.size() + 1) + "|" + slotText(card));
         explore(card);
         if (curStage == 2 && !escalations.isEmpty()) {
             io.println("\n-- 현실 확대! (" + (adversary != null ? adversary.name : "규칙") + ") " + (adversary != null ? adversary.escalationText : ""));
@@ -2318,8 +2318,8 @@ public class Game {
     /** 지금 라운드에 stage 단계 현실 카드로 등장할 때 땅마다 더 오는 침식Ⅰ */
     int lateExtra(int stage) { return stage >= c("late_explore_stage") && round >= lateFrom() ? c("late_explore_extra") : 0; }
 
-    void explore(String card) {
-        io.println("\n-- 등장: " + slotText(card));
+    /** 이 현실 카드로 침식이 들어올 수 있는 땅: 경계이거나, 그 땅이나 옆 땅에 침식Ⅱ·Ⅲ이 있는 곳 (비면 아무 데도 못 들어옴) */
+    private List<Land> exploreTargets(String card) {
         List<Land> targets = new ArrayList<>();
         for (Land l : lands) {
             if (!matchesCard(l, card)) continue;
@@ -2327,6 +2327,12 @@ public class Game {
             for (int a : l.adj) if (byId.get(a).hasBuilding() && !frozen(byId.get(a))) src = true;
             if (src) targets.add(l);
         }
+        return targets;
+    }
+
+    void explore(String card) {
+        io.println("\n-- 등장: " + slotText(card));
+        List<Land> targets = exploreTargets(card);
         boolean moreExplore = route != null && route.trait(route.front()).threat.equals(Route.EXPLORE); // 거친 지역: 첫 땅에 1개 더
         for (Land l : targets) {
             if (mazed(l)) continue;
@@ -2336,7 +2342,7 @@ public class Game {
             if (!threatFirst && moreExplore && l == targets.get(0)) n++;
             arrive(l, n);
         }
-        if (targets.isEmpty()) io.println("  (등장할 땅 없음)");
+        if (targets.isEmpty()) io.println("  (길이 끊겨서 침식이 못 들어옴)");
     }
     /** 미로가 등장을 막는지 (막으면 미로 1개가 사라짐) */
     private boolean mazed(Land l) {
