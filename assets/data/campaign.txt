@@ -20,7 +20,7 @@
 
 [campaign]
 id=wonderland
-name=Wonder Land
+name=Wake up Alice
 seasons=9
 prologue=앨리스는 이 나라를 자기 꿈이라고 믿는다.|앨리스가 "고친" 것은 평범해지고, 자기가 누구였는지 잊는다.|수호자의 참모가 되어 나라를 지켜라.
 ending=앨리스가 토끼굴 밖으로 밀려났다. 동물들은 다시 떠들고, 다과회의 시계는 다시 멈췄다. 하지만 누구도 끝났다고는 말하지 않았다.

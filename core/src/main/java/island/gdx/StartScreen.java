@@ -64,9 +64,9 @@ class StartScreen extends Table {
             Image im = new Image(new TextureRegionDrawable(bg), Scaling.fill);
             im.setFillParent(true); im.setTouchable(Touchable.disabled); addActor(im);
         }
-        wonder = Ui.label(theme, "Wonder", "title", null);
+        wonder = Ui.label(theme, "Wake up", "title", null);
         add(wonder).height(84).padTop(titleTop()).row();
-        add(Ui.label(theme, "Land", "title", null)).height(84).row();
+        add(Ui.label(theme, "Alice", "title", null)).height(84).row();
         add().expandY().row();
         final float W = 420;
         Table box = new Table();
