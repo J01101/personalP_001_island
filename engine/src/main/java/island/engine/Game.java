@@ -653,7 +653,7 @@ public class Game {
             if (n == 0) return;
             current = s;
             String who = spirits.size() > 1 ? s.def.name + " · " : "";
-            CardDef pick = pickNew(s, drawFor(s, minorDeck, n), minorDeck, who + "시작 카드 1/2 · 받을 카드를 고르세요:", startSkip ? "받지 않기" : null);
+            CardDef pick = pickNew(s, drawFor(s, minorDeck, n), minorDeck, who + "시작 카드 바꾸기 1/2 · 받을 카드를 고르세요:", startSkip ? "안 바꾸기" : null);
             if (pick == null) { io.println(s.def.name + ": 시작 카드를 받지 않음"); continue; }
             startGained.add(pick.id);
             io.println(s.def.name + ": " + pick.name + " 받음");
@@ -664,9 +664,11 @@ public class Game {
                 String[] w = new String[1];
                 names.add(out.get(i).describe()); sc[i] = -pickScore(s, out.get(i), w); why[i] = "가장 덜 쓰일 카드";
             }
-            CardDef drop = out.get(chooseCard(who + (startSkip ? "시작 카드 2/2 · 대신 뺄 카드를 고르세요:" : "시작 카드 2/2 · 뺄 카드 (새 카드를 빼면 그대로):"), out, names, sc, why));
+            if (startSkip) { double low = Double.MAX_VALUE; for (double v : sc) low = Math.min(low, v); for (int i = 0; i < sc.length; i++) sc[i] += 1 - low; } // 추천과 봇은 점수가 0 이하면 건너뛰므로 순서만 두고 올린다
+            int k = chooseCard(who + (startSkip ? "시작 카드 바꾸기 2/2 · 대신 뺄 카드를 고르세요:" : "시작 카드 2/2 · 뺄 카드 (새 카드를 빼면 그대로):"), out, names, sc, why, startSkip ? "안 바꾸기" : null);
+            CardDef drop = k < 0 ? pick : out.get(k); // 여기서도 그만두면 받은 카드를 돌려놓는다
             s.hand.remove(drop);
-            if (drop == pick) minorDeck.add(drop);
+            if (drop == pick) { minorDeck.add(drop); if (k < 0) { startGained.remove(pick.id); io.println(s.def.name + ": 시작 카드를 받지 않음"); continue; } }
             io.println(s.def.name + ": " + drop.name + " 뺌");
         }
     }
