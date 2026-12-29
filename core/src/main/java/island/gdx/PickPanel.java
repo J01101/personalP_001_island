@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Cell;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
@@ -23,6 +24,7 @@ class PickPanel extends Table {
     /** 받지 않기를 한 번 눌러 둠 (한 번 더 누르면 확정) */
     private boolean skipArmed; private GdxIo.Request req;
     private final HandRow hand;
+    private final Cell<ScrollPane> list;
 
     PickPanel(Theme theme, final IslandApp app) {
         this.theme = theme; this.app = app;
@@ -36,7 +38,7 @@ class PickPanel extends Table {
         win.add(prompt).width(Ui.VW - 44).left().row();
         win.add(Ui.label(theme, "카드를 누르면 크게 보고 골라요.", "dim", null)).left().padTop(2).row();
         ScrollPane sp = new ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
-        win.add(sp).maxHeight(Ui.VH * 0.72f).padTop(10).row();
+        list = win.add(sp).padTop(10); win.row();
         hint = Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } });
         skip = Ui.button(theme, "", "skip", new Runnable() { public void run() {
             if (!skipArmed) { skipArmed = true; skipText(); return; }
@@ -91,8 +93,12 @@ class PickPanel extends Table {
         cards.clear(); frames.clear();
         // 2열로 크게. 여섯 장이 넘으면 3열
         int n = r.ask.cards.size(), perRow = n > 6 ? 3 : Math.min(2, n);
-        float w = (Ui.VW - 44) / perRow - 10, h = n > 6 ? 200 : getHeight() > 1080 ? 290 : 244;
+        float w = (Ui.VW - 44) / perRow - 10, h;
         if (perRow == 1) w = 260;
+        // 손패와 같은 비율로 길게. 네 장까지는 넘기지 않고 다 보이게 줄인다
+        float room = Math.max(Ui.VH * 0.72f, getHeight() - 170 - (have.isEmpty() ? 0 : tall ? 158 : 104)); int rows = (n + perRow - 1) / perRow;
+        list.maxHeight(room);
+        h = Math.max(n > 6 ? 200 : 244, Math.min(w * CardView.TALL, room / Math.min(rows, 2) - 12));
         for (int i = 0; i < n; i++) {
             final int idx = i; final Snapshot.CardView card = r.ask.cards.get(i);
             if (card.was != null) { // 지금 카드 → 바뀐 카드를 한 줄에 하나씩

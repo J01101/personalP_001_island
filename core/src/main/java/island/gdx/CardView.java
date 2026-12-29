@@ -44,6 +44,8 @@ class CardView extends Table {
     private Table chip, tag, where;
     private boolean right, raised, covered;
 
+    /** 카드의 세로는 가로의 몇 배 (손패와 비슷하게) */
+    static final float TALL = 1.47f;
     private static final float OUT = 7;
     /** 카드 종이, 리본 종이, 리본이 접힌 뒷면 */
     static final Color SHEET = Color.valueOf("efe2c6"), RIBBON = Color.valueOf("f8efda"), FOLD = Color.valueOf("a88f62");
@@ -83,7 +85,7 @@ class CardView extends Table {
             }
         }
         float wave = waveH() * 0.55f; // 물결 종이의 크림색 아랫부분은 글 자리에 걸쳐도 된다
-        artH = Math.max(0, Math.min(Math.min(maxArt, detail ? 210 : all * 0.7f), all - need + (detail ? 0 : wave * 0.3f))); artY = top - artH;
+        artH = Math.max(0, Math.min(Math.min(maxArt, detail ? Math.max(210, Math.min(h * 0.46f, 260)) : all * 0.7f), all - need + (detail ? 0 : wave * 0.3f))); artY = top - artH;
         float textH = artY - footY - footH; body.setBounds(OUT + (bw - tw) / 2, footY + footH, tw, textH); if (detail || maxArt < all) body.top(); addActor(body);
 
         speed = Ui.chip(theme, card.fast ? "빠름" : "느림", edge, Color.WHITE); addActor(speed); speed.pack();
