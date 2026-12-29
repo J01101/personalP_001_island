@@ -33,11 +33,13 @@ class PickPanel extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.6f)));
         setTouchable(Touchable.enabled);
         Table win = new Table();
-        win.setBackground(theme.box(Theme.PANEL_LIGHT, Theme.GOLD, 14));
-        win.pad(10, 10, 4, 10);
+        win.setBackground(theme.paper.cover());
+        win.pad(Paper.FRAME + 8, 12, 6, 12);
         prompt = Ui.wrap(theme, "", "default", Theme.HIGHLIGHT);
-        win.add(prompt).width(Ui.VW - 44).left().row();
-        guide = Ui.label(theme, "", "dim", null); win.add(guide).left().padTop(2).row();
+        Table ask = new Table(); ask.setBackground(theme.paper.sheet(Paper.SHEET, 4)); ask.pad(7, 12, 7, 12);
+        ask.add(prompt).width(Ui.VW - 68).left().row();
+        guide = Ui.label(theme, "", "dim", null); ask.add(guide).left().padTop(2);
+        theme.paper.ink(ask); win.add(ask).growX().row();
         ScrollPane sp = new ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
         list = win.add(sp).padTop(10); win.row();
         hint = Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } });
@@ -45,10 +47,10 @@ class PickPanel extends Table {
             if (!skipArmed) { skipArmed = true; skipText(); return; }
             setVisible(false); app.answer(req, -1);
         } });
-        Table low = new Table(); low.add(skip).width(170).height(48).left(); low.add().growX(); low.add(hint).width(170).height(48);
+        Table low = new Table(); low.add(skip).width(170).height(54).left(); low.add().growX(); low.add(hint).width(170).height(54);
         win.add(low).growX().padTop(6).row();
         win.add(mine).growX().row();
-        add(win).width(Ui.VW - 16).expand().bottom(); // 엄지가 닿는 아래쪽에
+        add(win).width(Ui.VW).expand().bottom(); // 엄지가 닿는 아래쪽에
         hand = new HandRow(theme, new HandRow.Listener() {
             @Override public void select(HandRow.Item it) { }
             @Override public void zoom(HandRow.Item it) { app.zoomCard(it.card); }
@@ -58,6 +60,8 @@ class PickPanel extends Table {
         setVisible(false);
     }
 
+    /** 조작부 안쪽에 한 번 더 파인 칸 */
+    private static final Color TRAY = new Color(0, 0, 0, 0.28f);
     private final List<Table> frames = new ArrayList<>();
     /** 추천 카드에 노란 테두리. 받지 않기가 추천이면 그 버튼에 */
     void recommend(int idx) {
@@ -100,13 +104,13 @@ class PickPanel extends Table {
         float w = (Ui.VW - 44) / perRow - 10, h;
         if (perRow == 1) w = 260;
         // 손패와 같은 비율로 길게. 네 장까지는 넘기지 않고 다 보이게 줄인다
-        float room = Math.max(Ui.VH * 0.72f, getHeight() - 170 - (have.isEmpty() ? 0 : tall ? 158 : 104)); int rows = (n + perRow - 1) / perRow;
+        float room = Math.max(Ui.VH * 0.72f, getHeight() - 206 - (have.isEmpty() ? 0 : tall ? 158 : 104)); int rows = (n + perRow - 1) / perRow;
         list.maxHeight(room);
         h = Math.max(n > 6 ? 200 : 244, Math.min(w * CardView.TALL, room / Math.min(rows, 2) - 12));
         for (int i = 0; i < n; i++) {
             final int idx = i; final Snapshot.CardView card = r.ask.cards.get(i);
             if (card.was != null) { // 지금 카드 → 바뀐 카드를 한 줄에 하나씩
-                Table f = new Table(); f.setBackground(theme.box(Theme.PANEL, Theme.LINE, 15)); f.pad(8); f.setTouchable(Touchable.enabled);
+                Table f = new Table(); f.setBackground(theme.box(TRAY, null, 12)); f.pad(8); f.setTouchable(Touchable.enabled);
                 f.add(new CardChange(theme, card.was, card, Ui.VW - 76, 222, false));
                 f.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx); } });
                 cards.add(f).width(Ui.VW - 56).padBottom(8).row(); frames.add(f);
@@ -128,13 +132,13 @@ class PickPanel extends Table {
         List<Snapshot.CardView> top = new ArrayList<>(), low = new ArrayList<>();
         if (dropping) { low.addAll(r.ask.cards); for (Snapshot.CardView c : sv.hand) { boolean in = false; for (Snapshot.CardView x : r.ask.cards) in |= x.id.equals(c.id); if (!in) top.add(c); } }
         else { top.addAll(r.ask.cards); low.addAll(sv.hand); }
-        float all = Ui.VW - 44, room = Math.max(Ui.VH * 0.72f, getHeight() - 170), tw = all / 3 - 8, th = Math.min(tw * CardView.TALL, room * 0.32f);
+        float all = Ui.VW - 44, room = Math.max(Ui.VH * 0.72f, getHeight() - 206), tw = all / 3 - 8, th = Math.min(tw * CardView.TALL, room * 0.32f);
         int per = low.size() > 4 ? 3 : 2, rows = Math.max(1, (low.size() + per - 1) / per);
         float w = (all - 16) / per - 10, h = Math.max(200, Math.min(w * CardView.TALL, (room - th - 82) / Math.min(rows, 2) - 10));
         list.maxHeight(room);
         if (dropping) cards.add(Ui.label(theme, "받을 카드", "smallBold", Theme.HIGHLIGHT)).row();
         grid(top, 3, tw, th, 4, dropping ? null : r, cards);
-        Table own = new Table(); own.setBackground(theme.box(Theme.PANEL, Theme.LINE, 12)); own.pad(4, 6, 4, 6);
+        Table own = new Table(); own.setBackground(theme.box(TRAY, null, 12)); own.pad(4, 6, 4, 6);
         own.add(Ui.label(theme, dropping ? "이 중에서 뺄 카드를 누르세요" : "지금 내 카드 " + low.size() + "장", "smallBold", Theme.HIGHLIGHT)).left().padLeft(4).row();
         grid(low, per, w, h, 5, dropping ? r : null, own);
         cards.add(own).width(all).padTop(6).row();

@@ -134,20 +134,19 @@ public final class Theme implements Disposable {
         skin.add("head", new Label.LabelStyle(head, TEXT));
         skin.add("headBig", new Label.LabelStyle(headBig, TEXT));
         skin.add("title", new Label.LabelStyle(title, TEXT));
-        skin.add("default", button(small, "251b3a", "362a50", "40297a", LINE));
-        skin.add("choice", button(small, "251b3a", "362a50", "40297a", LINE));
-        skin.add("recommended", button(small, "40297a", "4b338c", "573c9e", HIGHLIGHT));
-        skin.add("skip", button(small, "1d1530", "2b2142", "3a2d56", LINE));
-        skin.add("menu", button(head, "251b3a", "362a50", "40297a", GOLD));
-        // 화면에 하나뿐인 큰 버튼
-        skin.add("primary", button(headBig, "6d49c2", "7c58d2", "553699", null));
+        // 버튼은 모두 판지: 보통 / 고른 것 / 큰 메뉴 / 화면에 하나뿐인 주 버튼 / 창 안의 주 버튼
+        for (String n : new String[]{"default", "choice", "skip"}) skin.add(n, paper.button(headSmall, Paper.SHEET, null, Paper.THIN));
+        skin.add("recommended", paper.button(headSmall, Paper.YELLOW, null, Paper.THIN));
+        skin.add("menu", paper.button(head, Paper.SHEET, null, Paper.THICK));
+        skin.add("primary", paper.button(headBig, Paper.SHEET, Paper.GREEN, Paper.THICK));
+        skin.add("go", paper.button(head, Paper.SHEET, Paper.GREEN, Paper.THICK));
         // 플레이 화면의 판지 버튼: 보통 / 고른 것 / 주 버튼
         skin.add("board", paper.button(headSmall, Paper.SHEET, null, Paper.THIN));
         skin.add("boardOn", paper.button(headSmall, Paper.YELLOW, null, Paper.THIN));
         skin.add("boardMain", paper.button(headBig, Paper.SHEET, Paper.GREEN, Paper.THICK));
         // 스크롤 막대: 1px 이 아니라 눈에 보이는 두께 + 바탕 홈
         ScrollPane.ScrollPaneStyle sp = new ScrollPane.ScrollPaneStyle();
-        sp.vScrollKnob = sized(tint("75639c"), 7); sp.vScroll = sized(tint("080510"), 7);
+        sp.vScrollKnob = sized(tint("8a6f4c"), 7); sp.vScroll = sized(tint("8a6f4c40"), 7);
         sp.hScrollKnob = sized(tint("75639c"), 7);
         skin.add("default", sp);
         // 선택지 목록용: 더 굵고 밝은 막대
@@ -155,9 +154,9 @@ public final class Theme implements Disposable {
         bar.vScrollKnob = sized(tint(HIGHLIGHT), 10); bar.vScroll = sized(tint("080510"), 10);
         skin.add("bar", bar);
         Slider.SliderStyle sl = new Slider.SliderStyle();
-        sl.background = sized(tint("080510"), 8); sl.background.setMinHeight(8);
-        sl.knobBefore = sized(tint(HIGHLIGHT), 8); sl.knobBefore.setMinHeight(8);
-        sl.knob = sized(tint("efe7d8"), 22); sl.knob.setMinHeight(28);
+        sl.background = sized(tint("cdb788"), 8); sl.background.setMinHeight(8);
+        sl.knobBefore = sized(tint(Paper.AMBER), 8); sl.knobBefore.setMinHeight(8);
+        sl.knob = sized(tint(Paper.GREEN), 22); sl.knob.setMinHeight(28);
         skin.add("default-horizontal", sl);
     }
 
@@ -175,14 +174,6 @@ public final class Theme implements Disposable {
         f.getData().setLineHeight(f.getData().lineHeight / f.getData().scaleY * (gen == serif ? 0.94f : 1.12f)); // 본문은 줄 사이를 조금 띄워 읽기 쉽게, 명조는 원래 넓어서 좁힌다
         f.setUseIntegerPositions(scale == 1f);
         return f;
-    }
-
-    private TextButton.TextButtonStyle button(BitmapFont f, String up, String over, String down, Color line) {
-        TextButton.TextButtonStyle s = new TextButton.TextButtonStyle();
-        s.font = f; s.fontColor = TEXT;
-        s.up = box(Color.valueOf(up), line, 9); s.over = box(Color.valueOf(over), line, 9); s.down = box(Color.valueOf(down), line, 9);
-        s.disabled = box(Color.valueOf("1a132a"), LINE, 9); s.disabledFontColor = Color.valueOf("8478a0");
-        return s;
     }
 
     private static Drawable sized(Drawable d, float w) { d.setMinWidth(w); d.setMinHeight(w); return d; }

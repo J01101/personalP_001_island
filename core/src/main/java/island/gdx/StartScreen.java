@@ -49,6 +49,10 @@ class StartScreen extends Table {
         setVisible(false);
     }
 
+    /** 책장 하나로 보이는 화면의 안쪽 폭 */
+    private static final float PAGE = Ui.VW - 60;
+    private void page(Table body) { body.top().left().pad(16, 20, 20, 20); body.setBackground(theme.paper.page(1)); }
+
     private Label wonder;
     private static float titleTop() { return (float) Gdx.graphics.getHeight() / Gdx.graphics.getWidth() < 2f ? 40 : 134; }
     /** 화면 높이가 바뀌면 제목 자리를 다시 맞춘다 */
@@ -72,7 +76,7 @@ class StartScreen extends Table {
         Table box = new Table();
         if (resume != null) {
             Label ri = Ui.wrap(theme, resume, "small", null); ri.setAlignment(Align.center);
-            Table back = new Table(); back.setBackground(theme.box(new Color(0.05f, 0.04f, 0.09f, 0.8f), Theme.LINE, 8)); back.add(ri).width(W - 16).pad(4, 8, 4, 8); // 문 그림 위에서도 읽히게
+            Table back = new Table(); back.setBackground(theme.paper.sheet(Paper.SHEET, 5)); back.add(ri).width(W - 16).pad(4, 8, 4, 8); theme.paper.ink(back); // 문 그림 위에서도 읽히게
             box.add(back).width(W).padBottom(5).row();
             box.add(Ui.button(theme, "이어하기", "primary", new Runnable() { public void run() { listener.resume(); } })).width(W).height(84).row();
         }
@@ -102,8 +106,8 @@ class StartScreen extends Table {
     private String routeSpirit;
     private void showRoute() {
         clear();
-        Table body = new Table(); body.top().left().pad(12);
-        float w = Ui.VW - 24;
+        Table body = new Table(); page(body);
+        float w = PAGE;
         body.add(Ui.label(theme, "새 게임", "big", null)).left().row();
         for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, "· " + t, "small", null)).width(w).left().padTop(4).row();
         body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(14).row();
@@ -111,7 +115,7 @@ class StartScreen extends Table {
         for (final Setup.Catalog.Item it : cat.spirits) {
             Color sc = Theme.spiritColor(cat.spirits.indexOf(it));
             Table card = new Table();
-            card.setBackground(theme.box(it.id.equals(routeSpirit) ? Ui.dark(sc, 0.28f) : Theme.PANEL, it.id.equals(routeSpirit) ? sc : Theme.LINE, 10)); card.pad(6);
+            card.setBackground(it.id.equals(routeSpirit) ? theme.paper.boardOn() : theme.paper.board()); card.pad(7, 12, 13, 12);
             card.add(Ui.label(theme, it.name, "default", sc)).left().expandX().row();
             card.add(Ui.wrap(theme, it.desc, "small", Theme.TEXT_DIM)).width(w - 24).left();
             card.setTouchable(Touchable.enabled);
@@ -119,13 +123,13 @@ class StartScreen extends Table {
             body.add(card).width(w).padTop(4).row();
         }
         ScrollPane sc = new ScrollPane(body, theme.skin);
-        sc.setScrollingDisabled(true, false); sc.setFadeScrollBars(false);
-        add(sc).grow().row();
+        sc.setScrollingDisabled(true, false); theme.paper.ink(body); sc.setFadeScrollBars(false);
+        add(sc).grow().pad(12, 10, 14, 10).row();
         Table bottom = new Table();
-        bottom.setBackground(theme.tint(Theme.PANEL));
-        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
+        bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
-        bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() { startOrLearn(GameSpec.route(routeSpirit)); } })).width(200).height(52).pad(6);
+        bottom.add(Ui.button(theme, "시작", "go", new Runnable() { public void run() { startOrLearn(GameSpec.route(routeSpirit)); } })).width(200).height(66).pad(4);
         add(bottom).growX();
         setVisible(true);
         toFront();
@@ -143,8 +147,8 @@ class StartScreen extends Table {
         if (keepSetupScroll && setupScroll != null) setupScrollY = setupScroll.getScrollY();
         clear();
         Table body = new Table();
-        body.top().left().pad(12);
-        float w = Ui.VW - 24;
+        page(body);
+        float w = PAGE;
         body.add(Ui.label(theme, "단판 대전", "big", null)).left().row();
 
         // 정령 (누른 순서대로 1~3명)
@@ -153,8 +157,8 @@ class StartScreen extends Table {
             int order = spec.spiritIds.indexOf(it.id);
             int idx = cat.spirits.indexOf(it);
             Table card = new Table();
-            card.setBackground(theme.box(order >= 0 ? Ui.dark(Theme.spiritColor(idx), 0.28f) : Theme.PANEL, Theme.LINE, 10));
-            card.pad(6);
+            card.setBackground(order >= 0 ? theme.paper.boardOn() : theme.paper.board());
+            card.pad(7, 8, 13, 8);
             card.add(Ui.label(theme, order >= 0 ? String.valueOf(order + 1) : "", "big", Color.WHITE)).width(28).top();
             Table t = new Table();
             t.add(Ui.label(theme, it.name, "default", Theme.spiritColor(idx))).left().row();
@@ -175,23 +179,23 @@ class StartScreen extends Table {
         Table tabs = new Table();
         spec.advId = "none"; spec.scenId = "none"; // 단판 대전은 적대 세력·시나리오 대신 지역 특수 룰·제약
         int extras = (spec.region.equals("none") ? 0 : 1) + (spec.pressure > 0 ? 1 : 0) + validPerks().size();
-        tabs.add(Ui.button(theme, "기본", !extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = false; showSetup(); } })).growX().uniformX().height(42).pad(2);
-        tabs.add(Ui.button(theme, "추가: 지역 룰 · 제약 · 강화" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(42).pad(2);
+        tabs.add(Ui.button(theme, "기본", !extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = false; showSetup(); } })).growX().uniformX().height(50).pad(2);
+        tabs.add(Ui.button(theme, "추가: 지역 룰 · 제약 · 강화" + (extras > 0 ? " (" + extras + ")" : ""), extraTab ? "recommended" : "choice", new Runnable() { public void run() { extraTab = true; showSetup(); } })).growX().height(50).pad(2);
         body.add(tabs).width(w).padTop(12).row();
         if (extraTab) extraSetup(body, w); else basicSetup(body, w);
 
         ScrollPane sc = new ScrollPane(body, theme.skin);
-        sc.setScrollingDisabled(true, false);
+        sc.setScrollingDisabled(true, false); theme.paper.ink(body);
         sc.setFadeScrollBars(false);
-        add(sc).grow().row();
+        add(sc).grow().pad(12, 10, 14, 10).row();
         if (keepSetupScroll) { keepSetupScroll = false; validate(); sc.layout(); sc.setScrollY(setupScrollY); sc.updateVisualScroll(); }
         setupScroll = sc;
         Table bottom = new Table();
-        bottom.setBackground(theme.tint(Theme.PANEL));
-        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
+        bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
-        bottom.add(Ui.button(theme, "시작", "primary", new Runnable() { public void run() {
-            final GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks(); startOrLearn(g); } })).width(200).height(52).pad(6);
+        bottom.add(Ui.button(theme, "시작", "go", new Runnable() { public void run() {
+            final GameSpec g = GameSpec.read(spec.write()); g.perks = validPerks(); startOrLearn(g); } })).width(200).height(66).pad(4);
         add(bottom).growX();
         setVisible(true);
         toFront();
@@ -208,7 +212,7 @@ class StartScreen extends Table {
             boolean open = profile.difficultyUnlocked(i);
             TextButton b = Ui.button(theme, cat.difficulties.get(i).name + (open ? "" : " (잠김)"), spec.difficulty == i ? "recommended" : "choice", new Runnable() { public void run() { spec.difficulty = d; refreshSetup(); } });
             b.setDisabled(!open);
-            diffs.add(b).growX().uniformX().height(40).pad(2);
+            diffs.add(b).growX().uniformX().height(48).pad(2);
         }
         body.add(diffs).width(w).row();
         if (spec.difficulty < cat.difficulties.size()) body.add(Ui.wrap(theme, cat.difficulties.get(spec.difficulty).desc, "dim", null)).width(w).left().row();
@@ -219,15 +223,15 @@ class StartScreen extends Table {
         Table sizes = new Table();
         final String[][] sz = {{"small", "작은 나라 (6칸)"}, {"normal", "보통 (8칸)"}, {"large", "큰 나라 (11칸)"}};
         for (final String[] z : sz)
-            sizes.add(Ui.button(theme, z[1], spec.mapSize.equals(z[0]) ? "recommended" : "choice", new Runnable() { public void run() { spec.mapSize = z[0]; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+            sizes.add(Ui.button(theme, z[1], spec.mapSize.equals(z[0]) ? "recommended" : "choice", new Runnable() { public void run() { spec.mapSize = z[0]; refreshSetup(); } })).growX().uniformX().height(48).pad(2);
         body.add(sizes).width(w).row();
         if (!spec.mapSize.equals("normal")) body.add(Ui.wrap(theme, spec.mapSize.equals("small") ? "수호자 1명당 지도판 6칸. 짧은 판, 얼룩 한도 작음" : "수호자 1명당 지도판 11칸. 빈칸까지 땅, 긴 판", "dim", null)).width(w).left().row();
 
         // 판 변주 (난이도 옵션)
         body.add(Ui.label(theme, "판 변주", "small", Theme.TEXT_DIM)).left().padTop(8).row();
         Table vars = new Table();
-        vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
-        vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+        vars.add(Ui.button(theme, "끄기", spec.variant.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "none"; refreshSetup(); } })).growX().uniformX().height(48).pad(2);
+        vars.add(Ui.button(theme, "무작위 1개", spec.variant.equals("random") ? "recommended" : "choice", new Runnable() { public void run() { spec.variant = "random"; refreshSetup(); } })).growX().uniformX().height(48).pad(2);
         body.add(vars).width(w).row();
         if (spec.variant.equals("random")) body.add(Ui.wrap(theme, "판마다 조건 1개가 붙어요 (예: 거친 첫걸음, 굳센 침식Ⅱ). 조금 더 어려워요.", "dim", null)).width(w).left().row();
     }
@@ -239,9 +243,9 @@ class StartScreen extends Table {
         body.add(Ui.section(theme, "지역 특수 룰 (선택)")).left().padTop(12).row();
         Table regs = new Table();
         int n = 1; // 칸 수 ("없음" 포함)
-        regs.add(Ui.button(theme, "없음", spec.region.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.region = "none"; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+        regs.add(Ui.button(theme, "없음", spec.region.equals("none") ? "recommended" : "choice", new Runnable() { public void run() { spec.region = "none"; refreshSetup(); } })).growX().uniformX().height(48).pad(2);
         for (final Campaign.Region r : wc.regions) {
-            regs.add(Ui.button(theme, r.name, spec.region.equals(r.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.region = r.id; refreshSetup(); } })).growX().uniformX().height(40).pad(2);
+            regs.add(Ui.button(theme, r.name, spec.region.equals(r.id) ? "recommended" : "choice", new Runnable() { public void run() { spec.region = r.id; refreshSetup(); } })).growX().uniformX().height(48).pad(2);
             if (++n % 3 == 0) regs.row();
         }
         body.add(regs).width(w).row();
@@ -269,7 +273,7 @@ class StartScreen extends Table {
             final boolean on = spec.perks.contains(rw.id);
             Table r = new Table();
             r.add(Ui.button(theme, on ? "켜짐" : "꺼짐", on ? "recommended" : "choice", new Runnable() { public void run() {
-                if (on) spec.perks.remove(rw.id); else spec.perks.add(rw.id); refreshSetup(); } })).width(76).height(38);
+                if (on) spec.perks.remove(rw.id); else spec.perks.add(rw.id); refreshSetup(); } })).width(76).height(46);
             Table t = new Table();
             t.add(Ui.label(theme, rw.name, "small", null)).left().row();
             t.add(Ui.wrap(theme, rw.text, "dim", null)).width(w - 96).left();
@@ -311,9 +315,9 @@ class StartScreen extends Table {
         body.add(Ui.wrap(theme, playLogNote != null ? playLogNote : "최근 " + PlayLog.MAX + "판의 설정·시드·선택을 이 기기에만 남겨요. 복사해서 붙여 넣으면 같은 판을 다시 볼 수 있어요", "small", playLogNote != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(w).left().padTop(2).row();
         for (int i = logs.size() - 1; i >= Math.max(0, logs.size() - 5); i--) {
             PlayRecord r = logs.get(i);
-            Table row = new Table(); row.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); row.pad(6);
+            Table row = new Table(); row.setBackground(theme.paper.slip()); row.pad(6);
             row.add(Ui.label(theme, r.line(names), "small", r.won() ? Theme.HIGHLIGHT : null)).left().expandX();
-            body.add(row).width(w).padTop(3).row();
+            body.add(row).width(w).padTop(7).row();
         }
         if (logs.isEmpty()) return;
         Table b = new Table();
@@ -331,14 +335,14 @@ class StartScreen extends Table {
     private void showRecords() {
         clear();
         Table body = new Table();
-        body.top().left().pad(12);
-        float w = Ui.VW - 24;
+        page(body);
+        float w = PAGE;
         body.add(Ui.label(theme, "기록 · 업적", "big", null)).left().row();
         final int[] rt = profile.route;
         Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
         String[][] st = {{"판", rt[0] + ""}, {"완주", rt[1] + ""}, {"완주율", rt[0] == 0 ? "-" : (rt[1] * 100 / rt[0]) + "%"}, {"최고 점수", rt[2] + ""}};
         for (String[] x : st) {
-            Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10));
+            Table b = new Table(); b.setBackground(theme.paper.slip());
             b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
             tot.add(b).minWidth(0);
         }
@@ -350,31 +354,31 @@ class StartScreen extends Table {
         for (Setup.Catalog.Item it : cat.spirits) {
             int[] a = profile.spirit.get(it.id);
             int idx = cat.spirits.indexOf(it);
-            Table r = new Table(); r.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); r.pad(6);
+            Table r = new Table(); r.setBackground(theme.paper.slip()); r.pad(6);
             r.add(Ui.label(theme, it.name, "default", Theme.spiritColor(idx))).left().expandX();
             r.add(Ui.label(theme, a == null ? "아직 없음" : a[0] + "판 " + a[1] + "승", "small", null)).right();
-            body.add(r).width(w).padTop(3).row();
+            body.add(r).width(w).padTop(7).row();
         }
 
         body.add(Ui.section(theme, "업적 " + profile.achievedShown() + " / " + profile.achievements().size())).left().padTop(14).row();
         for (String[] a : profile.achievements()) {
             boolean got = profile.achieved.contains(a[0]);
-            Table r = new Table(); r.setBackground(theme.box(got ? Color.valueOf("2d2147") : Theme.PANEL, Theme.LINE, 10)); r.pad(6);
+            Table r = new Table(); r.setBackground(got ? theme.paper.note() : theme.paper.slip()); r.pad(6);
             r.add(Ui.label(theme, got ? "★" : "☆", "default", got ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).padRight(8).top();
             Table t = new Table();
             t.add(Ui.label(theme, a[1], "default", got ? Theme.TEXT : Theme.TEXT_DIM)).left().row();
             t.add(Ui.wrap(theme, a[2], "dim", null)).width(w - 60).left();
             r.add(t).growX().left();
-            body.add(r).width(w).padTop(3).row();
+            body.add(r).width(w).padTop(7).row();
         }
 
         ScrollPane sc = new ScrollPane(body, theme.skin);
-        sc.setScrollingDisabled(true, false);
+        sc.setScrollingDisabled(true, false); theme.paper.ink(body);
         sc.setFadeScrollBars(false);
-        add(sc).grow().row();
+        add(sc).grow().pad(12, 10, 14, 10).row();
         Table bottom = new Table();
-        bottom.setBackground(theme.tint(Theme.PANEL));
-        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
+        bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
         add(bottom).growX();
         setVisible(true);
@@ -387,14 +391,14 @@ class StartScreen extends Table {
     private void showLoad(final int armedDelete) {
         clear();
         Table body = new Table();
-        body.top().left().pad(12);
-        float w = Ui.VW - 24;
+        page(body);
+        float w = PAGE;
         body.add(Ui.label(theme, "불러오기", "big", null)).left().row();
         body.add(Ui.wrap(theme, "게임 중에 설정 > 저장으로 남긴 판", "dim", null)).width(w).left().padTop(4).row();
         for (int i = 0; i < SaveStore.SLOTS; i++) {
             final int idx = i;
             SaveStore.Saved sv = listener.slot(i);
-            Table r = new Table(); r.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); r.pad(8);
+            Table r = new Table(); r.setBackground(theme.paper.slip()); r.pad(8);
             Table t = new Table(); t.left();
             t.add(Ui.label(theme, "저장 " + (i + 1), "default", Theme.HIGHLIGHT)).left().row();
             t.add(Ui.wrap(theme, sv == null ? "빈 칸" : sv.info + (sv.time.isEmpty() ? "" : "\n" + sv.time + " 저장"), "small", sv == null ? Theme.TEXT_DIM : null)).width(w - 190).left();
@@ -408,11 +412,11 @@ class StartScreen extends Table {
             body.add(r).width(w).padTop(6).row();
         }
         ScrollPane sc = new ScrollPane(body, theme.skin);
-        sc.setScrollingDisabled(true, false);
-        add(sc).grow().row();
+        sc.setScrollingDisabled(true, false); theme.paper.ink(body);
+        add(sc).grow().pad(12, 10, 14, 10).row();
         Table bottom = new Table();
-        bottom.setBackground(theme.tint(Theme.PANEL));
-        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(52).pad(6);
+        bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
+        bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
         add(bottom).growX();
         setVisible(true);

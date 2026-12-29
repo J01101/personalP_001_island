@@ -18,7 +18,7 @@ class GoalPopup extends Table {
         setFillParent(true); setTouchable(Touchable.enabled); top();
         setBackground(theme.tint(new Color(0.03f, 0.015f, 0.06f, 0.72f)));
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { setVisible(false); } });
-        win.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14)); win.pad(18).left();
+        win.setBackground(theme.paper.page(2)); win.pad(18).left();
         add(win).width(W).padTop(TopBar.H + 10);
         setVisible(false);
     }
@@ -43,11 +43,12 @@ class GoalPopup extends Table {
             line("얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배");
         } else line(s.blightFlipped ? "바랜 얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배" : "얼룩 " + s.blightCap + "칸이 차고 더 생기면 나라가 바래요");
         win.add(Ui.label(theme, "화면을 누르면 닫혀요", "dim", null)).right().padTop(10);
+        theme.paper.ink(win);
         setVisible(true); toFront();
     }
 
     private void row(String when, String goal, String left, boolean now) {
-        Table t = new Table(); t.setBackground(theme.box(now ? Theme.SELECTED : Theme.PANEL_LIGHT, now ? Theme.HIGHLIGHT : null, 10, 2)); t.pad(10, 14, 10, 14);
+        Table t = new Table(); t.setBackground(now ? theme.paper.note() : theme.paper.slip()); t.pad(10, 14, 10, 14);
         t.add(Ui.label(theme, when, "small", now ? Theme.HIGHLIGHT : Theme.FEAR)).width(96).left();
         Table r = new Table();
         r.add(Ui.label(theme, goal, "default", null)).left().row();

@@ -30,16 +30,16 @@ class CardPopup extends Table {
             @Override public void clicked(InputEvent e, float x, float y) { if (e.getTarget() == CardPopup.this) close(); }
         });
         note = Ui.wrap(theme, "", "small", Theme.HIGHLIGHT);
-        noteBox.setBackground(theme.box(Theme.POPUP, Theme.HIGHLIGHT, 10));
-        noteBox.add(note).width(484).pad(8);
+        noteBox.setBackground(theme.paper.sheet(Paper.YELLOW, 6));
+        noteBox.add(note).width(484).pad(8); theme.paper.ink(noteBox);
         add(noteBox).width(500).padBottom(8).row();
         add(slot).width(380).minHeight(460).row();
-        terms.setBackground(theme.box(Theme.POPUP, Theme.LINE, 10)); terms.pad(8, 12, 8, 12); terms.left();
+        terms.setBackground(theme.paper.sheet(Paper.SHEET, 3)); terms.pad(8, 12, 8, 12); terms.left();
         add(terms).width(500).padTop(10).row();
         Table pb = new Table();
-        action = Ui.button(theme, "", "primary", new Runnable() { public void run() { Runnable a = onAction; close(); if (a != null) a.run(); } });
-        pb.add(action).width(230).height(60).padRight(8);
-        pb.add(Ui.button(theme, "닫기", new Runnable() { public void run() { close(); } })).width(130).height(60);
+        action = Ui.button(theme, "", "go", new Runnable() { public void run() { Runnable a = onAction; close(); if (a != null) a.run(); } });
+        pb.add(action).width(230).height(64).padRight(8);
+        pb.add(Ui.button(theme, "닫기", new Runnable() { public void run() { close(); } })).width(130).height(64);
         add(pb).padTop(14);
         center();
         setVisible(false);
@@ -78,7 +78,7 @@ class CardPopup extends Table {
             terms.add(name).left().height(TERM_H).padRight(12);
             terms.add(mean).left().growX().minWidth(0).row();
         }
-        terms.setVisible(n > 0);
+        theme.paper.ink(terms); terms.setVisible(n > 0);
     }
     /** 거점이 되는 꿈조각 수 (판 설정) */
     private int sacredAt = 3;

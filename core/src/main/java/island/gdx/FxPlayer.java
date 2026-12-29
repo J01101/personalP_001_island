@@ -173,7 +173,7 @@ class FxPlayer extends Table {
     private void openModal(String title, String lines) {
         waiting = true; modalTime = 0;
         modal = new Table();
-        modal.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14));
+        modal.setBackground(theme.paper.page(5));
         Color c = title.startsWith("앨리스") ? Theme.ENEMY : Theme.HIGHLIGHT;
         Label t = new Label(title, theme.skin, "big"); t.setColor(c == Theme.ENEMY ? NoticePopup.SCENE : c); t.setAlignment(Align.center);
         modal.add(t).growX().pad(16, 16, 8, 16).row();
@@ -184,6 +184,7 @@ class FxPlayer extends Table {
         }
         Label tap = new Label("잠시 후 계속 (누르면 바로)", theme.skin, "dim"); tap.setAlignment(Align.center);
         modal.add(tap).growX().pad(12, 16, 12, 16).row();
+        theme.paper.ink(modal);
         modal.pack();
         modal.setWidth(Ui.VW - 60); modal.invalidate(); modal.pack(); modal.setWidth(Ui.VW - 60);
         modal.setPosition((getWidth() - modal.getWidth()) / 2, getHeight() * 0.55f - modal.getHeight() / 2);

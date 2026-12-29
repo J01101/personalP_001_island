@@ -29,7 +29,7 @@ class LandPopup extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.45f)));
         setTouchable(Touchable.enabled);
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { setVisible(false); } });
-        win.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14));
+        win.setBackground(theme.paper.page(1));
         win.pad(16).left();
         add(win).width(W + 24);
         setVisible(false);
@@ -73,6 +73,7 @@ class LandPopup extends Table {
         if (n == 0) win.add(Ui.label(theme, "비어 있음", "small", Theme.TEXT_DIM)).left().padTop(6).row();
         else win.add(grid).left().padTop(6).row();
         win.add(Ui.label(theme, "화면을 누르면 닫혀요", "dim", null)).right().expandX().padTop(8);
+        theme.paper.ink(win);
         setVisible(true);
         toFront();
     }

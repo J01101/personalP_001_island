@@ -18,13 +18,14 @@ class TerrorShuffle extends Actor {
     static final float LENGTH = 2.2f;
     private final Theme theme;
     private final GlyphLayout gl = new GlyphLayout();
+    private final com.badlogic.gdx.scenes.scene2d.utils.Drawable strip;
     private float t = -1;
     private int left, deal = 1;
     private float length = LENGTH;
     private Color color = Theme.FEAR;
     private String head = "", before = "", after = "", face;
 
-    TerrorShuffle(Theme theme) { this.theme = theme; setTouchable(Touchable.disabled); }
+    TerrorShuffle(Theme theme) { this.theme = theme; strip = theme.paper.sheet(Paper.SHEET, 5); setTouchable(Touchable.disabled); }
 
     /** 공포 카드: left 뽑기 전 남은 장수, earned 뽑은 뒤 얻은 장수 */
     void start(int left, int earned) {
@@ -79,17 +80,15 @@ class TerrorShuffle extends Actor {
                 else front(batch, w, x, y, cw, ch, scale, fade, sx);
             } else back(batch, w, x, y, cw, ch, rot, scale, fade, picked && pick > 0, 1);
         }
-        // 글 (뒤에 어두운 띠)
-        batch.setColor(Theme.POPUP.r, Theme.POPUP.g, Theme.POPUP.b, 0.97f * fade);
-        batch.draw(w, 0, cy - ch / 2 - 78, sw, 74);
-        batch.setColor(color.r, color.g, color.b, fade);
-        batch.draw(w, 0, cy - ch / 2 - 6, sw, 2);
+        // 글 (종이 쪽지 위에)
+        batch.setColor(1, 1, 1, fade);
+        strip.draw(batch, cx - 230, cy - ch / 2 - 86, 460, 80);
         BitmapFont f = theme.big;
-        f.setColor(color.r + (1 - color.r) * 0.5f, color.g + (1 - color.g) * 0.5f, color.b + (1 - color.b) * 0.5f, fade);
+        Color ink = Paper.ink(color); f.setColor(ink.r, ink.g, ink.b, fade);
         gl.setText(f, head); f.draw(batch, head, cx - gl.width / 2, cy - ch / 2 - 18);
         BitmapFont s = theme.small;
         String sub = pick > 0.5f ? after : before;
-        s.setColor(1, 1, 1, fade);
+        s.setColor(Paper.SOFT.r, Paper.SOFT.g, Paper.SOFT.b, fade);
         gl.setText(s, sub); s.draw(batch, sub, cx - gl.width / 2, cy - ch / 2 - 56);
         f.setColor(Color.WHITE); s.setColor(Color.WHITE);
         batch.setColor(old);
@@ -98,9 +97,7 @@ class TerrorShuffle extends Actor {
     /** 카드 뒷면: 색 바탕 + 테두리 + 가운데 "?". sx = 가로 배율 (뒤집기용) */
     private void back(Batch batch, TextureRegion w, float x, float y, float cw, float ch, float rot, float scale, float a, boolean lit, float sx) {
         float ox = cw / 2, oy = ch / 2;
-        boolean enemy = color == Theme.ENEMY;
-        if (enemy) batch.setColor(lit ? 0.85f : 0.6f, lit ? 0.7f : 0.45f, lit ? 1 : 0.85f, a); // 앨리스 쪽: 보라 테두리
-        else batch.setColor(lit ? 1 : 0.85f, lit ? 1 : 0.85f, lit ? 1 : 0.9f, a);
+        float edge = lit ? 1 : 0.86f; batch.setColor(Paper.SHEET.r * edge, Paper.SHEET.g * edge, Paper.SHEET.b * edge, a); // 오린 종이의 크림색 단면
         batch.draw(w, x - 3, y - 3, ox + 3, oy + 3, cw + 6, ch + 6, scale * sx, scale, rot);
         batch.setColor(color.r * 0.55f, color.g * 0.45f, color.b * 0.7f, a);
         batch.draw(w, x, y, ox, oy, cw, ch, scale * sx, scale, rot);
@@ -117,11 +114,13 @@ class TerrorShuffle extends Actor {
     /** 카드 앞면: 밝은 바탕 + 카드 이름 (줄바꿈) */
     private void front(Batch batch, TextureRegion w, float x, float y, float cw, float ch, float scale, float a, float sx) {
         float ox = cw / 2, oy = ch / 2;
-        batch.setColor(color.r, color.g, color.b, a);
+        batch.setColor(Paper.SHEET.r, Paper.SHEET.g, Paper.SHEET.b, a);
         batch.draw(w, x - 3, y - 3, ox + 3, oy + 3, cw + 6, ch + 6, scale * sx, scale, 0);
         boolean enemy = color == Theme.ENEMY;
         if (enemy) batch.setColor(0.1f, 0.07f, 0.15f, a); else batch.setColor(0.95f, 0.93f, 0.88f, a); // 앨리스 쪽: 검은 앞면
         batch.draw(w, x, y, ox, oy, cw, ch, scale * sx, scale, 0);
+        batch.setColor(color.r, color.g, color.b, a * 0.8f); // 안쪽 색 띠 한 줄
+        batch.draw(w, x, y + ch - 7, ox, oy - ch + 7, cw, 7, scale * sx, scale, 0);
         if (sx > 0.6f && face != null) {
             BitmapFont f = theme.small;
             if (enemy) f.setColor(0.92f, 0.86f, 1f, a); else f.setColor(0.1f, 0.1f, 0.12f, a);

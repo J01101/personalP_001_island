@@ -27,6 +27,7 @@ class NoticePopup extends Table {
     private final Label title;
     private final Table body = new Table();
     private final ScrollPane scroll;
+    private final Table win = new Table();
     private Runnable onClose;
 
     NoticePopup(Theme theme) {
@@ -35,9 +36,8 @@ class NoticePopup extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.62f)));
         setTouchable(Touchable.enabled);
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { dismiss(); } });
-        Table win = new Table();
-        win.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14));
-        win.pad(14);
+        win.setBackground(theme.paper.page(6));
+        win.pad(14, 16, 14, 12);
         title = new Label("", theme.skin, "big");
         win.add(title).left().row();
         body.top().left();
@@ -63,9 +63,10 @@ class NoticePopup extends Table {
             lines = new ArrayList<>(lines);
             for (int i = 0; i < lines.size(); i++) lines.set(i, lines.get(i).replace("게임 시작! ", ""));
         }
-        styled(theme, body, lines, W, head);
+        styled(theme, body, lines, W - 14, head);
         setVisible(true);
         toFront();
+        theme.paper.ink(win);
         scroll.layout();
         scroll.setScrollPercentY(0);
         scroll.updateVisualScroll();
@@ -88,6 +89,7 @@ class NoticePopup extends Table {
         body.add(row).width(W).left();
         setVisible(true);
         toFront();
+        theme.paper.ink(win);
         scroll.layout();
         scroll.setScrollPercentY(0);
         scroll.updateVisualScroll();
@@ -118,14 +120,15 @@ class NoticePopup extends Table {
             Label l = new Label("잃음: " + lost, theme.skin, "default"); l.setColor(bad);
             body.add(l).left().padTop(6).row();
         }
-        Table goal = new Table(); goal.setBackground(theme.box(Theme.SELECTED, Theme.HIGHLIGHT, 10));
+        Table goal = new Table(); goal.setBackground(theme.paper.note());
         Label g1 = new Label(d.containsKey("done") ? "✓ " + d.get("done") + " 되찾음" : (d.containsKey("region") ? "이 지역 되찾기까지: " : "승리까지: ") + d.get("goal") + " " + d.get("remain") + "개", theme.skin, "default"); g1.setColor(Theme.HIGHLIGHT);
         Label g2 = new Label(d.containsKey("done") ? "다음 칸을 고르러 가요" : "혼란 단계 " + d.get("level") + (d.containsKey("hold") ? " · " + d.get("rounds") + "라운드 더 버티면 승리" : !d.containsKey("rounds") ? "" : " · 남은 라운드 약 " + d.get("rounds")), theme.skin, "small"); g2.setColor(Theme.TEXT_DIM);
-        goal.add(g1).left().pad(6, 10, 0, 10).row();
+        goal.left(); goal.add(g1).left().pad(6, 10, 0, 10).row();
         goal.add(g2).left().pad(2, 10, 6, 10);
         body.add(goal).width(W).padTop(8).row();
         setVisible(true);
         toFront();
+        theme.paper.ink(win);
         scroll.layout();
         scroll.setScrollPercentY(0);
         scroll.updateVisualScroll();
@@ -134,14 +137,14 @@ class NoticePopup extends Table {
     private Table tile(String head, String big, String sub, Color c) { return tile(head, big, sub, c, -1, null); }
     /** 결과 칸 하나: 작은 제목, 큰 숫자, 한 줄 설명 (+ bar 0~1 이면 아래 막대) */
     private Table tile(String head, String big, String sub, Color c, float bar, Color barColor) {
-        Table t = new Table(); t.setBackground(theme.box(Theme.PANEL_LIGHT, Theme.LINE, 10)); t.pad(4, 8, 4, 8).top().left();
+        Table t = new Table(); t.setBackground(theme.paper.slip()); t.pad(4, 8, 4, 8).top().left();
         t.add(Ui.label(theme, head, "small", Theme.TEXT_DIM)).left().row();
         Label b = new Label(big, theme.skin, "big"); b.setColor(c);
         t.add(b).left().row();
         Label s = new Label(sub, theme.skin, "small"); s.setColor(Theme.TEXT); s.setEllipsis(true);
         t.add(s).left().growX().minWidth(0).row();
         if (bar >= 0) {
-            Table track = new Table(); track.setBackground(theme.tint(new Color(0, 0, 0, 0.4f)));
+            Table track = new Table(); track.setBackground(theme.paper.rule());
             Table fill = new Table(); fill.setBackground(theme.tint(barColor));
             track.add(fill).width(Math.max(2, (W / 2 - 30) * Math.min(1, bar))).height(5).left(); track.add().growX();
             t.add(track).growX().height(5).padTop(3).row();
@@ -151,7 +154,7 @@ class NoticePopup extends Table {
 
     /** 뽑기 연출(TerrorShuffle.front)과 같은 카드 앞면: 색 테두리 + 밝은 바탕 + 이름 */
     static Table cardFace(Theme theme, Color color, String kind, String name) {
-        Table outer = new Table(); outer.setBackground(theme.tint(color)); outer.pad(3);
+        Table outer = new Table(); outer.setBackground(theme.tint(color)); outer.setUserObject(Paper.OWN); outer.pad(3);
         Table inner = new Table(); inner.setBackground(theme.tint(new Color(0.95f, 0.93f, 0.88f, 1)));
         inner.pad(6).top();
         Label k = new Label(kind, theme.skin, "small"); k.setColor(Ui.dark(color, 0.55f)); k.setAlignment(Align.center);
@@ -225,7 +228,7 @@ class NoticePopup extends Table {
     private static Table chip(Theme theme, String text, Color bg, float width) {
         GlyphLayout gl = new GlyphLayout(theme.small, text);
         if (gl.width + 12 <= width) return Ui.chip(theme, text, bg, Color.WHITE);
-        Table c = new Table(); c.setBackground(theme.box(bg, null, 6));
+        Table c = new Table(); c.setBackground(theme.box(bg, null, 6)); c.setUserObject(Paper.OWN);
         c.add(Ui.wrap(theme, text, "small", Color.WHITE)).width(width - 12).pad(1, 6, 1, 6);
         return c;
     }
@@ -269,7 +272,7 @@ class NoticePopup extends Table {
             }
             if (s.startsWith("## ")) { // 지역 특수 룰 머리줄: 큰 글씨 + 구분선
                 t.add(Ui.wrap(theme, s.substring(3).trim(), "big", Theme.HIGHLIGHT)).width(width).left().padTop(t.getChildren().size > 0 ? 16 : 2).row();
-                Table line = new Table(); line.setBackground(theme.tint(Theme.HIGHLIGHT.cpy().lerp(Color.BLACK, 0.45f)));
+                Table line = new Table(); line.setBackground(theme.paper.rule());
                 t.add(line).width(width).height(2).left().padTop(4).padBottom(4).row();
                 continue;
             }

@@ -17,7 +17,7 @@ class MenuPopup extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.55f)));
         setTouchable(Touchable.enabled);
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (e.getTarget() == MenuPopup.this) setVisible(false); } });
-        win.setBackground(theme.box(Theme.PANEL, Theme.GOLD, 14));
+        // 바탕 없이 판지 버튼만 층층이
         win.setTouchable(Touchable.enabled);
         win.pad(10);
         top().right();

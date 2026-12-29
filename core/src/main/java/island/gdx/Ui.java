@@ -82,7 +82,7 @@ final class Ui {
     }
     /** 색 바탕의 작은 꼬리표 */
     static Table chip(Theme t, String text, Color bg, Color fg) {
-        Table c = new Table(); c.setBackground(t.box(bg, null, 6));
+        Table c = new Table(); c.setBackground(t.box(bg, null, 6)); c.setUserObject(Paper.OWN);
         c.add(label(t, text, "small", fg)).pad(1, 8, 1, 8); return c;
     }
     static Label section(Theme t, String title) { return label(t, title, "default", Theme.HIGHLIGHT); }

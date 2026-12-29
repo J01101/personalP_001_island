@@ -72,9 +72,9 @@ class InfoOverlay extends Table {
                 if (e.getTarget() == InfoOverlay.this) setVisible(false); // 창(win)은 터치를 받으므로 바깥(어두운 곳)만 덮개 자신이 맞는다
             }
         });
-        win.setBackground(theme.box(Theme.PANEL_LIGHT, Theme.GOLD, 14));
+        win.setBackground(theme.paper.page(7));
         win.setTouchable(Touchable.enabled);
-        win.pad(12);
+        win.pad(12, 16, 12, 14);
         title = new Label("", theme.skin, "big");
         Table head = new Table();
         head.add(title).expandX().left();
@@ -106,6 +106,7 @@ class InfoOverlay extends Table {
         float vm = Math.max(40, getStage() != null ? getStage().getHeight() * 0.06f : 60);
         // 내용만큼만 크게, 최대는 화면 높이에서 위아래 여백을 뺀 만큼
         scrollCell.maxHeight((getStage() != null ? getStage().getHeight() : Ui.VH) - vm * 2 - 100);
+        theme.paper.ink(win);
         setVisible(true);
         toFront();
         invalidateHierarchy(); validate();
@@ -130,19 +131,19 @@ class InfoOverlay extends Table {
         stats.defaults().growX().uniformX().pad(2);
         String[][] st = {{"에너지", sv.energy + " (+" + sv.income + ")"}, {"카드", sv.plays + "장"}, {"꿈조각", sv.presenceOnIsland + ""}, {"버린 카드", sv.discardCount + "장"}};
         for (String[] x : st) {
-            Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); b.pad(6, 4, 8, 4);
+            Table b = new Table(); b.setBackground(theme.paper.slip()); b.pad(6, 4, 8, 4);
             b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
             stats.add(b).minWidth(0);
         }
         row(stats, 6);
         TrackStrip es = new TrackStrip(theme, "에너지", Theme.ENERGY); es.set(sv.energySlots, sv.energyRevealed, sc);
         TrackStrip ps = new TrackStrip(theme, "카드 수", Theme.PLAYS); ps.set(sv.playsSlots, sv.playsRevealed, sc);
-        TrackStrip.sameSize(es, ps);
+        TrackStrip.sameSize(es, ps); es.paper = ps.paper = true;
         body.add(es).width(Ui.OW).height(TrackStrip.H).padTop(8).row();
         body.add(ps).width(Ui.OW).height(TrackStrip.H).padTop(4).row();
         if (!sv.elements.isEmpty() && !sv.elements.equals("-")) row(Ui.wrap(theme, "이번 턴 원소: " + sv.elements, "small", Theme.HIGHLIGHT), 6);
         for (Snapshot.InnateView iv : sv.innateViews) {
-            Table box = new Table(); box.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); box.pad(5);
+            Table box = new Table(); box.setBackground(theme.paper.slip()); box.pad(5);
             Table head = new Table();
             head.add(Ui.chip(theme, iv.fast ? "빠름" : "느림", iv.fast ? Theme.CARD_FAST : Theme.CARD_SLOW, Color.WHITE)).left();
             head.add(Ui.label(theme, iv.name, "default", null)).left().padLeft(6);
@@ -191,7 +192,7 @@ class InfoOverlay extends Table {
         for (final String n : names) {
             TextButton b = Ui.button(theme, n, n.equals(helpTopic) ? "recommended" : "choice", new Runnable() { public void run() {
                 helpTopic = n; fill(HELP, snap, 0, phaseHelp, null, false); } });
-            tabs.add(b).height(32).growX().uniformX().pad(2);
+            tabs.add(b).height(46).growX().uniformX().pad(2);
             if (++i % 4 == 0) tabs.row();
         }
         row(tabs, 0);
@@ -200,7 +201,7 @@ class InfoOverlay extends Table {
             text = phaseHelp != null ? phaseHelp.trim() : "게임이 시작되면 지금 단계에 맞는 설명이 나옵니다.";
             text = text.replace("[도움말] ", "");
         } else text = topics.get(helpTopic);
-        Table box = new Table(); box.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); box.pad(8);
+        Table box = new Table(); box.setBackground(theme.paper.slip()); box.pad(8);
         box.add(Ui.wrap(theme, text, "small", null)).width(Ui.OW - 16);
         row(box, 8);
         row(Ui.wrap(theme, "추천: 한 판에 5번 · 되돌리기: 라운드마다 3번, 지금 단계 안에서만 · PC: 숫자키 선택, Enter 계속, Esc 닫기", "dim", null), 8);
@@ -211,29 +212,29 @@ class InfoOverlay extends Table {
         final Profile p = host.profile();
         // 도움말 / 기록
         Table open = new Table();
-        open.add(Ui.button(theme, "도움말", new Runnable() { public void run() { host.openHelp(); } })).growX().uniformX().height(52).pad(3);
-        open.add(Ui.button(theme, "게임 기록", new Runnable() { public void run() { host.openLog(); } })).growX().uniformX().height(52).pad(3);
+        open.add(Ui.button(theme, "도움말", new Runnable() { public void run() { host.openHelp(); } })).growX().uniformX().height(56).pad(3);
+        open.add(Ui.button(theme, "게임 기록", new Runnable() { public void run() { host.openLog(); } })).growX().uniformX().height(56).pad(3);
         row(open, 0);
         copyRow();
         // 처음 화면: 단판 대전과 불러오기 (첫 화면에는 길 고르기만 크게 둔다)
         if (host.atMenu()) {
             Table more = new Table();
-            more.add(Ui.button(theme, "단판 대전", new Runnable() { public void run() { setVisible(false); host.openPractice(); } })).growX().uniformX().height(52).pad(3);
-            more.add(Ui.button(theme, "불러오기", new Runnable() { public void run() { setVisible(false); host.openLoad(); } })).growX().uniformX().height(52).pad(3);
+            more.add(Ui.button(theme, "단판 대전", new Runnable() { public void run() { setVisible(false); host.openPractice(); } })).growX().uniformX().height(56).pad(3);
+            more.add(Ui.button(theme, "불러오기", new Runnable() { public void run() { setVisible(false); host.openLoad(); } })).growX().uniformX().height(56).pad(3);
             row(Ui.section(theme, "연습 · 저장한 판"), 14);
             row(more, 4);
         }
         // 설명 말풍선
         row(Ui.section(theme, "설명 말풍선"), 14);
         Table ht = new Table();
-        ht.add(Ui.button(theme, p.coachOn ? "켜짐" : "꺼짐", p.coachOn ? "recommended" : "choice", new Runnable() { public void run() { p.coachOn = !p.coachOn; changed(); } })).width(110).height(44);
+        ht.add(Ui.button(theme, p.coachOn ? "켜짐" : "꺼짐", p.coachOn ? "recommended" : "choice", new Runnable() { public void run() { p.coachOn = !p.coachOn; changed(); } })).width(110).height(50);
         ht.add(Ui.label(theme, "처음 보는 것을 짧게 알려 줘요", "small", Theme.TEXT_DIM)).padLeft(10);
         ht.add().expandX();
         row(ht, 4);
         // 소리
         row(Ui.section(theme, "소리"), 14);
         Table snd = new Table();
-        snd.add(Ui.button(theme, p.soundOn ? "켜짐" : "꺼짐", p.soundOn ? "recommended" : "choice", new Runnable() { public void run() { p.soundOn = !p.soundOn; changed(); } })).width(110).height(44);
+        snd.add(Ui.button(theme, p.soundOn ? "켜짐" : "꺼짐", p.soundOn ? "recommended" : "choice", new Runnable() { public void run() { p.soundOn = !p.soundOn; changed(); } })).width(110).height(50);
         final Slider vol = new Slider(0, 1, 0.05f, false, theme.skin);
         vol.setValue(p.volume);
         final Label vl = Ui.label(theme, Math.round(p.volume * 100) + "%", "small", null);
@@ -251,7 +252,7 @@ class InfoOverlay extends Table {
         // 진동
         row(Ui.section(theme, "진동 (안드로이드)"), 14);
         Table vib = new Table();
-        vib.add(Ui.button(theme, p.vibrateOn ? "켜짐" : "꺼짐", p.vibrateOn ? "recommended" : "choice", new Runnable() { public void run() { p.vibrateOn = !p.vibrateOn; changed(); } })).width(110).height(44);
+        vib.add(Ui.button(theme, p.vibrateOn ? "켜짐" : "꺼짐", p.vibrateOn ? "recommended" : "choice", new Runnable() { public void run() { p.vibrateOn = !p.vibrateOn; changed(); } })).width(110).height(50);
         vib.add().expandX();
         row(vib, 4);
         // 글자 크기
@@ -260,7 +261,7 @@ class InfoOverlay extends Table {
         String[] names = {"보통", "크게", "아주 크게"}; final float[] vals = {1f, 1.12f, 1.25f};
         for (int i = 0; i < 3; i++) {
             final float v = vals[i];
-            ts.add(Ui.button(theme, names[i], Math.abs(p.textScale - v) < 0.01f ? "recommended" : "choice", new Runnable() { public void run() { p.textScale = v; changed(); } })).growX().uniformX().height(44).pad(2);
+            ts.add(Ui.button(theme, names[i], Math.abs(p.textScale - v) < 0.01f ? "recommended" : "choice", new Runnable() { public void run() { p.textScale = v; changed(); } })).growX().uniformX().height(50).pad(2);
         }
         row(ts, 4);
         row(Ui.wrap(theme, "글자 크기는 앱을 다시 켜면 적용됩니다.", "dim", null), 2);
@@ -290,7 +291,7 @@ class InfoOverlay extends Table {
             body.getCells().peek().height(48);
             // 테스트용 (출시 전에 뺌)
             row(Ui.button(theme, "테스트: 이번 판 승리 처리", "choice", new Runnable() { public void run() { setVisible(false); host.forceWin(); } }), 4);
-            body.getCells().peek().height(44);
+            body.getCells().peek().height(50);
         }
     }
     /** '로그 복사' 버튼 + 결과 한 줄 (설정과 기록 창 맨 위). 토큰을 넣은 기기는 '로그 올리기', 올리지 못하면 다시 복사 */
@@ -305,7 +306,7 @@ class InfoOverlay extends Table {
             if (up.busy) return;
             if (send) { copyNote = null; up.send(host.logText(), again); } else { up.failed = false; up.note = null; copyNote = host.copyLog(); }
             again.run();
-        } })).width(130).height(44);
+        } })).width(130).height(50);
         t.add(Ui.wrap(theme, note != null ? note : send ? "최근 한 판 기록을 내 기록 저장소에 올려요" : "최근 한 판 기록을 짧게 줄여 복사해요", "small", note != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
         row(t, 4);
         if (!up.available() || !kind.equals(SETTINGS)) return;
@@ -314,7 +315,7 @@ class InfoOverlay extends Table {
             if (up.busy) return;
             copyNote = null; if (up.ready()) up.forget(); else up.askToken(again);
             again.run();
-        } })).width(130).height(44);
+        } })).width(130).height(50);
         k.add(Ui.wrap(theme, up.ready() ? "이 기기에만 저장돼 있어요" : "GitHub 토큰을 넣으면 복사 대신 올려요", "small", Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
         row(k, 4);
     }
@@ -351,7 +352,7 @@ class InfoOverlay extends Table {
             TextButton h = Ui.button(theme, (g == open ? "- " : "+ ") + heads.get(g) + "  (" + lines + "줄)", g == open ? "recommended" : "choice",
                     new Runnable() { public void run() { openGroup = gi; fill(LOG, null, 0, null, null, false); } });
             h.getLabel().setAlignment(Align.left);
-            body.add(h).width(Ui.OW).height(32).padTop(4).row();
+            body.add(h).width(Ui.OW).height(50).padTop(4).row();
             if (g == open && openGroup >= 0) focus = h;
             if (g == open) {
                 Table t = new Table(); t.top().left();

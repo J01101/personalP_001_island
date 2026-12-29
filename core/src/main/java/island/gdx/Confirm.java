@@ -17,13 +17,14 @@ final class Confirm extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.7f)));
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (e.getTarget() == Confirm.this) remove(); } });
         Table win = new Table(); win.setTouchable(Touchable.enabled);
-        win.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14)); win.pad(20);
+        win.setBackground(theme.paper.page(3)); win.pad(20);
         win.add(Ui.label(theme, title, "headBig", null)).left().row();
         win.add(Ui.wrap(theme, text, "default", null)).width(W - 40).left().padTop(10).padBottom(20).row();
-        Table b = new Table(); b.defaults().growX().uniformX().height(60);
+        Table b = new Table(); b.defaults().growX().uniformX().height(64);
         b.add(Ui.button(theme, no, "choice", new Runnable() { public void run() { remove(); if (noAct != null) noAct.run(); } })).padRight(8);
-        b.add(Ui.button(theme, ok, "recommended", new Runnable() { public void run() { remove(); act.run(); } }));
+        b.add(Ui.button(theme, ok, "go", new Runnable() { public void run() { remove(); act.run(); } }));
         win.add(b).growX();
+        theme.paper.ink(win);
         add(win).width(W);
     }
 

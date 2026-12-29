@@ -45,7 +45,7 @@ class Coach extends WidgetGroup {
     Coach(Theme theme, ActionPanel panel, MapView map, TopBar top) {
         this.theme = theme; this.panel = panel; this.map = map; this.top = top;
         setFillParent(true); setTouchable(Touchable.childrenOnly);
-        box.setBackground(theme.box(Theme.PAPER, Theme.GOLD, 12, 2)); box.setTouchable(Touchable.enabled);
+        box.setBackground(theme.paper.sheet(Paper.CREAM, 1)); box.setTouchable(Touchable.enabled);
         head = Ui.label(theme, "", "small", Theme.PRIMARY); text = Ui.wrap(theme, "", "default", Theme.INK);
         box.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (cur != null) { done.add(cur.key); show(null); } } });
         addActor(box); setVisible(false);
@@ -85,7 +85,7 @@ class Coach extends WidgetGroup {
             if (picked) return cue("twice", "한 번 더 누르면 확정이에요.", panel.choiceSpot(panel.picked()));
             Snapshot.SpiritView me = s.spirits.get(Math.max(0, s.current));
             Cue back = round > 1 && (me.hand.size() <= 2 || round == ROUNDS) ? cue("reclaim", "손패가 적으면 회수해요.\n버린 카드가 모두 돌아와요.", choice(a, "회수")) : null;
-            return first(round > 1 ? null : cue("goal", "침식을 모두 없애면 승리예요.\n지도에 있는 보라색 조각이에요.", top.spot("goal")), back,
+            return first(round > 1 ? null : cue("goal", "침식을 모두 없애면 승리예요.\n지도의 검은 띠 위에 있는 조각이에요.", top.spot("goal")), back,
                     round > 1 ? null : cue("growth", "꿈조각을 놓으면\n카드가 닿는 땅이 넓어져요.", choice(a, "꿈조각")));
         }
         if (Io.KIND_TRACK.equals(a.kind)) return picked ? null
