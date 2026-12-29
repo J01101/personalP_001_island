@@ -703,7 +703,7 @@ public class MapView extends Actor {
     /** 책 그림에서 빈 책장의 가운데가 위에서 얼마나 내려온 곳인지 */
     private static final float PAGE = 0.6f;
     private static final Color BOOK = Color.valueOf("e6deda");
-    /** 책 위에 맞춰 놓은 판 조각들: 그림자, 두께, 지형, 그리고 이웃과 한 줄을 함께 쓰는 색 테두리. 부품 그림은 tools/art/tile_parts.py */
+    /** 책 위에 맞춰 놓은 판 조각들: 그림자, 두께, 지형, 그리고 색 테두리. 이웃과 겹치지 않고 변이 맞닿는다. 부품 그림은 tools/art/tile_parts.py */
     private void tiles(Batch b, float ox, float oy) {
         float d = R * DEPTH, pulse = 0.55f + 0.45f * (float) Math.sin(time * 5); boolean picking = !selectable.isEmpty() || !hinted.isEmpty();
         for (LandView l : lands) { float[] c = centers.get(l.id); part(b, "tile_shadow", ox + c[0], oy + c[1] - d * 1.9f, 1.2f, Color.WHITE, 1); }
@@ -717,7 +717,7 @@ public class MapView extends Actor {
             if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
             else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
         }
-        for (int rank = 0; rank < RIMS.length; rank++) for (LandView l : lands) if (rim(l) == rank) { // 급한 표시가 나중에: 함께 쓰는 변은 급한 쪽 색
+        for (int rank = 0; rank < RIMS.length; rank++) for (LandView l : lands) if (rim(l) == rank) { // 급한 표시가 나중에
             float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1]; int id = l.id; tint.set(RIMS[rank]);
             if (picking && rank < 5) tint.lerp(DARK, 0.5f);
             part(b, "tile_rim", x, y, TILE, tint, 1);
@@ -733,8 +733,8 @@ public class MapView extends Actor {
     /** 테두리 색: 안쪽 땅, 되찾은 땅, 경계, 강화, 공격, 고를 수 있음 */
     private static final Color[] RIMS = {Color.valueOf("8d7a66"), Theme.CALM, Color.valueOf("a566e0"), Theme.BUILD, Theme.RAVAGE, Theme.HIGHLIGHT};
     private int rim(LandView l) { return selectable.contains(l.id) || hinted.contains(l.id) ? 5 : calm.contains(l.id) ? 1 : l.ravageNext ? 4 : l.buildNext ? 3 : l.coastal ? 2 : 0; }
-    /** 칸보다 조금 크게 그려 이웃과 테두리 한 줄을 겹쳐 쓴다 */
-    private static final float TILE = 1.045f;
+    /** 칸에 꼭 맞게: 이웃과 겹치지 않고 변이 맞닿는다 */
+    private static final float TILE = 1;
     private static final Color SIDE = Color.valueOf("3b2437");
     /** 현실화: 찢어진 종이는 테두리 안쪽에 맞춘다 */
     private static final float TEAR = TILE * 0.93f;
@@ -849,7 +849,7 @@ public class MapView extends Actor {
             if (routed()) plate(l, ox + r.x, oy + r.y, r);
             pieces(l, ox + r.x, oy + r.y, r, true, batch);
             if (l.reality && routed() && l.id != hover && reality() > 0.01f) { // 검은 틈까지 땅 전체가 콘크리트로. 이름판과 표시판은 그 위에 다시
-                float[] c = centers.get(l.id); sr.setColor(REAL.r, REAL.g, REAL.b, reality()); hex(ox + c[0], oy + c[1], R * 0.955f);
+                float[] c = centers.get(l.id); sr.setColor(REAL.r, REAL.g, REAL.b, reality()); hex(ox + c[0], oy + c[1], R * 0.925f);
                 plate(l, ox + r.x, oy + r.y, r); if (!calm.contains(l.id) && (l.ravageNext || l.buildNext)) badges(l, ox + c[0], oy + c[1], true, batch);
             }
         }
@@ -1037,7 +1037,7 @@ public class MapView extends Actor {
 
     /** 침식이 놓인 줄: 땅을 가로질러 찢긴 새까만 틈. 우리 편 말의 둥근 띠와 모양부터 다르게 */
     private void foeBar(int id, float x, float y, float h) {
-        float w = R * SQ3 * 0.945f; int n = 26; float step = w / n;
+        float w = R * SQ3 * 0.925f; int n = 26; float step = w / n;
         float e = Math.max(1, R * 0.02f);
         for (int i = 0; i < n; i++) {
             float x0 = x - w / 2 + i * step, x1 = x0 + step, up0 = y + h + jag(id, i), up1 = y + h + jag(id, i + 1), dn0 = y - jag(id + 7, i), dn1 = y - jag(id + 7, i + 1);
@@ -1135,7 +1135,7 @@ public class MapView extends Actor {
     /** 표시판 아래 끝 (땅 가운데에서 얼마나 아래인지). 넓은 표시판은 육각형이 넓은 쪽으로 올린다 */
     private float badgeDrop(List<Badge> bs) {
         float total = -3; for (Badge b : bs) total += b.w + 3;
-        return Math.min(R * 0.80f - 2, R - total / 2 / SQ3 + 3) * tilt();
+        return Math.min(R * 0.80f - 2, R - total / 2 / SQ3 + (routed() ? -2 : 3)) * tilt(); // 넓은 표시판은 조금 올려 이웃 땅에 걸치지 않게
     }
 
     /** 이번 라운드 공격·강화 대상 표시판 (육각형 아래쪽 가운데). */
