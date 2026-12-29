@@ -24,7 +24,7 @@ class Profile {
     /** 업적 정의: id, 이름, 조건 설명. adv_lv3 는 옛 조건(적대 세력 3단계) 때의 id 로, 이미 얻은 기록이 남도록 그대로 둠 */
     static final String[][] ACHIEVEMENTS = {
         {"first_game", "첫걸음", "한 판을 끝까지 마치기"},
-        {"first_win", "나라의 수호자", "처음으로 승리하거나 완주하기"},
+        {"first_win", "나라의 참모", "처음으로 승리하거나 완주하기"},
         {"tutorial", "연습 완료", "배우는 판에서 승리하기"},
         {"win_ember", "불타는 눈의 길", "재버워크와 함께 승리하기"},
         {"win_mist", "웃음의 길", "체셔 고양이와 함께 승리하기"},
@@ -36,7 +36,7 @@ class Profile {
         {"win_hard", "험난한 나라", "단판 대전에서 어려움 난이도로 승리하기"},
         {"win_adv", "맞서는 자", "적대 세력을 상대로 승리하기"},
         {"adv_lv3", "꺾이지 않는 나라", "단판 대전에서 제약 3단계 이상으로 승리하기"},
-        {"fear_win", "혼란의 수호자", "단판 대전에서 혼란 카드를 모두 모아 승리하기"},
+        {"fear_win", "혼란의 전략가", "단판 대전에서 혼란 카드를 모두 모아 승리하기"},
         {"flawless", "선명한 땅", "얼룩이 하나도 생기지 않고 승리하기"},
         {"three_stars", "완벽한 수호", "별 3개 받기"},
         {"scenario_win", "이야기의 끝", "시나리오 판에서 승리하기"},
@@ -91,7 +91,7 @@ class Profile {
     // ---------------------------------------------------------------- 결과 반영
     synchronized Result record(GameSpec spec, Game.Summary m, Setup.Catalog cat) {
         Result r = new Result();
-        r.m = m; r.won = m.won; r.reason = m.result; r.route = spec.route;
+        r.m = m; r.won = m.won; r.reason = m.result + (m.scene.isEmpty() ? "" : "\n\n" + m.scene); r.route = spec.route;
         boolean hasAdv = !"none".equals(spec.advId);
         int diff = spec.difficulty;
         // 점수

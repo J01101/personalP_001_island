@@ -45,7 +45,7 @@ level2=pick:building:remove:town:1|침식Ⅱ 1개 제거
 level3=pick:building:downgrade:1|침식Ⅲ 1개를 침식Ⅱ로 낮춤 (침식Ⅲ이 없으면 침식Ⅱ를 침식Ⅰ로)
 
 [terror]
-name=이건 다 꿈일 거야
+name=내 꿈인데 왜 이러지?
 level1=pick:invaders:skip_ravage|땅 하나의 다음 공격 무효
 level2=pick:invaders:skip_ravage;pick:invaders:remove:explorer:1|공격 무효 1곳, 침식Ⅰ 1개 제거
 level3=all:natives:skip_ravage|주민이 있는 모든 땅의 다음 공격 무효

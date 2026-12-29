@@ -68,6 +68,8 @@ public final class Route {
     int lateFrom, lateExtra, holds, leftover, refresh, deepMajor;
     /** 비좁은 집: 침식이 이만큼 모인 땅은 라운드 끝에 넘침 / 토끼굴: 이 라운드마다 현실화 (0 = 없음), 강제 현실화의 침식Ⅰ */
     int crowd, realityEvery, realityExplorers;
+    /** 완주했을 때 / 졌을 때 결과 화면의 짧은 장면 */
+    String winScene = "", loseScene = "";
     /** 규칙 21 전의 저장: 짓밟기가 토끼의 집에 있고 (침식을 모두 없앰) 비좁은 집과 현실화가 없음 */
     boolean stompHouse;
     /** 이 모드에서만 바꾸는 성장 선택지 (수호자 id → 줄들) */
@@ -216,7 +218,7 @@ public final class Route {
     /** 판 하나에서 쓸 새 상태: 바뀌지 않는 것은 함께 쓰고, 지역(땅)은 복사하고, 진행은 처음부터 */
     Route fresh() {
         Route k = new Route(); k.seed = seed; k.settings.putAll(settings); k.variants.addAll(variants); k.persons.addAll(persons); k.growth.putAll(growth); k.roads.addAll(roads); k.traits.putAll(traits);
-        k.limit = limit; k.cards = cards; k.entryExplorer = entryExplorer; k.stages = stages;
+        k.limit = limit; k.cards = cards; k.entryExplorer = entryExplorer; k.stages = stages; k.winScene = winScene; k.loseScene = loseScene;
         k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor; k.crowd = crowd; k.realityEvery = realityEvery; k.realityExplorers = realityExplorers; k.stompHouse = stompHouse;
         for (Region r : ring) k.ring.add(r.copy());
         k.center = center.copy(); k.battles = battles; k.order.add(k.ring.get(0)); k.path.add(k.ring.get(0));
@@ -291,6 +293,7 @@ public final class Route {
         for (Data.Block b : Data.require(ds, "route.txt")) switch (b.type) {
             case "route": {
                 k.limit = b.getInt("limit", 10); k.cards = b.getInt("cards", 10);
+                k.winScene = b.get("win_scene", "").replace("|", "\n"); k.loseScene = b.get("lose_scene", "").replace("|", "\n");
                 k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); deepFrom = b.getInt("deep_from", 1); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.crowd = b.getInt("crowd", 4); k.realityEvery = b.getInt("reality_every", 0); k.realityExplorers = b.getInt("reality_explorer", 2); k.refresh = b.getInt("refresh", 0); k.deepMajor = b.getInt("deep_major", 0) > 0 ? deepFrom : 0;
                 hp = ints(b.req("hp")); sizeNative = ints(b.get("size_natives", "0,0,0")); sizeTown = ints(b.get("size_towns", "0,0,0")); k.stages = ints(b.req("stages"));
                 for (String x : b.req("stops").split(",")) { String[] f = x.trim().split(":"); for (int i = 0; i < Integer.parseInt(f[1]); i++) stops.add(f[0]); }

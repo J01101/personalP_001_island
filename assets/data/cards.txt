@@ -346,7 +346,7 @@ text=얼룩 1개 제거
 
 [card]
 id=m_mirage
-name=거울 너머
+name=일렁이는 환영
 type=minor
 cost=1
 speed=slow
@@ -793,7 +793,7 @@ text=말다툼 2, 혼란 3
 
 [card]
 id=M_dawnoath
-name=하얀 여왕의 약속
+name=다이아 여왕의 약속
 type=major
 cost=5
 speed=fast
@@ -967,7 +967,7 @@ text=병정 1 끌어오기
 # ---------------- 2026-12-16 추가 대형 능력
 [card]
 id=M_twinmoon
-name=쌍둥이의 말다툼
+name=닮은꼴 손님의 말다툼
 type=major
 cost=5
 speed=slow
