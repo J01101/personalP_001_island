@@ -26,10 +26,96 @@
 <canvas id="canvas"></canvas>
 <div id="build">BUILD_STAMP</div>
 <script>
-  window.addEventListener("load", function () { main(); });
   // 몇 초 뒤 빌드 표시를 숨긴다 (어떤 빌드가 떴는지 확인용)
   setTimeout(function () { var b = document.getElementById("build"); if (b) b.style.display = "none"; }, 6000);
+
+  // ---- 받은 파일을 폰에 저장해 두고, 업데이트 때는 바뀐 파일만 새로 받는다
+  // 이 페이지에 적힌 내용 해시(빌드가 채움)로만 찾으므로 예전 빌드의 파일이 섞이지 않는다.
+  // 서비스 워커는 쓰지 않는다: 이 페이지는 늘 서버에서 받아서, 새 빌드가 바로 뜬다.
+  // 저장을 못 쓰는 브라우저이거나 중간에 실패하면 원래 주소로 그냥 받는다.
+  (function () {
+    var HASH = /*FILE_HASHES*/{}, STORE = "island-files", going = {};
+    var usable = !!(window.caches && window.crypto && crypto.subtle && window.fetch);
+    var store = usable ? caches.open(STORE).catch(function () { return null; }) : null;
+
+    function pathOf(url) { // 이 게임의 파일이면 assets/... 꼴, 아니면 ""
+      var full = new URL(url, location.href).href.split(/[?#]/)[0], base = new URL(".", location.href).href;
+      var path = full.indexOf(base) === 0 ? decodeURIComponent(full.slice(base.length)) : "";
+      return Object.prototype.hasOwnProperty.call(HASH, path) ? path : "";
+    }
+    function key(path) { return new URL(path + "?h=" + HASH[path], location.href).href; }
+    function hashOf(bytes) {
+      return crypto.subtle.digest("SHA-256", bytes).then(function (d) {
+        return Array.from(new Uint8Array(d).subarray(0, 8), function (n) { return (n < 16 ? "0" : "") + n.toString(16); }).join("");
+      });
+    }
+    /** 저장된 것이 있으면 그것, 없으면 받아서 내용을 확인하고 저장. 답은 Blob */
+    function take(path) {
+      if (!going[path]) going[path] = store.then(function (box) {
+        return (box ? box.match(key(path)) : Promise.resolve()).then(function (hit) {
+          if (hit) return hit.blob();
+          return fetch(key(path)).then(function (res) {
+            if (res.status !== 200) throw new Error(path + " " + res.status);
+            var copy = res.clone();
+            return res.arrayBuffer().then(function (bytes) {
+              // 배포가 퍼지는 동안 예전 파일이 올 수 있다: 해시가 다르면 쓰기만 하고 저장하지 않는다
+              if (box) hashOf(bytes).then(function (h) { if (h === HASH[path]) return box.put(key(path), copy); }).catch(function () { });
+              return new Blob([bytes], { type: res.headers.get("content-type") || "" });
+            });
+          });
+        });
+      });
+      return going[path];
+    }
+    /** 파일을 메모리 주소로 바꿔 쓰고 다 쓰면 놓아 준다. 실패하면 원래 주소 */
+    function withUrl(path, url, use) {
+      take(path).then(function (blob) {
+        var local = URL.createObjectURL(blob);
+        use(local, function () { URL.revokeObjectURL(local); delete going[path]; });
+      }, function () { delete going[path]; use(url, function () { }); });
+    }
+
+    if (usable) {
+      // 게임 엔진(gdx-teavm)은 파일을 XMLHttpRequest 로, 스크립트를 body 에 붙여서 받는다
+      var open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.open = function (method, url, async) {
+        this.gamePath = method === "GET" && async !== false ? pathOf(url) : "";
+        this.gameUrl = url;
+        return open.apply(this, arguments);
+      };
+      XMLHttpRequest.prototype.send = function () {
+        var req = this, args = arguments, path = req.gamePath, type = req.responseType;
+        if (!path) return send.apply(req, args);
+        withUrl(path, req.gameUrl, function (from, done) {
+          req.addEventListener("loadend", done);
+          open.call(req, "GET", from, true); req.responseType = type; send.apply(req, args);
+        });
+      };
+      var append = document.body.appendChild;
+      document.body.appendChild = function (el) {
+        var path = el.tagName === "SCRIPT" && el.src ? pathOf(el.src) : "";
+        if (!path) return append.call(document.body, el);
+        withUrl(path, el.src, function (from, done) {
+          el.addEventListener("load", done); el.src = from; append.call(document.body, el);
+        });
+        return el;
+      };
+      // 이제 안 쓰는 예전 빌드의 파일을 지운다
+      window.addEventListener("load", function () {
+        setTimeout(function () {
+          store.then(function (box) {
+            var now = {}; Object.keys(HASH).forEach(function (p) { now[key(p)] = 1; });
+            return box && box.keys().then(function (all) { all.forEach(function (r) { if (!now[r.url]) box.delete(r); }); });
+          }).catch(function () { });
+        }, 15000);
+      });
+    }
+
+    var app = document.createElement("script");
+    app.src = "app.js?v=BUILD_STAMP";
+    app.onload = function () { main(); };
+    document.body.appendChild(app);
+  })();
 </script>
-<script src="app.js?v=BUILD_STAMP"></script>
 </body>
 </html>

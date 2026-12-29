@@ -2,6 +2,10 @@
 //   gradlew web:gdx_teavm_web_js_build  ->  web/build/dist/webapp  (index.html + app.js + assets)
 //   gradlew web:gdx_teavm_web_js_run    ->  위 결과를 http://localhost:8080 로 띄움 (같은 와이파이의 폰에서 PC주소:8080 으로 열 수 있음)
 // 폰 브라우저에서 새로고침만 하면 새 빌드가 반영된다. (APK 재설치 불필요)
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.apache.pdfbox:fontbox:3.0.8' }   // 글꼴에서 쓰는 글자만 남기는 데 쓴다 (게임에는 안 들어감)
+}
 plugins {
     id 'com.github.xpenatan.gdx-teavm' version "$gdxTeaVMVersion"
 }
@@ -12,9 +16,44 @@ dependencies {
     implementation "com.github.xpenatan.gdx-teavm:gdx-freetype-web:$gdxTeaVMVersion"
 }
 
+// 웹은 글꼴에 게임이 쓰는 글자만 남긴다 (글꼴 14MB -> 0.6MB). assets/fonts 의 원본은 그대로 둔다.
+// 글자는 빌드할 때마다 데이터와 소스에서 새로 모으므로, 문구를 고쳐도 따로 할 일이 없다. (주석의 글자까지 넉넉히 들어간다)
+def textFiles = files(
+    rootProject.fileTree('assets/data'),
+    ['engine', 'core', 'web'].collect { rootProject.fileTree("$it/src/main/java") { include '**/*.java' } })
+
 def webAssets = tasks.register('webAssets', Sync) {
+    inputs.files(textFiles)
     from(rootProject.file('assets')) { exclude 'logs/**' }
     into layout.buildDirectory.dir('web-assets')
+    doLast {
+        def used = new TreeSet<Integer>((0x20..0x7e).toList())
+        // 글꼴 엔진(FreeType)은 이 한자들의 높이를 재서 한글 획을 화면 칸에 맞춘다. 빠지면 한글이 조금 흐려진다
+        '田囗他们你來們到和地對就席我时時會来為能舰說说这這齊军同已愿既星是景民照现現理用置要軍那配里開雷露面顾个为人以個大对有主些因它想意生當看着者自著裡过还进進過道還'.codePoints().forEach { used.add(it) }
+        textFiles.each { f ->
+            def text = f.getText('UTF-8')
+            text.codePoints().forEach { used.add(it) }
+            (text =~ /\\u+([0-9a-fA-F]{4})/).each { used.add(Integer.parseInt(it[1], 16)) }   // 소스에 번호로 적은 글자
+        }
+        fileTree(new File(destinationDir, 'fonts')) { include '*.ttf' }.each { shrinkFont(it, used) }
+    }
+}
+
+/** 글꼴 파일에 used 글자만 남긴다. 원본에 있던 글자가 하나라도 빠지면 빌드를 멈춘다 */
+def shrinkFont(File file, Set<Integer> used) {
+    def read = { byte[] b -> new org.apache.fontbox.ttf.TTFParser().parse(new org.apache.pdfbox.io.RandomAccessReadBuffer(b)) }
+    def full = read(file.bytes), out = new ByteArrayOutputStream()
+    def has = { font, int c -> font.unicodeCmapLookup.getGlyphId(c) > 0 }
+    def keep = used.findAll { has(full, it) }
+    // 표 이름을 주지 않으면 글자 모양을 다듬는 prep, gasp 가 빠진다
+    def sub = new org.apache.fontbox.ttf.TTFSubsetter(full, ['head', 'hhea', 'maxp', 'OS/2', 'name', 'post', 'cmap', 'hmtx', 'loca', 'glyf', 'cvt ', 'fpgm', 'prep', 'gasp'])
+    sub.addAll(keep as Set<Integer>)
+    sub.writeToStream(out)
+    def small = read(out.toByteArray())
+    def lost = keep.findAll { !has(small, it) || small.getAdvanceWidth(small.unicodeCmapLookup.getGlyphId(it)) != full.getAdvanceWidth(full.unicodeCmapLookup.getGlyphId(it)) }
+    if (keep.size() < 500 || lost) throw new GradleException("$file.name: 글자 ${keep.size()}개 중 ${lost.size()}개가 빠졌습니다")
+    logger.lifecycle("$file.name: 글자 ${keep.size()}개, ${file.length().intdiv(1024)}KB -> ${out.size().intdiv(1024)}KB")
+    file.bytes = out.toByteArray()
 }
 
 gdxTeaVM {
@@ -44,6 +83,15 @@ tasks.register('dist', Sync) {
         filteringCharset = 'UTF-8'
     }
     into layout.buildDirectory.dir('site')
+    // index.html 의 FILE_HASHES 자리에 파일마다 내용 해시를 적는다: 폰은 해시가 바뀐 파일만 새로 받는다
+    doLast {
+        def hashes = new TreeMap<String, String>()
+        fileTree(destinationDir) { include 'app.js', 'scripts/**', 'assets/**' }.visit { d ->
+            if (!d.directory) hashes[d.path] = java.security.MessageDigest.getInstance('SHA-256').digest(d.file.bytes).encodeHex().toString().substring(0, 16)
+        }
+        def page = new File(destinationDir, 'index.html')
+        page.setText(page.getText('UTF-8').replace('/*FILE_HASHES*/{}', groovy.json.JsonOutput.toJson(hashes)), 'UTF-8')
+    }
 }
 
 tasks.matching { it.name.startsWith('gdx_teavm_web_js') || it.name == 'generateJavaScript' }.configureEach { dependsOn webAssets }
