@@ -67,8 +67,9 @@ GitHub Actions의 "게임 테스트"가 `master`가 바뀔 때마다 길 고르�
 | `presence_0`~`presence_2` | 96x96 | 꿈조각. 번호는 플레이어 순서 |
 | `token_beast`, `token_wilds`, `token_disease`, `token_strife`, `token_defend` | 96x96 | 병정, 미로, 다과회, 말다툼, 방어 |
 | `act_*` | 96x96 | 카드 효과 아이콘 |
-| `card_art_queen`, `card_art_jabber`, `card_art_cheshire`, `card_art_caterpillar`, `card_art_power` | 96x96 | 하트 여왕, 재버워크, 체셔 고양이, 애벌레, 그 밖의 카드 |
-| `card_art_bg` | 256x256 | 카드 그림칸 배경 (불투명) |
+| `card_<카드id>` | 가로 500, JPG | 카드 삽화 78장 (불투명, `tools/art/card.py`가 8칸 시트를 잘라 만듦). 카드 id는 `assets/data/cards.txt`. 위아래가 잘릴 수 있어 중요한 것은 가운데보다 조금 위에 |
+| `card_suits` | 480x192 | 카드 비용 뒤 무늬 5개: 재버워크 ♠, 하트 여왕 ♥, 체셔 ♣, 애벌레 ♦, 그 밖 ● (`tools/art/card_suits.svg`) |
+| `card_wave`, `card_fold` | 448x80, 32x32 | 카드 삽화 아래 물결 종이, 이름 리본의 접힌 끝 |
 | `el_*` | 64x64 | 원소 |
 | `terrain_hill`, `terrain_wetland`, `terrain_grass`, `terrain_forest` | 333x384 | 체스판, 웅덩이, 정원, 버섯숲 (육각형) |
 | `land_reality_1`, `land_reality_2` | 333x384 | 현실화되는 땅 위에 덧그리는 찢어진 모서리 (투명 바탕, `tools/art/tear.py`로 맞춤) |

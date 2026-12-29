@@ -47,7 +47,7 @@ class HandRow extends WidgetGroup {
     /** 끌기 판정: 이만큼 움직이면 훑기·들기 시작, DROP 만큼 올리면 내기 */
     private static final float SLOP = 14, DROP = 90, HOLD = 0.4f;
     /** 올라온 카드 아래 동작 띠 높이 (카드가 이만큼 짧아진다) */
-    private static final float FOOT = 26;
+    private static final float FOOT = 31;
     private final Theme theme; private final Listener listener;
     private List<Item> items = new ArrayList<>();
     private final List<CardView> cards = new ArrayList<>();
@@ -63,7 +63,7 @@ class HandRow extends WidgetGroup {
     /** 카드마다 왼쪽 자리 */
     private float[] xs = {};
     /** 한 줄 부채꼴에서 카드마다 보이는 폭이 이보다 좁아지면 두 줄로 놓는다: 뒷줄은 윗부분(비용, 그림, 이름)이 앞줄 위로 보인다 */
-    private static final float NARROW_STEP = 62, SMALL = 0.84f, BACK_SHOW = 118;
+    private static final float NARROW_STEP = 62, SMALL = 0.84f, BACK_SHOW = 118, FRONT_ART = 84;
     private boolean two;
     /** 뒷줄에 놓는 카드 수 (두 줄일 때) */
     private int back() { return (cards.size() - piled + 1) / 2; }
@@ -96,10 +96,10 @@ class HandRow extends WidgetGroup {
         int fan = items.size() - piled;
         two = !peek && fan > 1 && (width - (piled > 0 ? PILE_W : 0) - CARD_W - 20) / (fan - 1) < NARROW_STEP;
         for (int i = 0; i < items.size(); i++) {
-            Item it = items.get(i);
-            CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, peek ? it.mark : null, it.markColor, two ? 60 : !peek ? cardH * 0.42f : height < 120 ? 0 : 52);
+            Item it = items.get(i); boolean front = two && i >= piled + (fan + 1) / 2; // 앞줄은 아래쪽이 화면 밖이라 삽화를 낮게
+            CardView c = new CardView(theme, it.card, CARD_W, cardH, false, false, peek ? it.mark : null, it.markColor, front ? FRONT_ART : Float.MAX_VALUE);
             c.setTransform(true); c.setSize(CARD_W, cardH); c.setOrigin(Align.center);
-            c.setTouchable(Touchable.enabled); for (Actor ch : c.getChildren()) ch.setTouchable(Touchable.disabled);
+            c.setTouchable(Touchable.enabled); if (peek) c.covered(true);
             if (it.discard) c.gray(); else if (!it.usable && !it.played) c.shade(0.5f);
             if (!peek && it.usable && it.action != null) c.ready();
             if (!peek && it.mark != null) c.tag(it.mark, it.markColor);
@@ -133,7 +133,7 @@ class HandRow extends WidgetGroup {
         for (int i = 0; i < n; i++) {
             CardView c = cards.get(i); boolean on = i == sel, old = peek && items.get(i).discard; float d = old ? 0 : peek && live < n ? i - (live - 1) / 2f : i - piled - m;
             boolean covered = sel >= piled && i > sel; // 고른 카드 오른쪽: 왼쪽이 가려지므로 비용을 오른쪽에
-            c.setHighlight(on); c.costRight(covered);
+            c.setHighlight(on); c.costRight(covered); if (!peek) c.covered(i >= piled && (covered || i < n - 1));
             float x = xs[i], y = peek ? base - (on ? 0 : 6 + d * d * sink + (old ? LOW : 0)) : on ? FOOT : -d * d * sink, rot = on ? 0 : -d * turn, size = 1;
             if (small(i)) { // 가운데를 기준으로 줄어드니 그만큼 옮겨 놓는다
                 size = PILE; rot = 0;
@@ -175,6 +175,7 @@ class HandRow extends WidgetGroup {
             if (i < piled && !on) { x = -CARD_W * (1 - PILE) / 2; y = getHeight() - PILE_HEAD - pileStep * i - cardH * (1 + PILE) / 2; }
             else { float top = getHeight() - 8 - (behind(i) ? 0 : BACK_SHOW); y = on ? FOOT : top - cardH * (1 + SMALL) / 2; }
             c.setHighlight(on); c.costRight(!on && i >= piled && xs[i] + w / 2 > mid && xs[i] < mid + CARD_W / 2);
+            c.covered(i >= piled && (behind(i) || (n - piled - b) * w > fw + 40));
             glide(c, x, y, 0, size);
         }
         int z = 0;

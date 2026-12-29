@@ -28,7 +28,7 @@ import com.badlogic.gdx.utils.Disposable;
  * 이미지 교체: assets/images/ 에 아래 이름의 PNG 를 넣으면 도형 대신 그 이미지를 그린다.
  *   terrain_hill.png, terrain_wetland.png, terrain_grass.png, terrain_forest.png  (땅 배경)
  *   piece_explorer.png, piece_town.png, piece_fort.png, piece_native.png, piece_blight.png, presence_0.png ~ presence_2.png, title_bg.png (처음 화면)
- *   card_art_queen/jabber/cheshire/caterpillar/power.png, card_art_bg.png (카드 그림칸), el_*.png (원소)
+ *   card_<카드id>.jpg (카드 삽화), card_suits.png, card_wave.png, card_fold.png (카드 틀), el_*.png (원소)
  */
 public final class Theme implements Disposable {
     // ---- 색 (도형으로 그릴 때)
@@ -60,8 +60,8 @@ public final class Theme implements Disposable {
     public static final Color FEAR = Color.valueOf("b794f6");
     public static final Color NATIVE = Color.valueOf("f2c94c");
     /** 카드 속도: 빠름 = 주황, 느림 = 파랑 (테두리·비용·그림칸·종이 색에 모두 씀. 보라는 버튼·침식과 겹쳐서 쓰지 않음) */
-    public static final Color CARD_FAST = Color.valueOf("c2561a");
-    public static final Color CARD_SLOW = Color.valueOf("1f62b0");
+    public static final Color CARD_FAST = Color.valueOf("c2502a");
+    public static final Color CARD_SLOW = Color.valueOf("2f66a3");
     /** 포인트 색: 금(지금 단계·숫자), 보라 주 버튼, 카드 종이와 그 위 글자 */
     public static final Color GOLD = Color.valueOf("d0ae76"), PRIMARY = Color.valueOf("6d49c2"), PAPER = Color.valueOf("efe7d8"),
             INK = Color.valueOf("1e1630"), INK_DIM = Color.valueOf("544a68"), GOOD = Color.valueOf("8fd6a0"), LINE = Color.valueOf("3d3058");
@@ -226,7 +226,8 @@ public final class Theme implements Disposable {
     public TextureRegion image(String name) {
         if (images.containsKey(name)) return images.get(name);
         TextureRegion r = null;
-        FileHandle f = Gdx.files.internal("images/" + name + ".png");
+        FileHandle f = Gdx.files.internal("images/" + name + (name.startsWith("card_") && !name.startsWith("card_art") ? ".jpg" : ".png")); // 카드 삽화는 용량을 줄이려고 jpg
+        if (!f.exists()) f = Gdx.files.internal("images/" + name + ".png");
         if (f.exists()) {
             Texture t = new Texture(f, true);
             t.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
