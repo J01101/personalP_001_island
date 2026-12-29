@@ -104,7 +104,7 @@ public final class Route {
     int mushroom = -1, mushroomNext = -1, spore = -1;
     /** 이번 라운드에 앨리스가 쓸 현실화 (Game.BUILD 등, 없거나 쓴 뒤면 -1)와 그 땅 */
     int reality = -1, realityAt;
-    /** 멈춘 시계: 이번 라운드 앨리스의 차례를 건너뜀 */
+    /** 멈춘 티타임: 이번 라운드 앨리스의 차례를 건너뜀 */
     boolean stopped;
     /** 앨리스의 차례가 이번 라운드의 두 번째인지 (다과회) */
     boolean second;
@@ -137,7 +137,7 @@ public final class Route {
     static String[] legacy(String r) {
         switch (r) {
             case CROQUET: return new String[] {"홍학 망치", "라운드마다 1번, 침식 1개를 옆 땅으로 쳐요. 부딪히면 둘 다 피해 1"};
-            case TEA: return new String[] {"멈춘 시계", "지역마다 1번, 이번 라운드 앨리스의 차례를 멈춰요. 라운드 수도 안 늘어요"};
+            case TEA: return new String[] {"멈춘 티타임", "지역마다 1번, 이번 라운드 앨리스의 차례를 멈춰요. 라운드 수도 안 늘어요"};
             case MUSHROOM: return new String[] {"버섯 포자", "지역마다 1번, 이번 라운드 한 땅에 거대 버섯을 심어요. 카드 숫자도 침식의 공격도 2배"};
             default: return new String[] {"앨리스의 발", "지역마다 1번, 고른 땅의 침식을 모두 없애요. 대신 얼룩 1"};
         }
