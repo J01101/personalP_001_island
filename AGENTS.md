@@ -88,7 +88,12 @@ GitHub Actions의 "게임 테스트"가 `master`가 바뀔 때마다 길 고르�
 | `el_*` | 64x64 | 원소 |
 | `terrain_hill`, `terrain_wetland`, `terrain_grass`, `terrain_forest` | 333x384 | 체스판, 웅덩이, 정원, 버섯숲 (육각형) |
 | `land_reality_1`, `land_reality_2` | 333x384 | 현실화되는 땅 위에 덧그리는 찢어진 모서리 (투명 바탕, `tools/art/tear.py`로 맞춤) |
-| `title_bg` | 720x1600 | 시작 화면 (불투명, 위에 제목과 아래에 버튼이 겹침) |
+| `title_door`, `title_tunnel` | 841x1870, JPG | 처음 화면의 문 장면, 책 속 터널 (불투명). 위아래나 양옆이 잘릴 수 있음 |
+| `title_frame`, `title_leaf` | 368x743, 336x475 | 문 장면에서 오린 문틀과 문짝 (문이 열릴 때 쓴다. `tools/art/title.py`가 만듦) |
+| `title_name`, `title_bush1`, `title_bush2` | 가로 720, 1086, 1086 | 끈에 매달린 제목, 앞을 덮는 덤불 띠 |
+| `title_cover`, `title_strap` | 720x1600, 720x120 | 책 표지와 띠 (`tools/art/title_cover.html`을 찍음) |
+| `title_glow` | 90x200 | 터널 끝의 빛 (불투명) |
+| `guardian_<수호자 id>` | 640x640, 배경 투명 | 새 게임에서 고른 수호자의 초상. 고르는 칸의 얼굴도 여기서 오린다 (`tools/art/guardian.py`) |
 
 - 불투명이라고 적지 않은 그림은 배경이 투명합니다. 지도 위 말은 14~28 크기로 작게 보입니다.
 - 침식의 체력은 지역마다 다르므로 그림에 체력 숫자를 넣지 않습니다.

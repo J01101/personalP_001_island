@@ -339,7 +339,7 @@ public class IslandApp extends ApplicationAdapter {
         save.delete();
         if (!spec.campaignRegion.isEmpty()) save.save(spec, new ArrayList<Integer>(), ""); // 시작 배치만 보고 나가도 이어하기로 남게
         info.resetLog();
-        start.setVisible(false);
+        start.leave();
         coach.begin(spec.teach); tipQueue.clear();
         startQueue.offer(spec);
     }
@@ -408,7 +408,7 @@ public class IslandApp extends ApplicationAdapter {
         if (s == null || s.spec == null) { save.delete(); showStartMenu(); return; }
         resumeAnswers = s.answers.isEmpty() ? null : s.answers;
         info.resetLog();
-        start.setVisible(false);
+        start.leave();
         coach.begin(s.spec.teach); tipQueue.clear();
         startQueue.offer(s.spec);
     }
@@ -568,7 +568,7 @@ public class IslandApp extends ApplicationAdapter {
             if (info.isVisible() && info.kind.equals(InfoOverlay.LOG)) info.fill(InfoOverlay.LOG, snap, viewSpirit, null, log, true);
         }
         GdxIo.Request r = io.pending();
-        if (r != shown) {
+        if (r != shown && !start.leaving()) {
             shown = r; autoTimer = 0; bubble.hide();
             if (r != null && r.events != null && !r.events.isEmpty()) {
                 // 지도 위 사건 연출을 먼저 보여 주고, 끝나면 질문/안내 창
@@ -935,14 +935,13 @@ public class IslandApp extends ApplicationAdapter {
 
     @Override public void resize(int width, int height) {
         stage.getViewport().update(width, height, true);
-        // 전체화면을 켜고 끄면 화면 높이가 달라진다: 아래 칸 높이와 처음 화면의 제목 자리를 다시 맞춘다
+        // 전체화면을 켜고 끄면 화면 높이가 달라진다: 아래 칸 높이를 다시 맞춘다
         float h = new Ui.Layout(stage.getHeight()).panelH;
         if (h != lay.panelH) {
             lay = new Ui.Layout(stage.getHeight());
             root.getCell(panel).height(h); root.invalidateHierarchy();
             panel.setPanelHeight(h);
         }
-        start.fitTitle();
     }
 
     @Override public void dispose() {

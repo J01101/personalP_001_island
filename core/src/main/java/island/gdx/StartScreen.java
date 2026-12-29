@@ -5,20 +5,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Interpolation;
+import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.actions.Actions;
 import com.badlogic.gdx.scenes.scene2d.ui.Image;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Align;
-import com.badlogic.gdx.utils.Scaling;
 
 import island.engine.Campaign;
 import island.engine.PlayRecord;
@@ -53,82 +56,103 @@ class StartScreen extends Table {
     private static final float PAGE = Ui.VW - 60;
     private void page(Table body) { body.top().left().pad(16, 20, 20, 20); body.setBackground(theme.paper.page(1)); }
 
-    private Label wonder;
-    private static float titleTop() { return (float) Gdx.graphics.getHeight() / Gdx.graphics.getWidth() < 2f ? 40 : 134; }
-    /** 화면 높이가 바뀌면 제목 자리를 다시 맞춘다 */
-    void fitTitle() { if (wonder != null && wonder.getParent() == this) { getCell(wonder).padTop(titleTop()); invalidate(); } }
+    /** 배경 그림과 움직임 (문 → 책 표지 → 책 속). 앱을 켜고 처음 한 번만 문부터 */
+    private TitleArt art;
+    private boolean onArt() { return art != null && art.getParent() == this; }
+    private void withArt() { if (art == null) art = new TitleArt(theme); addActor(art); }
+    /** 책 속으로 들어가는 동안에는 판의 첫 화면을 미룬다 */
+    boolean leaving() { return isVisible() && onArt() && art.diving(); }
+    /** 판이 시작될 때: 책 속으로 들어가며 사라진다. 그림이 없는 화면이나 문 앞에서는 바로 */
+    void leave() {
+        if (!isVisible() || !onArt() || art.atDoor()) { setVisible(false); return; }
+        for (Actor a : getChildren().toArray()) if (a != art) a.remove();
+        setBackground((Drawable) null);
+        art.enter(new Runnable() { public void run() { setVisible(false); } });
+    }
 
-    /** 처음 메뉴. resume 이 null 이 아니면 이어하기 버튼을 보여 준다. */
+    /** 처음 메뉴: 책 표지. 띠에 시작 버튼, 책갈피에 배우기·기록·설정. resume 이 null 이 아니면 이어하기도 */
     void showMenu(String resume) {
         resumeInfo = resume;
-        clear();
-        // 배경 그림 위에 이름은 위쪽, 버튼은 아래쪽 (원본을 tools/art/title.py 로 맞춤)
-        TextureRegion bg = theme.image("title_bg");
-        if (bg != null) {
-            Image im = new Image(new TextureRegionDrawable(bg), Scaling.fill);
-            im.setFillParent(true); im.setTouchable(Touchable.disabled); addActor(im);
+        clear(); setBackground(theme.tint(Theme.BG));
+        withArt();
+        Group c = art.cover, s = art.strap; c.clearChildren(); s.clearChildren();
+        put(c, new Image(theme.image("title_cover")), 0, 0, TitleArt.BW, TitleArt.BH);
+        put(s, new Image(theme.image("title_strap")), 0, 909, TitleArt.BW, 90);
+        TextButton fresh = Ui.button(theme, "새 게임", resume == null ? "go" : "default", new Runnable() { public void run() { art.open(new Runnable() { public void run() { showRoute(true); } }); } });
+        if (resume == null) put(s, fresh, 100, 896, 340, 100);
+        else {
+            put(s, Ui.button(theme, "이어하기", "go", new Runnable() { public void run() { listener.resume(); } }), 40, 896, 290, 100);
+            put(s, fresh, 344, 908, 156, 78);
         }
-        wonder = Ui.label(theme, "Wake up", "title", null);
-        add(wonder).height(84).padTop(titleTop()).row();
-        add(Ui.label(theme, "Alice", "title", null)).height(84).row();
-        add().expandY().row();
-        final float W = 420;
-        Table box = new Table();
-        if (resume != null) {
-            Label ri = Ui.wrap(theme, resume, "small", null); ri.setAlignment(Align.center);
-            Table back = new Table(); back.setBackground(theme.paper.sheet(Paper.SHEET, 5)); back.add(ri).width(W - 16).pad(4, 8, 4, 8); theme.paper.ink(back); // 문 그림 위에서도 읽히게
-            box.add(back).width(W).padBottom(5).row();
-            box.add(Ui.button(theme, "이어하기", "primary", new Runnable() { public void run() { listener.resume(); } })).width(W).height(84).row();
-        }
-        box.add(Ui.button(theme, "새 게임", resume == null ? "primary" : "menu", new Runnable() { public void run() { showRoute(); } })).width(W).height(resume == null ? 84 : 66).padTop(11).row();
-        if (GameSpec.CAMPAIGN) box.add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", "menu", new Runnable() { public void run() { showCampaign(""); } })).width(W).height(66).padTop(11).row();
-        // 배우기: 배우는 판만 (맨 처음 하는 판은 시작할 때도 묻는다). 단판 대전과 불러오기는 설정 안에 있다
-        Table small = new Table(); small.defaults().growX().uniformX().height(60);
-        small.add(Ui.button(theme, "배우기", new Runnable() { public void run() { listener.start(GameSpec.lesson(cat.spirits.get(0).id)); } })).padRight(8);
-        small.add(Ui.button(theme, "기록", new Runnable() { public void run() { showRecords(); } })).padRight(8);
-        small.add(Ui.button(theme, "설정", new Runnable() { public void run() { listener.settings(); } }));
-        box.add(small).width(W).padTop(11).row();
-        box.add(Ui.label(theme, profile.route[0] == 0 ? "" : profile.route[0] + "판 " + profile.route[1] + "번 완주 · 최고 점수 " + profile.route[2] + " · 업적 " + profile.achievedShown() + "/" + profile.achievements().size(), "small", Theme.TEXT_DIM)).height(26).padTop(10).row();
-        add(box).padBottom(26);
-        if (IslandApp.fullscreen != null) { // 오른쪽 위 전체화면 버튼 (켜져 있으면 숨김. 끄기는 게임 메뉴나 뒤로 가기)
-            final TextButton full = Ui.button(theme, "전체화면", new Runnable() { public void run() { IslandApp.fullscreen.toggle(); } });
-            Table corner = new Table() { @Override public void act(float dt) { super.act(dt); full.setVisible(IslandApp.canFullscreen() && !IslandApp.fullscreen.on()); } };
-            corner.setFillParent(true); corner.setTouchable(Touchable.childrenOnly);
-            corner.top().right().add(full).size(124, 50).pad(10);
+        c.addActor(s);
+        String info = resume != null ? resume : profile.route[0] == 0 ? "" : profile.route[0] + "판 " + profile.route[1] + "번 완주 · 최고 점수 " + profile.route[2];
+        Label il = Ui.label(theme, info, "small", Theme.TEXT_DIM); il.setAlignment(Align.center); il.setEllipsis(true); put(c, il, 30, 1016, 480, 26);
+        mark(c, 0, "배우기", new Runnable() { public void run() { listener.start(GameSpec.lesson(cat.spirits.get(0).id)); } }); // 배우는 판. 단판 대전과 불러오기는 설정 안에
+        mark(c, 1, "기록", new Runnable() { public void run() { showRecords(); } });
+        mark(c, 2, "설정", new Runnable() { public void run() { listener.settings(); } });
+        if (GameSpec.CAMPAIGN) put(c, Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", new Runnable() { public void run() { showCampaign(""); } }), 330, 20, 180, 60);
+        art.toCover();
+        if (art.atDoor()) {
+            final Table hint = new Table(); hint.setBackground(theme.paper.slip()); hint.add(Ui.label(theme, "문을 눌러 열기", "default", null)).pad(2, 14, 4, 14);
+            theme.paper.ink(hint); hint.setTouchable(Touchable.disabled);
+            add(hint).expandY().bottom().padBottom(134);
+            final TextButton full = IslandApp.fullscreen == null ? null : Ui.button(theme, "전체화면", new Runnable() { public void run() { IslandApp.fullscreen.toggle(); } });
+            Table corner = new Table() { @Override public void act(float dt) { // 문이 열리면 함께 사라진다
+                super.act(dt); if (!art.atDoor()) { hint.remove(); remove(); return; }
+                hint.getColor().a = art.breath(); if (full != null) full.setVisible(IslandApp.canFullscreen() && !IslandApp.fullscreen.on());
+            } };
+            corner.setFillParent(true); corner.setTouchable(Touchable.childrenOnly); corner.bottom().right();
+            if (full != null) corner.add(full).size(124, 50).pad(12);
             addActor(corner);
         }
         setVisible(true);
         toFront();
     }
+    /** 책 위에 놓기 (y 는 위에서부터) */
+    private static void put(Group g, Actor a, float x, float y, float w, float h) { a.setBounds(x, TitleArt.BH - y - h, w, h); g.addActor(a); }
+    private void mark(Group g, int i, String text, final Runnable r) {
+        final Label l = Ui.label(theme, text, "default", null); l.setAlignment(Align.center); l.setTouchable(Touchable.enabled);
+        l.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (Ui.clickSound != null) Ui.clickSound.run(); r.run(); } });
+        put(g, l, 52 + i * 154, 1040, 130, 124);
+    }
 
     // ---------------------------------------------------------------- 새 게임 (길 고르기): 고를 것은 수호자뿐
     private static final String[] ROUTE_LINES = {"갈림길을 골라 토끼굴까지 6칸을 가요"};
     private String routeSpirit;
-    private void showRoute() {
-        clear();
-        Table body = new Table(); page(body);
-        float w = PAGE;
-        body.add(Ui.label(theme, "새 게임", "big", null)).left().row();
-        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, t, "default", null)).width(w).left().padTop(4).row();
-        body.add(Ui.section(theme, "끝까지 함께할 수호자")).left().padTop(14).row();
+    private void showRoute(boolean first) {
+        clear(); withArt();
         if (routeSpirit == null) routeSpirit = cat.spirits.get(0).id;
+        int at = 0; for (int i = 0; i < cat.spirits.size(); i++) if (cat.spirits.get(i).id.equals(routeSpirit)) at = i;
+        Setup.Catalog.Item me = cat.spirits.get(at);
+        // 위: 고른 수호자 설명 (읽는 종이)
+        float w = PAGE;
+        Table body = new Table(); page(body); body.padBottom(14);
+        body.add(Ui.label(theme, me.name, "big", Theme.spiritColor(at))).left().row();
+        int cut = me.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? me.desc : me.desc.substring(0, cut)).trim();
+        body.add(Ui.wrap(theme, intro.replaceFirst("\\. ?", " · "), "default", null)).width(w).left().padTop(2).row();
+        if (cut >= 0) body.add(Ui.wrap(theme, me.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, t, "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        theme.paper.ink(body);
+        add(body).growX().top().pad(12, 10, 0, 10).row();
+        // 가운데: 그림책처럼 일어서는 초상
+        Portrait p = new Portrait(theme.image("guardian_" + me.id), theme.image("title_bush1")); p.setTouchable(Touchable.disabled);
+        add(p).grow().minHeight(0).row();
+        // 아래: 엄지가 닿는 곳에서 고른다
+        Table picks = new Table(); picks.pad(0, 8, 4, 8);
         for (final Setup.Catalog.Item it : cat.spirits) {
-            Color sc = Theme.spiritColor(cat.spirits.indexOf(it));
-            Table card = new Table();
-            card.setBackground(it.id.equals(routeSpirit) ? theme.paper.boardOn() : theme.paper.board()); card.pad(7, 12, 13, 12);
-            card.add(Ui.label(theme, it.name, "default", sc)).left().expandX().row();
-            // 한 줄 소개는 늘, 고유 규칙은 고른 수호자만
-            int cut = it.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? it.desc : it.desc.substring(0, cut)).trim();
-            card.add(Ui.label(theme, intro.replaceFirst("\\. ?", " · "), "small", null)).left().row();
-            if (cut >= 0 && it.id.equals(routeSpirit)) card.add(Ui.wrap(theme, it.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w - 24).left().padTop(4);
+            Table card = new Table(); card.setBackground(it == me ? theme.paper.boardOn() : theme.paper.board()); card.pad(6, 4, 12, 4);
+            card.add(new Face(theme.image("guardian_" + it.id), it.id)).size(96, 84).row();
+            Label n = Ui.label(theme, it.name, "small", Theme.spiritColor(cat.spirits.indexOf(it))); n.setAlignment(Align.center); n.setEllipsis(true);
+            card.add(n).width(112).row();
+            int dot = it.desc.indexOf('.'); if (dot > 0) card.add(Ui.label(theme, it.desc.substring(0, dot), "small", null));
+            theme.paper.ink(card);
             card.setTouchable(Touchable.enabled);
-            card.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (Ui.clickSound != null) Ui.clickSound.run(); routeSpirit = it.id; showRoute(); } });
-            body.add(card).width(w).padTop(4).row();
+            card.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (it.id.equals(routeSpirit)) return; if (Ui.clickSound != null) Ui.clickSound.run(); routeSpirit = it.id; showRoute(false); } });
+            picks.add(card).growX().uniformX().pad(2);
         }
-        ScrollPane sc = new ScrollPane(body, theme.skin);
-        sc.setScrollingDisabled(true, false); theme.paper.ink(body); sc.setFadeScrollBars(false);
-        add(sc).grow().pad(12, 10, 14, 10).row();
+        add(picks).growX().row();
         Table bottom = new Table();
+        if (first) for (Actor a : new Actor[] { body, picks, bottom }) { a.getColor().a = 0; a.addAction(Actions.fadeIn(0.25f)); }
         bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
@@ -136,6 +160,30 @@ class StartScreen extends Table {
         add(bottom).growX();
         setVisible(true);
         toFront();
+    }
+
+    /** 고른 수호자의 초상: 덤불 뒤에서 접힌 종이가 펴지듯 일어선다. 그림이 없으면 비워 둔다 */
+    private static class Portrait extends Actor {
+        private final TextureRegion art, bush; private float t;
+        Portrait(TextureRegion art, TextureRegion bush) { this.art = art; this.bush = bush; }
+        @Override public void act(float dt) { super.act(dt); t += Math.min(dt, 0.05f); }
+        @Override public void draw(Batch b, float pa) {
+            if (art == null) return;
+            float s = Math.min(getHeight() - 8, Math.min(getWidth() - 24, 520)), up = Interpolation.swingOut.apply(Math.min(1, t / 0.38f)), l = 0.55f + 0.45f * Math.min(1, t / 0.3f);
+            float cx = getX() + getWidth() / 2, y = getY() + 14;
+            b.setColor(l, l, l, pa); b.draw(art, cx - s / 2, y, s, s * up);
+            float bw = Math.max(getWidth(), 900), bh = bw * bush.getRegionHeight() / bush.getRegionWidth();
+            b.setColor(1, 1, 1, pa); b.draw(bush, cx - bw / 2, y - bh * 0.55f, bw, bh);
+        }
+    }
+    /** 고르는 칸의 얼굴: 초상에서 얼굴 둘레만 오린다 (640 그림 안의 가운데와 너비) */
+    private static class Face extends Actor {
+        private final TextureRegion r;
+        Face(TextureRegion art, String id) {
+            int[] c = id.equals("ember") ? new int[] { 262, 180, 400 } : id.equals("mist") ? new int[] { 318, 250, 480 } : id.equals("root") ? new int[] { 318, 200, 420 } : new int[] { 390, 195, 370 };
+            int h = c[2] * 84 / 96; r = art == null ? null : new TextureRegion(art, c[0] - c[2] / 2, Math.max(0, c[1] - h / 2), c[2], h);
+        }
+        @Override public void draw(Batch b, float pa) { if (r == null) return; b.setColor(1, 1, 1, getColor().a * pa); b.draw(r, getX(), getY(), getWidth(), getHeight()); }
     }
 
     /** 판 시작. 맨 처음 하는 판이면 배우며 할지 먼저 묻는다 */
