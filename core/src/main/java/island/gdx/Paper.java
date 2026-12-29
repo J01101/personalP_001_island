@@ -16,6 +16,7 @@ import com.badlogic.gdx.utils.Disposable;
 /**
  * 수제 팝업북의 부품. 두꺼우면 누르는 것, 얇으면 읽는 것.
  *   sheet  정보창: 손으로 자른 얇은 인쇄물 (변이 아주 조금 어긋남, 그림자는 거의 없음)
+ *   page   뜨는 창: 책장 두 장. slip/note 는 그 위에 덧붙인 쪽지, ink 는 그 위 글자를 잉크색으로
  *   flag   전투 예고: 종이 책갈피 (인쇄된 테두리 한 줄 + 종이 단면)
  *   board  버튼: 여러 겹 붙인 두꺼운 판지 (누르면 내려앉음)
  *   cover  아래 조작부: 책 표지 안쪽 (천 테두리 + 옅은 카드 무늬 면지)
@@ -25,7 +26,7 @@ final class Paper implements Disposable {
     /** 종이 위의 보조 글자 / 경고 글자 */
     static final Color SOFT = Color.valueOf("6f5b46"), ALARM = Color.valueOf("a3202c");
     static final Color TEAL = Color.valueOf("3f6470"), AMBER = Color.valueOf("bd7a2c"), RED = Color.valueOf("ad2f3c"), GREEN = Color.valueOf("3f7360"), CREAM = Color.valueOf("fff6df");
-    private static final Color LIGHT = Color.valueOf("fffaf0"), PLY_A = Color.valueOf("d8bf8d"), PLY_B = Color.valueOf("b8935f"), GLUE = Color.valueOf("80603c"),
+    private static final Color LIGHT = Color.valueOf("fffaf0"), SLIP = Color.valueOf("fbf3de"), BROWN = Color.valueOf("7a4e10"), UNDER = Color.valueOf("cdb78a"), PLY_A = Color.valueOf("d8bf8d"), PLY_B = Color.valueOf("b8935f"), GLUE = Color.valueOf("80603c"),
             GREY = Color.valueOf("978b9c"), GREY_PLY = Color.valueOf("7d7084"), CUT = Color.valueOf("c9b48a"), PRINT = Color.valueOf("f6e6bdcc"), GOLD = Color.valueOf("e9cf8f"),
             CLOTH = Color.valueOf("4a3154"), CLOTH_EDGE = Color.valueOf("8a6b92"), GROOVE = Color.valueOf("1c1226"), LINING = Color.valueOf("30213c"), SUIT = Color.valueOf("e9d6ff0e");
     private static final Color[] PAGES = { Color.valueOf("a48d60"), Color.valueOf("dccba2"), Color.valueOf("b9a273"), Color.valueOf("e6d7b2") };
@@ -87,6 +88,50 @@ final class Paper implements Disposable {
             }
         };
     }
+    /** 창 하나: 같은 종이가 한 장 더 밑에 깔린 책장 */
+    Drawable page(int seed) {
+        final Drawable under = sheet(UNDER, seed + 5), top = sheet(SHEET, seed);
+        return new BaseDrawable() {
+            @Override public void draw(Batch b, float x, float y, float w, float h) {
+                for (int i = 4; i > 0; i--) rect(b, Color.BLACK, 0.12f, x - i, y - 5 - i * 2, w + i * 2, h);
+                under.draw(b, x + 2.5f, y - 4.5f, w, h); top.draw(b, x, y, w, h);
+            }
+        };
+    }
+    /** 창 안에 덧붙인 밝은 쪽지 / 눈에 띄어야 하는 노란 쪽지 */
+    Drawable slip() { return sheet(SLIP, 2); }
+    Drawable note() { return sheet(YELLOW, 4); }
+
+    /** 종이 위에 놓은 글자들을 잉크색으로. 어두운 화면용 밝은 색은 같은 빛깔의 진한 색으로 바꾼다. 카드, 버튼, 색 꼬리표는 제 색을 가지므로 그대로 */
+    void ink(com.badlogic.gdx.scenes.scene2d.Actor a) {
+        if (a instanceof com.badlogic.gdx.scenes.scene2d.ui.Label) {
+            com.badlogic.gdx.scenes.scene2d.ui.Label l = (com.badlogic.gdx.scenes.scene2d.ui.Label) a;
+            com.badlogic.gdx.graphics.g2d.BitmapFont f = l.getStyle().font; Color own = l.getStyle().fontColor, c = l.getColor(); float alpha = c.a;
+            l.setColor(ink(own == null || own.equals(Color.WHITE) || !(c.r > 0.99f && c.g > 0.99f && c.b > 0.99f) ? c : own)); l.getColor().a = alpha;
+            com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle s = printed.get(f);
+            if (s == null) printed.put(f, s = new com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle(f, Color.WHITE));
+            l.setStyle(s); return;
+        }
+        if (a instanceof CardView || a instanceof com.badlogic.gdx.scenes.scene2d.ui.Button || OWN.equals(a.getUserObject()) || !(a instanceof com.badlogic.gdx.scenes.scene2d.Group)) return;
+        for (com.badlogic.gdx.scenes.scene2d.Actor k : ((com.badlogic.gdx.scenes.scene2d.Group) a).getChildren()) ink(k);
+    }
+    /** 제 바탕색이 따로 있어 잉크색으로 바꾸지 않을 조각의 표시 (setUserObject) */
+    static final String OWN = "own";
+    private final Map<com.badlogic.gdx.graphics.g2d.BitmapFont, com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle> printed = new HashMap<>();
+    static Color ink(Color c) {
+        float hi = Math.max(c.r, Math.max(c.g, c.b)), lo = Math.min(c.r, Math.min(c.g, c.b));
+        if (light(c) < 0.13f) return new Color(c);
+        if (c.equals(Theme.TEXT) || c.r > 0.99f && lo > 0.99f) return new Color(Theme.INK);
+        if (c.equals(Theme.HIGHLIGHT)) return new Color(BROWN);
+        if (hi - lo < 0.18f * hi) return new Color(SOFT);
+        float[] v = { c.r, c.g, c.b }; // 빛깔은 두고 옅은 색은 진하게
+        for (int i = 0; i < 3; i++) v[i] = Math.max(0, hi - (hi - v[i]) * Math.max(1, 0.72f * hi / (hi - lo)));
+        Color o = new Color(v[0], v[1], v[2], 1);
+        while (light(o) > 0.12f) o.mul(0.95f, 0.95f, 0.95f, 1);
+        return o;
+    }
+    private static float light(Color c) { return 0.2126f * (float) Math.pow(c.r, 2.2) + 0.7152f * (float) Math.pow(c.g, 2.2) + 0.0722f * (float) Math.pow(c.b, 2.2); }
+
     /** 인쇄된 가는 구분선 */
     Drawable rule() { return theme.tint(RULE); }
 
@@ -136,7 +181,7 @@ final class Paper implements Disposable {
                 plate(b, LIGHT, 1, r, x, y0, w, ph); plate(b, base, 1, r, x + 0.8f, y0 + 0.4f, w - 1.6f, ph - 1.7f);
                 if (face == null) return;
                 plate(b, GLUE, 0.8f, r + 2, x + 5, y0 + 2.8f, w - 10, ph - 10); plate(b, face, 1, r + 2, x + 5, y0 + 5, w - 10, ph - 10);
-                if (w > 200) for (int i = 0; i < 2; i++) { // 양옆 작은 마름모
+                if (w > 250) for (int i = 0; i < 2; i++) { // 넓은 버튼에만 양옆 작은 마름모
                     float cx = i == 0 ? x + 34 : x + w - 34, cy = y0 + ph / 2; quad(b, GOLD, 1, ALL, cx, cy - 7, cx + 5, cy, cx, cy + 7, cx - 5, cy);
                 }
             }

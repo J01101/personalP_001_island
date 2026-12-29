@@ -83,7 +83,7 @@ class ResultScreen extends Table {
             if (on) { c.setScale(0); c.addAction(Actions.sequence(Actions.delay(0.7f + i * 0.35f), Actions.scaleTo(1.3f, 1.3f, 0.18f), Actions.scaleTo(1, 1, 0.15f))); }
             stars.add(c).size(56).pad(4);
         }
-        body.add(stars).padTop(14).row();
+        if (r.won) body.add(stars).padTop(14).row();
         Table rules = new Table();
         for (String[] sr : r.starRules) {
             boolean ok = sr[1].equals("1");
@@ -93,14 +93,13 @@ class ResultScreen extends Table {
         if (r.won) body.add(rules).width(W).padTop(6).row();
 
         // 점수 (올라가는 숫자)
-        Table sb = new Table(); sb.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); sb.pad(10);
+        Table sb = new Table(); sb.setBackground(theme.paper.page(1)); sb.pad(10);
         sb.add(Ui.label(theme, "점수", "small", Theme.TEXT_DIM)).left();
         scoreLabel = Ui.label(theme, "0", "headBig", main);
         sb.add(scoreLabel).expandX().right().row();
         String bestLine = r.newBest ? "최고 점수 갱신!" : "최고 점수 " + r.bestScore;
         sb.add(Ui.label(theme, bestLine, "small", r.newBest ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).colspan(2).right().row();
-        for (String b : r.breakdown) sb.add(Ui.label(theme, b, "dim", null)).colspan(2).left().padTop(2).row();
-        body.add(sb).width(W).padTop(14).row();
+        theme.paper.ink(sb); body.add(sb).width(W).padTop(14).row();
         shownScore = 0; targetScore = r.score;
 
         // 판 기록
@@ -109,16 +108,16 @@ class ResultScreen extends Table {
             stats.defaults().growX().uniformX().pad(2);
             String[][] st = {{"라운드", r.m.rounds + ""}, {"쓰러뜨림", r.m.invadersDestroyed + ""}, {"얼룩", r.m.blightAdded + ""}, r.route ? new String[]{"유산", r.m.legacies + ""} : new String[]{"혼란 카드", r.m.terrorCards + ""}};
             for (String[] x : st) {
-                Table b = new Table(); b.setBackground(theme.box(Theme.PANEL, Theme.LINE, 10)); b.pad(6, 4, 8, 4);
+                Table b = new Table(); b.setBackground(theme.paper.page(1)); b.pad(6, 4, 8, 4);
                 b.add(Ui.label(theme, x[1], "default", null)).row(); b.add(Ui.label(theme, x[0], "dim", null));
                 stats.add(b).minWidth(0);
             }
-            body.add(stats).width(W).padTop(8).row();
+            theme.paper.ink(stats); body.add(stats).width(W).padTop(8).row();
         }
 
         // 새 업적 / 해금
         if (!r.newAchievements.isEmpty() || !r.unlocks.isEmpty()) {
-            Table box = new Table(); box.setBackground(theme.box(Color.valueOf("2d2147"), Theme.LINE, 10)); box.pad(8);
+            Table box = new Table(); box.setBackground(theme.paper.page(2)); box.pad(8);
             if (!r.newAchievements.isEmpty()) {
                 box.add(Ui.label(theme, "새 업적", "default", Theme.FEAR.cpy().lerp(Color.WHITE, 0.3f))).left().row();
                 for (String a : r.newAchievements) box.add(Ui.chip(theme, a, Ui.dark(Theme.FEAR, 0.55f), Color.WHITE)).left().padTop(3).row();
@@ -129,7 +128,7 @@ class ResultScreen extends Table {
             }
             box.getColor().a = 0;
             box.addAction(Actions.sequence(Actions.delay(1.8f), Actions.fadeIn(0.4f)));
-            body.add(box).width(W).padTop(12).row();
+            theme.paper.ink(box); body.add(box).width(W).padTop(12).row();
         }
 
         // 진 판: "다시 하기"가 주 버튼, 돌아가기는 그 아래
@@ -144,7 +143,7 @@ class ResultScreen extends Table {
 
     /** 패배 원인 상자: 마지막 라운드에 어느 땅에서 무엇을 잃었는지. 잃은 것 없이 졌으면 남은 침식 */
     private Table cause(Game.Summary m) {
-        Table t = new Table(); t.setBackground(theme.box(Color.valueOf("321015"), Color.valueOf("a8323f"), 12, 2)); t.pad(16, 18, 14, 18);
+        Table t = new Table(); t.setBackground(theme.paper.page(3)); t.pad(16, 18, 14, 18);
         boolean presence = m.result != null && m.result.contains("꿈조각");
         String kind = presence ? "presence" : "blight", what = presence ? "잃은 꿈조각" : "얼룩";
         LinkedHashMap<String, int[]> per = new LinkedHashMap<>(); // 땅 이름 -> {개수, 번진 것}
@@ -156,12 +155,12 @@ class ResultScreen extends Table {
             total++; if (!"invader".equals(l[2])) attack = false;
         }
         String head = total > 0 ? m.rounds + "라운드 " + (attack ? "앨리스의 차례에 " : "") + what + " " + total + "개" : "땅에 남은 침식 " + (m.left[0] + m.left[1] + m.left[2]) + "개";
-        t.add(Ui.wrap(theme, head, "head", Color.WHITE)).width(W - 36).left().padBottom(4).row();
+        t.add(Ui.wrap(theme, head, "head", Paper.ALARM)).width(W - 36).left().padBottom(4).row();
         Color pink = Color.valueOf("f3b9be");
         if (total > 0) for (Map.Entry<String, int[]> e : per.entrySet())
             causeLine(t, e.getKey(), what + " " + e.getValue()[0] + (e.getValue()[1] > 0 ? " · 옆 땅에서 번짐" : ""), pink);
         else for (int i = 0; i < 3; i++) causeLine(t, "침식" + "ⅠⅡⅢ".charAt(i), m.left[i] + "개", pink);
-        return t;
+        theme.paper.ink(t); return t;
     }
     private void causeLine(Table t, String a, String b, Color c) {
         Table row = new Table();

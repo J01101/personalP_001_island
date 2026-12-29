@@ -19,7 +19,7 @@ class HintBubble extends Table {
         setFillParent(true);
         bottom().padBottom(110);
         setTouchable(Touchable.childrenOnly);
-        box.setBackground(theme.box(Theme.POPUP, Theme.HIGHLIGHT, 10));
+        box.setBackground(theme.paper.sheet(Paper.YELLOW, 3));
         box.setTouchable(Touchable.enabled);
         title = Ui.label(theme, "", "small", Theme.HIGHLIGHT);
         text = Ui.wrap(theme, "", "small", Theme.TEXT);
@@ -27,6 +27,7 @@ class HintBubble extends Table {
         box.add(text).width(Ui.VW - 80).left();
         box.pad(6, 10, 6, 10);
         box.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { hide(); } });
+        theme.paper.ink(box);
         add(box);
         setVisible(false);
     }

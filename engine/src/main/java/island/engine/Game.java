@@ -1494,6 +1494,7 @@ public class Game {
                         v = new Snapshot.CardView();
                         v.id = "innate:" + in.name; v.name = in.name; v.fast = in.fast; v.cost = -1; v.elements = "";
                         v.text = "선천 능력 " + innateLevels(s, in) + "단계: " + innateEffects(s, in) + "\n범위 " + in.range + ", 대상 " + targetText(in.target);
+                        v.brief = innateEffects(s, in).replaceAll(" ?\\([^)]*\\)", "").replace(" + ", "\n"); v.range = "범위 " + in.range; v.target = v.targetLong = targetText(in.target); // 손패 크기에서는 효과만, 괄호 설명은 크게 볼 때
                     }
                     oa.ids.add(v.id); oa.cards.add(v);
                 }
@@ -2531,7 +2532,7 @@ public class Game {
             case "invader": sb.append("앨리스의 차례\n").append(Tutorial.INVADER); break;
             default: sb.append("준비\n").append(io.visual() ? Tutorial.BOARD_VISUAL : Tutorial.BOARD);
         }
-        sb.append("\n\n").append(Tutorial.SUMMARY);
+        if (!io.visual()) sb.append("\n\n").append(Tutorial.SUMMARY);
         sb.append("\n현재 승리 조건: ").append(winText());
         return io.visual() ? Tutorial.forScreen("help", sb.toString()) : sb.toString();
     }

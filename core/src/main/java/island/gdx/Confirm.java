@@ -17,13 +17,14 @@ final class Confirm extends Table {
         setBackground(theme.tint(new Color(0, 0, 0, 0.7f)));
         addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (e.getTarget() == Confirm.this) remove(); } });
         Table win = new Table(); win.setTouchable(Touchable.enabled);
-        win.setBackground(theme.box(Theme.POPUP, Theme.GOLD, 14)); win.pad(20);
+        win.setBackground(theme.paper.page(3)); win.pad(20);
         win.add(Ui.label(theme, title, "headBig", null)).left().row();
         win.add(Ui.wrap(theme, text, "default", null)).width(W - 40).left().padTop(10).padBottom(20).row();
-        Table b = new Table(); b.defaults().growX().uniformX().height(60);
+        Table b = new Table(); b.defaults().growX().uniformX().height(64);
         b.add(Ui.button(theme, no, "choice", new Runnable() { public void run() { remove(); if (noAct != null) noAct.run(); } })).padRight(8);
-        b.add(Ui.button(theme, ok, "recommended", new Runnable() { public void run() { remove(); act.run(); } }));
+        b.add(Ui.button(theme, ok, "go", new Runnable() { public void run() { remove(); act.run(); } }));
         win.add(b).growX();
+        theme.paper.ink(win);
         add(win).width(W);
     }
 
@@ -31,7 +32,7 @@ final class Confirm extends Table {
 
     /** 처음 하는 판을 시작할 때: 말풍선을 보며 할지. 창 바깥을 누르면 시작하지 않는다 */
     static void askLesson(Stage stage, Theme theme, Runnable plain, Runnable lesson) {
-        stage.addActor(new Confirm(theme, "배우며 할까요?", "3라운드 동안 누를 곳을 말풍선으로 알려 줘요. 무엇을 고를지는 자유예요. 이 판만 연습 난이도예요.", "바로 하기", plain, "배우며 하기", lesson));
+        stage.addActor(new Confirm(theme, "배우며 할까요?", "3라운드 동안 누를 곳을 알려 줘요. 이 판만 쉬운 연습 난이도예요.", "바로 하기", plain, "배우며 하기", lesson));
     }
 
     static boolean open(Stage stage) { for (Actor a : stage.getActors()) if (a instanceof Confirm) return true; return false; }

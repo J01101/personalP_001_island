@@ -212,7 +212,7 @@ class CardView extends Table {
         String only = card.only(), b = card.brief == null || card.brief.isEmpty() ? card.text : card.brief;
         if (!only.isEmpty()) { Table o = new Table(); o.setBackground(theme.box(Theme.HIGHLIGHT, Theme.INK, 6, 1.5f)); o.add(Ui.label(theme, only, "tinyBold", Theme.INK)).height(sh).pad(0, 8, 0, 8); t.add(new Shrink(o, tw)).padBottom(1).row(); }
         List<String> main = new ArrayList<>(), base = new ArrayList<>();
-        boolean prose = card.cost < 0; // 유산·선천 능력은 글이 문장이라 그대로
+        boolean prose = tool(card); // 유산은 글이 문장이라 그대로
         for (String s : b.split("\n")) if (s.startsWith("거점: ")) base.add(s.substring(4)); else if (!s.isEmpty()) main.add(s);
         for (String s : main) if (width(theme.small, s) > tw * 1.5f) prose = true;
         if (prose) for (String s : main) t.add(ink(s, tiny || icons ? "tiny" : "small", lineColor(s))).width(tw).padBottom(2).row();

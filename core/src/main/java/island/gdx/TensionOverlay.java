@@ -46,7 +46,7 @@ class TensionOverlay extends Actor {
     void calm() { level = 0; say(""); }
     private void say(String msg) {
         box.clearChildren(); if (msg.isEmpty()) return;
-        Table t = new Table(); t.setBackground(theme.box(new Color(0.35f, 0.05f, 0.05f, 0.92f), Theme.RAVAGE, 8)); t.pad(3, 10, 3, 10);
+        Table t = new Table(); t.setBackground(theme.paper.sheet(Paper.RED, 2)); t.pad(3, 10, 3, 10);
         t.add(Ui.label(theme, msg, "small", Color.WHITE)); box.add(t);
     }
 
