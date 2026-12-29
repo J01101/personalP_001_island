@@ -684,6 +684,8 @@ public class Game {
         public final List<String> gainedCards = new ArrayList<>();
         public int rounds, deckLeft, blightAdded, presenceLost, nativesLost, invadersDestroyed, fearGained, terrorCards, players;
         public String result;
+        /** 결과 이유 아래에 붙는 짧은 장면 (길 고르기만, 없으면 빈 글). result 는 기록을 다시 둘 때 견주므로 따로 둔다 */
+        public String scene = "";
         /** 길 고르기: 되찾은 지역, 지나온 거친 지역, 유산 수 (다른 판은 0) */
         public int regions, harsh, legacies;
         /** 마지막 라운드에 잃은 것 (패배 원인 보여 주기): {종류 blight/presence, 땅 이름, 단계, 번짐 "1"/""} */
@@ -699,7 +701,7 @@ public class Game {
     }
     public Summary summary() {
         Summary m = new Summary();
-        m.won = won; m.result = result;
+        m.won = won; m.result = result; if (route != null) m.scene = won ? route.winScene : route.loseScene;
         if (lossRound == round) m.lastRound.addAll(losses);
         for (Land l : lands) { m.left[0] += l.explorers; m.left[1] += l.towns; m.left[2] += l.forts; }
         m.fearVictory = won && terrorDeck.isEmpty() && route == null;
