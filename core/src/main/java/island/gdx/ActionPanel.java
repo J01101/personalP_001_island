@@ -16,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.TimeUtils;
 
@@ -26,10 +27,11 @@ import island.engine.Snapshot;
 /**
  * 화면 아래 고정 칸. 모든 선택은 여기서 하고 지도를 덮지 않는다. 높이가 늘 같아서 지도 크기도 바뀌지 않는다.
  *
- *  ┌ 단계 줄    성장 → 카드 → 빠름 → 앨리스 → 느림 (StepLine)
- *  ├ 자원 줄    에너지, 낼 카드, 선천 능력마다 단계와 다음 단계까지 모자란 원소 (성장 때는 트랙 두 줄)
- *  ├ 버튼 줄    추천, 되돌리기, 건너뛰기, 주 버튼(하나)
- *  └ 본문      성장 타일 / 손패 / 고른 카드 + 땅 결과 / 앨리스의 차례 결과 / 선택지 목록. 카드는 늘 화면 맨 아래
+ * 책 표지 안쪽에 조작 도구와 카드를 올려 둔 모습 (Paper). 두꺼운 판지 = 누르는 것, 얇은 종이 = 읽는 것.
+ *  ┌ 단계 줄    성장 · 카드 · 빠름 · 앨리스 · 느림, 지금 단계에 책갈피 (StepLine)
+ *  ├ 도구 줄    왼쪽 정보 종이: 에너지, 낼 카드, 선천 능력마다 다음 단계까지 모자란 원소
+ *  │            오른쪽 버튼: 되돌리기, 추천 / 건너뛰기, 주 버튼(하나)
+ *  └ 본문      성장 트랙과 타일 / 손패 / 고른 카드 + 땅 결과 + 땅 버튼 / 앨리스의 차례 결과 / 선택지 목록. 카드는 늘 화면 맨 아래
  *
  * 한 손(엄지)으로 하는 화면: 카드가 맨 아래, 버튼은 그 위.
  * 모든 선택은 같은 규칙: 한 번 누르면 고르고, 같은 곳을 다시 누르면 결정. 건너뛰기·안 쓰기도 다시 눌러 확정한다.
@@ -38,15 +40,13 @@ import island.engine.Snapshot;
  */
 class ActionPanel extends Table {
     static final float W = Ui.VW - 16;
-    /** 자원 줄 높이 */
-    private static final float RES = 38;
+    /** 도구 줄(정보 종이 + 버튼) 높이, 정보 종이 폭 */
+    private static final float DESK = 126, INFO_W = 226;
     private final Theme theme; private final IslandApp app;
     private final Table stepper = new Table(), res = new Table(), body = new Table(), bar = new Table();
     private final TrackStrip energyStrip, playsStrip;
     private final TextButton hintBtn, undoBtn;
     private final HandRow hand;
-    /** 버튼 줄 높이 */
-    private static final float BAR = 70;
     private float bodyH; private final Table mid = new Table();
 
     private Snapshot snap; private GdxIo.Request req; private int view;
@@ -60,25 +60,24 @@ class ActionPanel extends Table {
 
     ActionPanel(Theme theme, final IslandApp app, Ui.Layout lay) {
         this.theme = theme; this.app = app;
-        setBackground(theme.tint(Theme.PANEL));
+        setBackground(theme.paper.cover());
         setTouchable(Touchable.enabled);
-        top();
-        Table edge = new Table(); edge.setBackground(theme.tint(Theme.GOLD));
-        add(edge).growX().height(2).row();
-        add(stepper).growX().height(StepLine.H).row();
-        bodyH = lay.panelH - 2 - StepLine.H - BAR;
+        top(); padTop(Paper.FRAME);
+        add(stepper).width(Ui.VW).height(StepLine.H).row();
+        bodyH = lay.panelH - Paper.FRAME - StepLine.H - DESK;
         mid.top();
-        mid.add(res).width(W).minHeight(RES).row();
-        bar.setBackground(theme.tint(Theme.PANEL)); bar.pad(4, 8, 6, 8);
-        mid.add(bar).width(Ui.VW).height(BAR).row();
+        Table desk = new Table(); desk.pad(4, 18, 6, 18);
+        desk.add(res).width(INFO_W).growY(); desk.add(bar).grow().padLeft(16);
+        mid.add(desk).width(Ui.VW).height(DESK).row();
         mid.add(body).width(W).growY().top();
-        add(mid).growX().height(bodyH + BAR).row();
+        add(mid).growX().height(bodyH + DESK).row();
         energyStrip = new TrackStrip(theme, "에너지", Theme.ENERGY);
         playsStrip = new TrackStrip(theme, "카드 수", Theme.PLAYS);
+        energyStrip.paper = playsStrip.paper = true;
         Runnable info = new Runnable() { public void run() { app.showTracksHelp(); } };
         energyStrip.setInfo(info); playsStrip.setInfo(info);
-        hintBtn = Ui.button(theme, "추천", new Runnable() { public void run() { app.showHint(); } });
-        undoBtn = Ui.button(theme, "되돌리기", new Runnable() { public void run() { app.undo(); } });
+        hintBtn = Ui.button(theme, "추천", "board", new Runnable() { public void run() { app.showHint(); } });
+        undoBtn = Ui.button(theme, "되돌리기", "board", new Runnable() { public void run() { app.undo(); } });
         hand = new HandRow(theme, new HandRow.Listener() {
             @Override public void select(HandRow.Item it) { endAsked = false; selCard = it.card.id; rebuild(); }
             @Override public void zoom(HandRow.Item it) { app.zoomCard(it.card); }
@@ -124,12 +123,12 @@ class ActionPanel extends Table {
 
     // ---------------------------------------------------------------- 밖에서 부르는 것
     /** 화면 높이가 바뀌었을 때 (전체화면 켜기·끄기). 고르던 것은 그대로 둔다 */
-    void setPanelHeight(float h) { bodyH = h - 2 - StepLine.H - BAR; getCell(mid).height(bodyH + BAR); invalidateHierarchy(); rebuild(); }
+    void setPanelHeight(float h) { bodyH = h - Paper.FRAME - StepLine.H - DESK; getCell(mid).height(bodyH + DESK); invalidateHierarchy(); rebuild(); }
     void clearAll() { snap = null; req = null; result = null; feed.clear(); rebuild(); }
 
     /** 새 질문 */
     void show(Snapshot s, GdxIo.Request r, int view) {
-        snap = s; req = r; this.view = view; locked = false; endAsked = false; sel = -1; rec = -2; listAt = 0; feed.clear(); shownAt = TimeUtils.millis();
+        snap = s; req = r; this.view = view; locked = false; endAsked = false; sel = -1; rec = -2; listAt = 0; landSp = null; feed.clear(); shownAt = TimeUtils.millis();
         selCard = null; // 새 질문은 아무 카드도 올리지 않은 채로 시작한다
         rebuild();
     }
@@ -175,9 +174,9 @@ class ActionPanel extends Table {
     }
 
     /** 이번 판에 남은 추천 횟수 */
-    void setHints(int left) { hints = left; hintBtn.setText("추천\n" + left + "번"); }
+    void setHints(int left) { hints = left; hintBtn.setText("추천 " + left); }
     private int hints = UseLimit.HINTS;
-    void setUndo(int left, boolean enabled) { undoBtn.setText("되돌리기\n" + left + "번"); undoBtn.setDisabled(!enabled); }
+    void setUndo(int left, boolean enabled) { undoBtn.setText("되돌리기 " + left); undoBtn.setDisabled(!enabled); }
 
     // ---------------------------------------------------------------- 그리기
     private Snapshot.SpiritView spirit() { return snap == null || snap.spirits.isEmpty() ? null : snap.spirits.get(Math.min(view, snap.spirits.size() - 1)); }
@@ -197,7 +196,7 @@ class ActionPanel extends Table {
 
     private void rebuild() {
         using = null; tiles.clear(); mainBtn = null;
-        stepper.clear(); res.clear(); body.clearChildren(); /* clear() 는 누르기까지 지운다 */ bar.clear(); body.top(); resShown = false;
+        stepper.clear(); res.clear(); res.setBackground((Drawable) null); body.clearChildren(); /* clear() 는 누르기까지 지운다 */ bar.clear(); body.top();
         app.hintLands(null);
         steps();
         if (snap == null) { buttons(null, null, null, null); return; }
@@ -238,43 +237,53 @@ class ActionPanel extends Table {
         }
     }
 
-    /** 자원 줄: 에너지(수입) · 더 낼 수 있는 카드 · 선천 능력. 누르면 수호자 상태 창 */
+    /** 정보 종이: 에너지(수입) · 더 낼 수 있는 카드 · 선천 능력. 누르면 수호자 상태 창 */
     private void resources() {
         Snapshot.SpiritView sv = spirit();
         if (sv == null) return;
-        resShown = true;
+        res.setBackground(theme.paper.sheet(Paper.SHEET, 11)); res.top();
         Table t = new Table(); t.setTouchable(Touchable.enabled);
         t.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.toggleInfo(InfoOverlay.SPIRIT); } });
-        t.add(Ui.label(theme, "에너지", "small", Theme.TEXT_DIM)).padRight(5);
-        t.add(Ui.label(theme, String.valueOf(sv.energy), "headBig", Theme.GOLD)).padRight(4);
-        t.add(Ui.label(theme, "+" + sv.income, "small", Theme.TEXT_DIM)).padRight(14);
         // 카드를 고르는 중이면 더 낼 수 있는 장수, 아니면 이번 턴에 낸 장수
         Matcher m = req != null && !locked && mine() && Io.KIND_CARD.equals(req.ask.kind) ? LEFT.matcher(req.ask.prompt) : null;
         boolean left = m != null && m.find();
-        t.add(Ui.label(theme, left ? "낼 카드" : "낸 카드", "small", Theme.TEXT_DIM)).padRight(5);
-        t.add(Ui.label(theme, left ? m.group(1) : String.valueOf(sv.played.size()), "headBig", Theme.GOLD));
-        t.add(innates(sv)).growX().minWidth(0).padLeft(12);
-        res.add(t).growX().height(RES).pad(0, 6, 0, 6);
+        Table n = new Table(); n.left();
+        amount(n, "act_energy", String.valueOf(sv.energy), "+" + sv.income); n.add().growX();
+        if (growing()) { // 성장 중: 한 턴에 낼 수 있는 장수
+            int most = 0; for (int i = 0; i <= sv.playsRevealed && i < sv.playsSlots.size(); i++) { Matcher d = DIGIT.matcher(sv.playsSlots.get(i)); if (d.find()) most = Math.max(most, Integer.parseInt(d.group())); }
+            amount(n, "act_card", String.valueOf(most), "장씩");
+        } else amount(n, "act_card", left ? m.group(1) : String.valueOf(sv.played.size()), left ? "장 더" : "장 냄");
+        t.add(n).growX().height(50).padLeft(10).padRight(10).row();
+        Table thin = new Table(); thin.setBackground(theme.paper.rule()); t.add(thin).growX().height(1.2f).padLeft(12).padRight(12).row();
+        t.add(innates(sv)).growX().expandY().padLeft(12).padRight(8).padBottom(3);
+        res.add(t).grow();
     }
-    private static final Pattern LEFT = Pattern.compile("남은 사용 횟수 (\\d+)");
+    private void amount(Table t, String image, String value, String unit) {
+        TextureRegion r = theme.image(image);
+        if (r != null) t.add(new Image(r)).size(34).padRight(6);
+        t.add(Ui.label(theme, value, "headBig", Theme.INK)); t.add(Ui.label(theme, unit, "tinyBold", Paper.SOFT)).padLeft(4);
+    }
+    private static final Pattern LEFT = Pattern.compile("남은 사용 횟수 (\\d+)"), DIGIT = Pattern.compile("^\\d+");
+    private static final Color UP = Color.valueOf("2f7a3f"), LEVEL = Color.valueOf("8a4a12");
     /** 선천 능력마다 한 줄: 이름, 지금 단계, 다음 단계까지 모자란 원소. 낼 카드를 올리면 그 카드를 냈을 때로 ("1→2단계") */
     private Table innates(Snapshot.SpiritView sv) {
-        Table t = new Table(); t.right(); List<Snapshot.InnateView> then = sv.innateViews;
+        Table t = new Table(); t.left(); List<Snapshot.InnateView> then = sv.innateViews;
         if (selCard != null && cardIndex(selCard) >= 0) for (Snapshot.CardView c : sv.hand) if (c.id.equals(selCard) && c.innatesIf != null) then = c.innatesIf;
         for (int i = 0; i < then.size(); i++) {
             Snapshot.InnateView iv = then.get(i); int now = sv.innateViews.get(i).levels; boolean up = iv.levels > now;
-            Table row = new Table(); row.right();
-            Label name = Ui.label(theme, iv.name, "tiny", iv.levels > 0 ? Theme.TEXT : Theme.TEXT_DIM); name.setEllipsis(true); name.setAlignment(Align.right);
-            row.add(name).growX().minWidth(0).padRight(6);
-            row.add(Ui.label(theme, (up ? now + "→" : "") + iv.levels + "단계", "tinyBold", up ? Theme.GOOD : iv.levels > 0 ? Theme.HIGHLIGHT : Theme.TEXT_DIM));
+            Table row = new Table(); row.left(); float room = INFO_W - 20;
+            Label name = Ui.label(theme, iv.name, iv.levels > 0 ? "tinyBold" : "tiny", iv.levels > 0 ? Theme.INK : Paper.SOFT); name.setEllipsis(true);
+            Table rest = new Table();
+            if (up || iv.levels > 0) rest.add(Ui.label(theme, (up ? now + "→" : "") + iv.levels + "단계", "tinyBold", up ? UP : LEVEL)).padLeft(5);
             boolean more = iv.levels < iv.req.size();
             if (more) for (String e : iv.lack.get(iv.levels).split(" ")) { // 다음 단계까지: 원소 그림 + 모자란 수
                 String el = e.replaceAll("\\d+$", ""); TextureRegion r = CardView.elementImage(theme, el);
-                if (r != null) row.add(new Image(r)).size(16).padLeft(6);
-                row.add(Ui.label(theme, (r == null ? el : "") + e.substring(el.length()), "tiny", Theme.TEXT)).padLeft(r == null ? 6 : 1);
+                if (r != null) rest.add(new Image(r)).size(17).padLeft(5);
+                rest.add(Ui.label(theme, (r == null ? el : "") + e.substring(el.length()), "tinyBold", Theme.INK)).padLeft(r == null ? 5 : 1);
             }
-            if (more) row.add(Ui.label(theme, "부족", "tiny", Theme.TEXT_DIM)).padLeft(4);
-            t.add(row).growX().height(RES / 2).row();
+            if (more) { Label l = Ui.label(theme, "부족", "tiny", Paper.SOFT); if (name.getPrefWidth() + rest.getPrefWidth() + l.getPrefWidth() + 4 <= room) rest.add(l).padLeft(4); }
+            row.add(name).width(Math.min(name.getPrefWidth() + 1, Math.max(30, room - rest.getPrefWidth()))); row.add(rest);
+            t.add(row).expandX().left().height(Math.min(23, 58f / then.size())).row();
         }
         return t;
     }
@@ -282,37 +291,31 @@ class ActionPanel extends Table {
     private void heading(String text) {
         String t = text == null ? "" : text.trim(); if (t.endsWith(":")) t = t.substring(0, t.length() - 1);
         Label l = Ui.wrap(theme, t, "default", Theme.HIGHLIGHT);
-        body.add(l).width(W - 12).left().pad(4, 6, 6, 6).row();
+        body.add(l).width(W - 24).left().pad(4, 12, 6, 6).row();
     }
 
     private boolean mainCalm, endAsked;
-    /** 이번에 그린 화면에 자원 줄이 있는지 */
-    private boolean resShown;
-    /** 버튼 줄. mainAct 가 null 이면 주 버튼은 잠김 (글만) */
+    /** 버튼들: 위에 되돌리기·추천, 아래에 건너뛰기와 주 버튼. mainAct 가 null 이면 주 버튼은 잠김 (글만) */
     private void buttons(String skip, Runnable skipAct, String main, Runnable mainAct) {
         boolean ask = req != null && !locked && result == null && !req.pause && !GdxIo.KIND_END.equals(req.ask.kind);
         hintBtn.setDisabled(!ask || hints <= 0 && rec == -2 || !mine() && snap != null && snap.current >= 0);
-        bar.add(hintBtn).width(76).growY().padRight(6);
-        bar.add(undoBtn).width(88).growY().padRight(6);
+        Table small = new Table(), large = new Table();
+        small.add(undoBtn).grow().uniformX(); small.add(hintBtn).grow().uniformX().padLeft(12);
+        bar.add(small).growX().height(44).row(); bar.add(large).grow().padTop(6);
         if (skip != null) {
-            TextButton b = Ui.button(theme, endAsked ? skip + " 확정" : skip, rec == -1 || endAsked ? "recommended" : "skip", skipAct);
-            b.getLabel().setWrap(true); b.getLabelCell().width(96);
-            bar.add(b).width(108).growY().padRight(6);
+            TextButton b = Ui.button(theme, endAsked ? skip + " 확정" : skip, rec == -1 || endAsked ? "boardOn" : "board", skipAct);
+            b.getLabel().setWrap(true); b.getLabelCell().width(main == null ? 230 : 84);
+            if (main == null) large.add(b).grow(); else large.add(b).width(96).growY().padRight(10);
         }
         if (main != null) {
-            TextButton b = Ui.button(theme, main, mainCalm ? "default" : "primary", mainAct != null ? mainAct : new Runnable() { public void run() { } });
+            TextButton b = Ui.button(theme, main, mainCalm ? "board" : "boardMain", mainAct != null ? mainAct : new Runnable() { public void run() { } });
             b.setDisabled(mainAct == null);
-            if (mainAct == null || main.length() > 9) Ui.font(b, mainAct == null ? theme.small : theme.head);
-            if (mainAct == null) b.getLabel().setColor(Theme.TEXT_DIM);
+            if (mainAct == null || skip != null || main.length() > 8) Ui.font(b, mainAct == null || skip != null && main.length() > 6 ? theme.headSmall : theme.head);
+            if (mainAct == null) b.getLabel().setColor(b.getStyle().disabledFontColor);
+            else if (b.getLabel().getPrefWidth() > 165) Ui.font(b, theme.head); // 글씨를 크게 했을 때 마름모와 붙지 않게
             b.getLabel().setWrap(true);
-            bar.add(b).grow().minWidth(0); mainBtn = b;
-        } else if (growing() && spirit() != null && !resShown) { // 트랙이 자원 줄 자리를 쓰는 동안: 지금 가진 에너지는 여기에
-            Snapshot.SpiritView sv = spirit(); Table t = new Table();
-            t.add(Ui.label(theme, "지금 에너지", "small", Theme.TEXT_DIM)).padRight(6);
-            t.add(Ui.label(theme, String.valueOf(sv.energy), "headBig", Theme.GOLD)).padRight(4);
-            t.add(Ui.label(theme, "+" + sv.income, "small", Theme.TEXT_DIM));
-            bar.add(t).grow();
-        } else bar.add().grow();
+            large.add(b).grow().minWidth(0); mainBtn = b;
+        }
         mainCalm = false;
     }
 
@@ -320,7 +323,7 @@ class ActionPanel extends Table {
     private void lockedBody() {
         if ("invader".equals(snap.phase)) {
             resources(); body.padTop(4);
-            int from = Math.max(0, feed.size() - (int) ((bodyH - RES - 10) / 40));
+            int from = Math.max(0, feed.size() - (int) ((bodyH - 10) / 40));
             for (int i = from; i < feed.size(); i++) {
                 Object[] f = feed.get(i);
                 Table row = new Table(); row.left();
@@ -331,7 +334,7 @@ class ActionPanel extends Table {
                 row.add(l).growX().minWidth(0);
                 body.add(row).width(W - 20).height(40).row();
             }
-        } else if ("growth".equals(snap.phase)) { tracks(null); peekHand(peekH()); }
+        } else if ("growth".equals(snap.phase)) { resources(); tracks(null); peekHand(peekH()); }
         else { resources(); handBody(false); }
         buttons(null, null, null, null);
     }
@@ -339,11 +342,11 @@ class ActionPanel extends Table {
     private void resultBody() {
         resources();
         Table in = new Table(); in.top().left();
-        NoticePopup.styled(theme, in, result, W - 28, resultTitle);
+        NoticePopup.styled(theme, in, result, W - 44, resultTitle);
         ScrollPane sp = new ScrollPane(in, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
         Label t = Ui.label(theme, resultTitle, "head", null);
-        body.add(t).left().pad(6, 6, 4, 6).row();
-        body.add(sp).width(W - 8).height(bodyH - RES - 52).top().left();
+        body.add(t).left().pad(6, 12, 4, 6).row();
+        body.add(sp).width(W - 24).height(bodyH - 52).top();
         buttons(null, null, "계속", new Runnable() { public void run() { continueResult(); } });
     }
 
@@ -356,15 +359,16 @@ class ActionPanel extends Table {
         boolean t = a != null && Io.KIND_TRACK.equals(a.kind) && a.ids != null && mine();
         energyStrip.setPick(t && a.ids.contains("energy") ? picker(a.ids.indexOf("energy")) : null);
         playsStrip.setPick(t && a.ids.contains("plays") ? picker(a.ids.indexOf("plays")) : null);
-        res.add(energyStrip).width(W - 12).height(34).padTop(6).row();
-        res.add(playsStrip).width(W - 12).height(34).padTop(6).padBottom(6);
+        Table s = new Table(); s.setBackground(theme.paper.sheet(Paper.SHEET, 2)); s.pad(4, 10, 6, 10); // 트랙도 읽는 것이니 얇은 종이 위에
+        s.add(energyStrip).growX().height(32).row(); s.add(playsStrip).growX().height(32).padTop(6);
+        body.add(s).width(W - 12).height(78).padBottom(6).row();
     }
 
     private Runnable picker(final int i) { return new Runnable() { public void run() { pick(i); } }; }
     /** 성장 타일 높이 */
-    private float tileH() { return bodyH > 340 ? 64 : 52; }
+    private float tileH() { return bodyH > 300 ? 58 : 54; }
     /** 성장 중 화면 맨 아래에 내미는 손패 높이. 성장 단계 내내 같아서 카드가 움직이지 않는다 */
-    private float peekH() { return bodyH - 86 - 2 * (tileH() + 6) - 2; }
+    private float peekH() { return bodyH - 84 - 2 * (tileH() + 6) - 2; }
     /** 지금 가진 카드를 보며 고르도록 손패(뒤에는 버린 카드)를 윗부분만 내민다 */
     private void peekHand(float h) {
         List<HandRow.Item> list = peekItems(spirit());
@@ -382,10 +386,10 @@ class ActionPanel extends Table {
     private boolean growing() { return snap != null && "growth".equals(snap.phase); }
 
     private void growth(Io.Ask a) {
-        tracks(a);
+        resources(); tracks(a);
         boolean track = Io.KIND_TRACK.equals(a.kind);
         int n = a.labels.size(), rows = (n + 1) / 2;
-        float room = bodyH - 86, h = tileH();
+        float room = bodyH - 84, h = tileH();
         Table grid = new Table();
         for (int i = 0; i < n; i++) {
             Table t = tile(a, i); tiles.add(t);
@@ -406,7 +410,7 @@ class ActionPanel extends Table {
     private Table tile(Io.Ask a, final int i) {
         boolean on = sel == i;
         Table t = new Table(); t.left();
-        t.setBackground(theme.box(on ? Theme.SELECTED : Theme.PANEL_LIGHT, on ? Theme.HIGHLIGHT : Theme.LINE, 10, on ? 3 : 1.5f));
+        t.setBackground(on ? theme.paper.boardOn() : theme.paper.board());
         for (String part : a.labels.get(i).split(", ")) {
             String s = part.trim();
             String img = s.contains("막기") ? "act_noattack" : s.contains("회수") ? "act_reclaim" : s.startsWith("카드") || s.contains("새 카드") || s.contains("능력") ? "act_card"
@@ -414,15 +418,15 @@ class ActionPanel extends Table {
             TextureRegion r = img == null ? null : theme.image(img);
             Table row = new Table(); row.left();
             if (r != null) row.add(new Image(r)).size(22).padRight(10);
-            Label txt = Ui.label(theme, s.replaceAll(": .*\\(그대로\\) \\+ 매 ", ": ").replace("에너지: 수입 ", "에너지 ").replaceAll("카드 수: (\\d+)장 → (\\d+)장", "카드 수 $1 → $2").replace("꿈조각 놓기(", "꿈조각 · ").replace(")", "").replace("버린 카드 1장 회수", "카드 1장 회수"), "default", null);
+            Label txt = Ui.label(theme, s.replaceAll(": .*\\(그대로\\) \\+ 매 ", ": ").replace("에너지: 수입 ", "에너지 ").replaceAll("카드 수: (\\d+)장 → (\\d+)장", "카드 수 $1 → $2").replace("꿈조각 놓기(", "꿈조각 · ").replace(")", "").replace("버린 카드 1장 회수", "카드 1장 회수"), "defaultBold", Theme.INK);
             float room = (W - 8) / 2 - 24 - (r != null ? 36 : 0);
-            if (txt.getPrefWidth() > room) { txt.setStyle(theme.skin.get("small", Label.LabelStyle.class)); txt.setWrap(true); row.add(txt).width(room).left(); } // 길면 작은 글꼴로 줄바꿈
+            if (txt.getPrefWidth() > room) { txt.setStyle(theme.skin.get("smallBold", Label.LabelStyle.class)); txt.setWrap(true); row.add(txt).width(room).left(); } // 길면 작은 글꼴로 줄바꿈
             else row.add(txt).left();
-            t.add(row).left().height(tileH() > 60 ? 28 : 23).padLeft(14).padRight(6).row();
+            t.add(row).left().height(tileH() > 56 ? 25 : 23).padLeft(14).padRight(6).row();
         }
         if (on || rec == i) {
-            Table c = on ? Ui.chip(theme, "확정", Theme.PRIMARY, Color.WHITE) : Ui.chip(theme, "추천", Theme.HIGHLIGHT, Theme.INK);
-            t.addActor(c); c.pack(); c.setPosition((W - 8) / 2 - c.getWidth() - 7, tileH() < 60 ? tileH() - c.getHeight() - 4 : (tileH() - c.getHeight()) / 2);
+            Table c = on ? Ui.chip(theme, "확정", Paper.GREEN, Paper.CREAM) : Ui.chip(theme, "추천", Paper.AMBER, Paper.CREAM);
+            t.addActor(c); c.pack(); c.setPosition((W - 8) / 2 - c.getWidth() - 7, (tileH() + Paper.THIN - c.getHeight()) / 2);
         }
         t.setTouchable(Touchable.enabled);
         t.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (Ui.clickSound != null) Ui.clickSound.run(); pick(i); } });
@@ -457,8 +461,8 @@ class ActionPanel extends Table {
         boolean has = false; for (HandRow.Item it : list) if (it.card.id.equals(selCard)) has = true;
         if (!has) selCard = null;
         if (list.isEmpty()) { heading("손패가 비었어요"); return; }
-        hand.set(list, live ? selCard : null, W, bodyH - RES - 8);
-        body.add(hand).width(W).height(bodyH - RES - 8).top();
+        hand.set(list, live ? selCard : null, W, bodyH - 8);
+        body.add(hand).width(W).height(bodyH - 8).top();
     }
 
     /** 이 카드를 쓸 수 있는 땅을 지도에 노랗게 (null 이면 지움) */
@@ -473,9 +477,8 @@ class ActionPanel extends Table {
         hintFor(selCard);
         if (!mine()) { buttons(null, null, "다른 수호자의 차례예요", null); return; }
         if (Io.KIND_ORDER.equals(a.kind)) { mainCalm = !endAsked; buttons(null, null, a.skipLabel == null ? null : twiceText(a.skipLabel, "안 쓰기 확정"), a.skipLabel == null ? null : twice()); return; }
-        // 아직 낼 수 있는 카드가 있으면 눈에 덜 띄게. 카드를 냈거나 낼 것이 없으면 한 번에 넘기고, 낼 수 있는데 한 장도 안 냈을 때만 한 번 더 확인
+        // 카드를 냈거나 낼 것이 없으면 한 번에 넘기고, 낼 수 있는데 한 장도 안 냈을 때만 한 번 더 확인
         boolean done = Io.KIND_DONE.equals(a.kind), once = done || !spirit().played.isEmpty();
-        mainCalm = !done && !endAsked;
         buttons(null, null, !done && a.skipLabel == null ? null : once ? "턴 넘기기" : twiceText("턴 넘기기", "턴 넘기기 확정"), done ? quick(0) : once ? quick(-1) : twice());
     }
 
@@ -483,13 +486,16 @@ class ActionPanel extends Table {
     private void land(Io.Ask a) {
         resources();
         float mini = growing() && "꿈조각 놓기".equals(a.previewTitle) ? peekH() : 0; // 성장 중 꿈조각 놓기: 손패도 같이
-        float h = bodyH - RES - 10 - (mini > 0 ? mini + 4 : 0), cw = 0;
+        // 고를 수 있는 땅을 맨 아래에 판지로도 놓는다: 지도 위쪽은 엄지가 닿기 어렵다
+        int lines = Math.min(3, (a.keys.size() + LAND_COLS - 1) / LAND_COLS); float pick = lines * (LAND_H + 6) + 2;
+        if (bodyH - pick - mini < 110) mini = 0;
+        float h = bodyH - 10 - pick - (mini > 0 ? mini + 4 : 0), cw = 0;
         Snapshot.SpiritView sv = spirit(); Snapshot.CardView card = null;
         if (sv != null && a.previewTitle != null) for (Snapshot.CardView c : sv.played) if (c.name.equals(a.previewTitle)) card = c;
         if (card == null && a.previewTitle != null && req.using != null && a.previewTitle.endsWith(req.using.name)) card = req.using; // 선천 능력
         Table row = new Table(); row.left().top();
         if (card != null) {
-            cw = 172; final Snapshot.CardView fc = card;
+            cw = Math.max(124, Math.min(172, Math.round(h * 0.76f))); final Snapshot.CardView fc = card;
             CardView cv = new CardView(theme, card, cw, h, false, false, null, null);
             cv.setTouchable(Touchable.enabled);
             cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.zoomCard(fc); } });
@@ -517,19 +523,44 @@ class ActionPanel extends Table {
             }
             ScrollPane sp = new ScrollPane(rows, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
             right.add(sp).width(rw).growY().top().left().row();
-            right.add(Ui.label(theme, "그 땅을 다시 누르면 확정", "small", Theme.HIGHLIGHT)).left();
+            right.add(Ui.label(theme, "같은 땅을 다시 누르면 확정", "small", Theme.HIGHLIGHT)).left();
             main = place ? "여기에 놓기" : effect ? "여기에 적용" : spread || a.previews == null ? "여기로" : "여기에 쓰기";
         } else {
             int far = 0; for (Snapshot.LandView l : snap.lands) if (l.past && a.keys.contains(l.id)) far++;
-            right.add(Ui.wrap(theme, "노란 땅 " + a.keys.size() + "곳 중 하나를 누르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
+            right.add(Ui.wrap(theme, "지도나 아래에서 땅을 고르세요", "default", Theme.HIGHLIGHT)).width(rw).left().padTop(10);
             if (far > 0) { right.row(); right.add(Ui.wrap(theme, far == a.keys.size() ? "지나온 지역의 땅이에요" : "지나온 지역에도 " + far + "곳. 지도의 노란 칸을 누르면 펼쳐져요", "small", Theme.TEXT_DIM)).width(rw).left().padTop(6); }
             main = null; // 고르기 전에는 버튼을 비워 둔다 (지도에서 누르면 됨)
         }
         row.add(right).width(rw).height(h);
-        body.add(row).width(W - 12).left().row();
+        body.add(row).width(W - 12).padLeft(6).padRight(6).row();
+        landBoards(a, pick);
         if (mini > 0) peekHand(mini);
         String skip = a.skipLabel == null ? null : a.skipLabel.length() > 8 ? "안 쓰기" : a.skipLabel;
         buttons(skip, skip == null ? null : twice(), main, sel >= 0 ? answer(sel) : null);
+    }
+
+    private static final int LAND_COLS = 3; private static final float LAND_H = 46;
+    private ScrollPane landSp;
+    /** 고를 수 있는 땅마다 판지 하나. 지도에서 누르는 것과 똑같이 고르고, 다시 누르면 확정 */
+    private void landBoards(final Io.Ask a, float height) {
+        float at = landSp == null ? 0 : landSp.getScrollY(), w = (W - (a.keys.size() > 3 * LAND_COLS ? 16 : 4)) / LAND_COLS;
+        Table in = new Table(); in.top().left();
+        for (int i = 0; i < a.keys.size(); i++) {
+            final int id = a.keys.get(i); Snapshot.LandView land = null; for (Snapshot.LandView l : snap.lands) if (l.id == id) land = l;
+            Table t = new Table(); t.setBackground(sel == i ? theme.paper.boardOn() : theme.paper.board()); t.pad(0, 8, Paper.THIN, 8);
+            TextureRegion r = land == null ? null : theme.image("terrain_" + Theme.terrainKey(land.terrain));
+            if (r != null) t.add(new Image(r)).size(25, 29).padRight(6);
+            String name = land != null ? land.name : a.names != null ? a.names.get(i) : "땅 " + id;
+            Label l = Ui.label(theme, name, "tinyBold", Theme.INK); l.setEllipsis(true); t.add(l).minWidth(0);
+            if (rec == i) t.add(Ui.chip(theme, "추천", Paper.AMBER, Paper.CREAM)).padLeft(4);
+            t.setTouchable(Touchable.enabled);
+            t.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (!settled()) return; if (Ui.clickSound != null) Ui.clickSound.run(); app.pickLand(id); } });
+            in.add(t).size(w - 6, LAND_H).pad(0, 3, 6, 3);
+            if (i % LAND_COLS == LAND_COLS - 1) in.row();
+        }
+        landSp = new ScrollPane(in, theme.skin, "bar"); landSp.setScrollingDisabled(true, false); landSp.setFadeScrollBars(false);
+        body.add(landSp).width(W - 4).height(height).padTop(4).row();
+        landSp.validate(); landSp.setScrollY(at); landSp.updateVisualScroll();
     }
 
     // ---- 그 밖의 선택지 목록 (이벤트, 피해 나누기 등)
@@ -545,16 +576,16 @@ class ActionPanel extends Table {
         in.add(head).width(W - 28).left().pad(6, 6, 8, 6).row();
         for (int i = 0; i < a.labels.size(); i++) {
             final int n = i;
-            TextButton b = Ui.button(theme, IslandApp.named(Ui.noAdj(a.labels.get(i)), snap), rec == i || sel == i ? "recommended" : "choice", new Runnable() { public void run() { listAt = listSp == null ? 0 : listSp.getScrollY(); pick(n); } });
-            Ui.font(b, theme.normal);
+            TextButton b = Ui.button(theme, IslandApp.named(Ui.noAdj(a.labels.get(i)), snap), rec == i || sel == i ? "boardOn" : "board", new Runnable() { public void run() { listAt = listSp == null ? 0 : listSp.getScrollY(); pick(n); } });
+            Ui.font(b, theme.normalBold);
             b.getLabel().setWrap(true); b.getLabel().setAlignment(Align.left); b.getLabelCell().pad(9, 14, 9, 14);
-            if (sel == i) b.add(Ui.chip(theme, "확정", Theme.PRIMARY, Color.WHITE)).padRight(10);
+            if (sel == i) b.add(Ui.chip(theme, "확정", Paper.GREEN, Paper.CREAM)).padRight(10);
             tiles.add(b);
             in.add(b).width(W - 16).minHeight(50).padBottom(7).row();
         }
         ScrollPane sp = new ScrollPane(in, theme.skin, "bar"); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
         float mini = growing() && a.labels.size() <= 3 ? peekH() : 0; // 성장 중 선택: 손패도 같이
-        body.add(sp).width(W).height(bodyH - RES - 8 - (mini > 0 ? mini + 4 : 0)).row();
+        body.add(sp).width(W).height(bodyH - 8 - (mini > 0 ? mini + 4 : 0)).row();
         listSp = sp; sp.validate(); sp.setScrollY(listAt);
         if (sel >= 0 && Io.KIND_REGION.equals(a.kind)) { Table b = tiles.get(sel); sp.scrollTo(0, b.getY(), 1, b.getHeight()); } // 지도에서 고른 지역의 설명이 보이게
         sp.updateVisualScroll();

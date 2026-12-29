@@ -31,7 +31,7 @@ final class Ui {
         final float panelH;
         Layout(float worldH) {
             compact = worldH < 1080;
-            panelH = compact ? 436 : 494;
+            panelH = compact ? 450 : 524;
         }
     }
 
