@@ -713,7 +713,7 @@ public class MapView extends Actor {
             if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
             else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
             if (calm.contains(l.id)) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
-            if (l.reality) { tear(b, l.id, x, y); }
+            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.3f); tear(b, l.id, x, y); }
             if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
             else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
         }
@@ -724,7 +724,6 @@ public class MapView extends Actor {
             if (alert.contains(id)) part(b, "tile_rim", x, y, TILE, Theme.RAVAGE, 0.3f + 0.7f * pulse);
             if (selectable.contains(id)) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.4f * pulse);
             part(b, "tile_line", x, y, TILE, Color.WHITE, 1);
-            if (l.reality && !picking) part(b, "tile_rim", x, y, TILE * 0.93f, Color.WHITE, flicker());
             if (flash.contains(id)) part(b, "tile_rim", x, y, TILE * 0.9f, Color.WHITE, 0.35f + 0.65f * pulse);
             if (id == recommended) part(b, "tile_rim", x, y, TILE * 0.9f, Color.WHITE, 0.6f + 0.4f * pulse);
             if (id == hover && !selectable.contains(id)) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.6f);
@@ -745,8 +744,9 @@ public class MapView extends Actor {
         TextureRegion r = theme.image(name); if (r == null) return;
         b.setColor(c.r, c.g, c.b, a); float w = R * k * (flip ? -SQ3 : SQ3); b.draw(r, x - w / 2, y - R * k * sy, w, R * k * 2 * sy);
     }
-    /** 현실화된 땅의 안쪽 테두리: 형광등처럼 켜져 있다가 가끔 깜빡인다 */
-    private float flicker() { float t = time % 2.6f; return t < 0.07f || t > 0.16f && t < 0.24f ? 0.15f : 0.95f; }
+    /** 현실화된 땅을 덮는 콘크리트 색의 진하기: 평소에는 없고, 3초마다 한 번 땅 전체가 콘크리트로 바뀌었다 돌아온다 */
+    private float reality() { float t = time % 3f; return t < 0.9f ? 0.92f * (float) Math.pow(Math.sin(Math.PI * t / 0.9f), 2) : 0; }
+    private static final Color REAL = Color.valueOf("5c6068");
     /** 현실화된 땅의 찢어진 모서리. 땅마다 모양이 다르다: 양쪽 / 오른쪽이 크게 / 왼쪽이 크게 (뒤집은 그림) */
     private void tear(Batch b, int id, float x, float y) {
         int v = id % 3; part(b, v == 0 ? "land_reality_1" : "land_reality_2", x, y, TEAR, Color.WHITE, 1, v == 2);
@@ -848,6 +848,10 @@ public class MapView extends Actor {
             Rectangle r = rects.get(l.id);
             if (routed()) plate(l, ox + r.x, oy + r.y, r);
             pieces(l, ox + r.x, oy + r.y, r, true, batch);
+            if (l.reality && routed() && l.id != hover && reality() > 0.01f) { // 검은 틈까지 땅 전체가 콘크리트로. 이름판과 표시판은 그 위에 다시
+                float[] c = centers.get(l.id); sr.setColor(REAL.r, REAL.g, REAL.b, reality()); hex(ox + c[0], oy + c[1], R * 0.955f);
+                plate(l, ox + r.x, oy + r.y, r); if (!calm.contains(l.id) && (l.ravageNext || l.buildNext)) badges(l, ox + c[0], oy + c[1], true, batch);
+            }
         }
         fxShapes(ox, oy);
         sr.end();
