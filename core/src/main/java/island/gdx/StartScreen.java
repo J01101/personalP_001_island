@@ -6,6 +6,9 @@ import java.util.List;
 import java.util.Map;
 
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.Batch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Interpolation;
 import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.Group;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -118,30 +121,38 @@ class StartScreen extends Table {
     private String routeSpirit;
     private void showRoute(boolean first) {
         clear(); withArt();
-        Table body = new Table(); page(body);
-        float w = PAGE;
-        body.add(Ui.label(theme, "새 게임", "big", null)).left().row();
-        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, t, "default", null)).width(w).left().padTop(4).row();
-        body.add(Ui.section(theme, "끝까지 함께할 수호자")).left().padTop(14).row();
         if (routeSpirit == null) routeSpirit = cat.spirits.get(0).id;
+        int at = 0; for (int i = 0; i < cat.spirits.size(); i++) if (cat.spirits.get(i).id.equals(routeSpirit)) at = i;
+        Setup.Catalog.Item me = cat.spirits.get(at);
+        // 위: 고른 수호자 설명 (읽는 종이)
+        float w = PAGE;
+        Table body = new Table(); page(body); body.padBottom(14);
+        body.add(Ui.label(theme, me.name, "big", Theme.spiritColor(at))).left().row();
+        int cut = me.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? me.desc : me.desc.substring(0, cut)).trim();
+        body.add(Ui.wrap(theme, intro.replaceFirst("\\. ?", " · "), "default", null)).width(w).left().padTop(2).row();
+        if (cut >= 0) body.add(Ui.wrap(theme, me.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, t, "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        theme.paper.ink(body);
+        add(body).growX().top().pad(12, 10, 0, 10).row();
+        // 가운데: 그림책처럼 일어서는 초상
+        Portrait p = new Portrait(theme.image("guardian_" + me.id), theme.image("title_bush1")); p.setTouchable(Touchable.disabled);
+        add(p).grow().minHeight(0).row();
+        // 아래: 엄지가 닿는 곳에서 고른다
+        Table picks = new Table(); picks.pad(0, 8, 4, 8);
         for (final Setup.Catalog.Item it : cat.spirits) {
-            Color sc = Theme.spiritColor(cat.spirits.indexOf(it));
-            Table card = new Table();
-            card.setBackground(it.id.equals(routeSpirit) ? theme.paper.boardOn() : theme.paper.board()); card.pad(7, 12, 13, 12);
-            card.add(Ui.label(theme, it.name, "default", sc)).left().expandX().row();
-            // 한 줄 소개는 늘, 고유 규칙은 고른 수호자만
-            int cut = it.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? it.desc : it.desc.substring(0, cut)).trim();
-            card.add(Ui.label(theme, intro.replaceFirst("\\. ?", " · "), "small", null)).left().row();
-            if (cut >= 0 && it.id.equals(routeSpirit)) card.add(Ui.wrap(theme, it.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w - 24).left().padTop(4);
+            Table card = new Table(); card.setBackground(it == me ? theme.paper.boardOn() : theme.paper.board()); card.pad(6, 4, 12, 4);
+            card.add(new Face(theme.image("guardian_" + it.id), it.id)).size(96, 84).row();
+            Label n = Ui.label(theme, it.name, "small", Theme.spiritColor(cat.spirits.indexOf(it))); n.setAlignment(Align.center); n.setEllipsis(true);
+            card.add(n).width(112).row();
+            int dot = it.desc.indexOf('.'); if (dot > 0) card.add(Ui.label(theme, it.desc.substring(0, dot), "small", null));
+            theme.paper.ink(card);
             card.setTouchable(Touchable.enabled);
-            card.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (Ui.clickSound != null) Ui.clickSound.run(); routeSpirit = it.id; showRoute(false); } });
-            body.add(card).width(w).padTop(4).row();
+            card.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (it.id.equals(routeSpirit)) return; if (Ui.clickSound != null) Ui.clickSound.run(); routeSpirit = it.id; showRoute(false); } });
+            picks.add(card).growX().uniformX().pad(2);
         }
-        ScrollPane sc = new ScrollPane(body, theme.skin);
-        sc.setScrollingDisabled(true, false); theme.paper.ink(body); sc.setFadeScrollBars(false);
-        add(sc).growX().expandY().top().minHeight(0).pad(12, 10, 14, 10).row(); // 종이는 내용만큼만: 아래로 책 속 그림이 보인다
+        add(picks).growX().row();
         Table bottom = new Table();
-        if (first) for (Actor a : new Actor[] { sc, bottom }) { a.getColor().a = 0; a.addAction(Actions.fadeIn(0.25f)); }
+        if (first) for (Actor a : new Actor[] { body, picks, bottom }) { a.getColor().a = 0; a.addAction(Actions.fadeIn(0.25f)); }
         bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
@@ -149,6 +160,30 @@ class StartScreen extends Table {
         add(bottom).growX();
         setVisible(true);
         toFront();
+    }
+
+    /** 고른 수호자의 초상: 덤불 뒤에서 접힌 종이가 펴지듯 일어선다. 그림이 없으면 비워 둔다 */
+    private static class Portrait extends Actor {
+        private final TextureRegion art, bush; private float t;
+        Portrait(TextureRegion art, TextureRegion bush) { this.art = art; this.bush = bush; }
+        @Override public void act(float dt) { super.act(dt); t += Math.min(dt, 0.05f); }
+        @Override public void draw(Batch b, float pa) {
+            if (art == null) return;
+            float s = Math.min(getHeight() - 8, Math.min(getWidth() - 24, 520)), up = Interpolation.swingOut.apply(Math.min(1, t / 0.38f)), l = 0.55f + 0.45f * Math.min(1, t / 0.3f);
+            float cx = getX() + getWidth() / 2, y = getY() + 14;
+            b.setColor(l, l, l, pa); b.draw(art, cx - s / 2, y, s, s * up);
+            float bw = Math.max(getWidth(), 900), bh = bw * bush.getRegionHeight() / bush.getRegionWidth();
+            b.setColor(1, 1, 1, pa); b.draw(bush, cx - bw / 2, y - bh * 0.55f, bw, bh);
+        }
+    }
+    /** 고르는 칸의 얼굴: 초상에서 얼굴 둘레만 오린다 (640 그림 안의 가운데와 너비) */
+    private static class Face extends Actor {
+        private final TextureRegion r;
+        Face(TextureRegion art, String id) {
+            int[] c = id.equals("ember") ? new int[] { 262, 180, 400 } : id.equals("mist") ? new int[] { 318, 250, 480 } : id.equals("root") ? new int[] { 318, 200, 420 } : new int[] { 390, 195, 370 };
+            int h = c[2] * 84 / 96; r = art == null ? null : new TextureRegion(art, c[0] - c[2] / 2, Math.max(0, c[1] - h / 2), c[2], h);
+        }
+        @Override public void draw(Batch b, float pa) { if (r == null) return; b.setColor(1, 1, 1, getColor().a * pa); b.draw(r, getX(), getY(), getWidth(), getHeight()); }
     }
 
     /** 판 시작. 맨 처음 하는 판이면 배우며 할지 먼저 묻는다 */

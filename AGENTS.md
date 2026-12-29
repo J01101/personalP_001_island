@@ -93,6 +93,7 @@ GitHub Actions의 "게임 테스트"가 `master`가 바뀔 때마다 길 고르�
 | `title_name`, `title_bush1`, `title_bush2` | 가로 720, 1086, 1086 | 끈에 매달린 제목, 앞을 덮는 덤불 띠 |
 | `title_cover`, `title_strap` | 720x1600, 720x120 | 책 표지와 띠 (`tools/art/title_cover.html`을 찍음) |
 | `title_glow` | 90x200 | 터널 끝의 빛 (불투명) |
+| `guardian_<수호자 id>` | 640x640, 배경 투명 | 새 게임에서 고른 수호자의 초상. 고르는 칸의 얼굴도 여기서 오린다 (`tools/art/guardian.py`) |
 
 - 불투명이라고 적지 않은 그림은 배경이 투명합니다. 지도 위 말은 14~28 크기로 작게 보입니다.
 - 침식의 체력은 지역마다 다르므로 그림에 체력 숫자를 넣지 않습니다.
