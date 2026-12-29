@@ -964,6 +964,8 @@ public class MapView extends Actor {
     private float padX() { return 4; }
     private float badgeH() { return compact ? theme.mapTagSmall.getCapHeight() + 5 : theme.mapBadge.getCapHeight() + 8; }
 
+    /** 그림 없는 표시의 글. 자리가 모자란 땅은 "혼란 1/3"을 보라 바탕의 "1/3"만 */
+    private String word(Tag t) { return terse && t.text.startsWith("혼란 ") ? t.text.substring(3) : t.text; }
     private float tagWidth(Tag t) {
         TextureRegion img = t.img != null ? theme.image(t.img) : null;
         if (img != null) {
@@ -971,7 +973,7 @@ public class MapView extends Actor {
             String b = (terse ? t.count() : t.brief());
             if (b == null) return iconH() + hpWidth(t); gl.setText(tagFont(), b); return iconH() + 1 + gl.width + hpWidth(t);
         }
-        gl.setText(tagFont(), t.text);
+        gl.setText(tagFont(), word(t));
         return gl.width + padX() * 2;
     }
 
@@ -980,14 +982,18 @@ public class MapView extends Actor {
         expanded = zoomLabels || l.id == hover; drawing = l.id;
         boolean hovered = l.id == hover && !zoomLabels;
         float bottom = !hovered && (l.ravageNext || l.buildNext) ? y + r.height / 2 - badgeDrop(badgesOf(l)) + badgeH() + 2 : y;
-        for (float k : ICON_SIZES) { icon = Math.max(14, Math.min(ICON_MAX, R * 0.33f) * k); if (layoutBottom(l, x, y, r) >= bottom && riftFits(l, r)) break; }
-        terse = !hovered && layoutBottom(l, x, y, r) < bottom;
+        terse = false; if (!fit(l, x, y, r, bottom, 14, ICON_SIZES) && !hovered) { terse = true; fit(l, x, y, r, bottom, 11, ICON_SMALL); }
         if (shapes && l.id == hover && !zoomLabels) { // 풀어 쓴 땅: 글이 지형 색에 묻히지 않게 어두운 바탕
             float top = y + r.height - lineH(font()) - 4, low = layoutBottom(l, x, y, r);
             if (low < top) { sr.setColor(0, 0, 0, 0.6f); sr.rect(x, low - 3, r.width, top - low + 3); }
         }
         placeTags(l, x, y, r, shapes, batch);
         expanded = false; terse = false;
+    }
+    /** 표시판과 겹치지 않는 가장 큰 아이콘 크기를 고른다. 다 겹치면 마지막 크기로 두고 false */
+    private boolean fit(LandView l, float x, float y, Rectangle r, float bottom, float least, float[] sizes) {
+        for (float k : sizes) { icon = Math.max(least, Math.min(ICON_MAX, R * 0.33f) * k); if (layoutBottom(l, x, y, r) >= bottom && riftFits(l, r)) return true; }
+        return false;
     }
     /** 침식과 얼룩이 한 줄에 들어가는지 */
     private boolean riftFits(LandView l, Rectangle r) {
@@ -1008,7 +1014,7 @@ public class MapView extends Actor {
         return low[0];
     }
     private float[] lowOut;
-    private static final float[] ICON_SIZES = { 1f, 0.85f, 0.7f };
+    private static final float[] ICON_SIZES = { 1f, 0.85f, 0.7f }, ICON_SMALL = { 0.7f, 0.6f, 0.5f };
     private void placeTags(LandView l, float x, float y, Rectangle r, boolean shapes, Batch batch) {
         float titleH = lineH(font()) + (routed() ? 6 : 4);
         float h = iconH(), gap = compact ? 2 : 4;
@@ -1093,7 +1099,7 @@ public class MapView extends Actor {
             sr.setColor(t.bg); pill(x, py, w, ph);
         } else {
             f.setColor(t.fg);
-            f.draw(batch, t.text, x + padX(), y + h / 2 + f.getCapHeight() / 2);
+            f.draw(batch, word(t), x + padX(), y + h / 2 + f.getCapHeight() / 2);
         }
     }
 

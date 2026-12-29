@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Cell;
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
@@ -23,6 +24,8 @@ class PickPanel extends Table {
     /** 받지 않기를 한 번 눌러 둠 (한 번 더 누르면 확정) */
     private boolean skipArmed; private GdxIo.Request req;
     private final HandRow hand;
+    private final Label guide;
+    private final Cell<ScrollPane> list;
 
     PickPanel(Theme theme, final IslandApp app) {
         this.theme = theme; this.app = app;
@@ -34,9 +37,9 @@ class PickPanel extends Table {
         win.pad(10, 10, 4, 10);
         prompt = Ui.wrap(theme, "", "default", Theme.HIGHLIGHT);
         win.add(prompt).width(Ui.VW - 44).left().row();
-        win.add(Ui.label(theme, "카드를 누르면 크게 보고 골라요.", "dim", null)).left().padTop(2).row();
+        guide = Ui.label(theme, "", "dim", null); win.add(guide).left().padTop(2).row();
         ScrollPane sp = new ScrollPane(cards, theme.skin); sp.setScrollingDisabled(true, false); sp.setFadeScrollBars(false);
-        win.add(sp).maxHeight(Ui.VH * 0.72f).padTop(10).row();
+        list = win.add(sp).padTop(10); win.row();
         hint = Ui.button(theme, "추천 보기", new Runnable() { public void run() { app.showHint(); } });
         skip = Ui.button(theme, "", "skip", new Runnable() { public void run() {
             if (!skipArmed) { skipArmed = true; skipText(); return; }
@@ -80,7 +83,9 @@ class PickPanel extends Table {
             for (Snapshot.CardView x : sv.discard) own |= x.id.equals(c.id);
         }
         boolean tall = getHeight() > 1080;
-        List<HandRow.Item> have = own ? new ArrayList<HandRow.Item>() : ActionPanel.peekItems(sv);
+        boolean swap = sv != null && r.ask.prompt.contains("시작 카드 바꾸기");
+        guide.setText(swap && !own ? "받으면 아래 내 카드 중 1장을 빼요. 안 바꿔도 돼요." : "카드를 누르면 크게 보고 골라요.");
+        List<HandRow.Item> have = own || swap ? new ArrayList<HandRow.Item>() : ActionPanel.peekItems(sv);
         if (!have.isEmpty()) {
             float ph = tall ? 150 : 96;
             hand.peek(have, Ui.VW - 44, ph);
@@ -89,10 +94,15 @@ class PickPanel extends Table {
         }
         prompt.setText(r.ask.prompt.replaceAll(":\\s*$", ""));
         cards.clear(); frames.clear();
+        if (swap) { swap(r, sv, own); setVisible(true); toFront(); return; }
         // 2열로 크게. 여섯 장이 넘으면 3열
         int n = r.ask.cards.size(), perRow = n > 6 ? 3 : Math.min(2, n);
-        float w = (Ui.VW - 44) / perRow - 10, h = n > 6 ? 200 : getHeight() > 1080 ? 290 : 244;
+        float w = (Ui.VW - 44) / perRow - 10, h;
         if (perRow == 1) w = 260;
+        // 손패와 같은 비율로 길게. 네 장까지는 넘기지 않고 다 보이게 줄인다
+        float room = Math.max(Ui.VH * 0.72f, getHeight() - 170 - (have.isEmpty() ? 0 : tall ? 158 : 104)); int rows = (n + perRow - 1) / perRow;
+        list.maxHeight(room);
+        h = Math.max(n > 6 ? 200 : 244, Math.min(w * CardView.TALL, room / Math.min(rows, 2) - 12));
         for (int i = 0; i < n; i++) {
             final int idx = i; final Snapshot.CardView card = r.ask.cards.get(i);
             if (card.was != null) { // 지금 카드 → 바뀐 카드를 한 줄에 하나씩
@@ -111,5 +121,34 @@ class PickPanel extends Table {
         }
         setVisible(true);
         toFront();
+    }
+
+    /** 시작 카드 바꾸기: 두 단계 모두 위에 받을 카드, 아래에 지금 내 카드를 다 펼쳐 무엇과 바꾸는지 보이게 */
+    private void swap(final GdxIo.Request r, Snapshot.SpiritView sv, boolean dropping) {
+        List<Snapshot.CardView> top = new ArrayList<>(), low = new ArrayList<>();
+        if (dropping) { low.addAll(r.ask.cards); for (Snapshot.CardView c : sv.hand) { boolean in = false; for (Snapshot.CardView x : r.ask.cards) in |= x.id.equals(c.id); if (!in) top.add(c); } }
+        else { top.addAll(r.ask.cards); low.addAll(sv.hand); }
+        float all = Ui.VW - 44, room = Math.max(Ui.VH * 0.72f, getHeight() - 170), tw = all / 3 - 8, th = Math.min(tw * CardView.TALL, room * 0.32f);
+        int per = low.size() > 4 ? 3 : 2, rows = Math.max(1, (low.size() + per - 1) / per);
+        float w = (all - 16) / per - 10, h = Math.max(200, Math.min(w * CardView.TALL, (room - th - 82) / Math.min(rows, 2) - 10));
+        list.maxHeight(room);
+        if (dropping) cards.add(Ui.label(theme, "받을 카드", "smallBold", Theme.HIGHLIGHT)).row();
+        grid(top, 3, tw, th, 4, dropping ? null : r, cards);
+        Table own = new Table(); own.setBackground(theme.box(Theme.PANEL, Theme.LINE, 12)); own.pad(4, 6, 4, 6);
+        own.add(Ui.label(theme, dropping ? "이 중에서 뺄 카드를 누르세요" : "지금 내 카드 " + low.size() + "장", "smallBold", Theme.HIGHLIGHT)).left().padLeft(4).row();
+        grid(low, per, w, h, 5, dropping ? r : null, own);
+        cards.add(own).width(all).padTop(6).row();
+    }
+    /** 카드 여러 장. pick 이 있으면 고를 카드, 없으면 크게 보기만 */
+    private void grid(List<Snapshot.CardView> cs, int per, float w, float h, float pad, final GdxIo.Request pick, Table to) {
+        Table g = new Table();
+        for (int i = 0; i < cs.size(); i++) {
+            final int idx = i; final Snapshot.CardView card = cs.get(i);
+            CardView cv = new CardView(theme, card, w, h, false, false, null, null); cv.setTouchable(Touchable.enabled);
+            cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (pick != null) app.openPickCard(pick, idx); else app.zoomCard(card); } });
+            Table f = new Table(); f.add(cv).size(w, h).pad(pad); g.add(f); if (pick != null) frames.add(f);
+            if ((i + 1) % per == 0) g.row();
+        }
+        to.add(g).row();
     }
 }

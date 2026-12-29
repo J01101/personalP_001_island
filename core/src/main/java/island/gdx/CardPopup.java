@@ -48,8 +48,11 @@ class CardPopup extends Table {
     /** actionLabel 이 null 이면 보기만 (버튼 없음). note 는 추천 이유 등 (null 가능). onClose 는 닫힐 때. */
     void open(Snapshot.CardView card, boolean highlight, String actionLabel, Runnable act, String noteText, Runnable closed) {
         slot.clear();
-        slot.add(new CardView(theme, card, 380, 460, highlight, true, null, null)).grow();
-        fillTerms(card, getStage() == null ? Ui.VH : getStage().getHeight(), noteText != null || card.was != null);
+        // 손패와 같은 비율로 길게. 화면이 짧으면 용어 설명 세 줄이 들어갈 만큼 줄인다
+        float screenH = getStage() == null ? Ui.VH : getStage().getHeight(); boolean noted = noteText != null || card.was != null;
+        float h = Math.max(460, Math.min(380 * CardView.TALL, screenH - rest(noted) - TERM_H * 3));
+        slot.add(new CardView(theme, card, 380, h, highlight, true, null, null)).size(380, h);
+        fillTerms(card, screenH - h - rest(noted));
         String change = card.was == null ? "" : card.was.name + "에서 바뀜\n" + String.join(" · ", CardChange.diff(card.was, card));
         String t = noteText == null ? change : change.isEmpty() ? noteText : change + "\n" + noteText;
         noteBox.setVisible(!t.isEmpty());
@@ -62,11 +65,13 @@ class CardPopup extends Table {
     }
 
     private static final float TERM_H = 26;
+    /** 카드와 용어 설명 말고 단추, 추천 이유, 여백이 쓰는 높이 */
+    private static float rest(boolean note) { return 74 + 26 + 20 + (note ? 100 : 40); }
     /** 화면에 남는 높이만큼만. 넘치면 뒤쪽(덜 헷갈리는 말)부터 뺀다 */
-    private void fillTerms(Snapshot.CardView card, float screenH, boolean note) {
+    private void fillTerms(Snapshot.CardView card, float left) {
         terms.clearChildren();
         List<String[]> list = Guide.terms(card, sacredAt);
-        int room = (int) ((screenH - 460 - 74 - 26 - 20 - (note ? 100 : 40)) / TERM_H), n = Math.min(list.size(), Math.max(0, room));
+        int room = (int) (left / TERM_H), n = Math.min(list.size(), Math.max(0, room));
         for (int i = 0; i < n; i++) {
             Label name = Ui.label(theme, list.get(i)[0], "smallBold", Theme.HIGHLIGHT), mean = Ui.label(theme, list.get(i)[1], "small", null);
             mean.setEllipsis(true);
