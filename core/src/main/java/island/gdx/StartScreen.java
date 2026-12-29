@@ -62,7 +62,7 @@ class StartScreen extends Table {
     void showMenu(String resume) {
         resumeInfo = resume;
         clear();
-        // 배경 그림 위에 이름은 위쪽, 버튼은 아래쪽 (배경: tools/art/title_bg.svg)
+        // 배경 그림 위에 이름은 위쪽, 버튼은 아래쪽 (원본을 tools/art/title.py 로 맞춤)
         TextureRegion bg = theme.image("title_bg");
         if (bg != null) {
             Image im = new Image(new TextureRegionDrawable(bg), Scaling.fill);
@@ -102,22 +102,25 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 새 게임 (길 고르기): 고를 것은 수호자뿐
-    private static final String[] ROUTE_LINES = {"재판정에서 토끼굴까지 6칸을 가요. 갈림길에서 다음 칸을 골라요", "전투가 많은 길은 위험하지만 보상이 많고, 적은 길은 안전하지만 덜 강해져요", "전투 지역은 되찾아야 지나가요. 보상과 위협은 처음부터 보여요", "얼룩이 한도를 넘으면 끝나요"};
+    private static final String[] ROUTE_LINES = {"갈림길을 골라 토끼굴까지 6칸을 가요"};
     private String routeSpirit;
     private void showRoute() {
         clear();
         Table body = new Table(); page(body);
         float w = PAGE;
         body.add(Ui.label(theme, "새 게임", "big", null)).left().row();
-        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, "· " + t, "small", null)).width(w).left().padTop(4).row();
-        body.add(Ui.section(theme, "수호자 (1명, 끝까지 함께)")).left().padTop(14).row();
+        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, t, "default", null)).width(w).left().padTop(4).row();
+        body.add(Ui.section(theme, "끝까지 함께할 수호자")).left().padTop(14).row();
         if (routeSpirit == null) routeSpirit = cat.spirits.get(0).id;
         for (final Setup.Catalog.Item it : cat.spirits) {
             Color sc = Theme.spiritColor(cat.spirits.indexOf(it));
             Table card = new Table();
             card.setBackground(it.id.equals(routeSpirit) ? theme.paper.boardOn() : theme.paper.board()); card.pad(7, 12, 13, 12);
             card.add(Ui.label(theme, it.name, "default", sc)).left().expandX().row();
-            card.add(Ui.wrap(theme, it.desc, "small", Theme.TEXT_DIM)).width(w - 24).left();
+            // 한 줄 소개는 늘, 고유 규칙은 고른 수호자만
+            int cut = it.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? it.desc : it.desc.substring(0, cut)).trim();
+            card.add(Ui.label(theme, intro.replaceFirst("\\. ?", " · "), "small", null)).left().row();
+            if (cut >= 0 && it.id.equals(routeSpirit)) card.add(Ui.wrap(theme, it.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w - 24).left().padTop(4);
             card.setTouchable(Touchable.enabled);
             card.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (Ui.clickSound != null) Ui.clickSound.run(); routeSpirit = it.id; showRoute(); } });
             body.add(card).width(w).padTop(4).row();

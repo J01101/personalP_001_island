@@ -83,7 +83,7 @@ class ResultScreen extends Table {
             if (on) { c.setScale(0); c.addAction(Actions.sequence(Actions.delay(0.7f + i * 0.35f), Actions.scaleTo(1.3f, 1.3f, 0.18f), Actions.scaleTo(1, 1, 0.15f))); }
             stars.add(c).size(56).pad(4);
         }
-        body.add(stars).padTop(14).row();
+        if (r.won) body.add(stars).padTop(14).row();
         Table rules = new Table();
         for (String[] sr : r.starRules) {
             boolean ok = sr[1].equals("1");
@@ -99,7 +99,6 @@ class ResultScreen extends Table {
         sb.add(scoreLabel).expandX().right().row();
         String bestLine = r.newBest ? "최고 점수 갱신!" : "최고 점수 " + r.bestScore;
         sb.add(Ui.label(theme, bestLine, "small", r.newBest ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).colspan(2).right().row();
-        for (String b : r.breakdown) sb.add(Ui.label(theme, b, "dim", null)).colspan(2).left().padTop(2).row();
         theme.paper.ink(sb); body.add(sb).width(W).padTop(14).row();
         shownScore = 0; targetScore = r.score;
 

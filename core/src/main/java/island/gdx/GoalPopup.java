@@ -36,20 +36,16 @@ class GoalPopup extends Table {
         }
         if (s.route == null) row("혼란 카드\n모두 모음", "바로 승리", s.terrorLeft + "장 남음", false);
         if (s.holdRounds > 0) row("버티기", s.holdRounds + "라운드까지 버티면 승리", "지금 " + s.round + "라운드", false);
-        line("혼란 " + s.fearCap + "칸이 차면 혼란 카드 1장 (모은 카드 " + s.terrorEarned + "장)" + (s.route != null ? ". 다음 지역에서도 이어져요" : ""));
-        if (s.route != null) {
-            line(s.route.last ? "위 조건을 채우면 완주예요 (지금 " + s.route.round + "라운드째)" : "위는 " + s.route.front + "를 되찾는 조건이에요. 되찾아야 다음 칸으로 가요 (지금 " + s.route.round + "라운드째)");
-            for (String[] l : s.route.legacies) line("유산 · " + l[0] + ": " + l[1]);
-            line("얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배");
-        } else line(s.blightFlipped ? "바랜 얼룩 " + s.blightCap + "칸이 차고 더 생기면 패배" : "얼룩 " + s.blightCap + "칸이 차고 더 생기면 나라가 바래요");
-        win.add(Ui.label(theme, "화면을 누르면 닫혀요", "dim", null)).right().padTop(10);
+        row("지는 조건", s.route != null || s.blightFlipped ? "얼룩이 " + s.blightCap + "칸을 넘기" : "얼룩 카드가 뒤집힌 뒤 얼룩이 다 차기", "지금 " + (s.blightCap - s.blightPool) + "칸", false);
+        line("혼란 " + s.fearCap + "칸마다 혼란 카드 1장. 지금 " + s.terrorEarned + "장 모았어요");
+        if (s.route != null) for (String[] l : s.route.legacies) line("유산 · " + l[0] + ": " + l[1]);
         theme.paper.ink(win);
         setVisible(true); toFront();
     }
 
     private void row(String when, String goal, String left, boolean now) {
         Table t = new Table(); t.setBackground(now ? theme.paper.note() : theme.paper.slip()); t.pad(10, 14, 10, 14);
-        t.add(Ui.label(theme, when, "small", now ? Theme.HIGHLIGHT : Theme.FEAR)).width(96).left();
+        t.add(Ui.label(theme, when, "small", now ? Theme.HIGHLIGHT : when.startsWith("지는") ? Paper.ALARM : Theme.FEAR)).width(96).left();
         Table r = new Table();
         r.add(Ui.label(theme, goal, "default", null)).left().row();
         r.add(Ui.label(theme, left, "small", Theme.TEXT_DIM)).left();

@@ -32,7 +32,7 @@ final class Confirm extends Table {
 
     /** 처음 하는 판을 시작할 때: 말풍선을 보며 할지. 창 바깥을 누르면 시작하지 않는다 */
     static void askLesson(Stage stage, Theme theme, Runnable plain, Runnable lesson) {
-        stage.addActor(new Confirm(theme, "배우며 할까요?", "3라운드 동안 누를 곳을 말풍선으로 알려 줘요. 무엇을 고를지는 자유예요. 이 판만 연습 난이도예요.", "바로 하기", plain, "배우며 하기", lesson));
+        stage.addActor(new Confirm(theme, "배우며 할까요?", "3라운드 동안 누를 곳을 알려 줘요. 이 판만 쉬운 연습 난이도예요.", "바로 하기", plain, "배우며 하기", lesson));
     }
 
     static boolean open(Stage stage) { for (Actor a : stage.getActors()) if (a instanceof Confirm) return true; return false; }

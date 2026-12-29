@@ -2532,7 +2532,7 @@ public class Game {
             case "invader": sb.append("앨리스의 차례\n").append(Tutorial.INVADER); break;
             default: sb.append("준비\n").append(io.visual() ? Tutorial.BOARD_VISUAL : Tutorial.BOARD);
         }
-        sb.append("\n\n").append(Tutorial.SUMMARY);
+        if (!io.visual()) sb.append("\n\n").append(Tutorial.SUMMARY);
         sb.append("\n현재 승리 조건: ").append(winText());
         return io.visual() ? Tutorial.forScreen("help", sb.toString()) : sb.toString();
     }

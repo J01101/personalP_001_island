@@ -12,19 +12,15 @@ public final class Guide {
         LinkedHashMap<String, String> m = new LinkedHashMap<>();
         String[] intro = Tutorial.INTRO.split("\n");
         if (route) { intro[1] = Tutorial.GOAL_ROUTE; intro[2] = Tutorial.LOSS_ROUTE; }
-        m.put("기본 규칙", String.join("\n", intro));
-        m.put("지도", Tutorial.BOARD_VISUAL);
-        m.put("성장", Tutorial.GROWTH);
-        m.put("트랙", Tips.TRACKS_LONG);
-        m.put("카드", Tutorial.PLAY);
-        m.put("능력 해결", Tutorial.FAST + "\n\n" + Tutorial.SLOW);
+        m.put("기본 규칙", String.join("\n", intro) + "\n추천은 한 판에 5번, 되돌리기는 라운드마다 3번");
+        if (route) m.put("길 고르기", s.route.rules);
+        m.put("성장", Tutorial.GROWTH + "\n\n" + Tips.TRACKS_LONG);
+        m.put("카드", Tutorial.PLAY + "\n" + Tutorial.FAST + "\n" + Tutorial.SLOW);
         m.put("침식", Tutorial.INVADER);
         String win = route ? "이면 되찾음" : "이면 승리";
-        m.put("혼란·승리", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n" + (route ? "" : "혼란 카드 " + (s != null ? s.terrorEarned + s.terrorLeft : 9) + "장을 모두 얻으면 즉시 승리\n") + "\n"
+        m.put("혼란", Tips.FEAR_LONG + "\n" + Tips.TERROR_CARD_LONG + "\n" + (route ? "" : "혼란 카드 " + (s != null ? s.terrorEarned + s.terrorLeft : 9) + "장을 모두 얻으면 즉시 승리\n") + "\n"
                 + "1단계: 침식 0" + win + "\n2단계 (혼란 카드 " + at2 + "장): 침식Ⅱ·침식Ⅲ 0" + win + "\n3단계 (혼란 카드 " + at3 + "장): 침식Ⅲ 0" + win);
-        m.put("병정", Tips.BEASTS_LONG);
-        m.put("토큰", Tutorial.TOKENS);
-        m.put("거점", "내 꿈조각이 3개 이상인 땅 = 거점\n'거점:' 줄이 있는 카드를 거점에 쓰면 효과 추가");
+        m.put("지도와 표식", Tutorial.BOARD_VISUAL + "\n거점: 내 꿈조각이 3개 이상인 땅. '거점:' 줄이 있는 카드의 효과가 늘어요\n\n" + Tutorial.TOKENS + "\n\n" + Tips.BEASTS_LONG);
         for (Map.Entry<String, String> e : m.entrySet()) e.setValue(Tutorial.forScreen(e.getKey(), e.getValue()));
         return m;
     }

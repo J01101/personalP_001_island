@@ -531,8 +531,8 @@ public class IslandApp extends ApplicationAdapter {
 
     private void openMenu() {
         menu.clearItems();
-        menu.item("현실 예보", new Runnable() { public void run() { toggleInfo(InfoOverlay.FORECAST); } });
         menu.item("수호자 상태", new Runnable() { public void run() { toggleInfo(InfoOverlay.SPIRIT); } });
+        menu.item("현실 예보", new Runnable() { public void run() { toggleInfo(InfoOverlay.FORECAST); } });
         menu.item("아이콘 설명", new Runnable() { public void run() { mapArea.toggleLegend(snap); } });
         menu.item("도움말", new Runnable() { public void run() { toggleInfo(InfoOverlay.HELP); } });
         menu.item("설정 · 저장", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } });
@@ -927,6 +927,7 @@ public class IslandApp extends ApplicationAdapter {
             notice.showSummary(r.snap.roundSummary, cont);
         } else if (r.recent != null && !r.recent.trim().isEmpty() && (r.pause || r.recent.contains("게임 시작!"))) {
             String head = NoticePopup.titleFor(r.recent);
+            if ("게임 시작".equals(head) && r.snap != null && r.snap.route != null) { notice.showStart(r.snap, NoticePopup.split(r.recent), cont); return; }
             int from = r.recent.indexOf("\n===== " + head + " ====="); // 새 지역 안내에 앞서 고른 보상 글이 섞이지 않게
             notice.show(head, null, NoticePopup.split(from < 0 ? r.recent : r.recent.substring(from + 1)), cont);
         }
