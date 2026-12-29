@@ -13,7 +13,7 @@ stage3=top:coastal:add:explorer:1;top:building:add:explorer:1|지도판마다 �
 token=all:beasts&invaders:beast_strike|병정이 침식을 덮침: 병정과 침식이 함께 있는 땅마다 병정 습격
 
 [event]
-name=깨어나는 감각
+name=당연한 상식
 stage1=top:building:add:explorer:1|지도판마다 침식이 가장 강한 땅에 침식Ⅰ 1
 stage2=top:invaders:upgrade:1|지도판마다 침식이 가장 강한 땅에서 한 단계 격상
 stage3=top:build:upgrade:1|지도판마다 이번 강화 지형에서 한 단계 격상
@@ -50,7 +50,7 @@ stage1=top:build:add:explorer:1|지도판마다 이번 강화 지형 땅 하나�
 stage3=all:build&building:add:explorer:1|이번 강화 지형 중 침식Ⅱ·Ⅲ이 있는 모든 땅에 침식Ⅰ 1
 
 [event]
-name=또렷해지는 기억
+name=또렷해지는 법칙
 stage1=top:building:add:explorer:1|지도판마다 침식Ⅱ·Ⅲ이 있는 땅 하나에 침식Ⅰ 1
 stage2=top:building:upgrade:1|지도판마다 침식Ⅱ·Ⅲ이 있는 땅 하나에서 침식Ⅱ가 침식Ⅲ으로
 token=all:disease&building:remove:disease:1|다과회를 치료함: 침식Ⅱ·Ⅲ이 있는 땅의 다과회 1 제거
