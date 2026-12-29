@@ -27,7 +27,7 @@ import com.badlogic.gdx.utils.Disposable;
  *
  * 이미지 교체: assets/images/ 에 아래 이름의 PNG 를 넣으면 도형 대신 그 이미지를 그린다.
  *   terrain_hill.png, terrain_wetland.png, terrain_grass.png, terrain_forest.png  (땅 배경)
- *   piece_explorer.png, piece_town.png, piece_fort.png, piece_native.png, piece_blight.png, presence_0.png ~ presence_2.png, title_bg.png (처음 화면)
+ *   piece_explorer.png, piece_town.png, piece_fort.png, piece_native.png, piece_blight.png, presence_0.png ~ presence_2.png, title_*.png·jpg (처음 화면)
  *   card_<카드id>.jpg (카드 삽화), card_suits.png, card_wave.png, card_fold.png (카드 틀), el_*.png (원소)
  */
 public final class Theme implements Disposable {
@@ -225,7 +225,7 @@ public final class Theme implements Disposable {
         if (images.containsKey(name)) return images.get(name);
         TextureRegion r = null;
         FileHandle f = Gdx.files.internal("images/" + name + (name.startsWith("card_") && !name.startsWith("card_art") ? ".jpg" : ".png")); // 카드 삽화는 용량을 줄이려고 jpg
-        if (!f.exists()) f = Gdx.files.internal("images/" + name + ".png");
+        if (!f.exists()) f = Gdx.files.internal("images/" + name + (name.startsWith("title_") ? ".jpg" : ".png"));
         if (f.exists()) {
             Texture t = new Texture(f, true);
             t.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
