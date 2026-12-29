@@ -1486,7 +1486,7 @@ public class Game {
                 for (Object x : pending) {
                     Snapshot.CardView v;
                     if (isTool(x)) { CardDef t = (CardDef) x; v = new Snapshot.CardView(); v.id = t.id; v.name = t.name; v.fast = true; v.cost = -1; v.elements = ""; v.text = t.text; v.brief = t.text; }
-                    else if (x instanceof CardDef) v = Snapshot.card((CardDef) x);
+                    else if (x instanceof CardDef) v = Snapshot.card((CardDef) x, s.elems);
                     else {
                         InnateDef in = (InnateDef) x; io.tip("innate", "선천 능력", Tips.INNATE);
                         v = new Snapshot.CardView();
