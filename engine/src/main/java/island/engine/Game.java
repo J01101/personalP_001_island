@@ -3126,6 +3126,7 @@ public class Game {
     static final int BUILD = 0, FORCE = 1, FOCUS = 2;
     /** 이번 라운드의 현실화 kind 가 고른 땅. 없거나 이미 썼으면 null */
     Land realityLand(int kind) { return route == null || route.reality != kind ? null : byId.get(route.realityAt); }
+    boolean reality(Land l) { return route != null && !route.stopped && route.reality >= 0 && route.realityAt == l.id; }
     /** 토끼굴: 정해진 라운드마다 앨리스가 쓸 현실화를 라운드 시작에 정해 알린다 */
     private void announceReality() {
         Route r = route; if (r == null) return; r.reality = -1;

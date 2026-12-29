@@ -71,6 +71,7 @@ GitHub Actions의 "게임 테스트"가 `master`가 바뀔 때마다 길 고르�
 | `card_art_bg` | 256x256 | 카드 그림칸 배경 (불투명) |
 | `el_*` | 64x64 | 원소 |
 | `terrain_hill`, `terrain_wetland`, `terrain_grass`, `terrain_forest` | 333x384 | 체스판, 웅덩이, 정원, 버섯숲 (육각형) |
+| `land_reality_1`, `land_reality_2` | 333x384 | 현실화되는 땅 위에 덧그리는 찢어진 모서리 (투명 바탕, `tools/art/tear.py`로 맞춤) |
 | `title_bg` | 720x1600 | 시작 화면 (불투명, 위에 제목과 아래에 버튼이 겹침) |
 
 - 불투명이라고 적지 않은 그림은 배경이 투명합니다. 지도 위 말은 14~28 크기로 작게 보입니다.

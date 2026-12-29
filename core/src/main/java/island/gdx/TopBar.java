@@ -181,6 +181,7 @@ class TopBar extends Table {
         alertLabel.setColor(doom ? Color.valueOf("ff9a94") : Theme.HIGHLIGHT);
         boolean shown = turning || preview != null || doom;
         String r = !run || s.over ? "" : s.route.note + (s.route.note.isEmpty() || s.route.threat.isEmpty() ? "" : "\n") + s.route.threat;
+        if (r.contains("\n") && !turning && !doom && preview != null && preview.endsWith("개!")) shown = false; // 룰이 두 줄이면 맨 윗줄에도 있는 남은 개수는 빼서 땅 이름을 가리지 않게
         showNotes(r, !s.over && shown);
         prevLevel = s.terrorLevel; prevLeft = s.winLeft; prevPool = s.blightPool; prevFlipped = s.blightFlipped;
         // 침략자 덱이 바닥난 뒤 탐험하면 패배 (버티기 판은 승리) -> 남은 장 수를 늘 보여 주고 2장 이하면 노랑

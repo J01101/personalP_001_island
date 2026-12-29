@@ -1,5 +1,5 @@
 """지도 타일(맞물린 판 조각)의 부품 그림을 만든다 (assets/images/tile_*.png, 333x384).
-tile_mask: 육각형 (흰색, 게임에서 색을 입힘) / tile_rim: 이웃과 함께 쓰는 색 테두리 / tile_line: 테두리의 어두운 윤곽과 안쪽 그늘 / tile_shadow: 책 위의 그림자
+tile_mask: 육각형 (흰색, 게임에서 색을 입힘) / tile_rim: 색 테두리 / tile_line: 테두리의 어두운 윤곽과 안쪽 그늘 / tile_shadow: 책 위의 그림자
 필요: numpy, pillow, scipy"""
 import sys
 import numpy as np
@@ -11,7 +11,7 @@ y, x = np.mgrid[0:h, 0:w] + .5
 u, v = np.abs(x - w / 2) / (h / 2), (y - h / 2) / (h / 2)
 d = np.maximum(u, u * .5 + np.abs(v) * 3 ** .5 / 2) - 3 ** .5 / 2       # 안쪽이 음수, 변까지의 거리 (반지름 = 1)
 px = 2 / h
-RIM = .088
+RIM = .068
 step = lambda e: np.clip(.5 + e / px, 0, 1)
 band = lambda lo, hi: step(d + hi) * step(-lo - d)                       # 변에서 lo..hi 만큼 안쪽
 def save(name, rgb, al):
