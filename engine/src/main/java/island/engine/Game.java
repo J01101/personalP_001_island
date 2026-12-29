@@ -1606,12 +1606,13 @@ public class Game {
                     for (Land x : lands) if (matchesTarget(x, filter) && (!still(x) || filter.equals("blight"))) cand.add(x);
                     if (p[0].equals("all")) { for (Land x : cand) if (usefulFor(rest, x)) apply(rest, s, x); }
                     else {
-                        // 효과가 아무 일도 하지 않는 땅은 후보에서 뺀다 (모두 빠지면 원래 후보 그대로)
+                        // 효과가 아무 일도 하지 않는 땅은 후보에서 뺀다 (모두 빠지면 묻지 않고 없다고 알림)
                         boolean fight = fightPick && rest.startsWith("native_strike"); // 주민이 다 쓰러져 반격도 못 할 땅은 빼고, 안 싸울 수도 있게
                         List<Land> useful = new ArrayList<>(); for (Land x : cand) if (usefulFor(rest, x) && !(fight && !canStrike(x))) useful.add(x);
                         if (fight && useful.isEmpty()) { io.println("  주민이 반격할 수 있는 땅이 없음"); break; }
                         if (!useful.isEmpty()) cand = useful;
                         else if (pickOther && rest.startsWith("skip_")) { io.println("  막을 땅이 더 없음"); break; }
+                        else if (noWaste && !cand.isEmpty()) { io.println("  " + nothingFor(filter, rest)); break; }
                         final String what = rest; Land x;
                         if (io.visual()) { landNoteTitle = Io.EFFECT + effectText(what).replaceAll("(주민|병정|다과회|미로|말다툼|방어|혼란|꿈조각) (\\d+)", "$1 +$2"); landNote = y -> preview(Collections.singletonList(what), y); } // 무슨 효과인지, 그 땅에서 어떻게 되는지
                         if (fight) landSkip = "안 싸우기";
@@ -2412,6 +2413,15 @@ public class Game {
         }
     }
 
+    /** 땅을 고르는 효과를 쓸 곳이 하나도 없을 때의 안내 ("제거할 침식Ⅰ 없음") */
+    private static String nothingFor(String filter, String effect) {
+        String[] p = effect.split(";")[0].trim().split(":");
+        String where = filter.equals("coastal") ? "경계 땅에 " : "";
+        String verb = p[0].equals("remove") ? "제거할" : p[0].equals("destroy") ? "처치할" : p[0].equals("push") ? "밀어낼" : null;
+        if (verb == null) return where + "효과를 쓸 땅이 없음";
+        return where + verb + " " + (p[1].equals("invader") ? "침식Ⅰ/침식Ⅱ" : kindName(p[1])) + " 없음";
+    }
+
     /** 고유 규칙 rootguard: 그 수호자의 꿈조각이 있는 땅은 주민이 받는 피해가 이만큼 줄어든다 */
     private static final int ROOTGUARD = 2;
     /** "내 백성"을 꿈조각이 부서지기 전에 재는지 (예전 저장은 부서진 뒤에 재서 예보와 달랐음) */
@@ -2422,6 +2432,8 @@ public class Game {
     boolean pickOther = true;
     /** 혼란 카드 "주민의 결의"가 반격할 수 있는 땅만 내밀고 안 싸울 수도 있는지 (예전 저장은 아니었음) */
     boolean fightPick = true;
+    /** 혼란 카드·이벤트가 효과를 쓸 땅이 없으면 묻지 않고, 에너지가 모자라면 에너지를 내는 선택지를 못 고르는지 (예전 저장은 헛쓰이거나 공짜로 냈음) */
+    boolean noWaste = true;
     /** 길 고르기에서 침식을 지나온 지역으로 못 옮기는지 (예전 저장은 옮길 수 있었음) */
     boolean keepAhead = true;
     /** 길 고르기의 거래에서 오는 침식을 새 지역에만 놓는지 (예전 저장은 방금 되찾은 지역에도 놓았음) */
@@ -2834,19 +2846,29 @@ public class Game {
         if (e.choices.isEmpty() && e.effect[st] != null) io.println("  (현실 " + (st + 1) + "단계) " + e.text[st]);
         if (!e.choices.isEmpty()) { // 무엇과 무엇 중에 고르는지 카드와 함께 미리 보여 줌
             io.println("  둘 중 하나를 골라요:");
-            for (int i = 0; i < e.choices.size(); i++) io.println("  " + (i == 0 ? "① " : i == 1 ? "② " : "③ ") + e.choices.get(i)[1]);
+            for (int i = 0; i < e.choices.size(); i++) io.println("  " + (i == 0 ? "① " : i == 1 ? "② " : "③ ") + e.choices.get(i)[1] + (canPay(e.choices.get(i)[0]) ? "" : " → 에너지가 모자라 못 고름"));
         }
         if (e.token != null) io.println("  [토큰] " + e.tokenText);
         io.pauseStep("이벤트: " + e.name);
         if (!e.choices.isEmpty()) {
-            List<String> names = new ArrayList<>(); double[] sc = new double[e.choices.size()]; String[] rs = new String[e.choices.size()];
-            for (int i = 0; i < e.choices.size(); i++) { names.add(e.choices.get(i)[1]); sc[i] = Double.parseDouble(e.choices.get(i)[2]); rs[i] = "피해가 덜한 쪽"; }
+            List<String[]> open = new ArrayList<>(); for (String[] x : e.choices) if (canPay(x[0])) open.add(x);
+            List<String> names = new ArrayList<>(); double[] sc = new double[open.size()]; String[] rs = new String[open.size()];
+            for (int i = 0; i < open.size(); i++) { names.add(open.get(i)[1]); sc[i] = Double.parseDouble(open.get(i)[2]); rs[i] = "피해가 덜한 쪽"; }
             int k = io.choose("수호자들이 함께 고르세요:", names, sc, rs);
-            apply(e.choices.get(k)[0], null, null);
+            apply(open.get(k)[0], null, null);
         } else if (e.effect[st] != null) {
             apply(e.effect[st], null, null);
         }
         if (!over && e.token != null) apply(e.token, null, null);
+    }
+
+    /** 이벤트 선택지가 내라는 에너지를 모든 수호자가 갖고 있는지. 에너지를 내지 않는 선택지는 늘 true */
+    private boolean canPay(String effect) {
+        if (!noWaste) return true;
+        int cost = 0;
+        for (String op : effect.split(";")) { String[] p = op.trim().split(":"); if (p[0].equals("energy_all")) cost -= Math.min(0, Integer.parseInt(p[1])); }
+        for (Spirit s : spirits) if (s.energy < cost) return false;
+        return true;
     }
 
     /** 공포 보상: 무작위 3개 중 하나 (판마다 다른 선택지 = 운 요소, 결과는 확정) */
