@@ -78,7 +78,7 @@ class CardView extends Table {
         }
         String body = fit.text, style = fit.style;
         float textH = textHeight(style, body, tw);
-        if (detail && card.conds != null) for (String c : card.conds) textH += height(theme.normalBold, "★ " + c, tw) + 6;
+        if (detail && card.conds != null) for (int i = 0; i < card.conds.size(); i++) textH += height(theme.normalBold, cond(card, i), tw) + 6;
         artH = Math.min(maxArt, room - textH - 6);
         if (artH < 44) artH = 0;
 
@@ -98,8 +98,8 @@ class CardView extends Table {
         add(name).width(tw).left().row();
         Table line = new Table(); line.setBackground(theme.tint(Theme.GOLD));
         add(line).width(tw).height(1.5f).padTop(3).padBottom(3).row();
-        for (String t : body.split("\n")) add(ink(t, limit(t) ? style + "Bold" : style, limit(t) ? LIMIT : Theme.INK)).width(tw).left().row();
-        if (detail && card.conds != null) for (String c : card.conds) add(ink("★ " + c, "defaultBold", LIMIT)).width(tw).left().padTop(6).row();
+        for (String t : body.split("\n")) add(ink(t, limit(t) ? style + "Bold" : style, lineColor(t))).width(tw).left().row();
+        if (detail && card.conds != null) for (int i = 0; i < card.conds.size(); i++) add(ink(cond(card, i), "defaultBold", lineColor(cond(card, i)))).width(tw).left().padTop(6).row();
         add().expandY().row();
         if (els) add(elements(tw)).height(24).left().row();
         else if (card.cost < 0) add(ink(tool(card) ? "유산 · 도구" : "선천 능력", "small", Color.valueOf("7a4f10"))).width(tw).height(24).left().row();
@@ -153,6 +153,14 @@ class CardView extends Table {
     /** 제약 조건 줄 (★ 원소 조건, 거점에서만): 굵게, 갈색으로 */
     private static final Color LIMIT = Color.valueOf("7a4f10");
     private static boolean limit(String line) { return line.startsWith("★") || line.startsWith("거점"); }
+    private static final Color MET = Color.valueOf("1f6b35"); private static final String ON = "★켜짐 ";
+    private static Color lineColor(String line) { return line.startsWith(ON) ? MET : limit(line) ? LIMIT : Theme.INK; }
+    /** 모자란 원소. "" = 채움, null = 셈할 수 없거나 원소 조건이 아님 */
+    private static String lack(Snapshot.CardView c, int i) { return i < c.condLack.size() ? c.condLack.get(i) : null; }
+    /** 크게 보기의 조건 줄 */
+    private static String cond(Snapshot.CardView c, int i) {
+        String l = lack(c, i); return l == null ? "★ " + c.conds.get(i) : l.isEmpty() ? ON + c.conds.get(i) : "★ " + c.conds.get(i) + " (" + l + " 부족)";
+    }
     private float textHeight(String style, String body, float tw) {
         boolean n = style.equals("default"), s = style.equals("small"); float h = 0;
         for (String t : body.split("\n")) h += height(limit(t) ? n ? theme.normalBold : s ? theme.smallBold : theme.tinyBold : n ? theme.normal : s ? theme.small : theme.tiny, t, tw);
@@ -164,10 +172,17 @@ class CardView extends Table {
         String text, style; boolean cut;
         Fit(String t, String s) { text = t; style = s; }
     }
-    /** 짧은 효과를 높이 left 에 맞춘다: 작은 글꼴 → 조건은 "★ 추가 효과"로 → 한 줄로 잇기 → 아주 작은 글꼴 → 뒤 줄 "…" (전문은 한 번 더 누르면) */
+    /** 짧은 효과를 높이 left 에 맞춘다: 작은 글꼴 → 조건은 "★ 추가 효과"(채웠으면 "★켜짐 추가 효과", 모자라면 "★ 체스1 부족")로 → 한 줄로 잇기 → 아주 작은 글꼴 → 뒤 줄 "…" (전문은 한 번 더 누르면) */
     private Fit fit(Snapshot.CardView card, float tw, float left) {
         String main = card.brief == null || card.brief.isEmpty() ? card.text : card.brief, all = main, brief = main;
-        if (card.conds != null && !card.conds.isEmpty()) { for (String c : card.conds) all += "\n★" + c; brief = main + "\n★ 추가 효과"; }
+        if (card.conds != null && !card.conds.isEmpty()) { 
+            String s = "★ 추가 효과";
+            for (int i = 0; i < card.conds.size(); i++) {
+                String l = lack(card, i); all += "\n" + (l != null && l.isEmpty() ? ON : "★") + card.conds.get(i);
+                if (l != null) s = l.isEmpty() ? ON + "추가 효과" : "★ " + l + " 부족";
+            }
+            brief = main + "\n" + s;
+        }
         // 줄을 잇되 조건과 거점은 새 줄에
         String joined = brief.replace("\n★", "\u0001").replace("\n거점", "\u0002").replace("\n또는", " 또는").replace("\n", ", ").replace("\u0001", "\n★").replace("\u0002", "\n거점");
         String[][] tries = {{all, "default"}, {all, "small"}, {brief, "default"}, {brief, "small"}, {joined, "small"}, {joined, "tiny"}};

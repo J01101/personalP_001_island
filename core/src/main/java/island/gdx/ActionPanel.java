@@ -27,7 +27,7 @@ import island.engine.Snapshot;
  * 화면 아래 고정 칸. 모든 선택은 여기서 하고 지도를 덮지 않는다. 높이가 늘 같아서 지도 크기도 바뀌지 않는다.
  *
  *  ┌ 단계 줄    성장 → 카드 → 빠름 → 앨리스 → 느림 (StepLine)
- *  ├ 자원 줄    에너지, 낼 카드, 선천 능력까지 부족한 원소 (성장 때는 트랙 두 줄)
+ *  ├ 자원 줄    에너지, 낼 카드, 선천 능력마다 단계와 다음 단계까지 모자란 원소 (성장 때는 트랙 두 줄)
  *  ├ 버튼 줄    추천, 되돌리기, 건너뛰기, 주 버튼(하나)
  *  └ 본문      성장 타일 / 손패 / 고른 카드 + 땅 결과 / 앨리스의 차례 결과 / 선택지 목록. 카드는 늘 화면 맨 아래
  *
@@ -238,7 +238,7 @@ class ActionPanel extends Table {
         }
     }
 
-    /** 자원 줄: 에너지(수입) · 더 낼 수 있는 카드 · 선천 능력까지 부족한 원소. 누르면 수호자 상태 창 */
+    /** 자원 줄: 에너지(수입) · 더 낼 수 있는 카드 · 선천 능력. 누르면 수호자 상태 창 */
     private void resources() {
         Snapshot.SpiritView sv = spirit();
         if (sv == null) return;
@@ -253,18 +253,30 @@ class ActionPanel extends Table {
         boolean left = m != null && m.find();
         t.add(Ui.label(theme, left ? "낼 카드" : "낸 카드", "small", Theme.TEXT_DIM)).padRight(5);
         t.add(Ui.label(theme, left ? m.group(1) : String.valueOf(sv.played.size()), "headBig", Theme.GOLD));
-        Label in = Ui.label(theme, innateLine(sv), "small", null); in.setEllipsis(true); in.setAlignment(Align.right);
-        t.add(in).growX().minWidth(0).padLeft(12);
+        t.add(innates(sv)).growX().minWidth(0).padLeft(12);
         res.add(t).growX().height(RES).pad(0, 6, 0, 6);
     }
     private static final Pattern LEFT = Pattern.compile("남은 사용 횟수 (\\d+)");
-    /** "여왕의 분노 · 체스1 버섯1 부족" / "여왕의 분노 1단계 · 다음 체스1" */
-    static String innateLine(Snapshot.SpiritView sv) {
-        if (sv.innateViews.isEmpty()) return "";
-        Snapshot.InnateView iv = sv.innateViews.get(0);
-        if (iv.levels >= iv.req.size()) return iv.name + " " + iv.levels + "단계";
-        String lack = iv.lack.get(iv.levels).replace(" ", " · ");
-        return iv.levels == 0 ? iv.name + ": " + lack + " 부족" : iv.name + " " + iv.levels + "단계, 다음 " + lack;
+    /** 선천 능력마다 한 줄: 이름, 지금 단계, 다음 단계까지 모자란 원소. 낼 카드를 올리면 그 카드를 냈을 때로 ("1→2단계") */
+    private Table innates(Snapshot.SpiritView sv) {
+        Table t = new Table(); t.right(); List<Snapshot.InnateView> then = sv.innateViews;
+        if (selCard != null && cardIndex(selCard) >= 0) for (Snapshot.CardView c : sv.hand) if (c.id.equals(selCard) && c.innatesIf != null) then = c.innatesIf;
+        for (int i = 0; i < then.size(); i++) {
+            Snapshot.InnateView iv = then.get(i); int now = sv.innateViews.get(i).levels; boolean up = iv.levels > now;
+            Table row = new Table(); row.right();
+            Label name = Ui.label(theme, iv.name, "tiny", iv.levels > 0 ? Theme.TEXT : Theme.TEXT_DIM); name.setEllipsis(true); name.setAlignment(Align.right);
+            row.add(name).growX().minWidth(0).padRight(6);
+            row.add(Ui.label(theme, (up ? now + "→" : "") + iv.levels + "단계", "tinyBold", up ? Theme.GOOD : iv.levels > 0 ? Theme.HIGHLIGHT : Theme.TEXT_DIM));
+            boolean more = iv.levels < iv.req.size();
+            if (more) for (String e : iv.lack.get(iv.levels).split(" ")) { // 다음 단계까지: 원소 그림 + 모자란 수
+                String el = e.replaceAll("\\d+$", ""); TextureRegion r = CardView.elementImage(theme, el);
+                if (r != null) row.add(new Image(r)).size(16).padLeft(6);
+                row.add(Ui.label(theme, (r == null ? el : "") + e.substring(el.length()), "tiny", Theme.TEXT)).padLeft(r == null ? 6 : 1);
+            }
+            if (more) row.add(Ui.label(theme, "부족", "tiny", Theme.TEXT_DIM)).padLeft(4);
+            t.add(row).growX().height(RES / 2).row();
+        }
+        return t;
     }
 
     private void heading(String text) {

@@ -46,6 +46,10 @@ public final class Snapshot {
         }
         /** 추가 조건 (원소 강화 등) 한 줄씩. 없으면 빈 목록 */
         public List<String> conds = new ArrayList<>();
+        /** conds 와 같은 순서: 지금 내면(이미 냈으면 지금) 모자란 원소. "" = 채움, null = 원소 조건이 아님. 원소를 셈할 수 없는 자리(카드 고르기 창 등)면 빈 목록 */
+        public List<String> condLack = new ArrayList<>();
+        /** 손패의 카드: 지금 내면 선천 능력이 어떻게 되는지 (SpiritView.innateViews 와 같은 순서). 그 밖에는 null */
+        public List<InnateView> innatesIf;
         /** 이 카드로 바뀌기 전의 카드 (강화, 대표 카드 바꾸기를 고를 때만) */
         public CardView was;
     }
@@ -202,25 +206,41 @@ public final class Snapshot {
             for (TrackSlot t : sp.def.playsTrack) v.playsSlots.add(t.toString());
             v.energyRevealed = sp.energyRevealed; v.playsRevealed = sp.playsRevealed;
             v.elements = Data.elemText(sp.elems);
-            for (CardDef c : sp.hand) v.hand.add(card(c));
-            for (CardDef c : sp.played) v.played.add(card(c));
-            for (InnateDef in : sp.def.innates) {
-                InnateView iv = new InnateView();
-                iv.name = in.name; iv.fast = in.fast; iv.levels = g.innateLevels(sp, in);
-                for (int i = 0; i < in.req.size(); i++) {
-                    iv.req.add(Data.elemText(in.req.get(i))); iv.effect.add(in.text.get(i));
-                    List<String> lack = new ArrayList<>();
-                    for (Map.Entry<String, Integer> e : in.req.get(i).entrySet()) { int have = sp.elems.getOrDefault(e.getKey(), 0); if (have < e.getValue()) lack.add(e.getKey() + (e.getValue() - have)); }
-                    iv.lack.add(String.join(" ", lack));
-                }
-                v.innateViews.add(iv);
+            for (CardDef c : sp.hand) {
+                Map<String, Integer> with = new LinkedHashMap<>(sp.elems);
+                for (Map.Entry<String, Integer> e : c.elements.entrySet()) with.merge(e.getKey(), e.getValue(), Integer::sum);
+                CardView cv = card(c, with); cv.innatesIf = new ArrayList<>();
+                for (InnateDef in : sp.def.innates) cv.innatesIf.add(innate(in, with));
+                v.hand.add(cv);
             }
+            for (CardDef c : sp.played) v.played.add(card(c, sp.elems));
+            for (InnateDef in : sp.def.innates) v.innateViews.add(innate(in, sp.elems));
             for (CardDef c : sp.discard) v.discard.add(card(c));
             s.spirits.add(v);
         }
         return s;
     }
     private static GhostView ghost(String terrain, int row, int col) { GhostView v = new GhostView(); v.terrain = terrain; v.row = row; v.col = col; return v; }
+    private static InnateView innate(InnateDef in, Map<String, Integer> have) {
+        InnateView v = new InnateView(); v.name = in.name; v.fast = in.fast;
+        for (int i = 0; i < in.req.size(); i++) {
+            v.req.add(Data.elemText(in.req.get(i))); v.effect.add(in.text.get(i)); v.lack.add(lack(in.req.get(i), have));
+            if (v.levels == i && v.lack.get(i).isEmpty()) v.levels++;
+        }
+        return v;
+    }
+    /** 모자란 원소 ("체스1 버섯1"). 다 채웠으면 "" */
+    private static String lack(Map<String, Integer> req, Map<String, Integer> have) {
+        List<String> out = new ArrayList<>();
+        for (Map.Entry<String, Integer> e : req.entrySet()) { int n = e.getValue() - have.getOrDefault(e.getKey(), 0); if (n > 0) out.add(e.getKey() + n); }
+        return String.join(" ", out);
+    }
+    /** have: 이 카드를 낸 뒤의 원소 합계. ★ 조건을 채웠는지까지 적는다 */
+    static CardView card(CardDef c, Map<String, Integer> have) {
+        CardView v = card(c);
+        for (String[] bn : c.bonuses) if (v.condLack.size() < v.conds.size()) v.condLack.add(bn[0].equals("동료") ? null : lack(Data.elements(bn[0]), have));
+        return v;
+    }
     static CardView card(CardDef c) {
         CardView v = new CardView();
         v.id = c.id; v.name = c.name; v.text = c.text; v.cost = c.cost; v.fast = c.fast;
