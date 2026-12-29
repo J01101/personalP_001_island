@@ -393,7 +393,7 @@ public class Game {
         sb.append("##################################");
         io.println(sb.toString());
         // 화면용 정리 (라운드 결과 창이 칸으로 그림)
-        summaryData = "round=" + round + ";killed=" + killed + ";kp=" + String.join(", ", kp) + ";invFrom=" + rInvadersStart + ";invTo=" + inv
+        summaryData = "round=" + roundShown + ";killed=" + killed + ";kp=" + String.join(", ", kp) + ";invFrom=" + rInvadersStart + ";invTo=" + inv
                 + ";blight=" + rBlight + ";prevented=" + rPrevented + ";bUsed=" + (blightCap - blightPool) + ";bCap=" + blightCap
                 + ";natLost=" + rNativesLost + ";preLost=" + rPresenceLost + ";fear=" + rFear + ";terror=" + rTerror + ";fearLeft=" + (fearCap - fear)
                 + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + (route != null ? "" : ";rounds=" + roundsLeft) + (mid ? ";region=1" : "") + (done ? ";done=" + route.front().name : "") + (holdRounds > 0 ? ";hold=1" : "");
@@ -403,9 +403,11 @@ public class Game {
     int holdRounds;
     /** 라운드 결과 창용 값 ("키=값;..."), 결과를 보여 주는 동안만 */
     String summaryData;
+    /** 화면에 보이는 라운드 수. 길 고르기는 지역마다 1부터 (위 막대, 지역 룰의 홀수·짝수 라운드와 같은 수) */
+    int roundShown;
     void showBoard() {
         io.println("");
-        if (io.visual()) { io.println("===== 라운드 " + round + " ====="); if (inRule(Route.MUSHROOM)) io.println("거대 버섯: [" + route.mushroom + "] " + byId.get(route.mushroom).def.name); return; }
+        if (io.visual()) { io.println("===== 라운드 " + round + (route == null ? "" : " · 이 지역 " + route.roundIn(round) + "라운드") + " ====="); if (inRule(Route.MUSHROOM)) io.println("거대 버섯: [" + route.mushroom + "] " + byId.get(route.mushroom).def.name); return; }
         io.println("=============== 라운드 " + round + " ===============");
         io.println(String.format("혼란 %d/%d | 혼란 단계 %d (획득한 혼란카드 %d, 남은 %d) | 얼룩 더미 %d",
                 fear, fearCap, terrorLevel(), terrorEarned, terrorDeck.size(), blightPool));
@@ -808,8 +810,8 @@ public class Game {
             phase = "board";
             if (route != null && round > 1 && !route.atCenter() && (route.cleared || winGoalLeft() == 0)) nextRegion();
             if (over) break;
-            startRoundStats(); announceReality();
-            phaseFx(true, "라운드 " + round, (aliceRests() ? "이번 공격: 없음\n이번 강화: 없음" : "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)))
+            roundShown = route == null ? round : route.roundIn(round); startRoundStats(); announceReality();
+            phaseFx(true, "라운드 " + roundShown, (aliceRests() ? "이번 공격: 없음\n이번 강화: 없음" : "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)))
                     + (roundNote().isEmpty() ? "" : "\n" + roundNote()));
             showBoard();
             tut("board", Tutorial.BOARD);

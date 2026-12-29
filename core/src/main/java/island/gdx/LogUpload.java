@@ -46,13 +46,19 @@ public final class LogUpload {
     }
     void forget() { LocalStore.delete(TOKEN); failed = false; note = "토큰을 지웠어요"; }
 
+    /** 업데이트 전에 시작해 예전 규칙으로 이어 둔 판이면 그렇다고 (빌드 날짜만으로는 알 수 없음) */
+    private static String oldRules(PlayRecord r) {
+        String at = r == null ? null : r.specMap().get("rules");
+        return at == null || Integer.parseInt(at) >= GameSpec.RULES ? "" : "\n규칙: " + at + " (지금은 " + GameSpec.RULES + "). 업데이트 전에 시작해 예전 규칙으로 이어 둔 판";
+    }
+
     void send(String text, final Runnable after) {
         if (text == null) { note = "올릴 기록이 아직 없어요"; return; }
         String token = LocalStore.read(TOKEN); if (token == null) return;
         List<PlayRecord> l = PlayRecord.readAll(text); PlayRecord r = l.isEmpty() ? null : l.get(l.size() - 1);
         String path = path(r), title = r == null ? "판 기록" : r.line();
         busy = true; note = null;
-        IslandApp.logNet.put(REPO, path, token, "플레이 기록: " + title, title + "\n빌드: " + IslandApp.logNet.build() + "\n\n" + text, new Reply() { @Override public void done(final String s) {
+        IslandApp.logNet.put(REPO, path, token, "플레이 기록: " + title, title + "\n빌드: " + IslandApp.logNet.build() + oldRules(r) + "\n\n" + text, new Reply() { @Override public void done(final String s) {
             later(new Runnable() { @Override public void run() { busy = false; result(s); after.run(); } });
         } });
     }

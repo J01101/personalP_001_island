@@ -57,6 +57,7 @@ final class ReplayMain {
             Game g = PlayRecord.build(data, io, r.spec.replace(';', '\n'), r.campaignSave());
             boolean end = true;
             try { g.run(); } catch (PlayRecord.ReplayIo.End e) { end = false; }
+            catch (RuntimeException e) { end = false; io.mismatches++; } // 답이 어긋난 채 두다 난 오류 (폰의 판을 PC 무작위로 먼저 둘 때)
             PlayRecord again = PlayRecord.of(r.when, r.spec.replace(';', '\n'), r.campaignSave(), null, g);
             ended = end; mismatches = io.mismatches; round = g.round; result = again.result;
             same = end && again.result.equals(r.result) && again.rounds.equals(r.rounds);

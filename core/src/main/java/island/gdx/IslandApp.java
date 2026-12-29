@@ -382,7 +382,7 @@ public class IslandApp extends ApplicationAdapter {
         if (s != null && s.spec != null) s.info = resumeText(s);
         return s;
     }
-    private String resumeText(SaveStore.Saved s) { return (s.spec.campaignRegion.isEmpty() ? "" : "캠페인 ") + titleFor(s.spec) + (s.info.isEmpty() ? "" : " · " + s.info); }
+    private String resumeText(SaveStore.Saved s) { return (s.spec.campaignRegion.isEmpty() ? "" : "캠페인 ") + titleFor(s.spec) + (s.info.isEmpty() ? "" : " · " + s.info) + (s.spec.rules < GameSpec.RULES ? " · 업데이트 전 규칙" : ""); }
 
     /** 불러오기: 슬롯을 이어하기 저장으로 복사한 뒤 이어하기와 같은 길로 재생. 캠페인 판은 저장한 때의 캠페인에서만 똑같이 재생되므로 캠페인도 그때로 되돌린다 */
     private void loadSlot(int i) {
