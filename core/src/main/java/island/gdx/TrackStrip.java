@@ -26,6 +26,8 @@ public class TrackStrip extends Widget {
     private List<String> slots = new ArrayList<>();
     private int revealed; private Color presence = Color.WHITE;
     /** 존재를 가져올 트랙을 고를 때: 다음 칸이 깜빡이고 누를 수 있다 */
+    /** 얇은 종이 위에 놓였는가 (아래 조작부). 아니면 어두운 바탕 */
+    boolean paper;
     private Runnable onPick, onInfo; private float time;
 
     public TrackStrip(Theme theme, String title, Color color) {
@@ -57,7 +59,7 @@ public class TrackStrip extends Widget {
         Color old = batch.getColor().cpy();
         BitmapFont f = theme.normal;
         float x = getX(), y = getY(), h = getHeight();
-        f.setColor(Theme.TEXT_DIM);
+        f.setColor(paper ? Theme.INK : Theme.TEXT_DIM);
         f.draw(batch, title, x, y + h / 2 + f.getCapHeight() / 2, TITLE_W - 4, Align.left, false);
         int n = slots.size();
         if (n > 0) {
@@ -70,7 +72,7 @@ public class TrackStrip extends Widget {
                     batch.setColor(1f, 0.85f, 0.29f, a * parentAlpha);
                     batch.draw(theme.whiteRegion(), sx - 3, y - 3, w + 6, h + 6);
                 }
-                if (now) { batch.setColor(Color.WHITE); batch.draw(theme.whiteRegion(), sx - 2, y - 2, w + 4, h + 4); }
+                if (now) { batch.setColor(paper ? Theme.INK : Color.WHITE); batch.draw(theme.whiteRegion(), sx - 2, y - 2, w + 4, h + 4); }
                 if (!open) { batch.setColor(Theme.LINE); batch.draw(theme.whiteRegion(), sx - 1, y - 1, w + 2, h + 2); }
                 Color c = open ? color : Theme.PANEL_LIGHT;
                 batch.setColor(c.r, c.g, c.b, parentAlpha);

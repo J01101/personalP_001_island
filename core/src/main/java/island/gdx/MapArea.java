@@ -35,9 +35,9 @@ class MapArea extends Table {
         st.add(map); st.add(title);
         // 지도 위쪽: 앨리스의 다음 행동 띠, 그 아래 전환점 알림
         column.top(); column.setTouchable(Touchable.childrenOnly);
-        column.add(bar.threat).growX().height(44).pad(9, 10, 0, 10).row();
-        column.add(bar.notes).pad(0, 10, 0, 10).row();
-        map.setInsets(6, 58);
+        column.add(bar.threat).width(Ui.VW - 56).height(92).pad(0, 30, 0, 26).left().row();
+        column.add(bar.notes).growX().pad(0, 26, 0, 10).row();
+        map.setInsets(14, compact ? 78 : 94); // 짧은 화면: 책 위쪽 장식은 책갈피 밑으로 들어가도 된다
         st.add(column);
         st.add(legendLayer(theme));
         add(st).grow().minHeight(0).minWidth(0).row();

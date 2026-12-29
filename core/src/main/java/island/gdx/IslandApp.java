@@ -446,6 +446,7 @@ public class IslandApp extends ApplicationAdapter {
         root.add(mapStack).grow().minHeight(0).minWidth(0).row();
         panel = new ActionPanel(theme, this, lay);
         root.add(panel).growX().height(lay.panelH);
+        topBar.toFront(); // 책갈피가 목표 종이 밑에 끼워지게
 
         tension = new TensionOverlay(theme); stage.addActor(tension); mapArea.below(tension.box);
         tension.listener = new TensionOverlay.Listener() { public void raised(int level) { sfx.play("warn"); sfx.vibrate(level == 2 ? 250 : 120); } };

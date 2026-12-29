@@ -90,7 +90,7 @@ public final class Theme implements Disposable {
     /** 본문과 같은 크기의 굵은 글꼴: 카드의 제약 조건 (범위·대상, ★ 조건, 거점) */
     public final BitmapFont tinyBold, smallBold, normalBold;
     /** 제목용 명조: 목표·땅 이름·카드 이름·주 버튼 / 처음 화면 게임 이름 */
-    public final BitmapFont head, headBig, title;
+    public final BitmapFont headSmall, head, headBig, title;
     /** 지도 위 글자: 굵은 글꼴 + 어두운 테두리 (색 바탕 위에서도 읽히게) */
     public final BitmapFont mapTitle, mapTag, mapTagSmall, mapBadge, mapFx, mapHp;
     public final Skin skin = new Skin();
@@ -101,6 +101,8 @@ public final class Theme implements Disposable {
     private final Map<String, TextureRegion> images = new HashMap<>();
 
     private final float scale;
+    /** 종이, 책갈피, 판지 버튼, 책 표지 */
+    final Paper paper;
 
     /** scale: 실제 화면 픽셀 / 논리 픽셀. 글꼴을 scale 배 크기로 만들고 1/scale 로 줄여 그려 선명하게 한다. */
     public Theme(float scale, float textScale) {
@@ -109,7 +111,8 @@ public final class Theme implements Disposable {
         generator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/NotoSansKR-Medium.ttf"));
         bold = new FreeTypeFontGenerator(Gdx.files.internal("fonts/NotoSansKR-Bold.ttf"));
         serif = new FreeTypeFontGenerator(Gdx.files.internal("fonts/Hahmlet-Bold.ttf"));
-        head = font(serif, 23, 0); headBig = font(serif, 29, 0); title = font(serif, 72, 0);
+        paper = new Paper(this, scale);
+        headSmall = font(serif, 19, 0); head = font(serif, 23, 0); headBig = font(serif, 29, 0); title = font(serif, 72, 0);
         tiny = font(generator, 16, 0); small = font(generator, 18, 0); normal = font(generator, 21, 0); big = font(serif, 27, 0);
         tinyBold = font(bold, 16, 0); smallBold = font(bold, 18, 0); normalBold = font(bold, 21, 0);
         mapTitle = font(bold, 16, 1.5f); mapTag = font(bold, 16, 1.5f); mapTagSmall = font(bold, 14, 1.2f); mapHp = font(bold, 14, 0);
@@ -138,6 +141,10 @@ public final class Theme implements Disposable {
         skin.add("menu", button(head, "251b3a", "362a50", "40297a", GOLD));
         // 화면에 하나뿐인 큰 버튼
         skin.add("primary", button(headBig, "6d49c2", "7c58d2", "553699", null));
+        // 플레이 화면의 판지 버튼: 보통 / 고른 것 / 주 버튼
+        skin.add("board", paper.button(headSmall, Paper.SHEET, null, Paper.THIN));
+        skin.add("boardOn", paper.button(headSmall, Paper.YELLOW, null, Paper.THIN));
+        skin.add("boardMain", paper.button(headBig, Paper.SHEET, Paper.GREEN, Paper.THICK));
         // 스크롤 막대: 1px 이 아니라 눈에 보이는 두께 + 바탕 홈
         ScrollPane.ScrollPaneStyle sp = new ScrollPane.ScrollPaneStyle();
         sp.vScrollKnob = sized(tint("75639c"), 7); sp.vScroll = sized(tint("080510"), 7);
@@ -238,7 +245,7 @@ public final class Theme implements Disposable {
     }
 
     @Override public void dispose() {
-        skin.dispose();
+        skin.dispose(); paper.dispose(); headSmall.dispose();
         for (Texture t : corners.values()) t.dispose();
         head.dispose(); headBig.dispose(); title.dispose(); serif.dispose();
         tiny.dispose(); small.dispose(); normal.dispose(); big.dispose();

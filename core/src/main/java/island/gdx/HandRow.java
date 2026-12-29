@@ -77,7 +77,7 @@ class HandRow extends WidgetGroup {
         this.theme = theme; listener = l;
         setTouchable(Touchable.enabled);
         addListener(touch);
-        foot.setBackground(theme.box(Theme.PRIMARY, Theme.HIGHLIGHT, 10, 2)); foot.setTouchable(Touchable.disabled);
+        foot.setBackground(theme.box(Paper.GREEN, Theme.HIGHLIGHT, 10, 2)); foot.setTouchable(Touchable.disabled);
         footText = Ui.label(theme, "", "small", Color.WHITE); foot.add(footText).expand().bottom().padBottom(3);
         pileText = Ui.label(theme, "", "tiny", Theme.TEXT_DIM); pileText.setTouchable(Touchable.disabled);
     }

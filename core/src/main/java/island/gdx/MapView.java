@@ -559,7 +559,7 @@ public class MapView extends Actor {
         gl.setText(f, "확정");
         float w = gl.width + 18, h = gl.height + 14, cx = Math.max(getX() + w / 2 + 4, Math.min(getX() + getWidth() - w / 2 - 4, x)), cy = y - R * 0.3f;
         batch.setColor(Theme.HIGHLIGHT); batch.draw(theme.whiteRegion(), cx - w / 2 - 2, cy - h / 2 - 2, w + 4, h + 4);
-        batch.setColor(Theme.PRIMARY); batch.draw(theme.whiteRegion(), cx - w / 2, cy - h / 2, w, h);
+        batch.setColor(Paper.GREEN); batch.draw(theme.whiteRegion(), cx - w / 2, cy - h / 2, w, h);
         batch.setColor(Color.WHITE);
         f.setColor(Color.WHITE);
         f.draw(batch, "확정", cx - gl.width / 2, cy + gl.height / 2);
