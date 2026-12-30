@@ -139,7 +139,7 @@ public final class Snapshot {
     /** 이 라운드까지 버티면 승리 (미친 다과회). 0 = 그런 규칙 없음 */
     public int holdRounds;
     /** 지금 승리 조건에서 남은 것 (예: 요새 1개) */
-    public String winGoal = ""; public int winLeft;
+    public String winGoal = ""; public int winLeft; /** 혼란 단계가 올라도 승리 조건이 그대로인 곳 (토끼굴) */ public boolean goalFixed;
     /** 승리 사다리: 공포 단계 1~3 의 승리 목표 남은 개수, 그 단계가 되는 공포 카드 장수 */
     public int[] stageGoal = new int[3], stageAt = new int[3];
     /** 성지가 되는 존재 개수 */
@@ -165,7 +165,7 @@ public final class Snapshot {
         if (g.blightCard != null && g.blightFlipped) s.blightName = g.blightCard.name;
         s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size(); s.holdRounds = g.holdRounds;
-        s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft();
+        s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft(); s.goalFixed = g.goalFixed();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
         s.fearScare = g.c("fear_scare"); s.stackLimit = g.rule("loss_buildings"); s.foeHp = g.hpArr(); s.sacredAt = g.c("sacred_at"); s.stageAt[1] = g.c("terror_level2_at"); s.stageAt[2] = g.c("terror_level3_at");
         if (g.route != null) s.route = route(g);
@@ -190,14 +190,14 @@ public final class Snapshot {
             if (ahead != null && ahead[1] > 0) {
                 s.ravageBlights += (v.ravageSpread ? 2 : 1) + (g.hitsTwice(l) ? 1 : 0);
                 v.ravageDream = new int[l.presence.length];
-                for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.special(sp, "relight") && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
+                for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.relights(sp) && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
             }
             v.ravageSafe = l.skipRavage || l.invaders() == 0 || ahead != null && ahead[1] == 0;
             s.lands.add(v);
         }
         for (Spirit sp : g.spirits) {
             SpiritView v = new SpiritView();
-            v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + sp.def.specialText;
+            v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + (g.newSpecials ? sp.def.specialText : sp.def.oldSpecialText);
             v.idx = sp.idx; v.name = sp.def.name;
             v.energy = sp.energy; v.income = sp.income(); v.plays = sp.plays();
             int on = 0; for (Land l : g.lands) on += l.presence[sp.idx];

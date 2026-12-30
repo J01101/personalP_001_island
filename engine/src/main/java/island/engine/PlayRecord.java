@@ -140,7 +140,7 @@ public final class PlayRecord {
         Random rnd = Dice.of(Long.parseLong(m.getOrDefault("seed", "0")));
         int rules = Integer.parseInt(m.getOrDefault("rules", "1")); boolean pass = rules >= 2;
         Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));
-        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4; g.stackSplit = rules >= 5; g.startSkip = rules >= 6; g.stayable = rules >= 9; g.pastStill = rules >= 13; g.reclaimPlayed = rules >= 8; g.wardFirst = rules >= 10; g.lateDelay = rules >= 11; g.threatFirst = g.dealAhead = rules >= 15; g.strikeTwice = g.pickOther = rules >= 16; g.fightPick = rules >= 17; g.keepAhead = rules >= 18; g.noWaste = rules >= 22; g.noIdle = rules >= 23;
+        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4; g.stackSplit = rules >= 5; g.startSkip = rules >= 6; g.stayable = rules >= 9; g.pastStill = rules >= 13; g.reclaimPlayed = rules >= 8; g.wardFirst = rules >= 10; g.lateDelay = rules >= 11; g.threatFirst = g.dealAhead = rules >= 15; g.strikeTwice = g.pickOther = rules >= 16; g.fightPick = rules >= 17; g.keepAhead = rules >= 18; g.noWaste = rules >= 22; g.noIdle = rules >= 23; g.newSpecials = rules >= 24;
         return g;
     }
 

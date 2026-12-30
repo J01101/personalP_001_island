@@ -544,6 +544,8 @@ public class Game {
         for (int i = 0; i <= s.playsRevealed; i++) if (s.def.playsTrack.get(i).reclaim) return true;
         return false;
     }
+    /** 규칙 24 전의 "꺼지지 않는 눈": 얼룩으로 부서질 꿈조각이 옆 땅으로 옮겨붙음 */
+    boolean relights(Spirit s) { return !newSpecials && special(s, "relight"); }
     boolean special(Spirit s, String key) { return key.equals(s.def.special); }
     /** 그 땅에 고유 규칙 key 를 가진 정령의 존재가 있으면 그 정령 */
     Spirit specialHere(Land l, String key) { for (Spirit s : spirits) if (special(s, key) && l.presence[s.idx] > 0) return s; return null; }
@@ -624,6 +626,8 @@ public class Game {
     boolean startSwap = true;
     /** 시작 카드를 받지 않을 수 있고, 뺄 후보에 받은 카드가 없는 판인지. 이 규칙 전에 저장한 판은 받은 카드를 도로 빼는 방식 */
     boolean startSkip = true;
+    /** 규칙 24의 고유 규칙: "남는 웃음"은 혼란 카드마다 침식Ⅰ을 쫓아내고, "꺼지지 않는 눈"은 꿈조각 옮기기 대신 선천 능력의 피해가 옆 땅에 번짐 */
+    boolean newSpecials = true;
     /** 혼란 보상 회수가 이번 라운드에 낸 카드까지 돌려줌 (예전 저장은 버린 카드만) */
     boolean reclaimPlayed = true;
     /** 시작할 때 받은 카드 id (이번 판에서만 씀: 캠페인 '카드 가져가기' 후보가 아님) */
@@ -1434,7 +1438,7 @@ public class Game {
         if (l.natives > 0) r.add("주민 " + l.natives + "명");
         if (l.invaders() == 0) r.add("침식 없음");
         if (cfg.getOrDefault("friendly_hints", 0) > 0) { // 연습 난이도: 판단에 쓸 사실 한 줄 더
-            int lv = terrorLevel(), here = lv == 1 ? l.invaders() : lv == 2 ? l.towns + l.forts : l.forts;
+            int lv = goalLevel(), here = lv == 1 ? l.invaders() : lv == 2 ? l.towns + l.forts : l.forts;
             if (here > 0) r.add("승리 조건 " + winGoalName() + " " + here + "개 (전체 " + winGoalLeft() + ")");
             if (blightPool <= 2 && l.blight > 0 && l.invaders() > 0) r.add("얼룩 " + (blightCap - blightPool) + "/" + blightCap + (cascades() ? ", 여기 얼룩은 번짐" : ""));
         }
@@ -1627,7 +1631,22 @@ public class Game {
             io.println("  -> " + (i + 1) + "단계 발동: " + in.text.get(i));
             apply(boost(in.effect.get(i), l), s, l);
         }
+        if (newSpecials && special(s, "relight") && in.effect.subList(0, n).stream().anyMatch(e -> e.contains("damage"))) flare(s, l);
         if (!io.visual()) io.println("  " + in.name + " 결과: " + landLine(l).replace("\n      ", " :: "));
+    }
+
+    private static final String FLARE = "damage:2";
+    /** "꺼지지 않는 눈": 선천 능력으로 피해를 준 뒤 침식이 있는 옆 땅 하나에도 피해 */
+    private void flare(Spirit s, Land from) {
+        List<Land> cand = new ArrayList<>();
+        for (int a : from.adj) { Land x = byId.get(a); if (!frozen(x) && x.invaders() > 0) cand.add(x); }
+        if (over || cand.isEmpty()) return;
+        Land to; previewEffects = Collections.singletonList(FLARE); previewTitle = s.def.specialName; landSkip = "번지지 않기";
+        try { to = pickLand(cand, "불이 번질 땅을 고르세요:"); }
+        finally { previewEffects = null; landSkip = null; }
+        if (to == null) return;
+        io.println("  " + s.def.specialName + ": 불이 [" + to.id + "] " + j(to.def.name, "로") + " 번짐");
+        apply(boost(FLARE, to), s, to);
     }
 
     /** 효과 문자열을 해결한다. s 는 null 일 수 있다(공포 카드). */
@@ -2217,8 +2236,9 @@ public class Game {
             pendingTerror.add(terrorDeck.remove(0));
             int lvBefore = terrorLevel();
             terrorEarned++; rTerror++;
+            if (newSpecials) for (Spirit s : spirits) if (special(s, "fog")) fleeing += SMILE_CHASE;
             io.tip("terror_card", "혼란 카드 획득", Tips.terrorCard(this));
-            if (terrorLevel() > lvBefore) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", route != null && !route.atCenter() ? "지역 되찾기가 쉬워졌어요.\n이제 " + winGoalName() + "만 없애면 다음 지역이 열려요." : Tips.level(winGoalName()));
+            if (terrorLevel() > lvBefore && !goalFixed()) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", route != null && !route.atCenter() ? "지역 되찾기가 쉬워졌어요.\n이제 " + winGoalName() + "만 없애면 다음 지역이 열려요." : Tips.level(winGoalName()));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
             io.event("terror", -1, -1, "혼란 카드 획득!");
             if (terrorDeck.isEmpty() && route != null) refillTerror(); // 길 고르기: 덱이 비면 다시 섞고, 바로 이기지 않음
@@ -2229,9 +2249,13 @@ public class Game {
     /** 길 고르기: 혼란 덱을 (다시) 채움. 몇 번째 섞기인지는 모은 장수로 정해짐 */
     private void refillTerror() { terrorDeck.clear(); terrorDeck.addAll(route.terrorOrder(routeTerrors, terrorEarned / routeTerrors.size())); }
     int terrorLevel() { return terrorEarned >= c("terror_level3_at") ? 3 : terrorEarned >= c("terror_level2_at") ? 2 : 1; }
-    /** 지금 공포 단계의 승리 조건에서 남은 것: 이름과 개수 */
-    String winGoalName() { int lv = terrorLevel(); return lv == 1 ? "침식" : lv == 2 ? "침식Ⅱ·침식Ⅲ" : "침식Ⅲ"; }
-    int winGoalLeft() { return winGoalLeft(terrorLevel()); }
+    /** 혼란 단계가 올라도 승리 조건이 쉬워지지 않는 곳 (길 고르기의 토끼굴) */
+    boolean goalFixed() { return route != null && route.endAll && route.atCenter(); }
+    /** 승리 조건을 정하는 단계 */
+    int goalLevel() { return goalFixed() ? 1 : terrorLevel(); }
+    /** 지금 승리 조건에서 남은 것: 이름과 개수 */
+    String winGoalName() { int lv = goalLevel(); return lv == 1 ? "침식" : lv == 2 ? "침식Ⅱ·침식Ⅲ" : "침식Ⅲ"; }
+    int winGoalLeft() { return winGoalLeft(goalLevel()); }
     /** 공포 단계 lv 의 승리 조건에서 지금 남은 개수 (승리 사다리 표시용) */
     int winGoalLeft(int lv) {
         int n = 0;
@@ -2240,7 +2264,7 @@ public class Game {
     }
     String winText() {
         if (route != null && !route.atCenter()) return route.front().name + "에 " + winGoalName() + "이 하나도 없으면 다음 지역이 열림";
-        switch (terrorLevel()) {
+        switch (goalLevel()) {
             case 1: return "나라에 침식이 하나도 없으면 승리";
             case 2: return "나라에 침식Ⅱ/침식Ⅲ이 없으면 승리";
             default: return "나라에 침식Ⅲ이 없으면 승리";
@@ -2530,7 +2554,7 @@ public class Game {
         if (isGrove(l)) { end(false, "성소 [" + l.id + "] " + j(l.def.name, "이") + " 얼룩졌어요."); return; }
         for (Spirit s : spirits) if (l.presence[s.idx] > 0) {
             l.presence[s.idx]--;
-            if (special(s, "relight")) { // 잿불: 존재 1개가 옆 땅으로 옮겨붙음
+            if (relights(s)) { // 잿불: 존재 1개가 옆 땅으로 옮겨붙음
                 List<Land> adj = relightTargets(l, s);
                 Land to = adj.isEmpty() ? null : adj.size() == 1 ? adj.get(0)
                         : pickLand(adj, s.def.name + " [" + s.def.specialName + "] 꿈조각이 옮겨붙을 땅을 고르세요 (얼룩 없는 땅만):", x -> -x.invaders() + x.presence[s.idx] * 3);
@@ -2842,7 +2866,7 @@ public class Game {
                 sb.append(" -> 얼룩 발생");
                 if (l.blight > 0 && cascades()) sb.append(", 이미 얼룩이 있어 인접 땅 ").append(l.adj).append(" 중 하나로 번짐!");
                 for (Spirit s : spirits) if (l.presence[s.idx] > 0)
-                    sb.append(special(s, "relight") && !relightTargets(l, s).isEmpty() ? ", 꿈조각 1개가 옆 땅으로 옮겨 감" : ", 이 땅의 꿈조각 1개 파괴");
+                    sb.append(relights(s) && !relightTargets(l, s).isEmpty() ? ", 꿈조각 1개가 옆 땅으로 옮겨 감" : ", 이 땅의 꿈조각 1개 파괴");
             } else sb.append(" -> 얼룩 없음");
             int killed = l.shelter ? 0 : Math.min(l.natives, nativeHit(l, real) / c("native_hp"));
             if (l.natives > 0) sb.append(" | 주민 ").append(killed).append("명 희생, ").append(l.natives - killed).append("명 반격");
@@ -3567,12 +3591,27 @@ public class Game {
         return out;
     }
 
+    private static final int SMILE_CHASE = 2;
+    /** "남는 웃음"으로 달아날 침식Ⅰ. 피해를 나누는 중에 말 수가 바뀌지 않게, 하던 능력이 끝난 뒤에 없앤다 */
+    private int fleeing;
+    /** 침식Ⅰ이 가장 많은 땅부터 하나씩. 제거라서 혼란은 주지 않음 */
+    private void flee() {
+        int n = fleeing; fleeing = 0;
+        for (; n > 0; n--) {
+            Land from = null; for (Land l : lands) if (!frozen(l) && l.explorers > 0 && (from == null || l.explorers > from.explorers)) from = l;
+            if (from == null) return;
+            from.explorers--; countKill("explorer"); from.trimHurt();
+            io.println("  [" + from.id + "] " + from.def.name + ": 남는 웃음에 침식Ⅰ 1개가 달아남"); ev("destroy", from, "침식Ⅰ 달아남");
+        }
+    }
+
     boolean checkEnd() {
         if (over) return true;
+        if (fleeing > 0) flee();
         String loss = specialLoss();
         if (loss != null) { end(false, loss); return true; }
         if (route != null && !route.atCenter()) return false; // 앞 지역을 다 치우면 이기는 대신 다음 지역이 열린다 (nextRegion)
-        if (winGoalLeft() == 0) switch (terrorLevel()) {
+        if (winGoalLeft() == 0) switch (goalLevel()) {
             case 1: end(true, "침식을 모두 몰아냈어요!"); break;
             case 2: end(true, "침식Ⅱ·침식Ⅲ이 모두 사라졌어요. 침식들이 떠나요!"); break;
             default: end(true, "침식Ⅲ이 모두 사라졌어요. 침식들이 떠나요!");
