@@ -27,7 +27,7 @@
 #   효과 (; 로 여러 개): blight:N (얼룩 ±) / major (대형 3장 중 1장 받기) / minor (소형 3장 중 1장 받기) / lose (가진 카드 1장 버리기)
 #     남은 판 내내: limit:N (얼룩 한도 ±) / income:N plays:N (매 라운드 에너지·카드 수) / energy:N (새 지역마다 에너지) / presence:N (새 지역마다 꿈조각)
 #                   enemy:N (새 지역마다 경계에 침식Ⅰ N)
-# [card] : 대표 카드의 두 갈래. base = 바꿀 카드. 나머지는 cards.txt 와 같은 형식
+# [card] : 대표 카드의 두 갈래. base = 바꿀 카드. 원래 카드의 추가 효과(sacred, bonus)는 갈래에도 적는다. 나머지는 cards.txt 와 같은 형식
 
 [route]
 late_from=4
@@ -368,6 +368,7 @@ text=피해 4
 
 [card]
 id=ember_ash_in
+sacred=defend:1
 base=ember_ash
 name=들이마시기
 type=unique
@@ -381,6 +382,7 @@ text=침식Ⅰ 2개 끌어오기, 피해 1
 
 [card]
 id=ember_ash_out
+sacred=defend:1
 base=ember_ash
 name=내뿜기
 type=unique
@@ -421,6 +423,7 @@ text=혼란 3 (한 땅에 혼란 3이면 다음 강화를 건너뜀)
 
 [card]
 id=mist_sunken_back
+sacred=defend:1
 base=mist_sunken
 name=돌아오는 꼬리
 type=unique
@@ -434,6 +437,7 @@ text=방어 2, 버린 카드 1장 회수
 
 [card]
 id=mist_sunken_gone
+sacred=defend:1
 base=mist_sunken
 name=땅째로 사라지기
 type=unique
@@ -527,6 +531,7 @@ text=내 꿈조각 1 놓기, 미로 1
 
 [card]
 id=seed_flower_big
+bonus=버섯3,시간2|damage_each:1
 base=seed_flower
 name=큰 날개
 type=unique
@@ -540,6 +545,7 @@ text=이 땅의 내 꿈조각 1개당 피해 2, 혼란 1
 
 [card]
 id=seed_flower_early
+bonus=버섯3,시간2|damage_each:1
 base=seed_flower
 name=이른 날개
 type=unique

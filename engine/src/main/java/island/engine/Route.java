@@ -256,12 +256,13 @@ public final class Route {
     }
     /** 이 지역에서 앨리스가 현실화를 쓰는 라운드 간격 (0 = 쓰지 않음) */
     int realityIn(Region r) { return r == center ? realityEvery : r.layer > 0 ? forkReality : 0; }
-    /** 예전 규칙의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게). 20 = 1회차를 쉽게, 21 = 짓밟기를 토끼굴로 옮기고 비좁은 집과 현실화를 넣음, 24 = 토끼굴은 침식을 모두 없애야 이기고 체력 +3이 없음, 새 지역에 처음부터 있던 얼룩을 없앰 */
+    /** 예전 규칙의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게). 20 = 1회차를 쉽게, 21 = 짓밟기를 토끼굴로 옮기고 비좁은 집과 현실화를 넣음, 24 = 토끼굴은 침식을 모두 없애야 이기고 체력 +3이 없음, 새 지역에 처음부터 있던 얼룩을 없앰, 25 = 대표 카드의 갈래에도 추가 효과 */
     static Setup.Options options(DataSource ds, String spiritId, long seed, String rules, int cycle) {
         int at = Integer.parseInt(rules); Route r = load(ds, Campaign.load(ds), seed); r.enter(ds, cycle);
         if (at < 20) { r.limit = 5; r.entryExplorer = 3; r.stages[1] = 3; }
         if (at < 21) { r.stompHouse = true; r.realityEvery = 0; }
         if (at < 24) { r.endAll = false; r.center.hp = 3; r.center.lands.get(2).blight++; for (Region g : r.ring) if (g.battle()) g.lands.get(2).blight++; }
+        if (at < 25) for (CardDef c : r.variants) { c.sacred = null; c.bonuses.clear(); }
         return options(ds, spiritId, r, 0);
     }
     private static Setup.Options options(DataSource ds, String spiritId, Route r, int battles) {

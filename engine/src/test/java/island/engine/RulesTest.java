@@ -95,4 +95,17 @@ public class RulesTest {
     }
 
     private List<CardDef> allCards() { List<CardDef> l = new ArrayList<>(g.minorDeck); l.addAll(g.majorDeck); l.addAll(s.hand); return l; }
+
+    @Test public void 갈래는_원래_카드의_추가_효과를_잇고_예전_판에서는_없다() {
+        for (int rules : new int[] {24, Rules.NOW}) {
+            Route r = PlayRecord.options(Play.DATA, Play.spec(true, rules, "ember", 1), null).route; int n = 0;
+            for (Data.Block b : Data.require(Play.DATA, "cards.txt")) if (b.type.equals("card")) { CardDef c = CardDef.from(b);
+                for (CardDef v : r.variants) if (v.base.equals(c.id)) {
+                    if (c.sacred != null || !c.bonuses.isEmpty()) n++;
+                    assertEquals(v.name, rules < 25 ? null : c.sacred, v.sacred); assertEquals(v.name, rules < 25 ? 0 : c.bonuses.size(), v.bonuses.size());
+                    for (int i = 0; i < v.bonuses.size(); i++) assertArrayEquals(v.name, c.bonuses.get(i), v.bonuses.get(i));
+                } }
+            assertEquals(6, n);
+        }
+    }
 }
