@@ -912,12 +912,10 @@ public class Game {
             int cost = c("bloom_cost");
             Io.Ask ba = new Io.Ask(s.def.name.split(" ")[0] + " 탈바꿈: 에너지 " + cost + " 내고 이번 턴 카드 1장 더 낼까요?");
             ba.labels.add("카드 +1 (에너지 " + s.energy + " → " + (s.energy - cost) + ")"); ba.labels.add("그대로");
-            // 남는 에너지로 손패의 카드를 하나 더 낼 수 있을 때만 이득
-            int left = s.energy - cost, cheapest = 99;
-            for (CardDef cd : s.hand) cheapest = Math.min(cheapest, cd.cost);
-            boolean good = left >= cheapest + Math.min(2, plays);
+            // 에너지를 내고 한 장 더 내는 쪽이, 아낀 에너지의 값까지 쳐도 나을 때만 추천
+            boolean good = handValue(s, s.energy - cost, plays + 1) > handValue(s, s.energy, plays);
             ba.scores = new double[] { good ? 2 : 0.5, 1 };
-            ba.reasons = new String[] { good ? "남는 에너지로 카드를 더 낼 수 있음" : "에너지가 빠듯함", "에너지를 아껴 비싼 카드에" };
+            ba.reasons = new String[] { good ? "한 장 더 내는 쪽이 이득" : "에너지를 아끼는 쪽이 이득", "에너지를 아껴 비싼 카드에" };
             if (io.ask(ba) == 0) { s.energy -= cost; plays++; io.println(s.def.name + ": 탈바꿈, 에너지 -" + cost + ", 이번 턴 카드 +1"); }
         }
         s.recomputeElements(); // 고르는 동안에도 원소 합계와 선천 능력 단계가 보이게
@@ -965,6 +963,21 @@ public class Game {
         for (InnateDef in : s.def.innates) io.println(innateDetail(s, in, "  "));
     }
 
+    /** 추천용: 남긴 에너지 1의 값 (카드 점수 기준, 봇 비교로 정함) */
+    private static final double SAVED_ENERGY = 0.8;
+    /** 추천용: 이 에너지와 장수로 낼 수 있는 손패 조합 가운데 가장 큰 값 (카드 점수 합 + 남긴 에너지) */
+    private double handValue(Spirit s, int energy, int plays) {
+        int n = Math.min(s.hand.size(), 12); double[] v = new double[n];
+        for (int i = 0; i < n; i++) v[i] = cardScore(s, s.hand.get(i), new String[1]);
+        double best = 0;
+        for (int set = 0; set < 1 << n; set++) {
+            if (Integer.bitCount(set) > plays) continue;
+            int left = energy; double sum = 0;
+            for (int i = 0; i < n; i++) if ((set >> i & 1) > 0) { left -= s.hand.get(i).cost; sum += v[i]; }
+            if (left >= 0) best = Math.max(best, sum + left * SAVED_ENERGY);
+        }
+        return best;
+    }
     /** 원소 조건을 앞에서부터 연속으로 채운 단계 수 (해결할 때도 이 단계까지만 발동). */
     int innateLevels(Spirit s, InnateDef in) {
         int n = 0; for (Map<String, Integer> r : in.req) { if (!s.meets(r)) break; n++; }
