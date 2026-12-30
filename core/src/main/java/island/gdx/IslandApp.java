@@ -34,6 +34,7 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import island.engine.Campaign;
 import island.engine.DataSource;
 import island.engine.Game;
+import island.engine.GameText;
 import island.engine.Guide;
 import island.engine.Io;
 import island.engine.LogBrief;
@@ -891,7 +892,7 @@ public class IslandApp extends ApplicationAdapter {
         for (Snapshot.LandView l : s.lands) {
             String id = "[" + l.id + "]";
             t = t.replace(id + " " + l.name, l.name).replace(id + " 에서", l.name + "에서")
-                    .replace(id + " 로 ", Game.j(l.name, "로") + " ").replace(id, l.name);
+                    .replace(id + " 로 ", GameText.j(l.name, "로") + " ").replace(id, l.name);
         }
         return t;
     }

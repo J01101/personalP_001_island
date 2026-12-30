@@ -93,7 +93,7 @@ public final class Snapshot {
             w.harsh = k.trait(r).harsh(); w.gone = !w.open && !k.reach(k.here().id, r.id); w.info = k.info(r);
             v.regions.add(w);
         }
-        v.note = k.cleared ? "" : g.roundNote();
+        v.note = k.cleared ? "" : g.trip.roundNote();
         List<String> more = new ArrayList<>(); // 다음 지역을 고르는 동안은 비움
         if (!k.cleared && k.trait(k.front()).threat.equals(Route.EXPLORE)) more.add("등장 때마다 침식Ⅰ 1개 더");
         if (!k.cleared && k.late(g.round)) more.add("오래 머물러 등장하는 땅마다 침식Ⅰ " + k.lateExtra + "개 더");
@@ -161,7 +161,7 @@ public final class Snapshot {
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
         if (g.blightCard != null && g.blightFlipped) s.blightName = g.blightCard.name;
-        s.ravageSlot = Game.slotText(g.ravageSlot); s.buildSlot = Game.slotText(g.buildSlot);
+        s.ravageSlot = GameText.slotText(g.ravageSlot); s.buildSlot = GameText.slotText(g.buildSlot);
         s.nextStage = g.nextStage(); s.deckLeft = g.invaderDeck.size(); s.holdRounds = g.holdRounds;
         s.winGoal = g.winGoalName(); s.winLeft = g.winGoalLeft(); s.goalFixed = g.goalFixed();
         for (int i = 0; i < 3; i++) s.stageGoal[i] = g.winGoalLeft(i + 1);
@@ -178,12 +178,12 @@ public final class Snapshot {
             v.explorers = l.explorers; v.towns = l.towns; v.forts = l.forts; v.natives = l.natives; v.blight = l.blight; v.defend = l.defend;
             v.wilds = l.wilds; v.disease = l.disease; v.strife = l.strife; v.beasts = l.beasts;
             v.presence = l.presence.clone();
-            boolean rest = g.aliceRests() && !g.phase.equals("slow"); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
+            boolean rest = g.trip.aliceRests() && !g.phase.equals("slow"); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
             v.ravageNext = !rest && g.hits(l);
-            v.buildNext = !rest && g.grows(l); v.mark = g.mark(l); v.reality = g.reality(l); v.spill = g.spillText(l); v.past = g.frozen(l);
+            v.buildNext = !rest && g.grows(l); v.mark = g.trip.mark(l); v.reality = g.trip.reality(l); v.spill = g.trip.spillText(l); v.past = g.frozen(l);
             v.fearHere = l.fearHere;
-            v.skipBuild = l.skipBuild || l.disease > 0 || g.buildFizzles(l); v.skipRavage = l.skipRavage;
-            int[] ahead = v.ravageNext ? g.ravageAhead(l) : null;
+            v.skipBuild = l.skipBuild || l.disease > 0 || g.pre.buildFizzles(l); v.skipRavage = l.skipRavage;
+            int[] ahead = v.ravageNext ? g.pre.ravageAhead(l) : null;
             if (ahead != null) { v.ravageHit = ahead[0]; v.ravageNatives = ahead[2]; v.ravageSpread = ahead[1] > 0 && l.blight > 0 && g.cascades(); }
             if (ahead != null && ahead[1] > 0) {
                 s.ravageBlights += (v.ravageSpread ? 2 : 1) + (g.hitsTwice(l) ? 1 : 0);
@@ -242,19 +242,19 @@ public final class Snapshot {
     static CardView card(CardDef c) {
         CardView v = new CardView();
         v.id = c.id; v.name = c.name; v.text = c.text; v.cost = c.cost; v.fast = c.fast;
-        v.elements = Data.elemText(c.elements); v.brief = Game.briefText(c.effect);
+        v.elements = Data.elemText(c.elements); v.brief = GameText.briefText(c.effect);
         if (c.sacred != null) { // 성지 보너스는 카드 글과 요약 맨 아래 한 줄
-            v.text += "\n거점에 쓰면: " + Game.effectText(c.sacred) + " 추가";
-            v.brief += "\n거점: " + Game.briefText(c.sacred).replace("\n", ", ");
+            v.text += "\n거점에 쓰면: " + GameText.effectText(c.sacred) + " 추가";
+            v.brief += "\n거점: " + GameText.briefText(c.sacred).replace("\n", ", ");
         }
         if (c.target.equals("spirit")) { v.range = "수호자 대상"; v.target = "수호자"; v.targetLong = "수호자 1명 (자신 또는 동료)"; }
         else {
             v.range = "범위 " + c.range + (c.source.equals("sacred") ? " (거점)" : "");
-            v.target = Game.targetShort(c.target); v.targetLong = Game.targetText(c.target);
+            v.target = GameText.targetShort(c.target); v.targetLong = GameText.targetText(c.target);
         }
         if (c.bonusText != null) v.conds.add(c.bonusText);
         else for (String[] bn : c.bonuses)
-            v.conds.add((bn[0].equals("동료") ? "동료 대상" : bn[0].replace(",", " ")) + (bn[2].equals("replace") ? ": 대신 " : ": ") + Game.briefText(bn[1]).replace("\n", ", "));
+            v.conds.add((bn[0].equals("동료") ? "동료 대상" : bn[0].replace(",", " ")) + (bn[2].equals("replace") ? ": 대신 " : ": ") + GameText.briefText(bn[1]).replace("\n", ", "));
         return v;
     }
 }

@@ -73,25 +73,25 @@ public class RulesTest {
     }
     @Test public void 예고는_판을_바꾸지_않는다() {
         a.forts = 1; a.towns = 2; a.natives = 2; b.explorers = 2; g.damage(a, 1); String was = Play.state(g);
-        for (CardDef c : allCards()) { List<String> e = Collections.singletonList(c.effect); g.preview(e, a); g.outcome(e, a); }
+        for (CardDef c : allCards()) { List<String> e = Collections.singletonList(c.effect); g.pre.preview(e, a); g.pre.outcome(e, a); }
         assertEquals(was, Play.state(g));
     }
 
     // ---- 체셔 "남는 웃음": 혼란 카드를 얻으면 침식Ⅰ 2개가 달아남
     @Test public void 체셔의_예고에_달아날_침식이_나온다() {
         use("mist"); g.fear = g.fearCap - 1; a.towns = 1; b.explorers = 3;
-        String t = g.preview(Collections.singletonList("fear:1"), a);
+        String t = g.pre.preview(Collections.singletonList("fear:1"), a);
         assertTrue(t, t.contains("침식Ⅰ 2 달아남"));
         g.apply("fear:1", s, a); g.checkEnd(); assertEquals(1, b.explorers);
     }
     @Test public void 달아날_예고는_남은_침식까지만_센다() {
         use("mist"); g.fear = g.fearCap - 1; a.explorers = 1; a.towns = 1;
-        String t = g.preview(Arrays.asList("damage:1", "fear:1"), a); assertFalse("이 능력으로 없앤 침식은 달아나지 않음: " + t, t.contains("달아남"));
-        b.explorers = 1; t = g.preview(Collections.singletonList("fear:1"), b); assertTrue(t, t.contains("침식Ⅰ 2 달아남"));
+        String t = g.pre.preview(Arrays.asList("damage:1", "fear:1"), a); assertFalse("이 능력으로 없앤 침식은 달아나지 않음: " + t, t.contains("달아남"));
+        b.explorers = 1; t = g.pre.preview(Collections.singletonList("fear:1"), b); assertTrue(t, t.contains("침식Ⅰ 2 달아남"));
     }
     @Test public void 혼란_카드를_못_얻거나_체셔가_없으면_달아나지_않는다() {
-        use("mist"); g.fear = 0; b.explorers = 3; assertFalse(g.preview(Collections.singletonList("fear:1"), a).contains("달아남"));
-        use("root"); g.fear = g.fearCap - 1; b.explorers = 3; assertFalse(g.preview(Collections.singletonList("fear:1"), a).contains("달아남"));
+        use("mist"); g.fear = 0; b.explorers = 3; assertFalse(g.pre.preview(Collections.singletonList("fear:1"), a).contains("달아남"));
+        use("root"); g.fear = g.fearCap - 1; b.explorers = 3; assertFalse(g.pre.preview(Collections.singletonList("fear:1"), a).contains("달아남"));
     }
 
     private List<CardDef> allCards() { List<CardDef> l = new ArrayList<>(g.minorDeck); l.addAll(g.majorDeck); l.addAll(s.hand); return l; }

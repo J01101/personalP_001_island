@@ -45,7 +45,7 @@ final class CampaignMain {
             Game g = Setup.newGame(data, io, rnd.nextLong(), c.optionsFor(r));
             g.run();
             c.record(r, g.won, g.summary().gainedCards);
-            io.println(g.won ? "\n** " + Game.j(r.name, "을") + " 되찾았어요! **\n" + r.story : "\n" + Game.j(r.name, "을") + " 되찾지 못했어요. 이 지역과 이웃 지역의 침식 수위가 올라요.");
+            io.println(g.won ? "\n** " + GameText.j(r.name, "을") + " 되찾았어요! **\n" + r.story : "\n" + GameText.j(r.name, "을") + " 되찾지 못했어요. 이 지역과 이웃 지역의 침식 수위가 올라요.");
             Files.write(save, c.save().getBytes(StandardCharsets.UTF_8));
             if (!c.isOver()) io.pause("Enter를 누르면 지역 지도로 돌아갑니다.");
         }

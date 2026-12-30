@@ -27,7 +27,7 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `engine/` | 게임 규칙·로직 (화면과 무관, Java 8 문법) |
+| `engine/` | 게임 규칙·로직 (화면과 무관, Java 8 문법). 라운드 진행 `Game`, 길 고르기 진행 `RoutePlay`, 예고 계산 `Preview`, 글 `GameText`, 규칙 번호 `Rules` |
 | `console/` | 콘솔 버전, 봇 대량 시뮬레이션 |
 | `core/` | libGDX 그래픽 화면 (PC·안드로이드·웹 공용) |
 | `desktop/` | PC 실행기 |

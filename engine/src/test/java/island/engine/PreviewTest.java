@@ -32,7 +32,7 @@ public class PreviewTest {
         }
         @Override public void println(String s) {
             if (s.contains("부딪힘")) mixed = true;
-            if (s.startsWith("\n-- 공격: ")) { ahead = new HashMap<>(); for (Land l : g.lands) { int[] r = g.ravageAhead(l); if (r != null) ahead.put(l.id, r[0]); } } // 공격이 시작되기 직전의 예고
+            if (s.startsWith("\n-- 공격: ")) { ahead = new HashMap<>(); for (Land l : g.lands) { int[] r = g.pre.ravageAhead(l); if (r != null) ahead.put(l.id, r[0]); } } // 공격이 시작되기 직전의 예고
             else if (s.startsWith("\n-- ")) ahead = null;
         }
         @Override public void event(String type, int land, int to, String t) {
