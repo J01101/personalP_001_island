@@ -52,15 +52,15 @@ class ResultScreen extends Table {
 
     static final float W = Ui.VW - 48;
 
-    /** again: 졌을 때 "다시 하기" (null 이면 버튼 없음), againNote: 그 버튼 위 한 줄 (null 가능) */
-    void show(Profile.Result r, Runnable done, final Runnable again, String againNote) {
+    /** again: 졌을 때 "다시 하기", 완주했을 때 다음 회차 (null 이면 버튼 없음), againLabel: 그 버튼 글, againNote: 그 버튼 위 한 줄 (null 가능), cycle: 다음 회차가 이어지는 완주면 끝낸 회차 (아니면 0) */
+    void show(Profile.Result r, Runnable done, final Runnable again, String againLabel, String againNote, int cycle) {
         onDone = done; time = 0;
         body.clear();
         Color main = r.won ? Theme.HIGHLIGHT : Color.valueOf("ff6b5e");
         particles.start(r.won);
 
         // 제목: 작게 시작해 튀어나온다
-        Label title = Ui.label(theme, !r.won ? "패배" : r.route ? "완주!" : "승리!", "title", main);
+        Label title = Ui.label(theme, !r.won ? "패배" : cycle > 0 ? cycle + "회차 완주!" : r.route ? "완주!" : "승리!", "title", main);
         Container<Label> tc = new Container<>(title);
         tc.setTransform(true);
         tc.setOrigin(W / 2, 40);
@@ -131,10 +131,10 @@ class ResultScreen extends Table {
             theme.paper.ink(box); body.add(box).width(W).padTop(12).row();
         }
 
-        // 진 판: "다시 하기"가 주 버튼, 돌아가기는 그 아래
+        // 진 판의 "다시 하기", 완주한 판의 다음 회차가 주 버튼, 돌아가기는 그 아래
         if (again != null) {
             if (againNote != null) body.add(Ui.label(theme, againNote, "small", Theme.TEXT_DIM)).padTop(20).row();
-            body.add(Ui.button(theme, "다시 하기", "primary", new Runnable() { public void run() { onDone = again; finish(); } })).width(W).height(76).padTop(againNote != null ? 8 : 22).row();
+            body.add(Ui.button(theme, againLabel, "primary", new Runnable() { public void run() { onDone = again; finish(); } })).width(W).height(76).padTop(againNote != null ? 8 : 22).row();
         }
         body.add(Ui.button(theme, backLabel, again != null ? "menu" : "primary", new Runnable() { public void run() { finish(); } })).width(W).height(again != null ? 64 : 76).padTop(again != null ? 12 : 22).padBottom(30).row();
         setVisible(true);

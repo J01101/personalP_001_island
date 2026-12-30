@@ -93,17 +93,22 @@ public class GdxIo extends Io {
     // ---- 판 기록 파일 (logs/game_날짜_seed번호.txt). 되돌리기·이어하기 때는 처음부터 다시 쓰므로 늘 한 판 전체가 들어 있다.
     private final StringBuilder logText = new StringBuilder();
     private FileHandle logFile;
-    void setLogFile(FileHandle f) { synchronized (lock) { logFile = f; logText.setLength(0); } }
+    /** 앞 회차의 (줄인) 기록. 이어진 회차에서는 이것까지 한 로그로 남긴다. 없으면 빈 글 */
+    private String logBefore = "";
+    /** 앞 회차 기록과 이번 회차 기록 사이의 줄 */
+    static final String LOG_NEXT = "\n######## 이어진 회차 ########\n";
+    /** before : 앞 회차의 기록 (없으면 빈 글) */
+    void setLogFile(FileHandle f, String before) { synchronized (lock) { logFile = f; logText.setLength(0); logBefore = before; } }
     FileHandle logFile() { return logFile; }
     /** 웹에서 최근 한 판 기록을 남겨 두는 이름 (로그 복사용) */
     static final String LAST_LOG = "island-lastlog.txt";
-    /** 지금(또는 방금 끝난) 판의 기록 전체 */
-    String logSnapshot() { synchronized (lock) { return logText.toString(); } }
+    /** 지금(또는 방금 끝난) 판의 기록 전체. 앞 회차가 있으면 LOG_NEXT 로 나눠 앞에 붙는다. 없으면 빈 글 */
+    String logSnapshot() { synchronized (lock) { return logBefore.isEmpty() || logText.length() == 0 ? logText.toString() : logBefore + LOG_NEXT + logText; } }
     /** 복사용 기록에만 덧붙인다 (판이 끝난 뒤의 판 요약) */
     void logOnly(String text) { synchronized (lock) { logText.append(text); } }
     void flushLog() {
         String text; FileHandle f;
-        synchronized (lock) { f = logFile; text = logText.toString(); }
+        synchronized (lock) { f = logFile; text = logSnapshot(); }
         if (LocalStore.web()) { if (text.length() > 0) LocalStore.write(LAST_LOG, text); return; } // 웹: 파일 대신 브라우저 저장소에 최근 한 판
         if (f == null) return;
         try { f.writeString(text, false, "UTF-8"); } catch (Exception e) { Gdx.app.error("island", "log write", e); }

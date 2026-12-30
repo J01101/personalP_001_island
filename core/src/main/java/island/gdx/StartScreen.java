@@ -117,10 +117,7 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 새 게임 (길 고르기): 고를 것은 수호자뿐
-    private static final String[] ROUTE_LINES = {"갈림길을 골라 토끼굴까지 6칸을 가요"}, CYCLE_LINES = {"2회차: 대표 카드 하나의 갈래를 고르고 시작해요. 앨리스가 갈림길 지역에서도 현실화를 써요"};
     private String routeSpirit;
-    /** 고른 회차 (0 = 아직 안 고름: 열린 마지막 회차) */
-    private int routeCycle;
     private void showRoute(boolean first) {
         clear(); withArt();
         if (routeSpirit == null) routeSpirit = cat.spirits.get(0).id;
@@ -134,18 +131,7 @@ class StartScreen extends Table {
         int cut = me.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? me.desc : me.desc.substring(0, cut)).trim();
         body.add(Ui.wrap(theme, intro.replaceFirst("\\. ?", " · "), "default", null)).width(w).left().padTop(2).row();
         if (cut >= 0) body.add(Ui.wrap(theme, me.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
-        final int open = profile.openCycle(cat.cycles); if (routeCycle == 0 || routeCycle > open) routeCycle = open;
-        if (open > 1) { // 회차 고르기: 2회차가 열린 뒤에만
-            Table row = new Table();
-            for (int n = 1; n <= open; n++) {
-                final int no = n; Table c = new Table(); c.setBackground(no == routeCycle ? theme.paper.boardOn() : theme.paper.board()); c.pad(8, 4, 14, 4);
-                c.add(Ui.label(theme, no + "회차" + (profile.cycle(no)[1] > 0 ? " · 완주" : ""), "default", null)); theme.paper.ink(c); c.setTouchable(Touchable.enabled);
-                c.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (no == routeCycle) return; if (Ui.clickSound != null) Ui.clickSound.run(); routeCycle = no; showRoute(false); } });
-                row.add(c).growX().uniformX().pad(2);
-            }
-            picks.add(row).colspan(cat.spirits.size()).growX().row();
-        }
-        for (String t : routeCycle > 1 ? CYCLE_LINES : ROUTE_LINES) body.add(Ui.wrap(theme, t, "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        body.add(Ui.wrap(theme, "갈림길을 골라 토끼굴까지 6칸을 가요" + (cat.cycles > 1 ? ". 완주하면 같은 수호자로 2회차가 이어져요" : ""), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
         theme.paper.ink(body);
         add(body).growX().top().pad(12, 10, 0, 10).row();
         // 가운데: 그림책처럼 일어서는 초상
@@ -169,7 +155,7 @@ class StartScreen extends Table {
         bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
-        bottom.add(Ui.button(theme, "시작", "go", new Runnable() { public void run() { startOrLearn(GameSpec.route(routeSpirit, routeCycle)); } })).width(200).height(66).pad(4);
+        bottom.add(Ui.button(theme, "시작", "go", new Runnable() { public void run() { startOrLearn(GameSpec.route(routeSpirit, 1)); } })).width(200).height(66).pad(4);
         add(bottom).growX();
         setVisible(true);
         toFront();

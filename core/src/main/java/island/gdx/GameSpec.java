@@ -38,6 +38,8 @@ class GameSpec {
     boolean route;
     /** 길 고르기의 회차 (1부터). 저장에 없으면 1회차 */
     int cycle = 1;
+    /** 이어진 회차: 1회차 판의 씨앗 (로그를 하나로 묶는 데만 쓴다). 0 = 이어진 판이 아님 */
+    long from;
 
     /** 판 만들기 (콘솔 재생과 같은 코드: PlayRecord.build). 캠페인 판은 저장된 캠페인 상태로 */
     Game build(DataSource ds, Io io) { return PlayRecord.build(ds, io, write(), campaignSave()); }
@@ -47,7 +49,7 @@ class GameSpec {
 
     String write() {
         return "teach=" + teach + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
-                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n" + (route ? "route=true\n" : "") + (cycle > 1 ? "cycle=" + cycle + "\n" : "");
+                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n" + (route ? "route=true\n" : "") + (cycle > 1 ? "cycle=" + cycle + "\n" : "") + (from != 0 ? "from=" + from + "\n" : "");
     }
 
     /** 배우기 버튼으로 여는 판: 첫 지역, 연습 난이도 */
@@ -58,6 +60,11 @@ class GameSpec {
 
     /** 길 고르기 새 판 */
     static GameSpec route(String spirit, int cycle) { GameSpec g = new GameSpec(); g.route = true; g.cycle = cycle; g.spiritIds.add(spirit); return g; }
+
+    /** 완주한 판에 이어지는 다음 회차. 수호자는 그대로 */
+    GameSpec next() { GameSpec g = route(spiritIds.get(0), cycle + 1); g.from = from != 0 ? from : seed; g.seed = System.nanoTime(); return g; }
+    /** 같은 설정, 새 씨앗으로 처음부터 */
+    GameSpec again() { GameSpec g = read(write()); g.seed = 0; g.rules = Rules.NOW; return g; }
 
     static GameSpec read(String text) {
         GameSpec g = new GameSpec(); g.rules = 1;
@@ -79,6 +86,7 @@ class GameSpec {
                 case "rules": g.rules = Integer.parseInt(v); break;
                 case "route": g.route = Boolean.parseBoolean(v); break;
                 case "cycle": g.cycle = Integer.parseInt(v); break;
+                case "from": g.from = Long.parseLong(v); break;
                 case "campaign": g.campaignRegion = v; break;
                 case "perks": g.perks = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
                 default: break;

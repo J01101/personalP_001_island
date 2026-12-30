@@ -284,7 +284,7 @@ class InfoOverlay extends Table {
             if (send) { copyNote = null; up.send(host.logText(), again); } else { up.failed = false; up.note = null; copyNote = host.copyLog(); }
             again.run();
         } })).width(130).height(50);
-        t.add(Ui.wrap(theme, note != null ? note : send ? "최근 한 판 기록을 내 기록 저장소에 올려요" : "최근 한 판 기록을 짧게 줄여 복사해요", "small", note != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
+        t.add(Ui.wrap(theme, note != null ? note : send ? "최근 판을 앞 회차까지 내 기록 저장소에 올려요" : "최근 판을 앞 회차까지 복사해요", "small", note != null ? Theme.HIGHLIGHT : Theme.TEXT_DIM)).width(Ui.OW - 150).left().padLeft(10);
         row(t, 4);
         if (!up.available() || !kind.equals(SETTINGS)) return;
         Table k = new Table();
