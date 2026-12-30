@@ -133,7 +133,7 @@ class SpiritDef {
     List<String> start = new ArrayList<>();
     List<InnateDef> innates = new ArrayList<>();
     /** 정령 고유 규칙: 키 (Game 이 처리) 와 설명 */
-    String special = "", specialName = "", specialText = "";
+    String special = "", specialName = "", specialText = "", oldSpecialText = "";
 
     static SpiritDef from(Data.Block b) {
         SpiritDef s = new SpiritDef();
@@ -142,7 +142,7 @@ class SpiritDef {
         for (String x : b.req("plays_track").split(",")) s.playsTrack.add(TrackSlot.parse(x));
         TrackSlot.fill(s.energyTrack); TrackSlot.fill(s.playsTrack);
         String sp = b.get("special");
-        if (sp != null) { String[] p = sp.split("\\|"); s.special = p[0].trim(); s.specialName = p.length > 1 ? p[1].trim() : ""; s.specialText = p.length > 2 ? p[2].trim() : ""; }
+        if (sp != null) { String[] p = sp.split("\\|"); s.special = p[0].trim(); s.specialName = p.length > 1 ? p[1].trim() : ""; s.specialText = p.length > 2 ? p[2].trim() : ""; s.oldSpecialText = p.length > 3 ? p[3].trim() : s.specialText; }
         s.growth.addAll(b.all("growth"));
         String af = b.get("affinity"); if (af != null) for (String x : af.split(",")) if (!x.trim().isEmpty()) s.affinity.add(x.trim());
         for (String x : b.req("cards").split(",")) s.startCards.add(x.trim());

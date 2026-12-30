@@ -3,7 +3,7 @@
 #   "3+불" 은 값 3 + 공개되면 매 턴 불 원소 1개를 영구로 얻음.
 #   바로 앞 칸과 값이 같고 원소·회수도 없는 칸은 쓰지 않는다 (놓아도 아무 변화가 없음, 2026-12-20 제거).
 #   "회수" 는 숫자가 바로 앞 칸과 같고, 공개되면 매 성장 뒤 버린 카드 1장을 회수함 (원작식 특수 칸).
-# special : 정령 고유 규칙 키|이름|설명 (키는 엔진이 처리: relight, fog, rootguard)
+# special : 정령 고유 규칙 키|이름|설명|규칙 23 전에 시작한 판의 설명 (바뀐 것만) (키는 엔진이 처리: relight, fog, rootguard)
 # affinity : 능력 카드를 뽑을 때 이 원소가 든 카드를 최소 1장 보여 줌 (settings power_affinity=1)
 # growth : 성장 선택지 1개당 한 줄. 쉼표로 동작을 나열.
 #   reclaim_all(버린 카드 전부 회수) reclaim1 gain_power gain_minor gain_major presence:범위 energy:수
@@ -23,7 +23,7 @@ growth=reclaim_all,gain_power
 growth=presence:1,presence:0
 growth=presence:2,energy:2
 growth=gain_power,energy:1
-special=relight|꺼지지 않는 눈|얼룩으로 꿈조각이 파괴되면 옆 땅으로 옮겨붙음
+special=relight|꺼지지 않는 눈|선천 능력의 피해가 옆 땅 하나에 2만큼 번짐|얼룩으로 꿈조각이 파괴되면 옆 땅으로 옮겨붙음
 cards=ember_ash,ember_scorch,ember_smoke,ember_wildfire
 fixed=ember_wildfire,ember_ash
 pool=ember_scorch,ember_smoke,m_flash,m_torch,m_sparks,m_crumble,m_ashrain,m_lure,m_mirage,m_omen,m_stillness
@@ -59,7 +59,7 @@ growth=reclaim_all,energy:2
 growth=presence:1,presence:1
 growth=gain_power,presence:1
 growth=gain_power,reclaim1
-special=fog|남는 웃음|내 꿈조각이 있는 땅에 강화되면 혼란 1. 혼란 카드를 얻으면 침식Ⅰ 2개가 달아남 (많은 땅부터)
+special=fog|남는 웃음|내 꿈조각이 있는 땅에 강화되면 혼란 1. 혼란 카드를 얻으면 침식Ⅰ 2개가 달아남 (많은 땅부터)|내 꿈조각이 있는 땅에 강화되면 혼란 1
 cards=mist_echo,mist_tide,mist_shade,mist_sunken
 fixed=mist_shade,mist_sunken
 pool=mist_echo,mist_tide,m_rain,m_spring,m_doubt,m_mistsnare,m_nighthunt,m_omen,m_refuge,m_falsetrail,m_mire

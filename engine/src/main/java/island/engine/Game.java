@@ -544,6 +544,8 @@ public class Game {
         for (int i = 0; i <= s.playsRevealed; i++) if (s.def.playsTrack.get(i).reclaim) return true;
         return false;
     }
+    /** 규칙 23 전의 "꺼지지 않는 눈": 얼룩으로 부서질 꿈조각이 옆 땅으로 옮겨붙음 */
+    boolean relights(Spirit s) { return !newSpecials && special(s, "relight"); }
     boolean special(Spirit s, String key) { return key.equals(s.def.special); }
     /** 그 땅에 고유 규칙 key 를 가진 정령의 존재가 있으면 그 정령 */
     Spirit specialHere(Land l, String key) { for (Spirit s : spirits) if (special(s, key) && l.presence[s.idx] > 0) return s; return null; }
@@ -624,8 +626,8 @@ public class Game {
     boolean startSwap = true;
     /** 시작 카드를 받지 않을 수 있고, 뺄 후보에 받은 카드가 없는 판인지. 이 규칙 전에 저장한 판은 받은 카드를 도로 빼는 방식 */
     boolean startSkip = true;
-    /** 규칙 23: "남는 웃음"이 혼란 카드를 얻을 때마다 침식Ⅰ을 쫓아냄 */
-    boolean smileChase = true;
+    /** 규칙 23의 고유 규칙: "남는 웃음"은 혼란 카드마다 침식Ⅰ을 쫓아내고, "꺼지지 않는 눈"은 꿈조각 옮기기 대신 선천 능력의 피해가 옆 땅에 번짐 */
+    boolean newSpecials = true;
     /** 혼란 보상 회수가 이번 라운드에 낸 카드까지 돌려줌 (예전 저장은 버린 카드만) */
     boolean reclaimPlayed = true;
     /** 시작할 때 받은 카드 id (이번 판에서만 씀: 캠페인 '카드 가져가기' 후보가 아님) */
@@ -1592,7 +1594,22 @@ public class Game {
             io.println("  -> " + (i + 1) + "단계 발동: " + in.text.get(i));
             apply(boost(in.effect.get(i), l), s, l);
         }
+        if (newSpecials && special(s, "relight") && pv.stream().anyMatch(e -> e.contains("damage"))) flare(s, l);
         if (!io.visual()) io.println("  " + in.name + " 결과: " + landLine(l).replace("\n      ", " :: "));
+    }
+
+    private static final String FLARE = "damage:2";
+    /** "꺼지지 않는 눈": 선천 능력으로 피해를 준 뒤 침식이 있는 옆 땅 하나에도 피해 */
+    private void flare(Spirit s, Land from) {
+        List<Land> cand = new ArrayList<>();
+        for (int a : from.adj) { Land x = byId.get(a); if (!frozen(x) && x.invaders() > 0) cand.add(x); }
+        if (over || cand.isEmpty()) return;
+        Land to; previewEffects = Collections.singletonList(FLARE); previewTitle = s.def.specialName; landSkip = "번지지 않기";
+        try { to = pickLand(cand, "불이 번질 땅을 고르세요:"); }
+        finally { previewEffects = null; landSkip = null; }
+        if (to == null) return;
+        io.println("  " + s.def.specialName + ": 불이 [" + to.id + "] " + j(to.def.name, "로") + " 번짐");
+        apply(boost(FLARE, to), s, to);
     }
 
     /** 효과 문자열을 해결한다. s 는 null 일 수 있다(공포 카드). */
@@ -2182,7 +2199,7 @@ public class Game {
             pendingTerror.add(terrorDeck.remove(0));
             int lvBefore = terrorLevel();
             terrorEarned++; rTerror++;
-            if (smileChase) for (Spirit s : spirits) if (special(s, "fog")) fleeing += SMILE_CHASE;
+            if (newSpecials) for (Spirit s : spirits) if (special(s, "fog")) fleeing += SMILE_CHASE;
             io.tip("terror_card", "혼란 카드 획득", Tips.terrorCard(this));
             if (terrorLevel() > lvBefore && !goalFixed()) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", route != null && !route.atCenter() ? "지역 되찾기가 쉬워졌어요.\n이제 " + winGoalName() + "만 없애면 다음 지역이 열려요." : Tips.level(winGoalName()));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
@@ -2498,7 +2515,7 @@ public class Game {
         if (isGrove(l)) { end(false, "성소 [" + l.id + "] " + j(l.def.name, "이") + " 얼룩졌어요."); return; }
         for (Spirit s : spirits) if (l.presence[s.idx] > 0) {
             l.presence[s.idx]--;
-            if (special(s, "relight")) { // 잿불: 존재 1개가 옆 땅으로 옮겨붙음
+            if (relights(s)) { // 잿불: 존재 1개가 옆 땅으로 옮겨붙음
                 List<Land> adj = relightTargets(l, s);
                 Land to = adj.isEmpty() ? null : adj.size() == 1 ? adj.get(0)
                         : pickLand(adj, s.def.name + " [" + s.def.specialName + "] 꿈조각이 옮겨붙을 땅을 고르세요 (얼룩 없는 땅만):", x -> -x.invaders() + x.presence[s.idx] * 3);
@@ -2810,7 +2827,7 @@ public class Game {
                 sb.append(" -> 얼룩 발생");
                 if (l.blight > 0 && cascades()) sb.append(", 이미 얼룩이 있어 인접 땅 ").append(l.adj).append(" 중 하나로 번짐!");
                 for (Spirit s : spirits) if (l.presence[s.idx] > 0)
-                    sb.append(special(s, "relight") && !relightTargets(l, s).isEmpty() ? ", 꿈조각 1개가 옆 땅으로 옮겨 감" : ", 이 땅의 꿈조각 1개 파괴");
+                    sb.append(relights(s) && !relightTargets(l, s).isEmpty() ? ", 꿈조각 1개가 옆 땅으로 옮겨 감" : ", 이 땅의 꿈조각 1개 파괴");
             } else sb.append(" -> 얼룩 없음");
             int killed = l.shelter ? 0 : Math.min(l.natives, nativeHit(l, real) / c("native_hp"));
             if (l.natives > 0) sb.append(" | 주민 ").append(killed).append("명 희생, ").append(l.natives - killed).append("명 반격");

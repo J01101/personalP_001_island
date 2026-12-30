@@ -190,14 +190,14 @@ public final class Snapshot {
             if (ahead != null && ahead[1] > 0) {
                 s.ravageBlights += (v.ravageSpread ? 2 : 1) + (g.hitsTwice(l) ? 1 : 0);
                 v.ravageDream = new int[l.presence.length];
-                for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.special(sp, "relight") && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
+                for (Spirit sp : g.spirits) if (l.presence[sp.idx] > 0) v.ravageDream[sp.idx] = g.relights(sp) && !g.relightTargets(l, sp).isEmpty() ? 2 : 1;
             }
             v.ravageSafe = l.skipRavage || l.invaders() == 0 || ahead != null && ahead[1] == 0;
             s.lands.add(v);
         }
         for (Spirit sp : g.spirits) {
             SpiritView v = new SpiritView();
-            v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + (g.smileChase ? sp.def.specialText : sp.def.specialText.split("[.] 혼란 카드")[0]);
+            v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + (g.newSpecials ? sp.def.specialText : sp.def.oldSpecialText);
             v.idx = sp.idx; v.name = sp.def.name;
             v.energy = sp.energy; v.income = sp.income(); v.plays = sp.plays();
             int on = 0; for (Land l : g.lands) on += l.presence[sp.idx];
