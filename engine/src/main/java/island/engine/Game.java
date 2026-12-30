@@ -1839,6 +1839,7 @@ public class Game {
         io.event("fear", fearLand != null ? fearLand.id : -1, -1, "혼란 +" + n);
         if (fearLand != null && c("fear_scare") > 0) { // 한 땅에 공포가 몰리면 침략자가 겁먹음
             Land fl = fearLand; int before = fl.fearHere; fl.fearHere += n;
+            if (before < c("fear_scare") && smiles(fl, fl.fearHere)) smiling.add(fl);
             if (before < c("fear_scare") && fl.fearHere >= c("fear_scare") && !fl.skipBuild && fl.invaders() > 0) {
                 fl.skipBuild = true;
                 io.tip("scared", "겁먹은 땅", Tips.scared(c("fear_scare")));
@@ -1852,7 +1853,7 @@ public class Game {
             pendingTerror.add(terrorDeck.remove(0));
             int lvBefore = terrorLevel();
             terrorEarned++; rTerror++;
-            if (ver.newSpecials) for (Spirit s : spirits) if (special(s, "fog")) fleeing += SMILE_CHASE;
+            if (ver.newSpecials && !ver.smileShrinks) for (Spirit s : spirits) if (special(s, "fog")) fleeing += SMILE_CHASE; // 규칙 24~25
             io.tip("terror_card", "혼란 카드 획득", Tips.terrorCard(this));
             if (terrorLevel() > lvBefore && !goalFixed()) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", route != null && !route.atCenter() ? "지역 되찾기가 쉬워졌어요.\n이제 " + winGoalName() + "만 없애면 다음 지역이 열려요." : Tips.level(winGoalName()));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
@@ -2720,8 +2721,31 @@ public class Game {
         }
     }
 
+    /** 혼란이 몰려 "남는 웃음"으로 침식이 줄어들 땅. 피해를 나누는 중에 말 수가 바뀌지 않게, 하던 능력이 끝난 뒤에 줄인다 */
+    private final List<Land> smiling = new ArrayList<>();
+    /** "남는 웃음"을 마지막으로 쓴 라운드 (라운드마다 1번) */
+    private int smiledAt = -1;
+    /** 이 땅의 이번 라운드 혼란이 fear 가 되면 "남는 웃음"이 침식을 줄이는지: 체셔가 있고, 내 차례이고, 이번 라운드에 아직 안 썼을 때 */
+    boolean smiles(Land l, int fear) {
+        if (!ver.smileShrinks || c("fear_scare") <= 0 || fear < c("fear_scare") || smiledAt == round || frozen(l) || !phase.equals("fast") && !phase.equals("slow")) return false;
+        for (Spirit s : spirits) if (special(s, "fog")) return true;
+        return false;
+    }
+    /** 가장 강한 침식 하나를 한 단계 줄인다. 침식Ⅰ은 사라짐 (제거라서 혼란은 주지 않음) */
+    private void smile() {
+        List<Land> at = new ArrayList<>(smiling); smiling.clear();
+        for (Land l : at) {
+            if (l.invaders() == 0 || !smiles(l, l.fearHere)) continue;
+            smiledAt = round; io.println("  [" + l.id + "] " + l.def.name + ": 남는 웃음에 침식이 작아짐");
+            if (l.hasBuilding()) downgrade(l);
+            else { l.explorers--; countKill("explorer"); io.println("  [" + l.id + "] 침식Ⅰ 사라짐"); ev("destroy", l, "침식Ⅰ 사라짐"); }
+            l.trimHurt();
+        }
+    }
+
     boolean checkEnd() {
         if (over) return true;
+        if (!smiling.isEmpty()) smile();
         if (fleeing > 0) flee();
         String loss = specialLoss();
         if (loss != null) { end(false, loss); return true; }

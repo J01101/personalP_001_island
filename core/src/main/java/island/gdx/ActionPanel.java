@@ -525,7 +525,7 @@ class ActionPanel extends Table {
             Table rows = new Table(); rows.top().left();
             if (a.previews != null) for (String part : a.previews.get(sel).split(" · ")) {
                 String t = part.trim(); if (t.isEmpty()) continue;
-                Color c = t.contains("파괴") && !t.contains("꿈조각") || t.contains("막음") || t.contains("달아남") || t.contains("안 생김") ? Theme.GOOD
+                Color c = t.contains("파괴") && !t.contains("꿈조각") || t.contains("막음") || t.contains("달아남") || t.contains("남는 웃음") || t.contains("안 생김") ? Theme.GOOD
                         : t.contains("얼룩 생김") || t.contains("그대로 일어남") || t.contains("희생") || t.contains("꿈조각 1개 파괴") || t.contains("또 번짐") ? Color.valueOf("ff9a94") : Theme.TEXT;
                 rows.add(Ui.wrap(theme, t, "default", c)).width(rw - 14).left().padTop(4).row();
             }

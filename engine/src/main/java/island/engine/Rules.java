@@ -32,10 +32,11 @@ package island.engine;
  * 23 = 카드·선천 능력이 어느 땅에 써도 아무 일이 없으면 땅을 묻지 않음
  * 24 = "남는 웃음"이 혼란 카드마다 침식Ⅰ 2개를 쫓아냄, "꺼지지 않는 눈"이 꿈조각 옮기기 대신 선천 능력의 피해를 옆 땅에 번지게 함, 토끼굴은 침식을 모두 없애야 이기고 체력 +3이 없음, 새 지역에 처음부터 있던 얼룩을 없앰 (예전 저장은 그대로)
  * 25 = 대표 카드의 갈래에도 원래 카드의 추가 효과(거점 방어, 원소)가 있음 (예전 저장의 갈래에는 없음)
+ * 26 = "남는 웃음"이 침식Ⅰ을 쫓아내는 대신, 내 차례에 혼란이 몰린 땅의 가장 강한 침식을 라운드마다 1번 한 단계 줄임 (24~25 저장은 쫓아내기 그대로)
  * (번호가 없는 저장은 1. 길 고르기는 19부터만 이어지므로, 길 고르기에만 있던 11~15, 18의 예전 동작은 코드에서 지웠다)
  */
 public final class Rules {
-    public static final int NOW = 25;
+    public static final int NOW = 26;
     final int no;
 
     /** 낸 카드도 안 쓰고 넘길 수 있는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
@@ -64,6 +65,8 @@ public final class Rules {
     final boolean noIdle;
     /** 규칙 24의 고유 규칙: "남는 웃음"은 혼란 카드마다 침식Ⅰ을 쫓아내고, "꺼지지 않는 눈"은 꿈조각 옮기기 대신 선천 능력의 피해가 옆 땅에 번짐 */
     final boolean newSpecials;
+    /** "남는 웃음"이 침식Ⅰ을 쫓아내는 대신 혼란이 몰린 땅의 가장 강한 침식을 줄이는지 (규칙 24~25 저장은 쫓아냄) */
+    final boolean smileShrinks;
 
     Rules(int no) {
         this.no = no;
@@ -80,5 +83,6 @@ public final class Rules {
         noWaste = no >= 22;
         noIdle = no >= 23;
         newSpecials = no >= 24;
+        smileShrinks = no >= 26;
     }
 }

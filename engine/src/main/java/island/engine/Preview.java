@@ -107,6 +107,12 @@ final class Preview {
                 default: other.add(GameText.effectText(op)); tokens += 0.3;
             }
         }
+        int scare = game.c("fear_scare"); // 이 땅에 혼란이 몰리면 겁먹어 다음 강화를 건너뜀
+        if (scare > 0 && l.fearHere < scare && l.fearHere + fear >= scare && inv[0] + inv[1] + inv[2] > 0) skipB = true;
+        if (l.fearHere < scare && game.smiles(l, l.fearHere + fear) && inv[0] + inv[1] + inv[2] > 0) { // 하던 능력이 끝난 뒤에 줄어듦
+            int k = inv[2] > 0 ? 2 : inv[1] > 0 ? 1 : 0; inv[k]--; if (k > 0) inv[k - 1]++;
+            other.add("남는 웃음: " + (k == 2 ? "침식Ⅲ을 침식Ⅱ로" : k == 1 ? "침식Ⅱ를 침식Ⅰ로" : "침식Ⅰ 사라짐"));
+        }
         if (val != null) val[0] = outcomeValue(l, inv, nat, natStart, def, blight, strife, fear, skipB, skipR, shelter, tokens);
         List<String> out = new ArrayList<>();
         for (int i = 2; i >= 0; i--) if (killed[i] > 0) out.add(GameText.kindName(Game.KINDS[i]) + " " + killed[i] + " 파괴");
@@ -251,9 +257,9 @@ final class Preview {
         }
         return out;
     }
-    /** 혼란을 n 얻으면 "남는 웃음"으로 달아날 침식Ⅰ 수 (미리보기용. 판에 남은 수는 따지지 않음) */
+    /** 규칙 24~25: 혼란을 n 얻으면 "남는 웃음"으로 달아날 침식Ⅰ 수 (미리보기용. 판에 남은 수는 따지지 않음) */
     private int chased(int n) {
-        if (!game.ver.newSpecials || n <= 0) return 0;
+        if (!game.ver.newSpecials || game.ver.smileShrinks || n <= 0) return 0;
         int cards = (game.fear + n) / game.fearCap, per = 0; if (game.route == null) cards = Math.min(cards, game.terrorDeck.size());
         for (Spirit s : game.spirits) if (game.special(s, "fog")) per += Game.SMILE_CHASE;
         return cards * per;
