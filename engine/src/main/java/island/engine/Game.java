@@ -2157,7 +2157,7 @@ public class Game {
             l.presence[s.idx]--;
             if (relights(s)) { // 잿불: 존재 1개가 옆 땅으로 옮겨붙음
                 List<Land> adj = relightTargets(l, s);
-                Land to = adj.isEmpty() ? null : adj.size() == 1 ? adj.get(0)
+                Land to = adj.isEmpty() ? null : adj.size() == 1 && !ver.askOne ? adj.get(0)
                         : pickLand(adj, s.def.name + " [" + s.def.specialName + "] 꿈조각이 옮겨붙을 땅을 고르세요 (얼룩 없는 땅만):", x -> -x.invaders() + x.presence[s.idx] * 3);
                 if (to != null) {
                     to.presence[s.idx]++;
