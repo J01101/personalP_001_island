@@ -68,7 +68,7 @@ public class Main {
         System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, "UTF-8"));
         String dataDir = "assets/data"; long seed = System.nanoTime(); boolean auto = false, smartBot = false; List<String> spiritPick = null; int games = 0;
         int difficulty = -1, players = 0; boolean lesson = false, campaign = false, fresh = false, route = false;
-        String advId = null, scenId = null, variantId = null, mapSize = null, replayFile = null, reportDir = null, commit = ""; Long gameSeed = null; int smartGames = 0, battles = 0; boolean fullLog = false; int advLevel = -1;
+        String advId = null, scenId = null, variantId = null, mapSize = null, replayFile = null, reportDir = null, commit = ""; Long gameSeed = null; int smartGames = 0, battles = 0, cycle = 1; boolean fullLog = false; int advLevel = -1;
         for (int i = 0; i < args.length; i++) {
             switch (args[i]) {
                 case "--data": dataDir = args[++i]; break;
@@ -93,6 +93,7 @@ public class Main {
                 case "--report": reportDir = args[++i]; break;
                 case "--smart-games": smartGames = Integer.parseInt(args[++i]); break;
                 case "--battles": battles = Integer.parseInt(args[++i]); break;
+                case "--cycle": cycle = Integer.parseInt(args[++i]); break;
                 case "--commit": commit = args[++i]; break;
                 case "--spirit": spiritPick = Arrays.asList(args[++i].split("\\+")); break;
                 default: System.out.println("알 수 없는 옵션: " + args[i]);
@@ -102,7 +103,7 @@ public class Main {
         if (replayFile != null) { ReplayMain.run(new CachedData(dir), replayFile, smartBot, fullLog); return; }
         if (reportDir != null) { TestMain.run(dir, seed, Math.max(0, games), smartGames, spiritPick, reportDir, commit); return; }
         if (route && gameSeed != null) { TestMain.one(dir, gameSeed, smartBot, spiritPick, fullLog); return; }
-        if (route) { RouteMain.simulate(dir, seed, Math.max(1, games), smartBot, spiritPick, battles); return; }
+        if (route) { RouteMain.simulate(dir, seed, Math.max(1, games), smartBot, spiritPick, battles, cycle); return; }
         if (campaign) {
             if (games > 0) CampaignMain.simulate(dir, seed, games, smartBot, difficulty, spiritPick);
             else CampaignMain.interactive(dir, seed, auto, fresh, difficulty, spiritPick);

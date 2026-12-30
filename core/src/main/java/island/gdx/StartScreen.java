@@ -117,8 +117,10 @@ class StartScreen extends Table {
     }
 
     // ---------------------------------------------------------------- 새 게임 (길 고르기): 고를 것은 수호자뿐
-    private static final String[] ROUTE_LINES = {"갈림길을 골라 토끼굴까지 6칸을 가요"};
+    private static final String[] ROUTE_LINES = {"갈림길을 골라 토끼굴까지 6칸을 가요"}, CYCLE_LINES = {"2회차: 대표 카드 하나의 갈래를 고르고 시작해요. 앨리스가 갈림길 지역에서도 현실화를 써요"};
     private String routeSpirit;
+    /** 고른 회차 (0 = 아직 안 고름: 열린 마지막 회차) */
+    private int routeCycle;
     private void showRoute(boolean first) {
         clear(); withArt();
         if (routeSpirit == null) routeSpirit = cat.spirits.get(0).id;
@@ -126,19 +128,30 @@ class StartScreen extends Table {
         Setup.Catalog.Item me = cat.spirits.get(at);
         // 위: 고른 수호자 설명 (읽는 종이)
         float w = PAGE;
+        Table picks = new Table(); picks.pad(0, 8, 4, 8);
         Table body = new Table(); page(body); body.padBottom(14);
         body.add(Ui.label(theme, me.name, "big", Theme.spiritColor(at))).left().row();
         int cut = me.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? me.desc : me.desc.substring(0, cut)).trim();
         body.add(Ui.wrap(theme, intro.replaceFirst("\\. ?", " · "), "default", null)).width(w).left().padTop(2).row();
         if (cut >= 0) body.add(Ui.wrap(theme, me.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
-        for (String t : ROUTE_LINES) body.add(Ui.wrap(theme, t, "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        final int open = profile.openCycle(cat.cycles); if (routeCycle == 0 || routeCycle > open) routeCycle = open;
+        if (open > 1) { // 회차 고르기: 2회차가 열린 뒤에만
+            Table row = new Table();
+            for (int n = 1; n <= open; n++) {
+                final int no = n; Table c = new Table(); c.setBackground(no == routeCycle ? theme.paper.boardOn() : theme.paper.board()); c.pad(8, 4, 14, 4);
+                c.add(Ui.label(theme, no + "회차" + (profile.cycle(no)[1] > 0 ? " · 완주" : ""), "default", null)); theme.paper.ink(c); c.setTouchable(Touchable.enabled);
+                c.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (no == routeCycle) return; if (Ui.clickSound != null) Ui.clickSound.run(); routeCycle = no; showRoute(false); } });
+                row.add(c).growX().uniformX().pad(2);
+            }
+            picks.add(row).colspan(cat.spirits.size()).growX().row();
+        }
+        for (String t : routeCycle > 1 ? CYCLE_LINES : ROUTE_LINES) body.add(Ui.wrap(theme, t, "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
         theme.paper.ink(body);
         add(body).growX().top().pad(12, 10, 0, 10).row();
         // 가운데: 그림책처럼 일어서는 초상
         Portrait p = new Portrait(theme.image("guardian_" + me.id), theme.image("title_bush1")); p.setTouchable(Touchable.disabled);
         add(p).grow().minHeight(0).row();
         // 아래: 엄지가 닿는 곳에서 고른다
-        Table picks = new Table(); picks.pad(0, 8, 4, 8);
         for (final Setup.Catalog.Item it : cat.spirits) {
             Table card = new Table(); card.setBackground(it == me ? theme.paper.boardOn() : theme.paper.board()); card.pad(6, 4, 12, 4);
             card.add(new Face(theme.image("guardian_" + it.id), it.id)).size(96, 84).row();
@@ -156,7 +169,7 @@ class StartScreen extends Table {
         bottom.setBackground(theme.paper.cover()); bottom.pad(Paper.FRAME + 4, 12, 6, 12);
         bottom.add(Ui.button(theme, "뒤로", new Runnable() { public void run() { showMenu(resumeInfo); } })).width(140).height(66).pad(4);
         bottom.add().expandX();
-        bottom.add(Ui.button(theme, "시작", "go", new Runnable() { public void run() { startOrLearn(GameSpec.route(routeSpirit)); } })).width(200).height(66).pad(4);
+        bottom.add(Ui.button(theme, "시작", "go", new Runnable() { public void run() { startOrLearn(GameSpec.route(routeSpirit, routeCycle)); } })).width(200).height(66).pad(4);
         add(bottom).growX();
         setVisible(true);
         toFront();
@@ -399,6 +412,7 @@ class StartScreen extends Table {
         }
         body.add(tot).width(w).padTop(8).row();
         if (profile.games > rt[0]) body.add(Ui.wrap(theme, "단판 대전 등 다른 판까지 모두 " + profile.games + "판 " + profile.wins + "승", "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        if (!profile.cycles.isEmpty()) { StringBuilder t = new StringBuilder(); for (int n = 1; n <= cat.cycles; n++) { int[] c = profile.cycle(n); t.append(n > 1 ? " · " : "").append(n).append("회차 ").append(c[0]).append("판 ").append(c[1]).append("번 완주"); } body.add(Ui.wrap(theme, t.toString(), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row(); }
         playLogSection(body, w);
 
         body.add(Ui.section(theme, "수호자별 (모든 판)")).left().padTop(14).row();

@@ -68,7 +68,7 @@ public final class Snapshot {
         /** 지금 있는 칸의 순서 (0부터, 비전투 칸 포함) */
         public int step; /** 지역을 되찾고 다음 칸으로 가는 중 (비전투 칸에 있을 때도) */ public boolean moving;
         /** 지금 싸우는 지역 번호 (0부터), 한 판에서 들르는 칸 수, 그 지역의 몇 번째 라운드. last = 지금이 마지막 지역 (되찾으면 완주) */
-        public int idx, count, round; public String front; public boolean last;
+        public int idx, count, round, cycle, forkReality; public String front; public boolean last;
         public final List<RegionView> regions = new ArrayList<>();
         /** 지나온 다리로 이어지는 땅 두 곳씩 */
         public final List<int[]> bridges = new ArrayList<>();
@@ -84,7 +84,7 @@ public final class Snapshot {
     private static RouteView route(Game g) {
         RouteView v = new RouteView(); Route k = g.route;
         v.idx = k.idx(); v.count = k.steps(); v.step = k.here().layer; v.moving = k.cleared && !k.atCenter(); v.round = k.roundIn(g.round); v.last = k.atCenter();
-        v.rules = String.join("\n", g.ruleNotes); v.leftover = k.leftover; v.end = k.center.name; v.front = k.front().name;
+        v.rules = String.join("\n", g.ruleNotes); v.leftover = k.leftover; v.cycle = k.cycle; v.forkReality = k.forkReality; v.end = k.center.name; v.front = k.front().name;
         for (Route.Region r : k.all()) {
             RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.stop = r.stop; w.mid = r.mid(); w.layer = r.layer; w.here = r == k.here(); w.open = k.path.contains(r); w.front = r == k.front();
             for (LandDef d : r.lands) if (g.byId.containsKey(d.id)) w.left += g.byId.get(d.id).invaders();

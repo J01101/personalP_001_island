@@ -57,14 +57,15 @@ public class PreviewTest {
         private static int count(String t, String p) { Matcher m = Pattern.compile(p).matcher(t); int n = 0; while (m.find()) n++; return n; }
     }
 
-    @Test public void 길_고르기의_예고와_결과가_같다() { check(true); }
-    @Test public void 단판의_예고와_결과가_같다() { check(false); }
+    @Test public void 길_고르기의_예고와_결과가_같다() { check(true, ""); }
+    @Test public void 이회차의_예고와_결과가_같다() { check(true, "cycle=2\n"); }
+    @Test public void 단판의_예고와_결과가_같다() { check(false, ""); }
 
-    private static void check(boolean route) {
+    private static void check(boolean route, String more) {
         Set<String> wrong = new TreeSet<>(); int powers = 0, attacks = 0;
         for (int i = 0; i < GAMES; i++) for (String s : Play.SPIRITS) {
             Watch w = new Watch((route ? "길 고르기 " : "단판 ") + s + " 시드 " + (9000 + i), i);
-            w.play(Play.spec(route, Rules.NOW, s, 9000 + i));
+            w.play(Play.spec(route, Rules.NOW, s, 9000 + i) + more);
             wrong.addAll(w.wrong); powers += w.powers; attacks += w.attacks;
         }
         assertTrue("비교한 수가 너무 적음: " + powers + ", " + attacks, powers > 1000 && attacks > 200);

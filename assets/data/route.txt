@@ -14,6 +14,8 @@
 #   deep_towns : 깊은 지역마다 침식Ⅱ 더
 #   size_natives / size_towns : 4·5·6칸짜리 지역에서 주민과 침식Ⅱ를 이만큼 더 (작은 지역이 쉽고 넓은 지역이 어려워지지 않게)
 #   win_scene / lose_scene : 완주했을 때 / 졌을 때 결과 화면에 나오는 짧은 장면 (| 로 줄 나눔)
+# [cycle] : 2회차부터 1회차와 달라지는 것. 앞 회차를 완주하면 열린다. no : 몇 회차, fork_reality : 갈림길 지역에서도 이 라운드마다 현실화, branch : 1 이면 시작할 때 대표 카드의 갈래를 고름
+#   start_scene / win_scene : 시작할 때 / 완주했을 때 장면
 # [growth] : 이 모드에서만 바꾸는 수호자의 성장 선택지
 # [settings] : 이 모드에서만 settings.txt 를 덮어쓰는 값
 # [slot] : 지도의 자리. layer 0 = 시작, 1~4 = 갈림길 (층마다 3자리, 왼쪽부터), 5 = 마지막. at = 왼쪽 위 칸의 행,열 (odd-r: 홀수 행은 반 칸 오른쪽. 행은 짝수)
@@ -25,7 +27,7 @@
 #   효과 (; 로 여러 개): blight:N (얼룩 ±) / major (대형 3장 중 1장 받기) / minor (소형 3장 중 1장 받기) / lose (가진 카드 1장 버리기)
 #     남은 판 내내: limit:N (얼룩 한도 ±) / income:N plays:N (매 라운드 에너지·카드 수) / energy:N (새 지역마다 에너지) / presence:N (새 지역마다 꿈조각)
 #                   enemy:N (새 지역마다 경계에 침식Ⅰ N)
-# [card] : 대표 카드의 두 갈래. base = 바꿀 카드. 나머지는 cards.txt 와 같은 형식
+# [card] : 대표 카드의 두 갈래. base = 바꿀 카드. 원래 카드의 추가 효과(sacred, bonus)는 갈래에도 적는다. 나머지는 cards.txt 와 같은 형식
 
 [route]
 late_from=4
@@ -51,6 +53,14 @@ size_natives=-2,0,3
 size_towns=1,0,-1
 win_scene=앨리스가 토끼굴 밖으로 밀려났어요.|하지만 이 나라를 포기한 얼굴은 아니었어요.
 lose_scene=떠들던 동물들이 하나둘 입을 다물었어요.|앨리스가 웃었어요. "이제야 내 꿈답네."
+
+# 2회차: 앨리스가 화가 나 현실화를 더 자주 쓴다
+[cycle]
+no=2
+fork_reality=2
+branch=1
+start_scene=앨리스가 발을 쿵쿵 구르며 돌아왔다.|"왜 다들 말을 안 들어? 내 꿈인데!"
+win_scene=앨리스가 다시 토끼굴 밖으로 밀려났어요.|"집에 갈래. 집이... 어느 쪽이었더라?"
 
 # 급한 불 끄기: 공격받을 땅이 있을 때 모든 수호자에게 더해지는 선택지 (성장 대신). hold:N = 지역마다 N번
 [growth]
@@ -358,6 +368,7 @@ text=피해 4
 
 [card]
 id=ember_ash_in
+sacred=defend:1
 base=ember_ash
 name=들이마시기
 type=unique
@@ -371,6 +382,7 @@ text=침식Ⅰ 2개 끌어오기, 피해 1
 
 [card]
 id=ember_ash_out
+sacred=defend:1
 base=ember_ash
 name=내뿜기
 type=unique
@@ -411,6 +423,7 @@ text=혼란 3 (한 땅에 혼란 3이면 다음 강화를 건너뜀)
 
 [card]
 id=mist_sunken_back
+sacred=defend:1
 base=mist_sunken
 name=돌아오는 꼬리
 type=unique
@@ -424,6 +437,7 @@ text=방어 2, 버린 카드 1장 회수
 
 [card]
 id=mist_sunken_gone
+sacred=defend:1
 base=mist_sunken
 name=땅째로 사라지기
 type=unique
@@ -517,6 +531,7 @@ text=내 꿈조각 1 놓기, 미로 1
 
 [card]
 id=seed_flower_big
+bonus=버섯3,시간2|damage_each:1
 base=seed_flower
 name=큰 날개
 type=unique
@@ -530,6 +545,7 @@ text=이 땅의 내 꿈조각 1개당 피해 2, 혼란 1
 
 [card]
 id=seed_flower_early
+bonus=버섯3,시간2|damage_each:1
 base=seed_flower
 name=이른 날개
 type=unique

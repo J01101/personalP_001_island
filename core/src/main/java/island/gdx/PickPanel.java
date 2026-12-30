@@ -1,7 +1,9 @@
 package island.gdx;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -99,6 +101,7 @@ class PickPanel extends Table {
         prompt.setText(r.ask.prompt.replaceAll(":\\s*$", ""));
         cards.clear(); frames.clear();
         if (swap) { swap(r, sv, own); setVisible(true); toFront(); return; }
+        if (r.ask.cards.size() > 3 && r.ask.cards.get(0).was != null) { branches(r); setVisible(true); toFront(); return; }
         // 2열로 크게. 여섯 장이 넘으면 3열
         int n = r.ask.cards.size(), perRow = n > 6 ? 3 : Math.min(2, n);
         float w = (Ui.VW - 44) / perRow - 10, h;
@@ -142,6 +145,26 @@ class PickPanel extends Table {
         own.add(Ui.label(theme, dropping ? "이 중에서 뺄 카드를 누르세요" : "지금 내 카드 " + low.size() + "장", "smallBold", Theme.HIGHLIGHT)).left().padLeft(4).row();
         grid(low, per, w, h, 5, dropping ? r : null, own);
         cards.add(own).width(all).padTop(6).row();
+    }
+    /** 시작할 때 대표 카드의 갈래 고르기: 카드마다 한 줄에 원래 카드와 두 갈래. 넘기지 않고 다 보이게 */
+    private void branches(final GdxIo.Request r) {
+        guide.setText("갈래 하나로 바꾸고 시작해요. 카드를 누르면 크게 보여요.");
+        float all = Ui.VW - 44, room = Math.max(Ui.VH * 0.72f, getHeight() - 310), w = (all - 24) / 3 - 8; list.maxHeight(room);
+        Map<String, Table> rows = new LinkedHashMap<>(); int kinds = 0; String seen = ""; for (Snapshot.CardView c : r.ask.cards) if (!c.was.id.equals(seen)) { seen = c.was.id; kinds++; }
+        float h = Math.max(200, Math.min(w * CardView.TALL, room / kinds - 62));
+        for (int i = 0; i < r.ask.cards.size(); i++) {
+            final int idx = i; final Snapshot.CardView card = r.ask.cards.get(i); Table g = rows.get(card.was.id);
+            if (g == null) {
+                rows.put(card.was.id, g = new Table()); g.setBackground(theme.box(TRAY, null, 12)); g.pad(4, 6, 6, 6);
+                g.add(Ui.label(theme, "지금 카드", "smallBold", Theme.TEXT_DIM)); g.add(Ui.label(theme, "갈래", "smallBold", Theme.HIGHLIGHT)).colspan(2).row();
+                final Snapshot.CardView was = card.was; CardView old = new CardView(theme, was, w, h, false, false, null, null); old.setTouchable(Touchable.enabled); old.getColor().a = 0.6f;
+                old.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.zoomCard(was); } });
+                g.add(old).size(w, h).pad(4); cards.add(g).width(all).padBottom(6).row();
+            }
+            CardView cv = new CardView(theme, card, w, h, false, false, null, null); cv.setTouchable(Touchable.enabled);
+            cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { app.openPickCard(r, idx); } });
+            Table f = new Table(); f.add(cv).size(w, h).pad(4); g.add(f); frames.add(f);
+        }
     }
     /** 카드 여러 장. pick 이 있으면 고를 카드, 없으면 크게 보기만 */
     private void grid(List<Snapshot.CardView> cs, int per, float w, float h, float pad, final GdxIo.Request pick, Table to) {

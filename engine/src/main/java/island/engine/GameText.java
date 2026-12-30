@@ -70,6 +70,7 @@ public final class GameText {
                 case "damage": t = "피해 " + n; break;
                 case "damage_each": t = "각각 피해 " + n; break;
                 case "fear": t = "혼란 " + n; break;
+                case "add_presence": t = "꿈조각 +" + n; break;
                 case "defend": t = "방어 +" + n; break;
                 case "native_strike": t = "주민 반격"; break;
                 case "add_native": t = "주민 +" + n; break;
