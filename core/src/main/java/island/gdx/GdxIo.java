@@ -144,7 +144,6 @@ public class GdxIo extends Io {
     /** 멈추지 않고 지나가되, 답 기록에는 '계속'을 남긴다 (예전 저장도 그대로 이어지게) */
     private void passPause() {
         synchronized (lock) {
-            attackShown = true;
             if (!replay.isEmpty()) { if (replay.get(0) == PAUSE_MARK) { replay.remove(0); mark(PAUSE_MARK, null); if (replay.isEmpty()) replayed(); } }
             else if (recorder != null) { mark(PAUSE_MARK, null); recorder.answered(new ArrayList<>(record)); } // 이 공격으로 판이 끝나도 기록에 남게
         }
@@ -152,8 +151,13 @@ public class GdxIo extends Io {
     private Snapshot.CardView using;
     private void remember(Ask a, int v) { if (KIND_ORDER.equals(a.kind) && a.cards != null && v >= 0) using = a.cards.get(v); }
     @Override public void pauseStep(String title) {
-        if (ATTACK.equals(title)) { passPause(); return; } // 공격 결과는 따로 멈추지 않고 강화·등장 결과와 한 번에
-        synchronized (lock) { stepTitle = attackShown ? "공격·" + title : title; attackShown = false; }
+        if (ATTACK.equals(title)) { synchronized (lock) { attackShown = true; } passPause(); return; } // 공격 결과는 따로 멈추지 않고 강화·등장 결과와 한 번에
+        if (island.engine.Game.ROUND_RESULT.equals(title)) { // 라운드 결과는 다음 배너에 한 줄로. 자세한 내용은 기록 창에
+            boolean idle; synchronized (lock) { idle = invaderLines.isEmpty(); if (idle) recent.clear(); }
+            if (idle) { passPause(); return; }
+            title = null; // 아직 못 보여 준 결과가 남아 있으면 그것을 보여 주고 멈춘다
+        }
+        synchronized (lock) { stepTitle = attackShown && title != null ? "공격·" + title : title; attackShown = false; }
         pause();
     }
 

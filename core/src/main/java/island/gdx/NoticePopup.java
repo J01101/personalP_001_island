@@ -1,9 +1,7 @@
 package island.gdx;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -95,52 +93,6 @@ class NoticePopup extends Table {
         scroll.updateVisualScroll();
     }
     static final float CARD_W = 104, CARD_H = 146;
-
-    /** 라운드 결과: 침식·얼룩·혼란 숫자 셋, 있었던 일 한 줄, 남은 목표 */
-    void showSummary(String data, Runnable onClose) {
-        Map<String, String> d = new HashMap<>();
-        for (String kv : data.split(";")) { int i = kv.indexOf('='); if (i > 0) d.put(kv.substring(0, i), kv.substring(i + 1)); }
-        this.onClose = onClose;
-        title.setText("라운드 " + d.get("round") + " 결과");
-        title.setColor(Theme.HIGHLIGHT);
-        body.clear();
-        int invFrom = num(d, "invFrom"), invTo = num(d, "invTo"), blight = num(d, "blight"), fear = num(d, "fear");
-        // 숫자 셋만 크게: 침식, 얼룩, 혼란. 나머지는 있었던 일만 한 줄로
-        Table row = new Table(); row.defaults().growX().uniformX().fillY().pad(3);
-        row.add(tile("piece_explorer", "침식", invFrom == invTo ? String.valueOf(invTo) : invFrom + " → " + invTo, invTo < invFrom ? GOOD : invTo > invFrom ? Paper.ALARM : Theme.INK));
-        row.add(tile("piece_blight", "얼룩", blight == 0 ? "0" : "+" + blight, blight > 0 ? Paper.ALARM : Theme.INK));
-        row.add(tile("act_fear", "혼란", fear == 0 ? "0" : "+" + fear, fear > 0 ? GOOD : Theme.INK));
-        body.add(row).width(W).row();
-        List<String> did = new ArrayList<>();
-        if (num(d, "killed") > 0) did.add("침식 " + d.get("killed") + "개 처치");
-        if (num(d, "prevented") > 0) did.add("얼룩 " + d.get("prevented") + "개 막음");
-        if (num(d, "terror") > 0) did.add("혼란 카드 " + d.get("terror") + "장 얻음");
-        if (num(d, "natLost") > 0) did.add("주민 " + d.get("natLost") + "명 잃음");
-        if (num(d, "preLost") > 0) did.add("꿈조각 " + d.get("preLost") + "개 잃음");
-        if (!did.isEmpty()) { Label l = Ui.wrap(theme, String.join(" · ", did), "small", null); l.setAlignment(Align.center); body.add(l).width(W).padTop(8).row(); }
-        Table goal = new Table(); goal.setBackground(theme.paper.note());
-        String left = d.containsKey("done") ? d.get("done") + " 되찾음!" : (d.containsKey("region") ? "되찾기까지 " : "승리까지 ") + d.get("goal") + " " + d.get("remain") + "개";
-        if (d.containsKey("hold")) left += " · " + d.get("rounds") + "라운드 더 버티면 승리";
-        goal.add(Ui.label(theme, left, "head", Theme.INK)).pad(8, 10, 10, 10);
-        body.add(goal).width(W).padTop(10).row();
-        setVisible(true);
-        toFront();
-        theme.paper.ink(win);
-        scroll.layout();
-        scroll.setScrollPercentY(0);
-        scroll.updateVisualScroll();
-    }
-    private static int num(Map<String, String> d, String k) { try { return Integer.parseInt(d.get(k).trim()); } catch (Exception e) { return 0; } }
-    private static final Color GOOD = Color.valueOf("2f6b45");
-    /** 결과 칸 하나: 그림과 이름, 큰 숫자 */
-    private Table tile(String img, String name, String big, Color c) {
-        Table t = new Table(); t.setBackground(theme.paper.slip()); t.pad(8, 6, 8, 6);
-        Table h = new Table(); com.badlogic.gdx.graphics.g2d.TextureRegion r = theme.image(img);
-        if (r != null) h.add(new com.badlogic.gdx.scenes.scene2d.ui.Image(r)).size(24).padRight(5);
-        h.add(Ui.label(theme, name, "small", Paper.SOFT));
-        t.add(h).row(); t.add(Ui.label(theme, big, "headBig", c)).padTop(2);
-        return t;
-    }
 
     /** 판을 시작할 때: 지역 이름, 장면 글, 이기는 조건과 지는 조건 한 줄씩. 자세한 규칙은 도움말의 "길 고르기" */
     void showStart(island.engine.Snapshot s, List<String> lines, Runnable onClose) {

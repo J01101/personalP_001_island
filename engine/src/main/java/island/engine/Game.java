@@ -392,17 +392,18 @@ public class Game {
         else if (!done && route == null) sb.append("  남은 라운드 약 ").append(roundsLeft).append("\n");
         sb.append("##################################");
         io.println(sb.toString());
-        // 화면용 정리 (라운드 결과 창이 칸으로 그림)
-        summaryData = "round=" + roundShown + ";killed=" + killed + ";kp=" + String.join(", ", kp) + ";invFrom=" + rInvadersStart + ";invTo=" + inv
-                + ";blight=" + rBlight + ";prevented=" + rPrevented + ";bUsed=" + (blightCap - blightPool) + ";bCap=" + blightCap
-                + ";natLost=" + rNativesLost + ";preLost=" + rPresenceLost + ";fear=" + rFear + ";terror=" + rTerror + ";fearLeft=" + (fearCap - fear)
-                + ";goal=" + goal + ";remain=" + remain + ";level=" + terrorLevel() + (route != null ? "" : ";rounds=" + roundsLeft) + (mid ? ";region=1" : "") + (done ? ";done=" + route.front().name : "") + (holdRounds > 0 ? ";hold=1" : "");
-        try { io.pause(); } finally { summaryData = null; }
+        List<String> line = new ArrayList<>();
+        line.add("침식 " + (rInvadersStart == inv ? inv + "개 그대로" : rInvadersStart + " → " + inv));
+        if (rBlight > 0) line.add("얼룩 +" + rBlight);
+        if (rFear > 0) line.add("혼란 +" + rFear);
+        if (done) phaseFx(true, route.front().name + " 되찾음!", String.join(" · ", line)); else lastRound = String.join(" · ", line);
+        io.pauseStep(ROUND_RESULT);
     }
     /** 덱 끝까지 버티면 이기는 판(win_deck_out)에서 버텨야 하는 라운드. 0 = 그런 규칙 없음 */
     int holdRounds;
-    /** 라운드 결과 창용 값 ("키=값;..."), 결과를 보여 주는 동안만 */
-    String summaryData;
+    /** 라운드 결과 멈춤의 이름. 화면판은 멈추지 않고, 다음 라운드 배너에 한 줄로 보여 준다 */
+    public static final String ROUND_RESULT = "라운드 결과", LAST_ROUND = "지난 라운드: ";
+    private String lastRound = "";
     /** 화면에 보이는 라운드 수. 길 고르기는 지역마다 1부터 (위 막대, 지역 룰의 홀수·짝수 라운드와 같은 수) */
     int roundShown;
     void showBoard() {
@@ -816,8 +817,8 @@ public class Game {
             if (over) break;
             roundShown = route == null ? round : route.roundIn(round); startRoundStats(); announceReality();
             phaseFx(true, "라운드 " + roundShown, (aliceRests() ? "이번 공격: 없음\n이번 강화: 없음" : "이번 공격: " + (ravageSlot == null ? "없음" : slotText(ravageSlot)) + "\n이번 강화: " + (buildSlot == null ? "없음" : slotText(buildSlot)))
-                    + (roundNote().isEmpty() ? "" : "\n" + roundNote()));
-            showBoard();
+                    + (lastRound.isEmpty() ? "" : "\n" + LAST_ROUND + lastRound) + (roundNote().isEmpty() ? "" : "\n" + roundNote()));
+            lastRound = ""; showBoard();
             tut("board", Tutorial.BOARD);
             if (!roundEffects.isEmpty()) { io.println("\n-- 라운드 시작 효과 --"); for (String e : roundEffects) apply(e, null, null); }
             for (Spirit s : spirits) { if (over) break; spiritPhase(s); }
