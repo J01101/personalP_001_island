@@ -12,9 +12,10 @@ public class RulesTest {
 
     @Before public void board() { use("ember"); }
     /** 판을 새로 만들어 말과 꿈조각을 모두 치운다. a, b = 이웃한 두 땅 */
-    private void use(String spirit) {
+    private void use(String spirit) { use(spirit, Rules.NOW); }
+    private void use(String spirit, int rules) {
         Play io = new Play("규칙", 1, 0);
-        g = PlayRecord.build(Play.DATA, io, Play.spec(true, Rules.NOW, spirit, 5), null); io.g = g; g.round = 1; g.phase = "fast"; s = g.spirits.get(0);
+        g = PlayRecord.build(Play.DATA, io, Play.spec(true, rules, spirit, 5), null); io.g = g; g.round = 1; g.phase = "fast"; s = g.spirits.get(0);
         for (Land l : g.lands) { l.explorers = l.towns = l.forts = l.natives = l.blight = l.defend = l.wilds = l.disease = l.strife = l.beasts = 0; Arrays.fill(l.presence, 0); }
         g.fear = 0; g.fearCap = 9;
         a = null; for (Land l : g.lands) if (a == null && !g.frozen(l)) for (int x : l.adj) if (a == null && !g.frozen(g.byId.get(x))) { a = l; b = g.byId.get(x); }
@@ -71,27 +72,43 @@ public class RulesTest {
         a.towns = 1; g.apply("fear:" + (g.c("fear_scare") - 1), s, a); assertFalse(a.skipBuild);
         g.apply("fear:1", s, a); assertTrue(a.skipBuild);
     }
+    @Test public void 겁먹을_땅의_예고는_강화를_막는다고_말한다() {
+        a.towns = 1; g.buildSlot = a.def.terrain; int n = g.c("fear_scare"); g.apply("fear:" + (n - 1), s, a); String fear = "fear:1";
+        String t = g.pre.preview(Collections.singletonList(fear), a); assertTrue(t, t.contains("강화 막음!"));
+        b.towns = 1; g.buildSlot = b.def.terrain; t = g.pre.preview(Collections.singletonList(fear), b); assertTrue(t, t.contains("강화는 그대로"));
+    }
     @Test public void 예고는_판을_바꾸지_않는다() {
         a.forts = 1; a.towns = 2; a.natives = 2; b.explorers = 2; g.damage(a, 1); String was = Play.state(g);
         for (CardDef c : allCards()) { List<String> e = Collections.singletonList(c.effect); g.pre.preview(e, a); g.pre.outcome(e, a); }
         assertEquals(was, Play.state(g));
     }
 
-    // ---- 체셔 "남는 웃음": 혼란 카드를 얻으면 침식Ⅰ 2개가 달아남
-    @Test public void 체셔의_예고에_달아날_침식이_나온다() {
-        use("mist"); g.fear = g.fearCap - 1; a.towns = 1; b.explorers = 3;
-        String t = g.pre.preview(Collections.singletonList("fear:1"), a);
-        assertTrue(t, t.contains("침식Ⅰ 2 달아남"));
-        g.apply("fear:1", s, a); g.checkEnd(); assertEquals(1, b.explorers);
+    // ---- 체셔 "남는 웃음": 내 차례에 한 땅에 혼란 3을 모으면 가장 강한 침식이 한 단계 작아짐 (라운드마다 1번)
+    private void fear(int n, Land l) { g.apply("fear:" + n, s, l); g.checkEnd(); }
+    private static String at(Land l) { return l.explorers + "/" + l.towns + "/" + l.forts; }
+    @Test public void 혼란을_모으면_가장_강한_침식이_작아진다() {
+        use("mist"); a.forts = 1; a.towns = 1; b.towns = 1; int n = g.c("fear_scare");
+        fear(n - 1, a); assertEquals("아직 모자람", "0/1/1", at(a));
+        String t = g.pre.preview(Collections.singletonList("fear:1"), a); assertTrue(t, t.contains("남는 웃음: 침식Ⅲ을 침식Ⅱ로"));
+        fear(1, a); assertEquals("0/2/0", at(a)); assertTrue("강화 건너뛰기도 그대로", a.skipBuild);
+        t = g.pre.preview(Collections.singletonList("fear:" + n), b); assertFalse("이번 라운드에는 이미 썼음: " + t, t.contains("남는 웃음"));
+        fear(n, b); assertEquals("라운드마다 1번", "0/1/0", at(b));
+        g.round++; b.fearHere = 0; fear(n, b); assertEquals("1/0/0", at(b));
+        g.round++; b.fearHere = 0; int killed = g.invadersDestroyed; fear(n, b); assertEquals("침식Ⅰ은 사라짐", "0/0/0", at(b)); assertEquals(killed + 1, g.invadersDestroyed);
     }
-    @Test public void 달아날_예고는_남은_침식까지만_센다() {
-        use("mist"); g.fear = g.fearCap - 1; a.explorers = 1; a.towns = 1;
-        String t = g.pre.preview(Arrays.asList("damage:1", "fear:1"), a); assertFalse("이 능력으로 없앤 침식은 달아나지 않음: " + t, t.contains("달아남"));
-        b.explorers = 1; t = g.pre.preview(Collections.singletonList("fear:1"), b); assertTrue(t, t.contains("침식Ⅰ 2 달아남"));
+    @Test public void 침식이_없는_땅의_혼란은_남는_웃음을_쓰지_않는다() {
+        use("mist"); int n = g.c("fear_scare"); b.towns = 1; fear(n, a); fear(n, b); assertEquals("1/0/0", at(b));
     }
-    @Test public void 혼란_카드를_못_얻거나_체셔가_없으면_달아나지_않는다() {
-        use("mist"); g.fear = 0; b.explorers = 3; assertFalse(g.pre.preview(Collections.singletonList("fear:1"), a).contains("달아남"));
-        use("root"); g.fear = g.fearCap - 1; b.explorers = 3; assertFalse(g.pre.preview(Collections.singletonList("fear:1"), a).contains("달아남"));
+    @Test public void 앨리스의_차례이거나_체셔가_없으면_작아지지_않는다() {
+        use("mist"); int n = g.c("fear_scare"); a.forts = 1; g.phase = "invader"; fear(n, a); assertEquals("0/0/1", at(a));
+        use("root"); a.forts = 1; assertFalse(g.pre.preview(Collections.singletonList("fear:" + n), a).contains("남는 웃음")); fear(n, a); assertEquals("0/0/1", at(a));
+    }
+    @Test public void 혼란_카드를_얻어도_침식1은_달아나지_않고_예전_판에서만_달아난다() {
+        use("mist"); g.fear = g.fearCap - 1; b.explorers = 3; fear(1, a); assertEquals(3, b.explorers);
+        use("mist", 25); g.fear = g.fearCap - 1; a.towns = 1; b.explorers = 3;
+        String t = g.pre.preview(Collections.singletonList("fear:1"), a); assertTrue(t, t.contains("침식Ⅰ 2 달아남"));
+        fear(1, a); assertEquals(1, b.explorers);
+        a.forts = 1; fear(g.c("fear_scare"), a); assertEquals("예전 판은 작아지지 않음", 1, a.forts);
     }
 
     private List<CardDef> allCards() { List<CardDef> l = new ArrayList<>(g.minorDeck); l.addAll(g.majorDeck); l.addAll(s.hand); return l; }
