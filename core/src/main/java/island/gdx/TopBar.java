@@ -112,7 +112,7 @@ class TopBar extends Table {
     /** 승리가 가까울 때 한 줄: 다음 공포 카드로 바로 이기거나, 남은 목표가 2개 이하 */
     static String winPreview(Snapshot s) {
         if (s.route != null && s.winLeft == 0) return null; // 이미 되찾음
-        if (s.terrorLevel < 3) {
+        if (s.terrorLevel < 3 && !s.goalFixed) {
             int more = s.stageAt[s.terrorLevel] - s.terrorEarned; // 다음 단계까지 공포 카드
             if (more == 1 && s.stageGoal[s.terrorLevel] == 0)
                 return "혼란 " + Math.max(1, s.fearCap - s.fear) + " 더 모으면 바로 " + (s.route != null && !s.route.last ? "되찾음" : "승리") + "! (다음 단계 목표가 이미 0)";
@@ -145,7 +145,7 @@ class TopBar extends Table {
         blightBar.set(used, s.blightCap); blightBar.glow = near;
         // 전환점 알림
         String msg = null;
-        if (prevLevel > 0 && s.terrorLevel > prevLevel) msg = "혼란 단계 " + s.terrorLevel + "! 이제 " + s.winGoal + (mid ? "만 없애면 되찾음 (남은 " : "만 없애면 승리 (남은 ") + s.winLeft + "개)";
+        if (prevLevel > 0 && s.terrorLevel > prevLevel && !s.goalFixed) msg = "혼란 단계 " + s.terrorLevel + "! 이제 " + s.winGoal + (mid ? "만 없애면 되찾음 (남은 " : "만 없애면 승리 (남은 ") + s.winLeft + "개)";
         else if (prevLevel == s.terrorLevel && prevLeft > 1 && s.winLeft == 1) msg = (mid ? "되찾기까지 " : "승리까지 ") + s.winGoal + " 1개 남았어요";
         else if (run && prevPool > 0 && s.blightPool == 0) msg = "얼룩이 꽉 찼어요. 하나만 더 생기면 패배해요";
         else if (!run && prevPool > 1 && s.blightPool == 1 && prevFlipped == s.blightFlipped)

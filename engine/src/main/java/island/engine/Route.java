@@ -23,7 +23,7 @@ public final class Route {
             for (int i = 0; i < towns; i++) lands.get((forts + i) % lands.size()).towns++;
             for (int i = 0; i < explorers; i++) lands.get(3).explorers++;
             for (int i = 0; i < natives; i++) lands.get(i % lands.size()).natives++;
-            lands.get(0).disease++; lands.get(1).beasts++; lands.get(2).blight++;
+            lands.get(0).disease++; lands.get(1).beasts++;
         }
         Region copy() {
             Region c = new Region(); c.id = id; c.name = name; c.center = center; c.forts = forts; c.towns = towns; c.explorers = explorers; c.natives = natives; c.hp = hp; c.entry = entry; c.stop = stop; c.layer = layer; c.cells = cells;
@@ -72,6 +72,8 @@ public final class Route {
     String winScene = "", loseScene = "";
     /** 규칙 21 전의 저장: 짓밟기가 토끼의 집에 있고 (침식을 모두 없앰) 비좁은 집과 현실화가 없음 */
     boolean stompHouse;
+    /** 토끼굴에서는 혼란 단계와 상관없이 침식을 모두 없애야 이김 */
+    boolean endAll;
     /** 이 모드에서만 바꾸는 성장 선택지 (수호자 id → 줄들) */
     final Map<String, List<String>> growth = new HashMap<>();
     /** growth 에서 모든 수호자에게 더하는 급한 불 끄기 */
@@ -156,7 +158,7 @@ public final class Route {
         if (!r.battle()) return new ArrayList<>(Arrays.asList(placeText(r.stop), "싸우지 않는 칸이에요"));
         List<String> l = new ArrayList<>(); Trait t = traits.get(r.id);
         if (t == null) {
-            l.add(r.center ? "마지막 지역, 되찾으면 완주" : "시작 지역. 특별한 룰 없음");
+            l.add(r.center ? (endAll ? "침식을 모두 없애면 완주예요. 혼란 단계가 올라도 조건은 그대로예요" : "마지막 지역, 되찾으면 완주") : "시작 지역. 특별한 룰 없음");
             if (r.center && !stompHouse) {
                 l.add("라운드 끝마다 앨리스가 주민이 가장 많은 땅을 밟아요. 침식Ⅰ은 사라지고 얼룩 1. 나팔로 주민 1명을 옮길 수 있어요");
                 if (realityEvery > 0) l.add(realityEvery + "라운드마다 앨리스가 현실화를 써요. 공격, 강화, 등장 중 하나가 늘고, 라운드 시작에 알려 줘요");
@@ -219,7 +221,7 @@ public final class Route {
     Route fresh() {
         Route k = new Route(); k.seed = seed; k.settings.putAll(settings); k.variants.addAll(variants); k.persons.addAll(persons); k.growth.putAll(growth); k.roads.addAll(roads); k.traits.putAll(traits);
         k.limit = limit; k.cards = cards; k.entryExplorer = entryExplorer; k.stages = stages; k.winScene = winScene; k.loseScene = loseScene;
-        k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor; k.crowd = crowd; k.realityEvery = realityEvery; k.realityExplorers = realityExplorers; k.stompHouse = stompHouse;
+        k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor; k.crowd = crowd; k.realityEvery = realityEvery; k.realityExplorers = realityExplorers; k.stompHouse = stompHouse; k.endAll = endAll;
         for (Region r : ring) k.ring.add(r.copy());
         k.center = center.copy(); k.battles = battles; k.order.add(k.ring.get(0)); k.path.add(k.ring.get(0));
         return k;
@@ -231,11 +233,12 @@ public final class Route {
     public static Setup.Options options(DataSource ds, String spiritId, long seed, int battles) {
         return options(ds, spiritId, load(ds, Campaign.load(ds), seed), battles);
     }
-    /** 예전 규칙의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게). 20 = 1회차를 쉽게, 21 = 짓밟기를 토끼굴로 옮기고 비좁은 집과 현실화를 넣음 */
+    /** 예전 규칙의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게). 20 = 1회차를 쉽게, 21 = 짓밟기를 토끼굴로 옮기고 비좁은 집과 현실화를 넣음, 23 = 토끼굴은 침식을 모두 없애야 이기고 체력 +3이 없음, 새 지역에 처음부터 있던 얼룩을 없앰 */
     static Setup.Options options(DataSource ds, String spiritId, long seed, String rules) {
         int at = Integer.parseInt(rules); Route r = load(ds, Campaign.load(ds), seed);
         if (at < 20) { r.limit = 5; r.entryExplorer = 3; r.stages[1] = 3; }
         if (at < 21) { r.stompHouse = true; r.realityEvery = 0; }
+        if (at < 23) { r.endAll = false; r.center.hp = 3; r.center.lands.get(2).blight++; for (Region g : r.ring) if (g.battle()) g.lands.get(2).blight++; }
         return options(ds, spiritId, r, 0);
     }
     private static Setup.Options options(DataSource ds, String spiritId, Route r, int battles) {
@@ -294,7 +297,7 @@ public final class Route {
             case "route": {
                 k.limit = b.getInt("limit", 10); k.cards = b.getInt("cards", 10);
                 k.winScene = b.get("win_scene", "").replace("|", "\n"); k.loseScene = b.get("lose_scene", "").replace("|", "\n");
-                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); deepFrom = b.getInt("deep_from", 1); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.crowd = b.getInt("crowd", 4); k.realityEvery = b.getInt("reality_every", 0); k.realityExplorers = b.getInt("reality_explorer", 2); k.refresh = b.getInt("refresh", 0); k.deepMajor = b.getInt("deep_major", 0) > 0 ? deepFrom : 0;
+                k.entryExplorer = b.getInt("entry_explorer", 0); deep = b.getInt("deep_towns", 0); deepFrom = b.getInt("deep_from", 1); hardHp = b.getInt("harsh_hp", 0); hardEntry = b.getInt("harsh_entry", 0); k.lateFrom = b.getInt("late_from", 0); k.lateExtra = b.getInt("late_extra", 0); k.leftover = b.getInt("leftover", 0); k.crowd = b.getInt("crowd", 4); k.realityEvery = b.getInt("reality_every", 0); k.realityExplorers = b.getInt("reality_explorer", 2); k.refresh = b.getInt("refresh", 0); k.endAll = b.getInt("end_all", 0) > 0; k.deepMajor = b.getInt("deep_major", 0) > 0 ? deepFrom : 0;
                 hp = ints(b.req("hp")); sizeNative = ints(b.get("size_natives", "0,0,0")); sizeTown = ints(b.get("size_towns", "0,0,0")); k.stages = ints(b.req("stages"));
                 for (String x : b.req("stops").split(",")) { String[] f = x.trim().split(":"); for (int i = 0; i < Integer.parseInt(f[1]); i++) stops.add(f[0]); }
                 break;

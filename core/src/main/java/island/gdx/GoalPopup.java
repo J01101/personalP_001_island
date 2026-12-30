@@ -30,7 +30,8 @@ class GoalPopup extends Table {
         head.add(Ui.close(theme, new Runnable() { public void run() { setVisible(false); } })).size(Ui.CLOSE);
         win.add(head).growX().padBottom(8).row();
         String[] goals = {"침식을 모두 없애기", "침식Ⅱ·Ⅲ만 없애기", "침식Ⅲ만 없애기"};
-        for (int i = s.terrorLevel - 1; i < 3; i++) {
+        if (s.goalFixed) row("지금", goals[0], s.winLeft + "개 남음 · 혼란을 모아도 그대로", true);
+        else for (int i = s.terrorLevel - 1; i < 3; i++) {
             boolean now = i == s.terrorLevel - 1;
             row(now ? "지금" : "혼란 카드\n" + s.stageAt[i] + "장부터", goals[i], now ? s.winLeft + "개 남음" : "지금 땅에 " + s.stageGoal[i] + "개", now);
         }
