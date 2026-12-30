@@ -1666,7 +1666,7 @@ public class Game {
                     String filter = p[1];
                     String rest = op.substring(p[0].length() + p[1].length() + 2);
                     List<Land> cand = new ArrayList<>();
-                    for (Land x : lands) if (matchesTarget(x, filter) && (!still(x) || filter.equals("blight"))) cand.add(x);
+                    for (Land x : lands) if (matchesTarget(x, filter) && (!frozen(x) || filter.equals("blight"))) cand.add(x);
                     if (p[0].equals("all")) { for (Land x : cand) if (usefulFor(rest, x)) apply(rest, s, x); }
                     else {
                         // 효과가 아무 일도 하지 않는 땅은 후보에서 뺀다 (모두 빠지면 묻지 않고 없다고 알림)
@@ -1690,7 +1690,7 @@ public class Game {
                     String rest = op.substring(p[0].length() + p[1].length() + 2);
                     for (int b : boardIds()) {
                         Land best = null;
-                        for (Land x : lands) if (x.def.board == b && !still(x) && matchesTarget(x, p[1]) && (best == null || strength(x) > strength(best))) best = x;
+                        for (Land x : lands) if (x.def.board == b && !frozen(x) && matchesTarget(x, p[1]) && (best == null || strength(x) > strength(best))) best = x;
                         if (best != null) { io.println("  지도판 " + b + ": [" + best.id + "] " + best.def.name); apply(rest, s, best); }
                     }
                     break;
@@ -2377,8 +2377,8 @@ public class Game {
         return false;
     }
 
-    /** 후반 압박이 켜지는 라운드. 옛 기록은 처음부터 (ver.lateDelay 끔) */
-    int lateFrom() { return ver.lateDelay ? c("late_explore_from_round") : 0; }
+    /** 후반 압박이 켜지는 라운드 */
+    int lateFrom() { return c("late_explore_from_round"); }
 
     /** 지금 라운드에 stage 단계 현실 카드로 등장할 때 땅마다 더 오는 침식Ⅰ */
     int lateExtra(int stage) { return stage >= c("late_explore_stage") && round >= lateFrom() ? c("late_explore_extra") : 0; }
@@ -2402,9 +2402,8 @@ public class Game {
         for (Land l : targets) {
             if (mazed(l)) continue;
             int n = 1 + (l.def.coastal ? rule("explore_coastal_extra") : 0) + lateExtra(curStage) + (route != null && route.late(round) ? route.lateExtra : 0); // 후반 압박 (기본 침략 3단계부터)
-            if (ver.threatFirst && moreExplore && l == targets.get(0)) n++;
+            if (moreExplore && l == targets.get(0)) n++;
             n = scared(l, n); if (n <= 0) continue;
-            if (!ver.threatFirst && moreExplore && l == targets.get(0)) n++;
             arrive(l, n);
         }
         if (targets.isEmpty()) io.println("  (길이 끊겨서 침식이 못 들어옴)");
@@ -2949,8 +2948,8 @@ public class Game {
         if (e.contains(":blight:") && lands.stream().noneMatch(l -> l.blight > 0)) v -= 5;
         if (e.contains(":ravage:") && lands.stream().noneMatch(l -> hits(l) && l.invaders() > 0)) v -= 5;
         if (e.contains(":build:") && lands.stream().noneMatch(l -> grows(l) && l.invaders() > 0 && !buildBlocked(l) && !buildFizzles(l))) v -= 5; // 실제로 강화될 땅이 있을 때만
-        if (e.contains(":building:") && lands.stream().noneMatch(l -> l.hasBuilding() && !still(l))) v -= 5;
-        if (e.contains(":natives:") && lands.stream().noneMatch(l -> l.natives > 0 && !still(l))) v -= 5;
+        if (e.contains(":building:") && lands.stream().noneMatch(l -> l.hasBuilding() && !frozen(l))) v -= 5;
+        if (e.contains(":natives:") && lands.stream().noneMatch(l -> l.natives > 0 && !frozen(l))) v -= 5;
         if (e.contains("remove_blight") && blightPool <= 2) v += 2;
         return v;
     }
@@ -3095,12 +3094,11 @@ public class Game {
         for (Land l : fresh) { l.def.board = 1; if (l.def.coastal) l.explorers += route.entryExplorer + to.entry + dealOp("enemy"); }
     }
 
-    /** 이벤트·혼란 카드도 지나온 지역에는 닿지 않음 (예전 저장을 이을 때만 닿음) */
-    private boolean still(Land l) { return ver.pastStill && frozen(l); }
+    /** 지나온 지역의 땅: 침식이 남아 있어도 움직이지 않고, 이벤트·혼란 카드도 닿지 않음 */
     boolean frozen(Land l) { return route != null && !route.inFront(l.id); }
     /** 길 고르기: 침식을 다른 지역에서 지나온 지역으로 옮기는 것. 되찾을 침식에서 거저 빠지므로 막는다 (같은 지역 안과 지금 지역으로 옮기기는 됨) */
     private boolean crossesBack(Land from, Land to, String kind) {
-        return ver.keepAhead && Arrays.asList(KINDS).contains(kind) && frozen(to) && route.regionOf(from.id) != route.regionOf(to.id);
+        return Arrays.asList(KINDS).contains(kind) && frozen(to) && route.regionOf(from.id) != route.regionOf(to.id);
     }
     /** 지금 지역의 룰이 rule 인지 */
     private boolean inRule(String rule) { return route != null && route.trait(route.front()).rule.equals(rule); }
@@ -3115,9 +3113,9 @@ public class Game {
             List<String> ops = new ArrayList<>();
             for (String op : alt.split(";")) {
                 String[] p = op.trim().split(":");
-                if ((BOOST.contains(p[0]) || ver.strikeTwice && p[0].equals("energy_present")) && p.length > 1) p[p.length - 1] = String.valueOf(2 * Integer.parseInt(p[p.length - 1].trim()));
+                if ((BOOST.contains(p[0]) || p[0].equals("energy_present")) && p.length > 1) p[p.length - 1] = String.valueOf(2 * Integer.parseInt(p[p.length - 1].trim()));
                 // 때리는 수도 2배. 카드가 병정을 더하면 그 수가 이미 2배라 그대로
-                if (ver.strikeTwice && (p[0].equals("native_strike") || p[0].equals("beast_strike") && !alt.contains("add:beast"))) p = new String[] {p[0], "2"};
+                if (p[0].equals("native_strike") || p[0].equals("beast_strike") && !alt.contains("add:beast")) p = new String[] {p[0], "2"};
                 ops.add(String.join(":", p));
             }
             alts.add(String.join(";", ops));
@@ -3533,7 +3531,6 @@ public class Game {
         blightPool -= dealOp("blight"); blightCap += dealOp("limit"); blightPool += dealOp("limit");
         for (TrackSlot t : s.def.energyTrack) t.value = Math.max(0, t.value + dealOp("income"));
         for (TrackSlot t : s.def.playsTrack) t.value += dealOp("plays");
-        if (!ver.dealAhead) for (Land l : lands) if (l.def.coastal) l.explorers += dealOp("enemy"); // 예전 저장. 지금은 새 지역을 열 때 놓는다 (openRegion)
         for (String o : taken.ops.split(";")) switch (o.trim()) {
             case "major": gainOne(s, "대형 카드 1장을 고르세요:", drawFor(s, majorDeck, Math.min(3, majorDeck.size())), new ArrayList<>()); break;
             case "minor": gainOne(s, "소형 카드 1장을 고르세요:", new ArrayList<>(), drawFor(s, minorDeck, Math.min(3, minorDeck.size()))); break;

@@ -31,7 +31,7 @@ package island.engine;
  * 22 = 혼란 카드·이벤트가 효과를 쓸 땅이 없으면 묻지 않고, 에너지가 모자라면 에너지를 내는 이벤트 선택지를 못 고름
  * 23 = 카드·선천 능력이 어느 땅에 써도 아무 일이 없으면 땅을 묻지 않음
  * 24 = "남는 웃음"이 혼란 카드마다 침식Ⅰ 2개를 쫓아냄, "꺼지지 않는 눈"이 꿈조각 옮기기 대신 선천 능력의 피해를 옆 땅에 번지게 함, 토끼굴은 침식을 모두 없애야 이기고 체력 +3이 없음, 새 지역에 처음부터 있던 얼룩을 없앰 (예전 저장은 그대로)
- * (번호가 없는 저장은 1)
+ * (번호가 없는 저장은 1. 길 고르기는 19부터만 이어지므로, 길 고르기에만 있던 11~15, 18의 예전 동작은 코드에서 지웠다)
  */
 public final class Rules {
     public static final int NOW = 24;
@@ -53,22 +53,10 @@ public final class Rules {
     final boolean stayable;
     /** "내 백성"을 꿈조각이 부서지기 전에 재는지 (예전 저장은 부서진 뒤에 재서 예보와 달랐음) */
     final boolean wardFirst;
-    /** 옛 기록 재생용: 끄면 후반 압박이 late_explore_from_round 를 기다리지 않음 */
-    final boolean lateDelay;
-    /** 지나온 지역의 땅: 침식이 남아 있어도 움직이지 않음 */
-    final boolean pastStill;
-    /** 거친 지역의 "등장 때마다 1개 더"를 병정이 쫓아내기 전에 더하는지 (예전 저장은 병정이 있으면 통째로 사라졌음) */
-    final boolean threatFirst;
-    /** 길 고르기의 거래에서 오는 침식을 새 지역에만 놓는지 (예전 저장은 방금 되찾은 지역에도 놓았음) */
-    final boolean dealAhead;
     /** "땅 두 곳의 강화 무효"가 같은 땅을 두 번 고르지 않는지 (예전 저장은 고를 수 있었음) */
     final boolean pickOther;
-    /** 거대 버섯 땅에서 병정 습격·주민 반격·꿈조각 에너지도 2배인지 (예전 저장은 그대로였음) */
-    final boolean strikeTwice;
     /** 혼란 카드 "주민의 결의"가 반격할 수 있는 땅만 내밀고 안 싸울 수도 있는지 (예전 저장은 아니었음) */
     final boolean fightPick;
-    /** 길 고르기에서 침식을 지나온 지역으로 못 옮기는지 (예전 저장은 옮길 수 있었음) */
-    final boolean keepAhead;
     /** 혼란 카드·이벤트가 효과를 쓸 땅이 없으면 묻지 않고, 에너지가 모자라면 에너지를 내는 선택지를 못 고르는지 (예전 저장은 헛쓰이거나 공짜로 냈음) */
     final boolean noWaste;
     /** 카드·선천 능력이 어느 땅에 써도 아무 일이 없으면 땅을 묻지 않는지 (예전 저장은 물었음) */
@@ -86,14 +74,8 @@ public final class Rules {
         reclaimPlayed = no >= 8;
         stayable = no >= 9;
         wardFirst = no >= 10;
-        lateDelay = no >= 11;
-        pastStill = no >= 13;
-        threatFirst = no >= 15;
-        dealAhead = no >= 15;
         pickOther = no >= 16;
-        strikeTwice = no >= 16;
         fightPick = no >= 17;
-        keepAhead = no >= 18;
         noWaste = no >= 22;
         noIdle = no >= 23;
         newSpecials = no >= 24;
