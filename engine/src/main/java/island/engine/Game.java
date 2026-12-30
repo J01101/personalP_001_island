@@ -624,6 +624,8 @@ public class Game {
     boolean startSwap = true;
     /** 시작 카드를 받지 않을 수 있고, 뺄 후보에 받은 카드가 없는 판인지. 이 규칙 전에 저장한 판은 받은 카드를 도로 빼는 방식 */
     boolean startSkip = true;
+    /** 규칙 23: "남는 웃음"이 혼란 카드를 얻을 때마다 침식Ⅰ을 쫓아냄 */
+    boolean smileChase = true;
     /** 혼란 보상 회수가 이번 라운드에 낸 카드까지 돌려줌 (예전 저장은 버린 카드만) */
     boolean reclaimPlayed = true;
     /** 시작할 때 받은 카드 id (이번 판에서만 씀: 캠페인 '카드 가져가기' 후보가 아님) */
@@ -2180,6 +2182,7 @@ public class Game {
             pendingTerror.add(terrorDeck.remove(0));
             int lvBefore = terrorLevel();
             terrorEarned++; rTerror++;
+            if (smileChase) for (Spirit s : spirits) if (special(s, "fog")) fleeing += SMILE_CHASE;
             io.tip("terror_card", "혼란 카드 획득", Tips.terrorCard(this));
             if (terrorLevel() > lvBefore && !goalFixed()) io.tip("terror" + terrorLevel(), "혼란 단계 " + terrorLevel() + "!", route != null && !route.atCenter() ? "지역 되찾기가 쉬워졌어요.\n이제 " + winGoalName() + "만 없애면 다음 지역이 열려요." : Tips.level(winGoalName()));
             io.println("  ** 혼란 카드 획득! (총 " + terrorEarned + "장, 혼란 단계 " + terrorLevel() + ")");
@@ -3532,8 +3535,23 @@ public class Game {
         return out;
     }
 
+    private static final int SMILE_CHASE = 2;
+    /** "남는 웃음"으로 달아날 침식Ⅰ. 피해를 나누는 중에 말 수가 바뀌지 않게, 하던 능력이 끝난 뒤에 없앤다 */
+    private int fleeing;
+    /** 침식Ⅰ이 가장 많은 땅부터 하나씩. 제거라서 혼란은 주지 않음 */
+    private void flee() {
+        int n = fleeing; fleeing = 0;
+        for (; n > 0; n--) {
+            Land from = null; for (Land l : lands) if (!frozen(l) && l.explorers > 0 && (from == null || l.explorers > from.explorers)) from = l;
+            if (from == null) return;
+            from.explorers--; countKill("explorer"); from.trimHurt();
+            io.println("  [" + from.id + "] " + from.def.name + ": 남는 웃음에 침식Ⅰ 1개가 달아남"); ev("destroy", from, "침식Ⅰ 달아남");
+        }
+    }
+
     boolean checkEnd() {
         if (over) return true;
+        if (fleeing > 0) flee();
         String loss = specialLoss();
         if (loss != null) { end(false, loss); return true; }
         if (route != null && !route.atCenter()) return false; // 앞 지역을 다 치우면 이기는 대신 다음 지역이 열린다 (nextRegion)

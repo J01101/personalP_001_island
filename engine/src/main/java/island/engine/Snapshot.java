@@ -197,7 +197,7 @@ public final class Snapshot {
         }
         for (Spirit sp : g.spirits) {
             SpiritView v = new SpiritView();
-            v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + sp.def.specialText;
+            v.special = sp.def.specialName.isEmpty() ? "" : "[" + sp.def.specialName + "] " + (g.smileChase ? sp.def.specialText : sp.def.specialText.split("[.] 혼란 카드")[0]);
             v.idx = sp.idx; v.name = sp.def.name;
             v.energy = sp.energy; v.income = sp.income(); v.plays = sp.plays();
             int on = 0; for (Land l : g.lands) on += l.presence[sp.idx];
