@@ -719,7 +719,7 @@ public class MapView extends Actor {
         }
         for (int rank = 0; rank < RIMS.length; rank++) for (LandView l : lands) if (rim(l) == rank) { // 급한 표시가 나중에
             float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1]; int id = l.id; tint.set(RIMS[rank]);
-            if (picking && rank < 5) tint.lerp(DARK, 0.5f);
+            if (picking && rank < 5) tint.lerp(DARK, 0.5f); else if (rank == 4 && noAttack(l) || rank == 3 && l.skipBuild) tint.lerp(DARK, 0.6f); // 막혀서 일어나지 않을 일은 약하게
             part(b, "tile_rim", x, y, TILE, tint, 1);
             if (alert.contains(id)) part(b, "tile_rim", x, y, TILE, Theme.RAVAGE, 0.3f + 0.7f * pulse);
             if (selectable.contains(id)) part(b, "tile_rim", x, y, TILE, Color.WHITE, 0.4f * pulse);
@@ -732,7 +732,9 @@ public class MapView extends Actor {
     }
     /** 테두리 색: 안쪽 땅, 되찾은 땅, 경계, 강화, 공격, 고를 수 있음 */
     private static final Color[] RIMS = {Color.valueOf("8d7a66"), Theme.CALM, Color.valueOf("a566e0"), Theme.BUILD, Theme.RAVAGE, Theme.HIGHLIGHT};
-    private int rim(LandView l) { return selectable.contains(l.id) || hinted.contains(l.id) ? 5 : calm.contains(l.id) ? 1 : l.ravageNext ? 4 : l.buildNext ? 3 : l.coastal ? 2 : 0; }
+    private int rim(LandView l) { return selectable.contains(l.id) || hinted.contains(l.id) ? 5 : calm.contains(l.id) ? 1 : l.ravageNext && !(noAttack(l) && l.buildNext && !l.skipBuild) ? 4 : l.buildNext ? 3 : l.coastal ? 2 : 0; }
+    /** 공격할 차례지만 아예 일어나지 않음 (표시판의 빗금) */
+    private static boolean noAttack(LandView l) { return l.ravageSafe && l.ravageHit < 0; }
     /** 칸에 꼭 맞게: 이웃과 겹치지 않고 변이 맞닿는다 */
     private static final float TILE = 1;
     private static final Color SIDE = Color.valueOf("3b2437");
@@ -840,7 +842,7 @@ public class MapView extends Actor {
             if (!calm.contains(l.id) && (l.ravageNext || l.buildNext) && !(l.id == hover && !zoomLabels)) { // 풀어 쓴 땅은 표시판을 잠시 숨김 (테두리 색은 남김)
                 badges(l, x, y, true, batch);
                 // 테두리도 그 색으로 (선택 가능 표시와 겹치지 않게 조금 안쪽)
-                if (!routed() && !selectable.contains(l.id) && !hinted.contains(l.id)) { Color b = l.ravageNext ? Theme.RAVAGE : Theme.BUILD; sr.setColor(b.r, b.g, b.b, picking ? 0.4f : 1); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
+                if (!routed() && !selectable.contains(l.id) && !hinted.contains(l.id)) { Color b = l.ravageNext ? Theme.RAVAGE : Theme.BUILD; sr.setColor(b.r, b.g, b.b, picking || (l.ravageNext ? noAttack(l) : l.skipBuild) ? 0.4f : 1); hexOutline(x, y, R * 0.96f, Math.max(2, R * 0.045f)); }
             }
         }
         // 말 도형
@@ -1117,7 +1119,7 @@ public class MapView extends Actor {
         if (l.ravageNext) {
             Badge b = new Badge(); b.bg = Theme.RAVAGE; b.fg = Color.WHITE;
             b.text = l.ravageHit >= 0 ? "공격 " + l.ravageHit : "공격";
-            b.slash = l.ravageSafe && l.ravageHit < 0; b.check = l.ravageSafe && l.ravageHit >= 0;
+            b.slash = noAttack(l); b.check = l.ravageSafe && l.ravageHit >= 0;
             if (l.ravageDream != null) { // 얼룩이 생김
                 b.icons.add("piece_blight");
                 for (int i = 0; i < l.ravageDream.length; i++) if (l.ravageDream[i] == 1) b.icons.add("presence_" + i);
