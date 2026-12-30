@@ -642,6 +642,7 @@ public class Game {
         io.event("draw_invader", -1, -1, GameText.slotText(first) + " 지형에 침식이 처음 들어와요|" + (invaderDeck.size() + 1) + "|" + GameText.slotText(first));
         explore(first);
         buildSlot = first;
+        if (route != null && route.branch) startBranch();
         if (c("start_pick") > 0 && ver.startSwap) startPick(); // 침식이 들어온 땅을 보고 고르게
         while (!over) {
             round++;
@@ -2604,8 +2605,19 @@ public class Game {
         }
         opts = opts.subList(0, Math.min(3, opts.size()));
         int k = midPick(s, "성장의 순간 · 대표 카드 바꾸기:", opts, "그대로 두기");
-        if (k < 0) { io.println("대표 카드를 그대로 둠"); return; }
-        CardDef v = opts.get(k), old = owned(s, v.base);
+        swapSignature(s, k < 0 ? null : opts.get(k));
+    }
+    /** 2회차부터: 판을 시작할 때 대표 카드 하나의 갈래를 고른다 (모든 갈래를 보여 주고, 그대로 둘 수도 있음) */
+    private void startBranch() {
+        Spirit s = spirits.get(0); current = s;
+        List<CardDef> opts = new ArrayList<>(); for (CardDef v : route.variants) if (owned(s, v.base) != null) opts.add(v);
+        if (opts.isEmpty()) return;
+        int k = midPick(s, "대표 카드의 갈래를 고르세요:", opts, "그대로 두기");
+        swapSignature(s, k < 0 ? null : opts.get(k));
+    }
+    private void swapSignature(Spirit s, CardDef v) {
+        if (v == null) { io.println("대표 카드를 그대로 둠"); return; }
+        CardDef old = owned(s, v.base);
         for (List<CardDef> l : Arrays.asList(s.hand, s.discard)) { int i = l.indexOf(old); if (i >= 0) l.set(i, v); }
         io.println(old.name + " → " + v.name);
     }

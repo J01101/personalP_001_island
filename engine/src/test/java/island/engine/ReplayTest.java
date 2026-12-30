@@ -22,6 +22,7 @@ public class ReplayTest {
     private static Map<String, String> specs() {
         Map<String, String> m = new TreeMap<>();
         for (int r = 19; r <= Rules.NOW; r++) for (String s : Play.SPIRITS) m.put("route-" + r + "-" + s, Play.spec(true, r, s, 100 + r));
+        for (int r = 24; r <= Rules.NOW; r++) for (String s : Play.SPIRITS) m.put("route-" + r + "-2-" + s, Play.spec(true, r, s, 400 + r) + "cycle=2\n"); // 2회차
         for (int r = 1; r <= Rules.NOW; r++) m.put(String.format("single-%02d", r), Play.spec(false, r, r % 4 == 0 ? "ember,seed" : Play.SPIRITS[r % 4], 200 + r));
         return m;
     }

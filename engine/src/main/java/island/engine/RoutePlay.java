@@ -24,6 +24,7 @@ final class RoutePlay {
             }
         }
         game.ruleNotes.add("갈림길에서 다음 칸을 골라 " + game.route.center.name + "까지 가요. 고른 길에 따라 전투 수가 달라요");
+        if (game.route.forkReality > 0) game.ruleNotes.add(game.route.cycle + "회차: 앨리스가 갈림길 지역에서도 " + game.route.forkReality + "라운드마다 현실화를 써요");
         game.ruleNotes.add("전투 지역을 되찾으면 보상을 받고, 룰이 있던 지역은 유산도 줘요");
         if (game.route.holds > 0) game.ruleNotes.add("성장 대신 공격 1곳을 막을 수 있어요. 지역마다 " + game.route.holds + "번");
         if (game.route.lateExtra > 0) game.ruleNotes.add("한 지역에 " + game.route.lateFrom + "라운드 넘게 머물면 등장하는 땅마다 침식Ⅰ " + game.route.lateExtra + "개 더");
@@ -68,11 +69,15 @@ final class RoutePlay {
     String roundNote() {
         if (game.route == null) return "";
         if (game.route.stopped) return "시간이 멈췄어요. 이번 라운드는 앨리스가 쉬어요";
+        String t = placeNote(), r = realityNote(); return r.isEmpty() ? t : t.isEmpty() ? r : r + "\n" + t;
+    }
+    /** 이번 라운드에 지역 룰이 하는 일 */
+    private String placeNote() {
         if (aliceRests()) return "앨리스가 쉬는 라운드. 다음 라운드에 두 번 와요";
         if (aliceTwice()) return "앨리스가 두 번 와요. 공격 " + GameText.slotText(game.ravageSlot) + ", 이어서 공격 " + GameText.slotText(game.buildSlot);
         if (inRule(Route.MUSHROOM) && game.byId.containsKey(game.route.mushroom)) return "거대 버섯: " + game.byId.get(game.route.mushroom).def.name + ", 다음은 " + game.byId.get(game.route.mushroomNext).def.name;
         if (crowdedHouse()) return crowdNote();
-        if (stomps()) { Land f = stompTarget(); String t = f == null ? "주민이 없어 앨리스가 밟지 않아요" : "라운드 끝에 앨리스가 밟을 땅: " + f.def.name, r = realityNote(); return r.isEmpty() ? t : r + "\n" + t; }
+        if (stomps()) { Land f = stompTarget(); return f == null ? "주민이 없어 앨리스가 밟지 않아요" : "라운드 끝에 앨리스가 밟을 땅: " + f.def.name; }
         return inRule(Route.CROQUET) ? "밀린 침식이 굴러가 부딪히면 둘 다 피해 1" : "";
     }
     /** 룰에 따라 쉬거나 두 번 오는 앨리스의 차례 */
@@ -139,10 +144,10 @@ final class RoutePlay {
     /** 이번 라운드의 현실화 kind 가 고른 땅. 없거나 이미 썼으면 null */
     Land realityLand(int kind) { return game.route == null || game.route.reality != kind ? null : game.byId.get(game.route.realityAt); }
     boolean reality(Land l) { return game.route != null && !game.route.stopped && game.route.reality >= 0 && game.route.realityAt == l.id; }
-    /** 토끼굴: 정해진 라운드마다 앨리스가 쓸 현실화를 라운드 시작에 정해 알린다 */
+    /** 토끼굴 (2회차부터는 갈림길 지역도): 정해진 라운드마다 앨리스가 쓸 현실화를 라운드 시작에 정해 알린다 */
     void announceReality() {
         Route r = game.route; if (r == null) return; r.reality = -1;
-        if (!r.atCenter() || r.realityEvery <= 0 || r.roundIn(game.round) % r.realityEvery != 0) return;
+        int every = r.realityIn(r.front()); if (every <= 0 || r.roundIn(game.round) % every != 0) return;
         int kind = game.rnd.nextInt(3); Land at = null; List<Land> here = new ArrayList<>(); for (Land l : game.lands) if (!game.frozen(l)) here.add(l);
         if (kind == FORCE) at = here.get(game.rnd.nextInt(here.size()));
         else for (Land l : here) if (l.invaders() > 0 && (at == null || (kind == FOCUS ? l.invaders() > at.invaders() : weight(l) > weight(at)))) at = l;

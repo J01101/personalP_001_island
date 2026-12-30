@@ -5,10 +5,10 @@ import island.engine.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** 길 고르기 봇 (--route --games N). --bot smart 권장. --battles 1~3 이면 중간 전투가 그만큼인 길로만 (길끼리 견줄 때). */
+/** 길 고르기 봇 (--route --games N). --bot smart 권장. --battles 1~3 이면 중간 전투가 그만큼인 길로만 (길끼리 견줄 때). --cycle 2 면 2회차. */
 final class RouteMain {
     /** 길 고르기 (--route --games N): 완주율, 지역마다 되찾은 비율과 얼룩, 거친 길을 고른 수·유산 수별 완주 */
-    static void simulate(DataSource dir, long seed, int runs, boolean smart, List<String> spiritPick, int battles) throws Exception {
+    static void simulate(DataSource dir, long seed, int runs, boolean smart, List<String> spiritPick, int battles, int cycle) throws Exception {
         final DataSource data = new CachedData(dir); Random seeder = new Random(seed); Setup.Catalog cat = Setup.catalog(data);
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, Runtime.getRuntime().availableProcessors()));
         List<Future<Game>> results = new ArrayList<>(); List<String> who = new ArrayList<>();
@@ -17,7 +17,7 @@ final class RouteMain {
             final String spirit = spiritPick != null && !spiritPick.isEmpty() ? spiritPick.get(k % spiritPick.size()) : cat.spirits.get(k % cat.spirits.size()).id;
             who.add(spirit);
             results.add(pool.submit(() -> {
-                Setup.Options o = Route.options(data, spirit, gs, battles);
+                Setup.Options o = Route.cycleOptions(data, spirit, gs, battles, cycle);
                 if (smart) return new SmartBot(data, o, gs).play();
                 ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; Game g = Setup.newGame(data, io, gs, o); g.run(); return g;
             }));

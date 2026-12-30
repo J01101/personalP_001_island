@@ -79,7 +79,7 @@ public final class PlayRecord {
     /** names: id → 보여 줄 이름 (지역·수호자, 없으면 id 그대로) */
     public String line(Map<String, String> names) {
         Map<String, String> m = specMap();
-        String where = "true".equals(m.get("route")) ? "길 고르기" : "true".equals(m.get("lake")) ? "거울 호수" : !m.getOrDefault("run", "").isEmpty() ? "회차 시험판"
+        String where = "true".equals(m.get("route")) ? (m.containsKey("cycle") ? m.get("cycle") + "회차" : "길 고르기") : "true".equals(m.get("lake")) ? "거울 호수" : !m.getOrDefault("run", "").isEmpty() ? "회차 시험판"
                 : !m.getOrDefault("campaign", "").isEmpty() ? "캠페인 " + name(names, m.get("campaign"))
                 : "true".equals(m.get("tutorial")) ? "튜토리얼"
                 : !"none".equals(m.getOrDefault("region", "none")) ? "단판 " + name(names, m.get("region")) : "단판";
@@ -158,7 +158,7 @@ public final class PlayRecord {
     private static Setup.Options baseOptions(DataSource ds, Map<String, String> m, String campaignSave) {
         if ("true".equals(m.get("route"))) {
             long seed = Long.parseLong(m.getOrDefault("seed", "0"));
-            return Route.options(ds, m.get("spirits"), seed, m.getOrDefault("rules", "1"));
+            return Route.options(ds, m.get("spirits"), seed, m.getOrDefault("rules", "1"), Integer.parseInt(m.getOrDefault("cycle", "1")));
         }
         if (removed(m)) throw new IllegalStateException("없어진 모드의 판이라 다시 만들 수 없어요");
         String campaignRegion = m.getOrDefault("campaign", ""); boolean lesson = Boolean.parseBoolean(m.getOrDefault("teach", "false"));

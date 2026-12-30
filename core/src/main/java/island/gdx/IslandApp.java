@@ -331,7 +331,7 @@ public class IslandApp extends ApplicationAdapter {
             Campaign.Region r = CampaignStore.load(new GdxData()).region(spec.campaignRegion);
             if (r != null) return r.name;
         }
-        if (spec.route) return "길 고르기";
+        if (spec.route) return spec.cycle > 1 ? spec.cycle + "회차" : "길 고르기";
         return spec.teach ? "배우는 판" : "단판 대전";
     }
 

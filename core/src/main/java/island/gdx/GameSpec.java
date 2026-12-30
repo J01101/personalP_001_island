@@ -36,6 +36,8 @@ class GameSpec {
     String campaignRegion = "";
     /** 길 고르기 (메인 게임): 갈림길을 지나 토끼굴까지 한 판. 수호자와 씨앗만으로 정해진다. false 면 단판 대전이나 캠페인 판 */
     boolean route;
+    /** 길 고르기의 회차 (1부터). 저장에 없으면 1회차 */
+    int cycle = 1;
 
     /** 판 만들기 (콘솔 재생과 같은 코드: PlayRecord.build). 캠페인 판은 저장된 캠페인 상태로 */
     Game build(DataSource ds, Io io) { return PlayRecord.build(ds, io, write(), campaignSave()); }
@@ -45,7 +47,7 @@ class GameSpec {
 
     String write() {
         return "teach=" + teach + "\ndifficulty=" + difficulty + "\nadv=" + advId + "\nadvLevel=" + advLevel
-                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n" + (route ? "route=true\n" : "");
+                + "\nscen=" + scenId + "\nregion=" + region + "\npressure=" + pressure + "\nvariant=" + variant + "\nmap=" + mapSize + "\nspirits=" + String.join(",", spiritIds) + "\nseed=" + seed + "\ncampaign=" + campaignRegion + "\nperks=" + String.join(",", perks) + "\nrules=" + rules + "\n" + (route ? "route=true\n" : "") + (cycle > 1 ? "cycle=" + cycle + "\n" : "");
     }
 
     /** 배우기 버튼으로 여는 판: 첫 지역, 연습 난이도 */
@@ -55,7 +57,7 @@ class GameSpec {
     }
 
     /** 길 고르기 새 판 */
-    static GameSpec route(String spirit) { GameSpec g = new GameSpec(); g.route = true; g.spiritIds.add(spirit); return g; }
+    static GameSpec route(String spirit, int cycle) { GameSpec g = new GameSpec(); g.route = true; g.cycle = cycle; g.spiritIds.add(spirit); return g; }
 
     static GameSpec read(String text) {
         GameSpec g = new GameSpec(); g.rules = 1;
@@ -76,6 +78,7 @@ class GameSpec {
                 case "seed": g.seed = Long.parseLong(v); break;
                 case "rules": g.rules = Integer.parseInt(v); break;
                 case "route": g.route = Boolean.parseBoolean(v); break;
+                case "cycle": g.cycle = Integer.parseInt(v); break;
                 case "campaign": g.campaignRegion = v; break;
                 case "perks": g.perks = v.isEmpty() ? new ArrayList<String>() : new ArrayList<>(Arrays.asList(v.split(","))); break;
                 default: break;

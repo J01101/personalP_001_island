@@ -7,6 +7,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import com.badlogic.gdx.Gdx;
 
@@ -70,6 +71,14 @@ class Profile {
     int games, wins, bestScore;
     /** 길 고르기: {판, 완주, 최고 점수}. 점수 기준이 단판과 달라 따로 센다 */
     int[] route = new int[3];
+    /** 2회차부터 회차마다 {판, 완주} (1회차는 route 에서 뺀 나머지) */
+    final Map<Integer, int[]> cycles = new TreeMap<>();
+    /** 열린 회차: 앞 회차를 어느 수호자로든 완주하면 다음 회차가 모든 수호자에게 열린다. last = 지금 있는 마지막 회차 */
+    synchronized int openCycle(int last) { int n = 1; while (n < last && cycle(n)[1] > 0) n++; return n; }
+    synchronized int[] cycle(int n) {
+        if (n > 1) { int[] a = cycles.get(n); return a == null ? new int[2] : a; }
+        int[] a = {route[0], route[1]}; for (int[] c : cycles.values()) { a[0] -= c[0]; a[1] -= c[1]; } return a;
+    }
     /** 설정: 소리 / 진동 */
     boolean soundOn = true, vibrateOn = true;
     /** 설명 말풍선 (Coach) */
@@ -129,7 +138,10 @@ class Profile {
         games++;
         if (m.won) wins++;
         if (spec.route) {
+            int openBefore = openCycle(cat.cycles);
             route[0]++; if (m.won) route[1]++;
+            if (spec.cycle > 1) { int[] c = cycles.get(spec.cycle); if (c == null) cycles.put(spec.cycle, c = new int[2]); c[0]++; if (m.won) c[1]++; }
+            if (openCycle(cat.cycles) > openBefore) r.unlocks.add(openCycle(cat.cycles) + "회차");
             r.newBest = r.score > route[2] && route[0] > 1;
             r.bestScore = route[2] = Math.max(route[2], r.score);
         } else {
@@ -189,6 +201,7 @@ class Profile {
                 else if (k.equals("wins")) wins = Integer.parseInt(v);
                 else if (k.equals("best")) bestScore = Integer.parseInt(v);
                 else if (k.equals("route")) route = ints(v, 3);
+                else if (k.startsWith("cycle.")) cycles.put(Integer.parseInt(k.substring(6)), ints(v, 2));
                 else if (k.equals("sound")) soundOn = !v.equals("0");
                 else if (k.equals("vibrate")) vibrateOn = !v.equals("0");
                 else if (k.equals("coach")) coachOn = !v.equals("0");
@@ -210,6 +223,7 @@ class Profile {
         StringBuilder sb = new StringBuilder();
         sb.append("games=").append(games).append('\n').append("wins=").append(wins).append('\n').append("best=").append(bestScore).append('\n');
         sb.append("route=").append(join(route)).append('\n');
+        for (Map.Entry<Integer, int[]> e : cycles.entrySet()) sb.append("cycle.").append(e.getKey()).append('=').append(join(e.getValue())).append('\n');
         sb.append("sound=").append(soundOn ? 1 : 0).append('\n').append("vibrate=").append(vibrateOn ? 1 : 0).append('\n')
           .append("volume=").append(volume).append('\n').append("textScale=").append(textScale).append('\n');
         sb.append("coach=").append(coachOn ? 1 : 0).append('\n');

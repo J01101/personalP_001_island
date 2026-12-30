@@ -70,6 +70,8 @@ public final class Route {
     int crowd, realityEvery, realityExplorers;
     /** 완주했을 때 / 졌을 때 결과 화면의 짧은 장면 */
     String winScene = "", loseScene = "";
+    /** 몇 회차인지, 갈림길 지역에서도 이 라운드마다 현실화 (0 = 토끼굴에서만), 시작할 때 대표 카드의 갈래를 고르는지, 시작 장면 (빈 글 = 시작 지역의 장면) */
+    int cycle = 1, forkReality; boolean branch; String startScene = "";
     /** 규칙 21 전의 저장: 짓밟기가 토끼의 집에 있고 (침식을 모두 없앰) 비좁은 집과 현실화가 없음 */
     boolean stompHouse;
     /** 토끼굴에서는 혼란 단계와 상관없이 침식을 모두 없애야 이김 */
@@ -153,6 +155,7 @@ public final class Route {
     /** from 에서 to 까지 길이 이어지는지 (같은 곳이면 참) */
     boolean reach(String from, String to) { if (from.equals(to)) return true; for (Road r : roads) if (r.from.equals(from) && reach(r.to, to)) return true; return false; }
 
+    private static String realityText(int every) { return every + "라운드마다 앨리스가 현실화를 써요. 공격, 강화, 등장 중 하나가 늘고, 라운드 시작에 알려 줘요"; }
     /** 지역 설명 줄들 (갈림길에서 고를 때와 지도에서 눌러 볼 때) */
     List<String> info(Region r) {
         if (!r.battle()) return new ArrayList<>(Arrays.asList(placeText(r.stop), "싸우지 않는 칸이에요"));
@@ -161,11 +164,12 @@ public final class Route {
             l.add(r.center ? (endAll ? "침식을 모두 없애면 완주예요. 혼란 단계가 올라도 조건은 그대로예요" : "마지막 지역, 되찾으면 완주") : "시작 지역. 특별한 룰 없음");
             if (r.center && !stompHouse) {
                 l.add("라운드 끝마다 앨리스가 주민이 가장 많은 땅을 밟아요. 침식Ⅰ은 사라지고 얼룩 1. 나팔로 주민 1명을 옮길 수 있어요");
-                if (realityEvery > 0) l.add(realityEvery + "라운드마다 앨리스가 현실화를 써요. 공격, 강화, 등장 중 하나가 늘고, 라운드 시작에 알려 줘요");
+                if (realityEvery > 0) l.add(realityText(realityEvery));
             }
             if (r.hp > 0) l.add(hpText(r)); return l; }
         l.add("룰: " + ruleText(t.rule));
         if (t.harsh()) l.add("위협: " + threatText(t.threat));
+        if (forkReality > 0) l.add(realityText(forkReality));
         if (r.hp > 0) l.add(hpText(r));
         l.add("보상: " + rewards(r));
         l.add("유산: " + (t.rule.isEmpty() ? "없음" : legacy(t.rule)[0] + " · " + legacy(t.rule)[1]));
@@ -222,6 +226,7 @@ public final class Route {
         Route k = new Route(); k.seed = seed; k.settings.putAll(settings); k.variants.addAll(variants); k.persons.addAll(persons); k.growth.putAll(growth); k.roads.addAll(roads); k.traits.putAll(traits);
         k.limit = limit; k.cards = cards; k.entryExplorer = entryExplorer; k.stages = stages; k.winScene = winScene; k.loseScene = loseScene;
         k.lateFrom = lateFrom; k.lateExtra = lateExtra; k.holds = holds; k.leftover = leftover; k.refresh = refresh; k.deepMajor = deepMajor; k.crowd = crowd; k.realityEvery = realityEvery; k.realityExplorers = realityExplorers; k.stompHouse = stompHouse; k.endAll = endAll;
+        k.cycle = cycle; k.forkReality = forkReality; k.branch = branch; k.startScene = startScene;
         for (Region r : ring) k.ring.add(r.copy());
         k.center = center.copy(); k.battles = battles; k.order.add(k.ring.get(0)); k.path.add(k.ring.get(0));
         return k;
@@ -233,9 +238,27 @@ public final class Route {
     public static Setup.Options options(DataSource ds, String spiritId, long seed, int battles) {
         return options(ds, spiritId, load(ds, Campaign.load(ds), seed), battles);
     }
+    /** 봇 비교용: cycle 회차의 판 */
+    public static Setup.Options cycleOptions(DataSource ds, String spiritId, long seed, int battles, int cycle) {
+        Route r = load(ds, Campaign.load(ds), seed); r.enter(ds, cycle); return options(ds, spiritId, r, battles);
+    }
+    /** route.txt 에 있는 마지막 회차 */
+    public static int lastCycle(DataSource ds) { int n = 1; for (Data.Block b : Data.require(ds, "route.txt")) if (b.type.equals("cycle")) n = Math.max(n, b.getInt("no", 1)); return n; }
+    /** 2회차부터: [cycle] 에 적은 것만 1회차와 달라진다 */
+    private void enter(DataSource ds, int no) {
+        if (no <= 1) return;
+        for (Data.Block b : Data.require(ds, "route.txt")) if (b.type.equals("cycle") && b.getInt("no", 0) == no) {
+            cycle = no; forkReality = b.getInt("fork_reality", 0); branch = b.getInt("branch", 0) > 0; startScene = b.get("start_scene", "");
+            winScene = b.get("win_scene", "").replace("|", "\n"); loseScene = b.get("lose_scene", loseScene).replace("|", "\n");
+            return;
+        }
+        throw new IllegalStateException("route.txt 에 " + no + "회차가 없어요");
+    }
+    /** 이 지역에서 앨리스가 현실화를 쓰는 라운드 간격 (0 = 쓰지 않음) */
+    int realityIn(Region r) { return r == center ? realityEvery : r.layer > 0 ? forkReality : 0; }
     /** 예전 규칙의 판 (하던 판 저장과 예전 기록을 그대로 이어 두게). 20 = 1회차를 쉽게, 21 = 짓밟기를 토끼굴로 옮기고 비좁은 집과 현실화를 넣음, 24 = 토끼굴은 침식을 모두 없애야 이기고 체력 +3이 없음, 새 지역에 처음부터 있던 얼룩을 없앰 */
-    static Setup.Options options(DataSource ds, String spiritId, long seed, String rules) {
-        int at = Integer.parseInt(rules); Route r = load(ds, Campaign.load(ds), seed);
+    static Setup.Options options(DataSource ds, String spiritId, long seed, String rules, int cycle) {
+        int at = Integer.parseInt(rules); Route r = load(ds, Campaign.load(ds), seed); r.enter(ds, cycle);
         if (at < 20) { r.limit = 5; r.entryExplorer = 3; r.stages[1] = 3; }
         if (at < 21) { r.stompHouse = true; r.realityEvery = 0; }
         if (at < 24) { r.endAll = false; r.center.hp = 3; r.center.lands.get(2).blight++; for (Region g : r.ring) if (g.battle()) g.lands.get(2).blight++; }
@@ -246,7 +269,7 @@ public final class Route {
         Setup.Options o = new Setup.Options();
         o.autoPick = true; o.difficulty = 1; o.players = 1; o.spiritIds = Collections.singletonList(spiritId); o.scenId = "none"; o.advId = "none";
         o.regionMap = new ArrayList<>(first.lands); for (LandDef d : o.regionMap) d.board = 1;
-        o.regionName = first.name; o.regionScene = world.region(first.id).alice; o.route = r;
+        o.regionName = first.name; o.regionScene = r.startScene.isEmpty() ? world.region(first.id).alice : r.startScene; o.route = r;
         return o;
     }
 

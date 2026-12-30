@@ -44,6 +44,8 @@ public final class Setup {
     public static final class Catalog {
         public static final class Item { public String id, name, desc; public List<String> levels = new ArrayList<>(); }
         public List<Item> difficulties = new ArrayList<>(), adversaries = new ArrayList<>(), scenarios = new ArrayList<>(), spirits = new ArrayList<>();
+        /** 길 고르기에 있는 마지막 회차 */
+        public int cycles = 1;
     }
     public static Catalog catalog(DataSource ds) {
         Catalog c = new Catalog();
@@ -62,6 +64,7 @@ public final class Setup {
         for (Data.Block b : Data.require(ds, "spirits.txt")) if (b.type.equals("spirit")) {
             SpiritDef s = SpiritDef.from(b); Catalog.Item it = new Catalog.Item(); it.id = s.id; it.name = s.name; it.desc = s.desc + (s.specialName.isEmpty() ? "" : "\n고유 규칙 [" + s.specialName + "] " + s.specialText); c.spirits.add(it);
         }
+        c.cycles = Route.lastCycle(ds);
         return c;
     }
     /** 배우는 판 옵션: 첫 지역(재판정), 연습 난이도, 재버워크 */
