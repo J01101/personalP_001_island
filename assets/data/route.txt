@@ -15,13 +15,15 @@
 #   size_natives / size_towns : 4·5·6칸짜리 지역에서 주민과 침식Ⅱ를 이만큼 더 (작은 지역이 쉽고 넓은 지역이 어려워지지 않게)
 #   win_scene / lose_scene : 완주했을 때 / 졌을 때 결과 화면에 나오는 짧은 장면 (| 로 줄 나눔)
 # [cycle] : 2회차부터 1회차와 달라지는 것. 앞 회차를 완주하면 열린다. no : 몇 회차, fork_reality : 갈림길 지역에서도 이 라운드마다 현실화, branch : 1 이면 시작할 때 대표 카드의 갈래를 고름
+#   sizes : 갈림길 전투 지역 여섯 곳의 땅 수 (섞음), start_size : 시작 지역의 땅 수, size_natives / size_towns : 7칸, 8칸 지역에 더하는 주민과 침식Ⅱ
+#   presence : 갈림길 지역에 들어갈 때 더 놓는 꿈조각, plain : 새 지역마다 땅 하나가 이 라운드 동안 평범해짐 (침식을 다 없애기 전에는 꿈조각을 못 놓음)
 #   start_scene / win_scene : 시작할 때 / 완주했을 때 장면
 # [growth] : 이 모드에서만 바꾸는 수호자의 성장 선택지
 # [settings] : 이 모드에서만 settings.txt 를 덮어쓰는 값
 # [slot] : 지도의 자리. layer 0 = 시작, 1~4 = 갈림길 (층마다 3자리, 왼쪽부터), 5 = 마지막. at = 왼쪽 위 칸의 행,열 (odd-r: 홀수 행은 반 칸 오른쪽. 행은 짝수)
-# [shape] : 지역의 모양. cells = 자리에서의 행,열 (행은 0~2, 열은 0~2). 앞의 3칸이 경계. 모든 칸이 이어져 있어야 한다. 중간 지역은 판마다 4·5·6칸이 두 곳씩
+# [shape] : 지역의 모양. cells = 자리에서의 행,열 (행은 0~2, 열은 0~2). 앞의 3칸이 경계. 모든 칸이 이어져 있어야 한다. 중간 지역은 판마다 4·5·6칸이 두 곳씩. big=1 은 2회차부터 쓰는 큰 모양
 # [region] : 자리에 들어갈 지역. 갈림길의 지역은 판마다 섞는다. at : start = 시작 지역, end = 마지막 지역
-#   rule : croquet / tea / mushroom / rabbithouse (없으면 평범한 지역), land : 지형|이름. 여섯째는 6칸짜리 모양일 때만 쓰고, 4칸이면 겹치는 지형 하나를 뺀다
+#   rule : croquet / tea / mushroom / rabbithouse (없으면 평범한 지역), land : 지형|이름. 여섯째부터는 모양이 그만큼 클 때만 쓰고, 4칸이면 겹치는 지형 하나를 뺀다
 #   forts·towns·explorers·natives : 시작 말 수 (자리는 판마다 섞음. 중간 지역은 땅 수에 맞춰 조금 바뀜)
 # [person] : 거래 칸의 인물 (판마다 한 명 무작위). line : 한 마디, option=id|이름|효과|설명
 #   효과 (; 로 여러 개): blight:N (얼룩 ±) / major (대형 3장 중 1장 받기) / minor (소형 3장 중 1장 받기) / lose (가진 카드 1장 버리기)
@@ -54,13 +56,32 @@ size_towns=1,0,-1
 win_scene=앨리스가 토끼굴 밖으로 밀려났어요.|하지만 이 나라를 포기한 얼굴은 아니었어요.
 lose_scene=떠들던 동물들이 하나둘 입을 다물었어요.|앨리스가 웃었어요. "이제야 내 꿈답네."
 
-# 2회차: 앨리스가 화가 나 현실화를 더 자주 쓴다
+# 2회차: 앨리스가 화가 나 현실화를 더 자주 쓴다. 지역도 넓어진다
 [cycle]
 no=2
 fork_reality=2
 branch=1
+start_size=7
+sizes=7,7,7,8,8,8
+size_natives=4,6
+size_towns=-1,-1
+presence=1
 start_scene=앨리스가 발을 쿵쿵 구르며 돌아왔다.|"왜 다들 말을 안 들어? 내 꿈인데!"
 win_scene=앨리스가 다시 토끼굴 밖으로 밀려났어요.|"집에 갈래. 집이... 어느 쪽이었더라?"
+
+# 3회차: 2회차에 더해, 앨리스가 마음에 안 드는 땅을 연필로 다시 그린다
+[cycle]
+no=3
+fork_reality=2
+branch=1
+start_size=7
+sizes=7,7,7,8,8,8
+size_natives=4,6
+size_towns=-1,-1
+presence=1
+plain=2
+start_scene=앨리스가 연필을 꼭 쥐고 돌아왔다.|"안 되겠어. 내가 전부 다시 그릴 거야."
+win_scene=앨리스가 또 토끼굴 밖으로 밀려났어요.|"잠깐, 내가... 뭘 그리려고 했더라?"
 
 # 급한 불 끄기: 공격받을 땅이 있을 때 모든 수호자에게 더해지는 선택지 (성장 대신). hold:N = 지역마다 N번
 [growth]
@@ -199,6 +220,63 @@ cells=0,1 1,0 1,1 2,0 2,1 2,2
 [shape]
 cells=0,0 0,1 1,-1 1,0 1,1 2,0 2,1
 
+# 2회차부터 쓰는 큰 모양 (7칸, 8칸)
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,0 1,1 2,0 2,1
+
+[shape]
+big=1
+cells=0,1 0,2 1,0 1,1 1,2 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 1,0 1,1 1,2 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,0 1,2 2,1 2,2
+
+[shape]
+big=1
+cells=0,1 1,0 1,2 1,1 2,0 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,1 2,0 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 1,0 1,1 2,0 2,1 2,2
+
+[shape]
+big=1
+cells=0,1 0,2 1,0 1,1 1,2 2,0 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 1,0 1,1 1,2 2,0 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,0 1,1 1,2 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,0 1,1 1,2 2,0 2,1
+
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,0 1,2 2,0 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,0 1,1 2,0 2,1 2,2
+
+[shape]
+big=1
+cells=0,0 0,1 0,2 1,1 1,2 2,0 2,1 2,2
+
 [region]
 id=court
 at=start
@@ -211,6 +289,9 @@ land=정원|증인석
 land=체스판|판사석
 land=웅덩이|타르트 진열대
 land=체스판|법정 복도
+land=버섯숲|방청석
+land=정원|병정 대기석
+land=웅덩이|잉크 웅덩이
 
 [region]
 id=croquet
@@ -225,6 +306,8 @@ land=체스판|고슴도치 굴
 land=웅덩이|홍학 망치 창고
 land=버섯숲|흰 장미 화단
 land=체스판|여왕의 관람석
+land=정원|카드 골대
+land=웅덩이|빨간 물감 통
 
 [region]
 id=tea
@@ -239,6 +322,8 @@ land=체스판|긴 식탁
 land=버섯숲|겨울잠쥐의 찻주전자
 land=체스판|깨진 찻잔 더미
 land=정원|빈 의자 줄
+land=웅덩이|쏟아진 홍차
+land=버섯숲|모자걸이 숲
 
 [region]
 id=mushroom
@@ -253,6 +338,8 @@ land=버섯숲|돼지 아기 숲길
 land=정원|후추 연기 골목
 land=버섯숲|커지는 쪽
 land=체스판|작아지는 쪽
+land=웅덩이|후추 수프
+land=정원|공작부인 뒤뜰
 
 [region]
 id=rabbithouse
@@ -267,6 +354,8 @@ land=웅덩이|자갈 비 내린 뜰
 land=버섯숲|강아지 엉겅퀴밭
 land=체스판|작은 창문
 land=정원|빌이 떨어진 화단
+land=웅덩이|작은 물약 병
+land=버섯숲|장갑과 부채
 
 [region]
 id=meadow
@@ -281,6 +370,8 @@ land=웅덩이|개구리 연못
 land=체스판|갈림길 이정표
 land=정원|클로버 풀밭
 land=웅덩이|이슬 고인 못
+land=버섯숲|산딸기 덤불
+land=체스판|납작한 징검돌
 
 [region]
 id=lane
@@ -295,6 +386,8 @@ land=정원|빈 벤치
 land=웅덩이|얕은 개울
 land=버섯숲|밤나무 그늘
 land=체스판|이끼 낀 돌계단
+land=정원|들장미 울타리
+land=웅덩이|빗물 웅덩이
 
 [region]
 id=hole

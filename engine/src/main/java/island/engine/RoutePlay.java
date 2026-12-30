@@ -25,6 +25,8 @@ final class RoutePlay {
         }
         game.ruleNotes.add("갈림길에서 다음 칸을 골라 " + game.route.center.name + "까지 가요. 고른 길에 따라 전투 수가 달라요");
         if (game.route.forkReality > 0) game.ruleNotes.add(game.route.cycle + "회차: 앨리스가 갈림길 지역에서도 " + game.route.forkReality + "라운드마다 현실화를 써요");
+        if (game.route.entryPresence > 0) game.ruleNotes.add(game.route.cycle + "회차: 전투 지역이 넓어요. 대신 갈림길 지역에 들어갈 때 꿈조각을 " + game.route.entryPresence + "개 더 놓아요");
+        if (game.route.plainRounds > 0) game.ruleNotes.add(game.route.cycle + "회차: 새 지역마다 " + game.route.plainText());
         game.ruleNotes.add("전투 지역을 되찾으면 보상을 받고, 룰이 있던 지역은 유산도 줘요");
         if (game.route.holds > 0) game.ruleNotes.add("성장 대신 공격 1곳을 막을 수 있어요. 지역마다 " + game.route.holds + "번");
         if (game.route.lateExtra > 0) game.ruleNotes.add("한 지역에 " + game.route.lateFrom + "라운드 넘게 머물면 등장하는 땅마다 침식Ⅰ " + game.route.lateExtra + "개 더");
@@ -59,6 +61,19 @@ final class RoutePlay {
         for (Land l : game.lands) trimAdj(l);
         game.randomizeStart(board);
         for (Land l : fresh) { l.def.board = 1; if (l.def.coastal) l.explorers += game.route.entryExplorer + to.entry + dealOp("enemy"); }
+        pickPlain(enter);
+    }
+    /** 꿈조각을 놓을 수 없는 평범해진 땅인지 (3회차) */
+    boolean plain(Land l) { return game.route != null && l.id == game.route.plain && l.invaders() > 0; }
+    /** 3회차: 새 지역의 땅 하나가 평범해진다. 침식Ⅱ·Ⅲ이 있고 꿈조각이 없는 땅 중에서. enter = 수호자가 들어서는 땅 (-1 = 시작 지역) */
+    void pickPlain(int enter) {
+        game.route.plain = -1; if (game.route.plainRounds <= 0) return;
+        List<Land> can = new ArrayList<>();
+        for (Land l : game.lands) { int dreams = 0; for (int x : l.presence) dreams += x; if (!game.frozen(l) && dreams == 0 && l.id != enter && l.towns + l.forts > 0) can.add(l); }
+        if (can.isEmpty()) return;
+        Land l = can.get(game.rnd.nextInt(can.size())); game.route.plain = l.id;
+        game.io.println("· 평범해진 땅: " + l.def.name + ". " + game.route.plainRounds + "라운드 동안, 침식을 다 없애기 전에는 꿈조각을 놓을 수 없어요");
+        if (enter < 0) game.io.tip("plain", "평범해진 땅이란?", Tips.PLAIN);
     }
     /** 지금 지역의 룰이 rule 인지 */
     boolean inRule(String rule) { return game.route != null && game.route.trait(game.route.front()).rule.equals(rule); }
@@ -147,6 +162,7 @@ final class RoutePlay {
     /** 토끼굴 (2회차부터는 갈림길 지역도): 정해진 라운드마다 앨리스가 쓸 현실화를 라운드 시작에 정해 알린다 */
     void announceReality() {
         Route r = game.route; if (r == null) return; r.reality = -1;
+        if (r.plain >= 0 && (r.roundIn(game.round) > r.plainRounds || game.byId.get(r.plain).invaders() == 0)) { game.io.println("· " + GameText.j(game.byId.get(r.plain).def.name, "이") + " 색을 되찾았어요"); r.plain = -1; }
         int every = r.realityIn(r.front()); if (every <= 0 || r.roundIn(game.round) % every != 0) return;
         int kind = game.rnd.nextInt(3); Land at = null; List<Land> here = new ArrayList<>(); for (Land l : game.lands) if (!game.frozen(l)) here.add(l);
         if (kind == FORCE) at = here.get(game.rnd.nextInt(here.size()));
@@ -343,7 +359,7 @@ final class RoutePlay {
         if (to.center) { for (String x : r.info(to)) game.io.println("· " + x); if (late > 0) game.io.println("· 못 치운 지역 " + leftRegions() + "곳 때문에 침식Ⅱ " + late + "개가 더 나왔어요"); }
         if (back > 0) game.io.println("· 버린 카드 " + back + "장이 손으로 돌아왔어요");
         game.io.pauseStep(to.name);
-        s.energy += dealOp("energy"); game.extraPresence(dealOp("presence") + bonus);
+        s.energy += dealOp("energy"); game.extraPresence(dealOp("presence") + bonus + (to.center ? 0 : r.entryPresence));
         game.current = null;
     }
     /** 갈림길에서 다음 칸 고르기 (하나뿐이면 묻지 않음) */

@@ -710,10 +710,10 @@ public class MapView extends Actor {
         for (LandView l : lands) { float[] c = centers.get(l.id); for (float s = d; s > 0; s -= 1) part(b, "tile_mask", ox + c[0], oy + c[1] - s, TILE, s > d - 1.5f ? DARK : SIDE, 1); }
         for (LandView l : lands) {
             float[] c = centers.get(l.id); float x = ox + c[0], y = oy + c[1]; boolean can = selectable.contains(l.id) || hinted.contains(l.id);
-            if (theme.image("terrain_" + Theme.terrainKey(l.terrain)) != null) part(b, "terrain_" + Theme.terrainKey(l.terrain), x, y, TILE, Color.WHITE, 1);
+            String pic = theme.landPic(l); if (theme.image(pic) != null) part(b, pic, x, y, TILE, Color.WHITE, 1);
             else part(b, "tile_mask", x, y, TILE, Theme.terrainColor(l.terrain), 1);
             if (calm.contains(l.id)) part(b, "tile_mask", x, y, TILE, Theme.CALM, 0.2f);
-            if (l.reality) { part(b, "tile_mask", x, y, TILE, REAL, 0.3f); tear(b, l.id, x, y); }
+            if (l.reality) { if (!l.plain) part(b, "tile_mask", x, y, TILE, REAL, 0.3f); tear(b, l.id, x, y); }
             if (can) part(b, "tile_mask", x, y, TILE, Theme.HIGHLIGHT, 0.34f + (selectable.contains(l.id) ? 0.06f * pulse : 0));
             else if (picking) part(b, "tile_mask", x, y, TILE, DARK, 0.6f);
         }
@@ -1036,26 +1036,27 @@ public class MapView extends Actor {
             float rw = 0; for (Tag t : row) rw += tagWidth(t) + gap; rw -= gap;
             float xx = x + (r.width - rw) / 2;
             boolean foes = routed() && row.get(0).foe();
-            if (shapes && lowOut == null && foes && !expanded) foeBar(l.id, x + r.width / 2, yy, h);
+            if (shapes && lowOut == null && foes && !expanded) foeBar(l.id, x + r.width / 2, yy, h, l.plain);
             else if (shapes && lowOut == null && routed() && !expanded) { sr.setColor(0.05f, 0.03f, 0.09f, 0.55f); float pad = Math.max(1, Math.min(5, (R * SQ3 * 0.92f - rw) / 2)); bar(xx - pad, yy - 1, rw + 2 * pad, h + 2); }
             for (Tag t : row) { float tw = tagWidth(t); if (lowOut != null) lowOut[0] = Math.min(lowOut[0], yy); else drawTag(t, xx, yy, tw, h, shapes, batch); xx += tw + gap; }
             yy -= h + gap + (foes ? R * 0.06f : 0);
         }
     }
 
-    /** 침식이 놓인 줄: 땅을 가로질러 찢긴 새까만 틈. 우리 편 말의 둥근 띠와 모양부터 다르게 */
-    private void foeBar(int id, float x, float y, float h) {
+    /** 침식이 놓인 줄: 땅을 가로질러 찢긴 새까만 틈. 우리 편 말의 둥근 띠와 모양부터 다르게. 평범해진 땅에서는 연필로 칠한 자국 */
+    private void foeBar(int id, float x, float y, float h, boolean pencil) {
         float w = R * SQ3 * 0.925f; int n = 26; float step = w / n;
         float e = Math.max(1, R * 0.02f);
         for (int i = 0; i < n; i++) {
             float x0 = x - w / 2 + i * step, x1 = x0 + step, up0 = y + h + jag(id, i), up1 = y + h + jag(id, i + 1), dn0 = y - jag(id + 7, i), dn1 = y - jag(id + 7, i + 1);
-            sr.setColor(VOID); slab(x0, x1, dn0, dn1, up0, up1);
-            sr.setColor(TORN); slab(x0, x1, up0, up1, up0 + e, up1 + e); slab(x0, x1, dn0 - e, dn1 - e, dn0, dn1);
+            sr.setColor(pencil ? LEAD : VOID); slab(x0, x1, dn0, dn1, up0, up1);
+            sr.setColor(pencil ? LEAD_LINE : TORN); slab(x0, x1, up0, up1, up0 + e, up1 + e); slab(x0, x1, dn0 - e, dn1 - e, dn0, dn1);
         }
+        if (pencil) { sr.setColor(LEAD_LINE); for (float a = x - w / 2; a < x + w / 2 - h * 0.6f; a += Math.max(3, R * 0.075f)) sr.rectLine(a, y, a + h * 0.6f, y + h, Math.max(0.7f, R * 0.012f)); }
     }
     /** 양옆이 곧은 네모 조각: 왼쪽은 a0~b0, 오른쪽은 a1~b1 높이 */
     private void slab(float x0, float x1, float a0, float a1, float b0, float b1) { sr.triangle(x0, a0, x1, a1, x1, b1); sr.triangle(x0, a0, x1, b1, x0, b0); }
-    private static final Color TORN = Color.valueOf("cdbd9f"), VOID = Color.valueOf("0f0d16c8");
+    private static final Color TORN = Color.valueOf("cdbd9f"), VOID = Color.valueOf("0f0d16c8"), LEAD = Color.valueOf("35353aee"), LEAD_LINE = Color.valueOf("77777d");
     /** 찢긴 가장자리의 들쭉날쭉한 높이 (땅마다 늘 같다) */
     private float jag(int seed, int i) { int k = (seed * 7919 + i * 104729) * 31; k ^= k >>> 13; return R * (0.012f + 0.062f * ((k * 1274126177 >>> 24) & 255) / 255f); }
 

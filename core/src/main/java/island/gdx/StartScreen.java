@@ -131,7 +131,7 @@ class StartScreen extends Table {
         int cut = me.desc.indexOf("고유 규칙"); String intro = (cut < 0 ? me.desc : me.desc.substring(0, cut)).trim();
         body.add(Ui.wrap(theme, intro.replaceFirst("\\. ?", " · "), "default", null)).width(w).left().padTop(2).row();
         if (cut >= 0) body.add(Ui.wrap(theme, me.desc.substring(cut + 5).trim(), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
-        body.add(Ui.wrap(theme, "갈림길을 골라 토끼굴까지 6칸을 가요" + (cat.cycles > 1 ? ". 완주하면 같은 수호자로 2회차가 이어져요" : ""), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
+        body.add(Ui.wrap(theme, "갈림길을 골라 토끼굴까지 6칸을 가요" + (cat.cycles > 1 ? ". 완주하면 같은 수호자로 다음 회차가 이어져요" : ""), "small", Theme.TEXT_DIM)).width(w).left().padTop(4).row();
         theme.paper.ink(body);
         add(body).growX().top().pad(12, 10, 0, 10).row();
         // 가운데: 그림책처럼 일어서는 초상

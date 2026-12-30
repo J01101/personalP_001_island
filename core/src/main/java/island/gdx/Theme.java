@@ -76,6 +76,8 @@ public final class Theme implements Disposable {
         if ("버섯숲".equals(terrain)) return Color.valueOf("2a4a40");
         return Color.GRAY;
     }
+    /** 땅 그림 이름. 평범해진 땅은 공책에 연필로 그린 그림 (tools/art/pencil.py) */
+    String landPic(island.engine.Snapshot.LandView l) { return (l.plain ? "plain_" : "terrain_") + terrainKey(l.terrain); }
     public static String terrainKey(String terrain) {
         if ("체스판".equals(terrain)) return "hill";
         if ("웅덩이".equals(terrain)) return "wetland";

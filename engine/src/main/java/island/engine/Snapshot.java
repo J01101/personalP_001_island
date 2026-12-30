@@ -28,6 +28,8 @@ public final class Snapshot {
         public boolean past;
         /** 다가올 공격에 얼룩이 안 생김 (공격이 막혔거나, 침식이 없거나, 방어 뺀 피해가 얼룩 기준보다 작음) */
         public boolean ravageSafe;
+        /** 꿈조각을 놓을 수 없는 평범해진 땅 */
+        public boolean plain;
         /** 다가올 공격의 피해 예고: 방어를 뺀 피해 (-1 = 공격 없음·이미 끝남), 잃을 주민, 얼룩이 옆 땅으로 번짐 */
         public int ravageHit = -1, ravageNatives; public boolean ravageSpread;
         /** 얼룩이 생길 때 수호자마다 이 땅의 꿈조각: 0 = 그대로, 1 = 1개 파괴, 2 = 1개가 옆 땅으로 옮겨 감. 얼룩이 안 생기면 null */
@@ -68,7 +70,7 @@ public final class Snapshot {
         /** 지금 있는 칸의 순서 (0부터, 비전투 칸 포함) */
         public int step; /** 지역을 되찾고 다음 칸으로 가는 중 (비전투 칸에 있을 때도) */ public boolean moving;
         /** 지금 싸우는 지역 번호 (0부터), 한 판에서 들르는 칸 수, 그 지역의 몇 번째 라운드. last = 지금이 마지막 지역 (되찾으면 완주) */
-        public int idx, count, round, cycle, forkReality; public String front; public boolean last;
+        public int idx, count, round, cycle, forkReality, plainRounds; /** 갈림길 지역에 들어갈 때 더 놓는 꿈조각 (0 = 지역이 넓지 않은 회차) */ public int entryPresence; public String front; public boolean last;
         public final List<RegionView> regions = new ArrayList<>();
         /** 지나온 다리로 이어지는 땅 두 곳씩 */
         public final List<int[]> bridges = new ArrayList<>();
@@ -84,7 +86,7 @@ public final class Snapshot {
     private static RouteView route(Game g) {
         RouteView v = new RouteView(); Route k = g.route;
         v.idx = k.idx(); v.count = k.steps(); v.step = k.here().layer; v.moving = k.cleared && !k.atCenter(); v.round = k.roundIn(g.round); v.last = k.atCenter();
-        v.rules = String.join("\n", g.ruleNotes); v.leftover = k.leftover; v.cycle = k.cycle; v.forkReality = k.forkReality; v.end = k.center.name; v.front = k.front().name;
+        v.rules = String.join("\n", g.ruleNotes); v.leftover = k.leftover; v.cycle = k.cycle; v.forkReality = k.forkReality; v.plainRounds = k.plainRounds; v.entryPresence = k.entryPresence; v.end = k.center.name; v.front = k.front().name;
         for (Route.Region r : k.all()) {
             RegionView w = new RegionView(); w.id = r.id; w.name = r.name; w.stop = r.stop; w.mid = r.mid(); w.layer = r.layer; w.here = r == k.here(); w.open = k.path.contains(r); w.front = r == k.front();
             for (LandDef d : r.lands) if (g.byId.containsKey(d.id)) w.left += g.byId.get(d.id).invaders();
@@ -180,7 +182,7 @@ public final class Snapshot {
             v.presence = l.presence.clone();
             boolean rest = g.trip.aliceRests() && !g.phase.equals("slow"); // 이번 라운드는 앨리스가 쉼 (미친 다과회)
             v.ravageNext = !rest && g.hits(l);
-            v.buildNext = !rest && g.grows(l); v.mark = g.trip.mark(l); v.reality = g.trip.reality(l); v.spill = g.trip.spillText(l); v.past = g.frozen(l);
+            v.buildNext = !rest && g.grows(l); v.mark = g.trip.mark(l); v.reality = g.trip.reality(l); v.plain = g.trip.plain(l); v.spill = g.trip.spillText(l); v.past = g.frozen(l);
             v.fearHere = l.fearHere;
             v.skipBuild = l.skipBuild || l.disease > 0 || g.pre.buildFizzles(l); v.skipRavage = l.skipRavage;
             int[] ahead = v.ravageNext ? g.pre.ravageAhead(l) : null;

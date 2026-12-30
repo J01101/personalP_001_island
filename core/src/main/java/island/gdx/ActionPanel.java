@@ -556,7 +556,7 @@ class ActionPanel extends Table {
         for (int i = 0; i < a.keys.size(); i++) {
             final int id = a.keys.get(i); Snapshot.LandView land = null; for (Snapshot.LandView l : snap.lands) if (l.id == id) land = l;
             Table t = new Table(); t.setBackground(sel == i ? theme.paper.boardOn() : theme.paper.board()); t.pad(0, 8, Paper.THIN, 8);
-            TextureRegion r = land == null ? null : theme.image("terrain_" + Theme.terrainKey(land.terrain));
+            TextureRegion r = land == null ? null : theme.image(theme.landPic(land));
             if (r != null) t.add(new Image(r)).size(25, 29).padRight(6);
             String name = land != null ? land.name : a.names != null ? a.names.get(i) : "땅 " + id;
             Label l = Ui.label(theme, name, lh > LAND_H ? "smallBold" : "tinyBold", Theme.INK); l.setEllipsis(true); t.add(l).minWidth(0);

@@ -60,6 +60,7 @@ public class PreviewTest {
 
     @Test public void 길_고르기의_예고와_결과가_같다() { check(true, ""); }
     @Test public void 이회차의_예고와_결과가_같다() { check(true, "cycle=2\n"); }
+    @Test public void 삼회차의_예고와_결과가_같다() { check(true, "cycle=3\n"); }
     @Test public void 단판의_예고와_결과가_같다() { check(false, ""); }
 
     private static void check(boolean route, String more) {
