@@ -87,7 +87,7 @@ public final class GameText {
                 case "beast_strike": t = "병정 습격"; break;
                 case "beast_if_none": t = "병정 없으면 +1"; break;
                 case "damage_per_presence": t = "꿈조각당 피해 " + n; break;
-                case "spread": t = "다른 " + p[1] + "곳 피해 " + n; break;
+                case "spread": t = "꿈조각 " + p[1] + "곳 피해 " + n; break;
                 case "reclaim": t = "카드 회수 " + n; break;
                 case "damage_per_native": t = "주민당 피해 " + n; break;
                 case "shelter": t = "주민 보호"; break;

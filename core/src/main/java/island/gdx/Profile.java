@@ -73,8 +73,6 @@ class Profile {
     int[] route = new int[3];
     /** 2회차부터 회차마다 {판, 완주} (1회차는 route 에서 뺀 나머지) */
     final Map<Integer, int[]> cycles = new TreeMap<>();
-    /** 열린 회차: 앞 회차를 어느 수호자로든 완주하면 다음 회차가 모든 수호자에게 열린다. last = 지금 있는 마지막 회차 */
-    synchronized int openCycle(int last) { int n = 1; while (n < last && cycle(n)[1] > 0) n++; return n; }
     synchronized int[] cycle(int n) {
         if (n > 1) { int[] a = cycles.get(n); return a == null ? new int[2] : a; }
         int[] a = {route[0], route[1]}; for (int[] c : cycles.values()) { a[0] -= c[0]; a[1] -= c[1]; } return a;
@@ -138,10 +136,8 @@ class Profile {
         games++;
         if (m.won) wins++;
         if (spec.route) {
-            int openBefore = openCycle(cat.cycles);
             route[0]++; if (m.won) route[1]++;
             if (spec.cycle > 1) { int[] c = cycles.get(spec.cycle); if (c == null) cycles.put(spec.cycle, c = new int[2]); c[0]++; if (m.won) c[1]++; }
-            if (openCycle(cat.cycles) > openBefore) r.unlocks.add(openCycle(cat.cycles) + "회차");
             r.newBest = r.score > route[2] && route[0] > 1;
             r.bestScore = route[2] = Math.max(route[2], r.score);
         } else {

@@ -185,12 +185,12 @@ public class IslandApp extends ApplicationAdapter {
     /** 한 판 진행 (게임 스레드). 매 선택마다 저장하고, 끝나면 저장을 지운다. */
     private void runOne(final GameSpec spec, List<Integer> prev) {
         boolean resumed = prev != null;
-        curSpec = spec; stopped = false;
+        curSpec = spec; nextSpec = null; stopped = false;
         try {
             io.game = null;
-            if (LocalStore.web()) { io.setLogFile(null); InfoOverlay.logPath = null; } // 웹: 기록 파일 없음
+            if (LocalStore.web()) { io.setLogFile(null, logBefore(spec)); InfoOverlay.logPath = null; } // 웹: 기록 파일 없음
             else {
-                io.setLogFile(logFileFor(spec));
+                io.setLogFile(logFileFor(spec), logBefore(spec));
                 try { InfoOverlay.logPath = io.logFile().file().getAbsolutePath(); } catch (Exception e) { InfoOverlay.logPath = io.logFile().path(); }
             }
             io.println("================ 새 게임 ================");
@@ -232,6 +232,14 @@ public class IslandApp extends ApplicationAdapter {
                     io.logOnly(pr.write()); io.flushLog(); // 짧게 복사한 기록에서도 같은 판을 다시 둘 수 있게
                 }
                 catch (Throwable t2) { io.println("(판 요약 저장 실패: " + t2 + ")"); }
+                if (spec.route) { // 완주하면 다음 회차, 2회차부터는 져도 그 회차 처음부터. 바로 안 해도 이어하기로 남는다
+                    GameSpec next = !g.won ? (spec.cycle > 1 ? spec.again() : null) : spec.cycle < catalog.cycles ? spec.next() : null;
+                    if (next != null) {
+                        if (next.seed == 0) next.seed = System.nanoTime();
+                        if (g.won) LocalStore.write(RUN_LOG, next.from + "\n" + lastLogText());
+                        saveFresh(next, String.join(", ", g.spiritNames())); nextSpec = next;
+                    }
+                }
             }
             String campaignLine = "";
             if (!spec.campaignRegion.isEmpty()) {
@@ -297,6 +305,21 @@ public class IslandApp extends ApplicationAdapter {
         } catch (Throwable e) { return false; }
     }
 
+    /** 끝난 판에 이어지는 판: 완주했으면 다음 회차, 2회차부터 졌으면 그 회차를 다시. 없으면 null */
+    private volatile GameSpec nextSpec;
+    private void saveFresh(GameSpec s, String who) { save.save(s, new ArrayList<Integer>(), "처음부터" + (who.isEmpty() ? "" : " · " + who)); }
+
+    /** 완주한 앞 회차들의 줄인 기록: 첫 줄은 1회차 판의 씨앗, 그다음은 기록 */
+    private static final String RUN_LOG = "island-runlog.txt";
+    /** 이어진 회차면 앞 회차의 기록. 다른 판을 사이에 해서 지워졌으면 판 요약이라도 (콘솔 --replay 로 되살릴 수 있음), 그것도 없으면 빈 글 */
+    private static String logBefore(GameSpec spec) {
+        if (spec.from == 0) return "";
+        String t = LocalStore.read(RUN_LOG), head = spec.from + "\n";
+        if (t != null && t.startsWith(head)) return t.substring(head.length()).trim();
+        for (PlayRecord r : PlayLog.all()) if (String.valueOf(spec.from).equals(r.specMap().get("seed"))) return r.write().trim();
+        return "";
+    }
+
     /** 진행 중인 판의 답 기록 (복사용). 판이 끝나면 완성된 판 요약이 기록에 들어가므로 null */
     private volatile PlayRecord liveRecord;
 
@@ -305,9 +328,11 @@ public class IslandApp extends ApplicationAdapter {
         String t = io.logSnapshot();
         if (t == null || t.trim().isEmpty()) t = LocalStore.read(GdxIo.LAST_LOG);
         if (t == null || t.trim().isEmpty()) return null;
+        String before = ""; int cut = t.indexOf(GdxIo.LOG_NEXT); // 앞 회차 기록은 이미 줄인 글
+        if (cut >= 0) { before = t.substring(0, cut) + "\n" + GdxIo.LOG_NEXT; t = t.substring(cut + GdxIo.LOG_NEXT.length()); }
         if (!t.contains(PlayRecord.HEAD)) { PlayRecord now = liveRecord; if (now != null) t += "\n" + now.write(); }
         try { t = LogBrief.of(t); } catch (RuntimeException e) { Gdx.app.error("island", "log brief", e); } // 줄이지 못하면 긴 기록 그대로
-        return t;
+        return before + t;
     }
     String copyLastLog() {
         String t = lastLogText();
@@ -340,6 +365,7 @@ public class IslandApp extends ApplicationAdapter {
         if (spec.seed == 0) spec.seed = seed != 0 ? seed : System.nanoTime();
         save.delete();
         if (!spec.campaignRegion.isEmpty()) save.save(spec, new ArrayList<Integer>(), ""); // 시작 배치만 보고 나가도 이어하기로 남게
+        if (spec.cycle > 1) saveFresh(spec, "");
         info.resetLog();
         start.leave();
         coach.begin(spec.teach); tipQueue.clear();
@@ -375,7 +401,7 @@ public class IslandApp extends ApplicationAdapter {
     /** 하던 판이 있으면 사라진다고 알리고 물은 뒤에, 없으면 바로 */
     private void replaceSave(String ok, Runnable act) {
         SaveStore.Saved s = save.exists() ? save.load() : null;
-        if (s == null || s.answers.isEmpty()) { act.run(); return; }
+        if (s == null || s.answers.isEmpty() && s.spec.cycle == 1) { act.run(); return; } // 아직 시작 안 한 2회차도 사라지기 전에 묻는다
         Confirm.ask(stage, theme, "하던 판이 있어요", resumeText(s) + "\n\n" + ok + "하면 이 판은 사라져요. 남기려면 이어하기 후 설정 > 저장에 담아 두세요.", ok, act);
     }
     /** 저장 칸의 판 (없으면 null). 설명 줄에는 어느 모드인지도 */
@@ -627,8 +653,13 @@ public class IslandApp extends ApplicationAdapter {
             final Profile.Result res = pendingResult; pendingResult = null;
             notice.then(new Runnable() { public void run() {
                 resultScreen.backLabel = curSpec != null && !curSpec.campaignRegion.isEmpty() ? "지역 지도로" : "처음 화면으로";
-                Runnable again = null; String note = null;
-                final GameSpec old = curSpec;
+                Runnable again = null; String note = null, label = "다시 하기"; int cycle = 0;
+                final GameSpec old = curSpec, next = nextSpec;
+                if (next != null) { // 다음 회차, 또는 진 회차를 처음부터
+                    if (res.won) { label = next.cycle + "회차로 이어가기"; note = "같은 수호자로 대표 카드의 갈래를 골라 시작해요"; cycle = old.cycle; }
+                    else note = next.cycle + "회차 처음부터 다시 해요";
+                    again = new Runnable() { public void run() { retry = next; io.answer(r, 0); } };
+                } else
                 if (!res.won && old != null) {
                     boolean ok = true;
                     if (!old.campaignRegion.isEmpty()) { // 캠페인: 남은 계절이 있고 그 지역에 아직 들어갈 수 있을 때만
@@ -637,11 +668,10 @@ public class IslandApp extends ApplicationAdapter {
                         note = "다시 하면 계절 1개를 써요 · 남은 계절 " + c.seasonsLeft;
                     }
                     if (ok) again = new Runnable() { public void run() {
-                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.rules = Rules.NOW;
-                        retry = g; io.answer(r, 0);
+                        retry = old.again(); io.answer(r, 0);
                     } };
                 }
-                resultScreen.show(res, new Runnable() { public void run() { io.answer(r, 0); } }, again, note);
+                resultScreen.show(res, new Runnable() { public void run() { io.answer(r, 0); } }, again, label, note, cycle);
                 onGameEnd(res);
             } });
         }

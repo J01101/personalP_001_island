@@ -104,6 +104,10 @@ final class Preview {
                     if (p[1].equals("explorer") && hits) { inv[0] += g; roam -= g; tokens += g * 0.8; } // 끌어온 것까지 함께 맞음 (끌어온 만큼 늘어난 건 손해로 세지 않음)
                     other.add(GameText.kindName(p[1]) + " " + g + GameText.unit(p[1]) + " 끌어오기"); tokens += 0.2; break;
                 }
+                case "spread": { // 지금 실제로 번질 수 있는 땅 수를 알린다
+                    int can = game.current == null ? 0 : Math.min(Integer.parseInt(p[1]), game.spreadTo(game.current, Collections.singleton(l)).size());
+                    other.add(can == 0 ? "번질 땅 없음" : "내 꿈조각이 있는 다른 땅 " + can + "곳에 피해 " + n + "씩"); tokens += 0.3; break;
+                }
                 default: other.add(GameText.effectText(op)); tokens += 0.3;
             }
         }
