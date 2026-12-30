@@ -1942,10 +1942,11 @@ public class Game {
             int lv = terrorLevel();
             io.println("\n혼란 카드 [" + t.name + "] 단계 " + lv + ": " + t.text[lv - 1]);
             io.tip("terror_resolve", "혼란 카드 발동", Tips.TERROR_RESOLVE);
-            io.pauseStep("혼란 카드: " + t.name);
+            io.cardStep("혼란 카드: " + t.name, c("rewards") > 0 && !rewards.isEmpty()); // 늘 보상 고르기가 뒤따름
             apply(t.effect[lv - 1], null, null);
-            if (checkEnd()) return;
-            chooseReward(); if (checkEnd() || trip.regionDone()) return;
+            if (!checkEnd()) chooseReward();
+            io.cardEnd();
+            if (checkEnd() || trip.regionDone()) return;
         }
         // 약탈 -> 건설 -> 탐험
         // 현실 카드와 현실화가 같은 땅에 겹쳐도, 이번 라운드의 공격(강화)을 막아 둔 땅이면 둘 다 막힌다
@@ -2503,7 +2504,8 @@ public class Game {
             for (int i = 0; i < e.choices.size(); i++) io.println("  " + (i == 0 ? "① " : i == 1 ? "② " : "③ ") + e.choices.get(i)[1] + (canPay(e.choices.get(i)[0]) ? "" : " → 에너지가 모자라 못 고름"));
         }
         if (e.token != null) io.println("  [토큰] " + e.tokenText);
-        io.pauseStep("이벤트: " + e.name);
+        int can = 0; for (String[] x : e.choices) if (canPay(x[0])) can++;
+        io.cardStep("이벤트: " + e.name, can > 1 || e.choices.isEmpty() && (picks(e.effect[st]) || picks(e.token)));
         if (!e.choices.isEmpty()) {
             List<String[]> open = new ArrayList<>(); for (String[] x : e.choices) if (canPay(x[0])) open.add(x);
             List<String> names = new ArrayList<>(); double[] sc = new double[open.size()]; String[] rs = new String[open.size()];
@@ -2514,6 +2516,16 @@ public class Game {
             apply(e.effect[st], null, null);
         }
         if (!over && e.token != null) apply(e.token, null, null);
+        io.cardEnd();
+    }
+    /** 이 효과가 플레이어에게 땅을 고르게 할지 (지금 고를 땅이 둘 이상인지) */
+    private boolean picks(String effect) {
+        if (effect != null) for (String op : effect.split(";")) {
+            String[] p = op.trim().split(":", 3); if (!p[0].equals("pick")) continue;
+            int n = 0; for (Land x : lands) if (matchesTarget(x, p[1]) && !frozen(x) && usefulFor(p[2], x)) n++;
+            if (n > 1) return true;
+        }
+        return false;
     }
 
     /** 이벤트 선택지가 내라는 에너지를 모든 수호자가 갖고 있는지. 에너지를 내지 않는 선택지는 늘 true */

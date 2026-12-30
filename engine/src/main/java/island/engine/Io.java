@@ -70,6 +70,13 @@ public abstract class Io {
     public abstract void pause(String msg);
     /** 침략자 단계 같은 긴 흐름 중간에 멈춤. title 은 그래픽 화면 결과 창 제목 (콘솔은 보통 멈춤과 같음). */
     public void pauseStep(String title) { pause(); }
+    /**
+     * 이벤트·혼란 카드를 펼쳤을 때의 멈춤. asks = 이 카드가 곧바로 고를 것을 물을 듯하면 true:
+     * 화면은 멈추는 대신 그 질문에 카드 설명을 같이 보여 줄 수 있다. 카드 처리가 끝나면 cardEnd 가 불린다.
+     */
+    public void cardStep(String title, boolean asks) { pauseStep(title); }
+    /** 카드 처리가 끝남. 묻지 않고 지나가 아직 못 보여 준 설명이 있으면 화면이 여기서 보여 준다. */
+    public void cardEnd() { }
     /** 튜토리얼 안내 상자. 콘솔은 테두리 상자로 출력하고 멈춘다. */
     public void tutorial(String text) {
         println("\n+--- 튜토리얼 ------------------------------------");

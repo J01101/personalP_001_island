@@ -30,9 +30,16 @@ public class GdxIo extends Io {
         public String title;
         /** 지금 쓰는 능력 (바로 앞 능력 고르기에서 고른 카드·선천 능력, 없으면 null). 대상 땅을 고를 때 같이 보여 준다 */
         public Snapshot.CardView using;
+        /** 이 질문을 낳은 이벤트·혼란 카드: 설명을 질문과 한 화면에 보여 준다 (없으면 null) */
+        public Card card;
         Request(Ask ask, Snapshot snap, String recent, String help, boolean pause) {
             this.ask = ask; this.snap = snap; this.recent = recent; this.help = help; this.pause = pause;
         }
+    }
+    /** 펼쳐진 이벤트·혼란 카드: 창 제목("이벤트: 이름")과 설명 줄들 */
+    public static final class Card {
+        public final String title; public final List<String> lines;
+        Card(String title, List<String> lines) { this.title = title; this.lines = lines; }
     }
     /** 지도 사건 하나와 그 직후의 게임 상태 */
     public static final class Event {
@@ -166,10 +173,26 @@ public class GdxIo extends Io {
         pause();
     }
 
+    /** 펼쳤지만 아직 화면에 보이지 않은 카드. 다음 질문에 붙거나, 묻는 것이 없으면 cardEnd 에서 창으로 뜬다 */
+    private Card card;
+    @Override public void cardStep(String title, boolean asks) {
+        if (!asks) { pauseStep(title); return; }
+        synchronized (lock) { 
+            int from = invaderLines.size() - 1; // 이 카드의 줄만. 앞 카드가 한 일은 다음 결과 창에 남긴다
+            while (from > 0 && !invaderLines.get(from).startsWith("== 이벤트") && !invaderLines.get(from).startsWith("혼란 카드 [")) from--;
+            List<String> own = invaderLines.subList(Math.max(0, from), invaderLines.size());
+            card = new Card(title, new ArrayList<>(own)); own.clear();
+        }
+        passPause();
+    }
+    @Override public void cardEnd() {
+        Card c; synchronized (lock) { c = card; card = null; if (quiet || !replay.isEmpty()) return; }
+        if (c != null) request(readOn(), true, c);
+    }
+    private static Ask readOn() { Ask a = new Ask("읽은 뒤 계속하세요."); a.labels.add("계속"); return a; }
+
     @Override public void pause(String msg) {
-        Ask a = new Ask("읽은 뒤 계속하세요.");
-        a.labels.add("계속");
-        request(a, true);
+        request(readOn(), true);
     }
 
     // ------------------------------------------------ 저장 / 이어하기
@@ -183,7 +206,7 @@ public class GdxIo extends Io {
     /** 새 판 시작 전에: 이전 판의 답 목록(이어하기면 그 목록, 아니면 빈 목록) */
     public void startRecording(List<Integer> previous, Recorder r) {
         synchronized (lock) {
-            replay.clear(); record.clear(); steps.clear(); recorder = r; using = null; attackShown = false;
+            replay.clear(); record.clear(); steps.clear(); recorder = r; using = null; card = null; attackShown = false;
             if (previous != null) replay.addAll(previous);
         }
     }
@@ -198,7 +221,9 @@ public class GdxIo extends Io {
         recent.clear(); if (replayNote != null) recent.add(replayNote); // 재생된 진행 글은 기록 창에만
     }
 
-    private int request(Ask a, boolean pause) {
+    private int request(Ask a, boolean pause) { return request(a, pause, null); }
+    /** late : 늦게 보여 주는 카드 설명 (답 기록에는 이미 '계속'이 남아 있어 다시 적지 않는다). 보통은 null */
+    private int request(Ask a, boolean pause, Card late) {
         String now = game != null ? game.stepKey() : "";
         // 이어하기: 저장된 답을 바로 돌려준다
         synchronized (lock) {
@@ -207,7 +232,7 @@ public class GdxIo extends Io {
                 int v = raw == PAUSE_MARK ? 0 : raw;
                 if (pause) stepTitle = null;
                 mark(pause ? PAUSE_MARK : v, pause ? null : now);
-                remember(a, v);
+                remember(a, v); if (!pause) card = null;
                 logChoice(a, v, pause);
                 if (replay.isEmpty()) replayed();
                 return v;
@@ -228,7 +253,9 @@ public class GdxIo extends Io {
             current = new Request(a, snap, sb.toString(), helpText, pause);
             current.using = using;
             if (pause) { current.title = stepTitle; stepTitle = null; }
-            if (!invaderLines.isEmpty() && (pause || !inInvader)) { current.invader = new ArrayList<>(invaderLines); invaderLines.clear(); }
+            if (late != null) { current.title = late.title; current.invader = late.lines; }
+            else if (!pause && card != null && (KIND_CHOICE.equals(a.kind) || KIND_LAND.equals(a.kind))) { current.card = card; card = null; }
+            else if (!invaderLines.isEmpty() && (pause || !inInvader)) { current.invader = new ArrayList<>(invaderLines); invaderLines.clear(); }
             if (!events.isEmpty()) { current.events = new ArrayList<>(events); events.clear(); }
             if (!tips.isEmpty()) { current.tips = new ArrayList<>(tips); tips.clear(); }
             answered = false;
@@ -241,7 +268,7 @@ public class GdxIo extends Io {
             }
             current = null;
             logChoice(a, answer, pause); remember(a, answer);
-            if (recorder != null && !KIND_END.equals(a.kind)) { mark(pause ? PAUSE_MARK : answer, pause ? null : now); recorder.answered(new ArrayList<>(record)); }
+            if (recorder != null && late == null && !KIND_END.equals(a.kind)) { mark(pause ? PAUSE_MARK : answer, pause ? null : now); recorder.answered(new ArrayList<>(record)); }
             return answer;
         }
     }

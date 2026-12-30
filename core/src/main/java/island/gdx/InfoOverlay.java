@@ -218,6 +218,7 @@ class InfoOverlay extends Table {
         if (host.atMenu() && IslandApp.canFullscreen()) toggle("전체화면", null, IslandApp.fullscreen.on(), new Runnable() { public void run() { IslandApp.fullscreen.toggle(); setVisible(false); } });
         toggle("소리", vol, p.soundOn, new Runnable() { public void run() { p.soundOn = !p.soundOn; changed(); } });
         toggle("진동", Ui.label(theme, "안드로이드에서만", "small", Theme.TEXT_DIM), p.vibrateOn, new Runnable() { public void run() { p.vibrateOn = !p.vibrateOn; changed(); } });
+        toggle("빠른 연출", Ui.label(theme, "지도와 카드 연출을 두 배로", "small", Theme.TEXT_DIM), p.fastFx, new Runnable() { public void run() { p.fastFx = !p.fastFx; changed(); } });
         toggle("말풍선", Ui.label(theme, "처음 보는 것을 알려 줘요", "small", Theme.TEXT_DIM), p.coachOn, new Runnable() { public void run() { p.coachOn = !p.coachOn; changed(); } });
         // 글자 크기
         row(Ui.section(theme, "글자 크기 (다시 켜면 적용)"), 14);
@@ -266,7 +267,7 @@ class InfoOverlay extends Table {
     /** 설정 한 줄: 이름, 가운데 (설명이나 막대), 켜짐/꺼짐 */
     private void toggle(String name, Actor mid, boolean on, Runnable flip) {
         Table t = new Table();
-        t.add(Ui.label(theme, name, "default", null)).minWidth(76).left();
+        t.add(Ui.label(theme, name, "default", null)).minWidth(76).left().padRight(8);
         t.add(mid).growX().minWidth(0).height(44).left().padRight(12);
         t.add(Ui.button(theme, on ? "켜짐" : "꺼짐", on ? "recommended" : "choice", flip)).width(104).height(50);
         row(t, body.getChildren().size == 0 ? 0 : 6);
