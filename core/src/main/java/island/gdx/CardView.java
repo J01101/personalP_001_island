@@ -33,7 +33,7 @@ import island.engine.Snapshot;
 class CardView extends Table {
     final Snapshot.CardView card;
     private final Theme theme; private final Color edge;
-    private final boolean detail; private final int suit;
+    private final boolean detail, large; private final int suit;
     private final float w, h;
     /** 카드 몸의 폭과 높이 (왼쪽 OUT, 바닥 0 에서 시작), 테두리 두께, 리본 높이와 바닥, 비용 무늬 크기 */
     private final float bw, bh, fr, ribH, ribY, cs;
@@ -58,19 +58,21 @@ class CardView extends Table {
     /** w, h: 놓일 크기 (글이 넘치지 않게 맞추는 데 씀). mark: 삽화 위 꼬리표 (null 가능) */
     CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor) { this(theme, card, w, h, highlight, detail, mark, markColor, Float.MAX_VALUE); }
     /** maxArt: 삽화 높이 한도 (아래쪽이 화면 밖으로 나가는 카드는 낮게 해서 효과가 보이게) */
-    CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor, float maxArt) {
-        this.card = card; this.theme = theme; this.w = w; this.h = h; this.detail = detail; edge = speedColor(card); raised = highlight;
+    CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor, float maxArt) { this(theme, card, w, h, highlight, detail, mark, markColor, maxArt, false); }
+    /** large: 카드끼리 견주는 창 (시작 카드 바꾸기). 삽화를 줄이고 효과 글을 크게. 자리가 모자라면 보통 크기로 */
+    CardView(Theme theme, Snapshot.CardView card, float w, float h, boolean highlight, boolean detail, String mark, Color markColor, float maxArt, boolean large) {
+        this.large = large; this.card = card; this.theme = theme; this.w = w; this.h = h; this.detail = detail; edge = speedColor(card); raised = highlight;
         bw = w - OUT * 2; bh = h - OUT; fr = detail ? 8 : bw < 170 ? 5 : 6;
         String owner = owner(card.name), own = card.name.substring(owner.length()).trim(); suit = suit(owner);
         BitmapFont nf = detail ? theme.headBig : theme.head;
-        cs = detail ? 76 : bw < 170 ? 48 : 58; ribH = nf.getLineHeight() * (detail ? 1.05f : 0.98f); ribY = h - OUT - 5 - ribH;
+        cs = detail ? 76 : bw < 170 ? large ? 42 : 48 : 58; ribH = nf.getLineHeight() * (detail ? 1.05f : 0.98f); ribY = h - OUT - 5 - ribH;
         float room = w - cs * 0.92f - 14; nameScale = Math.min(1, room / width(nf, own));
         name = Ui.label(theme, own, detail ? "headBig" : "head", Theme.INK); name.setAlignment(Align.center);
         if (nameScale < 1) name.setFontScale(nf.getScaleX() * nameScale);
         art = picture(theme, card); focus = focus(card.id);
 
         // 아래 줄: 원소와 범위
-        float tw = bw - fr * 2 - (detail ? 22 : 8), footH = detail ? 34 : theme.tinyBold.getLineHeight() * 0.95f, footY = fr + (detail ? 6 : 2);
+        float tw = bw - fr * 2 - (detail ? 22 : 8), footH = detail ? 34 : (large ? theme.smallBold : theme.tinyBold).getLineHeight() * 0.95f, footY = fr + (detail ? 6 : 2);
         Table foot = foot(tw); foot.setBounds(OUT + (bw - tw) / 2, footY, tw, footH); addActor(foot);
 
         // 글: 삽화를 최소한 남기면서 들어가는 가장 큰 모양을 고른다
@@ -79,8 +81,9 @@ class CardView extends Table {
         if (detail) for (String style : new String[]{"default", "small"}) { body = full(tw, style); need = body.getPrefHeight(); if (need <= all - 130) break; }
         else {
             float[] arts = {Math.min(all * 0.5f, 104), Math.min(all * 0.4f, 74), 50};
-            pick: for (float least : arts) for (int look = 0; look < 4; look++) { // 0 보통, 1 보통 작게, 2 그림만, 3 그림만 작게
-                body = brief(tw, look >= 2, look % 2 == 1); need = body.getPrefHeight();
+            if (large) { body = brief(tw, false, false, true); need = body.getPrefHeight(); }
+            if (!large || need > all - 40) pick: for (float least : arts) for (int look = 0; look < 4; look++) { // 0 보통, 1 보통 작게, 2 그림만, 3 그림만 작게
+                body = brief(tw, look >= 2, look % 2 == 1, false); need = body.getPrefHeight();
                 if (need <= all - least) break pick;
             }
         }
@@ -207,15 +210,16 @@ class CardView extends Table {
     private void txt(Table t, String s, String style, Color c, float gap) { if (!s.isEmpty()) t.add(Ui.label(theme, s, style, c)).padRight(gap); }
 
     /** 간단히: 쓸 땅 띠, 효과, 거점 띠, 원소 조건 띠 */
-    private Table brief(float tw, boolean icons, boolean tiny) {
-        Table t = new Table(); float rh = (tiny ? theme.tiny : theme.small).getLineHeight() * (tiny ? 0.84f : 0.88f), sh = theme.tinyBold.getLineHeight() * 0.86f;
+    private Table brief(float tw, boolean icons, boolean tiny, boolean big) {
+        String word = big ? "defaultBold" : tiny ? "tiny" : "small", side = big ? "smallBold" : "tiny", band = big ? "smallBold" : "tinyBold";
+        Table t = new Table(); float rh = (big ? theme.normalBold : tiny ? theme.tiny : theme.small).getLineHeight() * (tiny ? 0.84f : 0.88f), sh = (big ? theme.smallBold : theme.tinyBold).getLineHeight() * 0.86f;
         String only = card.only(), b = card.brief == null || card.brief.isEmpty() ? card.text : card.brief;
-        if (!only.isEmpty()) { Table o = new Table(); o.setBackground(theme.box(Theme.HIGHLIGHT, Theme.INK, 6, 1.5f)); o.add(Ui.label(theme, only, "tinyBold", Theme.INK)).height(sh).pad(0, 8, 0, 8); t.add(new Shrink(o, tw)).padBottom(1).row(); }
+        if (!only.isEmpty()) { Table o = new Table(); o.setBackground(theme.box(Theme.HIGHLIGHT, Theme.INK, 6, 1.5f)); o.add(Ui.label(theme, only, band, Theme.INK)).height(sh).pad(0, 8, 0, 8); t.add(new Shrink(o, tw)).padBottom(1).row(); }
         List<String> main = new ArrayList<>(), base = new ArrayList<>();
         boolean prose = tool(card); // 유산은 글이 문장이라 그대로
         for (String s : b.split("\n")) if (s.startsWith("거점: ")) base.add(s.substring(4)); else if (!s.isEmpty()) main.add(s);
         for (String s : main) if (width(theme.small, s) > tw * 1.5f) prose = true;
-        if (prose) for (String s : main) t.add(ink(s, tiny || icons ? "tiny" : "small", lineColor(s))).width(tw).padBottom(2).row();
+        if (prose) for (String s : main) t.add(ink(s, tiny || icons ? "tiny" : word, lineColor(s))).width(tw).padBottom(2).row();
         else if (icons && main.size() > 1) {
             Table r = new Table();
             for (String s : main) {
@@ -226,36 +230,36 @@ class CardView extends Table {
             t.add(new Shrink(r, tw)).height(theme.head.getLineHeight()).row();
         } else for (String s : main) {
             Table r = new Table(); String x = s;
-            if (x.startsWith("또는 ")) { txt(r, "또는", "tiny", LIMIT, 4); x = x.substring(3); }
-            String n = number(x); img(r, pic0(x), tiny ? 20 : 24);
-            txt(r, n.isEmpty() ? x : x.substring(0, x.length() - n.length()).trim(), tiny ? "tiny" : "small", Theme.INK, 5); txt(r, n, tiny ? "smallBold" : "head", Theme.INK, 0);
+            if (x.startsWith("또는 ")) { txt(r, "또는", side, LIMIT, 4); x = x.substring(3); }
+            String n = number(x); img(r, pic0(x), big ? 29 : tiny ? 20 : 24);
+            txt(r, n.isEmpty() ? x : x.substring(0, x.length() - n.length()).trim(), word, Theme.INK, 5); txt(r, n, big ? "headBig" : tiny ? "smallBold" : "head", Theme.INK, 0);
             t.add(new Shrink(r, tw)).height(rh).row();
         }
-        for (String s : base) { Table r = strip(LILAC); txt(r, "거점 ›", "tinyBold", BASE_INK, 4); parts(r, s, BASE_INK); r.getCells().peek().padRight(7); t.add(new Shrink(r, tw)).height(sh).padTop(2).row(); }
-        if (card.conds != null) for (int i = 0; i < card.conds.size(); i++) cond(t, i, tw, sh);
+        for (String s : base) { Table r = strip(LILAC); txt(r, "거점 ›", band, BASE_INK, 4); parts(r, s, BASE_INK, band); r.getCells().peek().padRight(7); t.add(new Shrink(r, tw)).height(sh).padTop(2).row(); }
+        if (card.conds != null) for (int i = 0; i < card.conds.size(); i++) cond(t, i, tw, sh, band);
         t.center();
         return t;
     }
     private static String number(String s) { Matcher m = NUM.matcher(s); return m.find() ? m.group(2) : ""; }
     private Table strip(Color c) { Table r = new Table(); r.setBackground(theme.box(c, null, 8)); r.add().width(7); return r; }
     /** 조건으로 얻는 효과들: 그림 + 숫자 */
-    private void parts(Table r, String s, Color c) {
+    private void parts(Table r, String s, Color c, String st) {
         for (String x : s.split(", | 추가 후 |과 (?=방어)")) {
             String p = pic0(x), all = x.contains("각각") || x.contains("모든") ? "전체" : ""; Matcher m = Pattern.compile("[+-]?\\d+").matcher(x); String n = ""; while (m.find()) n = m.group();
-            txt(r, all, "tinyBold", c, 1);
-            if (p == null) txt(r, x, "tinyBold", c, 5); else { img(r, p, 19); txt(r, n, "tinyBold", c, 5); }
+            txt(r, all, st, c, 1);
+            if (p == null) txt(r, x, st, c, 5); else { img(r, p, st.equals("tinyBold") ? 19 : 22); txt(r, n, st, c, 5); }
         }
     }
     /** 원소 조건: "버섯3 시간2 › 효과". 채우면 초록 띠, 모자란 원소는 숫자를 붉게 */
-    private void cond(Table t, int i, float tw, float sh) {
+    private void cond(Table t, int i, float tw, float sh, String st) {
         String c = card.conds.get(i), lack = lack(card, i); int k = c.indexOf(": "); String head = k < 0 ? "" : c.substring(0, k), eff = k < 0 ? c : c.substring(k + 2);
         boolean met = lack != null && lack.isEmpty(), swap = head.contains("대신") || eff.startsWith("대신 "); if (eff.startsWith("대신 ")) eff = eff.substring(3);
         Color bg = met ? LIT : SAND, fg = met ? MET : LIMIT; Table r = strip(bg); boolean any = false;
-        for (Matcher m = EL.matcher(head); m.find(); any = true) { TextureRegion e = elementImage(theme, m.group(1)); if (e != null) r.add(new Image(e)).size(18).padRight(1); txt(r, m.group(2), "tinyBold", lack != null && lack.contains(m.group(1)) ? LACK : fg, 4); }
-        if (!any) txt(r, head.replace(" 대상", ""), "tinyBold", fg, 4);
-        txt(r, "›" + (swap ? " 대신" : ""), "tinyBold", fg, 4);
+        for (Matcher m = EL.matcher(head); m.find(); any = true) { TextureRegion e = elementImage(theme, m.group(1)); if (e != null) r.add(new Image(e)).size(st.equals("tinyBold") ? 18 : 21).padRight(1); txt(r, m.group(2), st, lack != null && lack.contains(m.group(1)) ? LACK : fg, 4); }
+        if (!any) txt(r, head.replace(" 대상", ""), st, fg, 4);
+        txt(r, "›" + (swap ? " 대신" : ""), st, fg, 4);
         if (swap && eff.contains(", ")) { r.getCells().peek().padRight(7); t.add(new Shrink(r, tw)).height(sh).padTop(2).row(); r = strip(bg); }
-        parts(r, eff, fg); r.getCells().peek().padRight(7); t.add(new Shrink(r, tw)).height(sh).padTop(2).row();
+        parts(r, eff, fg, st); r.getCells().peek().padRight(7); t.add(new Shrink(r, tw)).height(sh).padTop(2).row();
     }
     /** 자세히: 전문 */
     private Table full(float tw, String style) {
@@ -272,7 +276,8 @@ class CardView extends Table {
             for (int i = 0; r != null && i < (n.isEmpty() ? 1 : Integer.parseInt(n)); i++) { t.add(new Image(r)).size(s).padRight(3); left += s + 3; }
         } else if (card.cost < 0) { String s = tool(card) ? "유산 · 도구" : "선천 능력"; t.add(Ui.label(theme, s, detail ? "small" : "tiny", LIMIT)); left = width(detail ? theme.small : theme.tiny, s); }
         t.add().growX();
-        String range = card.range == null ? "" : card.range, st = detail ? "smallBold" : "tinyBold"; BitmapFont f = detail ? theme.smallBold : theme.tinyBold;
+        String range = card.range == null ? "" : card.range, st = detail || large ? "smallBold" : "tinyBold"; BitmapFont f = detail || large ? theme.smallBold : theme.tinyBold;
+        if (!detail && width(f, range) > tw - left - 6) { st = "tinyBold"; f = theme.tinyBold; }
         if (detail && !range.isEmpty()) { String l = range + " · 대상: " + card.targetLong; if (width(f, l) <= tw - left - 6) range = l; }
         if (!range.contains("대상")) { String l = range + " · " + card.target; if (!range.isEmpty() && card.only().isEmpty() && width(f, l) <= tw - left - 6) range = l; }
         if (!range.isEmpty()) { Label l = Ui.label(theme, range, st, Theme.INK_DIM); l.setEllipsis(true); l.setAlignment(Align.right); t.add(l).minWidth(0).prefWidth(width(f, range) + 1); }

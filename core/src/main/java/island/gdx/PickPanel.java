@@ -64,6 +64,8 @@ class PickPanel extends Table {
 
     /** 조작부 안쪽에 한 번 더 파인 칸 */
     private static final Color TRAY = new Color(0, 0, 0, 0.28f);
+    /** 지금 고를 카드 묶음의 바탕 (노란 테두리가 비치지 않게 불투명) */
+    private static final Color PICK = Color.valueOf("2a1d42");
     private final List<Table> frames = new ArrayList<>();
     /** 추천 카드에 노란 테두리. 받지 않기가 추천이면 그 버튼에 */
     void recommend(int idx) {
@@ -130,21 +132,29 @@ class PickPanel extends Table {
         toFront();
     }
 
-    /** 시작 카드 바꾸기: 두 단계 모두 위에 받을 카드, 아래에 지금 내 카드를 다 펼쳐 무엇과 바꾸는지 보이게 */
+    /**
+     * 시작 카드 바꾸기: 두 단계 모두 위에 받을 카드, 아래에 지금 내 카드를 다 펼쳐 무엇과 바꾸는지 보이게.
+     * 견주는 화면이라 두 묶음의 카드는 높이와 글 크기를 같게, 폭도 비슷하게 두고, 묶음은 제목과 테두리로 가른다.
+     */
     private void swap(final GdxIo.Request r, Snapshot.SpiritView sv, boolean dropping) {
         List<Snapshot.CardView> top = new ArrayList<>(), low = new ArrayList<>();
         if (dropping) { low.addAll(r.ask.cards); for (Snapshot.CardView c : sv.hand) { boolean in = false; for (Snapshot.CardView x : r.ask.cards) in |= x.id.equals(c.id); if (!in) top.add(c); } }
         else { top.addAll(r.ask.cards); low.addAll(sv.hand); }
-        float all = Ui.VW - 44, room = Math.max(Ui.VH * 0.72f, getHeight() - 206), tw = all / 3 - 8, th = Math.min(tw * CardView.TALL, room * 0.32f);
-        int per = low.size() > 4 ? 3 : 2, rows = Math.max(1, (low.size() + per - 1) / per);
-        float w = (all - 16) / per - 10, h = Math.max(200, Math.min(w * CardView.TALL, (room - th - 82) / Math.min(rows, 2) - 10));
+        float all = Ui.VW - 44, room = Math.max(Ui.VH * 0.72f, getHeight() - 206);
+        int per = low.size() > 4 ? 3 : 2, wide = Math.max(per, Math.min(3, top.size())), rows = (top.size() + 2) / 3 + (low.size() + per - 1) / per;
+        float w = (all - 12) / wide - 8, lw = Math.min((all - 12) / per - 8, w * 1.2f), h = Math.max(216, Math.min(w * 1.8f, (room - 88) / Math.min(rows, 3) - 8));
         list.maxHeight(room);
-        if (dropping) cards.add(Ui.label(theme, "받을 카드", "smallBold", Theme.HIGHLIGHT)).row();
-        grid(top, 3, tw, th, 4, dropping ? null : r, cards);
-        Table own = new Table(); own.setBackground(theme.box(TRAY, null, 12)); own.pad(4, 6, 4, 6);
-        own.add(Ui.label(theme, dropping ? "이 중에서 뺄 카드를 누르세요" : "지금 내 카드 " + low.size() + "장", "smallBold", Theme.HIGHLIGHT)).left().padLeft(4).row();
-        grid(low, per, w, h, 5, dropping ? r : null, own);
-        cards.add(own).width(all).padTop(6).row();
+        group("받을 카드", dropping ? "" : "하나를 고르세요", top, 3, w, h, dropping ? null : r).padBottom(8).row();
+        group("지금 내 카드", dropping ? "뺄 카드를 누르세요" : "", low, per, lw, h, dropping ? r : null).row();
+    }
+    /** 제목이 붙은 카드 묶음. pick 이 있으면 고를 카드 */
+    private Cell<Table> group(String title, String todo, List<Snapshot.CardView> cs, int per, float w, float h, GdxIo.Request pick) {
+        Table g = new Table(), head = new Table(); g.setBackground(pick == null ? theme.box(TRAY, null, 12) : theme.box(PICK, Theme.HIGHLIGHT, 12, 2)); g.pad(2, 6, 4, 6);
+        head.add(Ui.label(theme, title, "defaultBold", pick == null ? Theme.TEXT_DIM : Theme.HIGHLIGHT)).padRight(10);
+        head.add(Ui.label(theme, todo, "smallBold", null)).expandX().left();
+        g.add(head).growX().padLeft(4).row();
+        grid(cs, per, w, h, 4, pick, g);
+        return cards.add(g).width(Ui.VW - 44);
     }
     /** 시작할 때 대표 카드의 갈래 고르기: 카드마다 한 줄에 원래 카드와 두 갈래. 넘기지 않고 다 보이게 */
     private void branches(final GdxIo.Request r) {
@@ -171,7 +181,7 @@ class PickPanel extends Table {
         Table g = new Table();
         for (int i = 0; i < cs.size(); i++) {
             final int idx = i; final Snapshot.CardView card = cs.get(i);
-            CardView cv = new CardView(theme, card, w, h, false, false, null, null); cv.setTouchable(Touchable.enabled);
+            CardView cv = new CardView(theme, card, w, h, false, false, null, null, Float.MAX_VALUE, true); cv.setTouchable(Touchable.enabled);
             cv.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (pick != null) app.openPickCard(pick, idx); else app.zoomCard(card); } });
             Table f = new Table(); f.add(cv).size(w, h).pad(pad); g.add(f); if (pick != null) frames.add(f);
             if ((i + 1) % per == 0) g.row();
