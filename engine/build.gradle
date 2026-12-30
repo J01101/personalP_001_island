@@ -1,1 +1,9 @@
 // 게임 로직. 외부 라이브러리 없음.
+// 규칙 검사: ./gradlew engine:test (PR 마다 GitHub Actions 가 돌린다. .github/workflows/check.yml)
+dependencies { testImplementation 'junit:junit:4.13.2' }
+test {
+    workingDir = rootProject.projectDir // assets/data 를 읽는다
+    maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
+    systemProperty 'records', System.getProperty('records', '')
+    testLogging { exceptionFormat = 'full'; events 'failed' }
+}

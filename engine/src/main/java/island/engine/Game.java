@@ -1830,7 +1830,7 @@ public class Game {
         int natStart = l.natives; double tokens = 0;
         int[] inv = {l.explorers, l.towns, l.forts};
         int nat = l.natives, def = guard(l), blight = l.blight, beasts = l.beasts, strife = l.strife;
-        int fear = 0; boolean skipB = l.skipBuild, skipR = l.skipRavage, shelter = l.shelter;
+        int fear = 0, roam = 0; boolean skipB = l.skipBuild, skipR = l.skipRavage, shelter = l.shelter; // roam: 이 땅과 옆 땅 사이를 오간 침식Ⅰ
         int[] killed = new int[3]; List<String> other = new ArrayList<>();
         int[] hp = {c("explorer_hp"), c("town_hp"), c("fort_hp")};
         boolean hits = false; for (String e : effects) hits |= e.contains("damage"); // 끌어온 뒤 때리는 효과인지
@@ -1881,7 +1881,7 @@ public class Game {
                         if (best >= 0) {
                             inv[best]--;
                             if (p[0].equals("destroy")) { killed[best]++; fear += fearOf(best); }
-                            else other.add(kindName(KINDS[best]) + (p[0].equals("push") ? " 밀어냄" : " 제거"));
+                            else { if (best == 0 && p[0].equals("push")) roam++; other.add(kindName(KINDS[best]) + (p[0].equals("push") ? " 밀어냄" : " 제거")); }
                         } else if (p[1].equals("native") && nat > 0 && !p[0].equals("destroy")) { nat--; other.add("주민 이동"); }
                     }
                     break;
@@ -1901,7 +1901,7 @@ public class Game {
                     if (g == 0) { other.add("끌어올 " + j(kindName(p[1]), "이") + " 없음"); break; }
                     if (p[1].equals("native")) nat += g;
                     if (p[1].equals("beast")) beasts += g;
-                    if (p[1].equals("explorer") && hits) { inv[0] += g; tokens += g * 0.8; } // 끌어온 것까지 함께 맞음 (끌어온 만큼 늘어난 건 손해로 세지 않음)
+                    if (p[1].equals("explorer") && hits) { inv[0] += g; roam -= g; tokens += g * 0.8; } // 끌어온 것까지 함께 맞음 (끌어온 만큼 늘어난 건 손해로 세지 않음)
                     other.add(kindName(p[1]) + " " + g + unit(p[1]) + " 끌어오기"); tokens += 0.2; break;
                 }
                 default: other.add(effectText(op)); tokens += 0.3;
@@ -1912,6 +1912,8 @@ public class Game {
         for (int i = 2; i >= 0; i--) if (killed[i] > 0) out.add(kindName(KINDS[i]) + " " + killed[i] + " 파괴");
         if (hurtAny) out.add("남은 피해는 침식에 쌓임");
         if (fear > 0) out.add("혼란 +" + fear);
+        int away = Math.min(chased(fear), inv[0] + roam + lands.stream().filter(x -> x != l && !frozen(x)).mapToInt(x -> x.explorers).sum());
+        if (away > 0) out.add("혼란 카드로 침식Ⅰ " + away + " 달아남");
         if (def > guard(l)) out.add("방어 +" + (def - guard(l)));
         out.addAll(other);
         // 이번 라운드 약탈/건설에 미치는 영향
@@ -3608,6 +3610,13 @@ public class Game {
     private static final int SMILE_CHASE = 2;
     /** "남는 웃음"으로 달아날 침식Ⅰ. 피해를 나누는 중에 말 수가 바뀌지 않게, 하던 능력이 끝난 뒤에 없앤다 */
     private int fleeing;
+    /** 혼란을 n 얻으면 "남는 웃음"으로 달아날 침식Ⅰ 수 (미리보기용. 판에 남은 수는 따지지 않음) */
+    private int chased(int n) {
+        if (!newSpecials || n <= 0) return 0;
+        int cards = (fear + n) / fearCap, per = 0; if (route == null) cards = Math.min(cards, terrorDeck.size());
+        for (Spirit s : spirits) if (special(s, "fog")) per += SMILE_CHASE;
+        return cards * per;
+    }
     /** 침식Ⅰ이 가장 많은 땅부터 하나씩. 제거라서 혼란은 주지 않음 */
     private void flee() {
         int n = fleeing; fleeing = 0;
