@@ -34,10 +34,11 @@ package island.engine;
  * 25 = 대표 카드의 갈래에도 원래 카드의 추가 효과(거점 방어, 원소)가 있음 (예전 저장의 갈래에는 없음)
  * 26 = "남는 웃음"이 침식Ⅰ을 쫓아내는 대신, 내 차례에 혼란이 몰린 땅의 가장 강한 침식을 라운드마다 1번 한 단계 줄임 (24~25 저장은 쫓아내기 그대로)
  * 27 = 2회차의 전투 지역이 7~8칸 (갈림길 지역에 들어갈 때 꿈조각 1개 더), 3회차 추가 (24~26의 2회차 저장은 예전 지도 그대로)
+ * 28 = 고를 것이 하나뿐이어도 직접 고름: 다음 칸, 땅, 회수할 카드, 트랙 (예전 저장은 바로 넘어감)
  * (번호가 없는 저장은 1. 길 고르기는 19부터만 이어지므로, 길 고르기에만 있던 11~15, 18의 예전 동작은 코드에서 지웠다)
  */
 public final class Rules {
-    public static final int NOW = 27;
+    public static final int NOW = 28;
     final int no;
 
     /** 낸 카드도 안 쓰고 넘길 수 있는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
@@ -68,6 +69,8 @@ public final class Rules {
     final boolean newSpecials;
     /** "남는 웃음"이 침식Ⅰ을 쫓아내는 대신 혼란이 몰린 땅의 가장 강한 침식을 줄이는지 (규칙 24~25 저장은 쫓아냄) */
     final boolean smileShrinks;
+    /** 고를 것이 하나뿐이어도 플레이어가 직접 고르는지 (예전 저장은 답이 기록되지 않아 바로 넘어감) */
+    final boolean askOne;
 
     Rules(int no) {
         this.no = no;
@@ -85,5 +88,6 @@ public final class Rules {
         noIdle = no >= 23;
         newSpecials = no >= 24;
         smileShrinks = no >= 26;
+        askOne = no >= 28;
     }
 }

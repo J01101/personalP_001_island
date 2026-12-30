@@ -33,7 +33,7 @@ public final class Lookahead {
     }
 
     /**
-     * answers: 이 판의 지금까지 답 (읽기 멈춤은 PlayRecord.PAUSE_MARK, 하나뿐인 선택은 기록하지 않음 = 화면 기록과 같은 규칙).
+     * answers: 이 판의 지금까지 답 (읽기 멈춤은 PlayRecord.PAUSE_MARK, 예전 규칙의 하나뿐인 선택은 기록하지 않음 = 화면 기록과 같은 규칙).
      * 반환: Io.recommended 와 같은 규칙 (선택지 번호, 건너뛰기 -1, 추천 없음 -2).
      */
     public static int recommend(Factory f, List<Integer> answers, Io.Ask a) {
@@ -93,7 +93,7 @@ public final class Lookahead {
         @Override public int ask(Io.Ask a) {
             if (!started) {
                 if (position() < answers.size()) return super.ask(a);
-                if (a.labels.size() == 1 && a.skipLabel == null && !KIND_ORDER.equals(a.kind) && !KIND_DONE.equals(a.kind)) return 0;
+                if (passes(a)) return 0;
                 // 지금 화면의 질문에 닿음
                 if (mismatches > 0 || !same(a, target)) { if (DEBUG) System.err.println("  why mm=" + mismatches + " got=" + a.prompt + " " + a.labels); throw new Mismatch(); }
                 started = true; startRound = g.round;

@@ -362,9 +362,9 @@ final class RoutePlay {
         s.energy += dealOp("energy"); game.extraPresence(dealOp("presence") + bonus + (to.center ? 0 : r.entryPresence));
         game.current = null;
     }
-    /** 갈림길에서 다음 칸 고르기 (하나뿐이면 묻지 않음) */
+    /** 갈림길에서 다음 칸 고르기 (하나뿐이어도 지도를 보고 직접 누름) */
     private Route.Region pickNext() {
-        List<Route.Region> opts = game.route.options(); if (opts.size() == 1) return opts.get(0);
+        List<Route.Region> opts = game.route.options(); if (opts.size() == 1 && !game.ver.askOne) return opts.get(0);
         Io.Ask a = new Io.Ask("다음에 갈 칸을 고르세요:"); a.kind = Io.KIND_REGION; a.ids = new ArrayList<>();
         for (Route.Region g : opts) { a.ids.add(g.id); a.labels.add(game.route.choice(g)); }
         return opts.get(game.io.ask(a));

@@ -37,7 +37,7 @@ final class LogIo extends Io {
     @Override public int ask(Ask a) {
         if (KIND_DONE.equals(a.kind)) return 0; // 콘솔에는 없는 확인
         int v = answers.get(pos++);
-        if (a.labels.size() > 1 || a.skipLabel != null || KIND_ORDER.equals(a.kind)) choice(text, a, v); // 하나뿐인 선택은 화면판처럼 안 적음
+        if (!passes(a)) choice(text, a, v); // 화면판이 묻지 않는 것은 안 적음
         return v;
     }
 

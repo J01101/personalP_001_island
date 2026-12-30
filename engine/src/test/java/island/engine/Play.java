@@ -35,7 +35,7 @@ class Play extends Io {
     @Override public int ask(Ask a) {
         if (answers.size() > 8000) throw new IllegalStateException(id + ": 판이 끝나지 않음 (" + a.prompt + ")");
         int n = a.labels.size();
-        if (n == 1 && a.skipLabel == null && !KIND_ORDER.equals(a.kind) && !KIND_DONE.equals(a.kind)) return 0; // 하나뿐인 선택은 화면판도 묻지 않음
+        if (passes(a)) return 0; // 화면판도 묻지 않는 것
         int v;
         if (KIND_DONE.equals(a.kind)) v = 0;
         else if (a.scores == null || a.scores.length == 0 || !KIND_CHOICE.equals(a.kind) && rnd.nextDouble() < wild) { v = rnd.nextInt(n + (a.skipLabel != null ? 1 : 0)); if (v == n) v = -1; }

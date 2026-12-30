@@ -186,6 +186,7 @@ public final class Route {
     /** 갈림길 선택지의 글: 전투 지역은 이름과 위협, 룰, 보상과 유산. 비전투 칸은 하는 일 */
     String choice(Region g) {
         if (!g.battle()) return g.name + " · 비전투\n" + placeText(g.stop);
+        if (g.center) return g.name + " · 마지막 전투\n" + info(g).get(0);
         Trait t = trait(g);
         return g.name + " · 전투, " + (t.harsh() ? "거친 지역 (" + threatText(t.threat) + ")" : "순한 지역") + "\n" + (t.rule.isEmpty() ? "" : "룰: " + ruleText(t.rule) + "\n")
                 + "보상: " + rewards(g) + (t.rule.isEmpty() ? "" : " + 유산 " + legacy(t.rule)[0]);

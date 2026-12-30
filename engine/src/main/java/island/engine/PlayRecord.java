@@ -192,7 +192,7 @@ public final class PlayRecord {
     }
 
     // ---------------------------------------------------------------- 기록된 답 재생
-    /** 기록된 답을 화면판과 똑같이 돌려주는 Io (화면판처럼 visual, 하나뿐인 선택은 묻지 않고 0, 읽기 멈춤은 'p' 하나씩). 답이 다 떨어지면 End */
+    /** 기록된 답을 화면판과 똑같이 돌려주는 Io (화면판처럼 visual, 예전 규칙의 하나뿐인 선택은 묻지 않고 0, 읽기 멈춤은 'p' 하나씩). 답이 다 떨어지면 End */
     public static class ReplayIo extends Io {
         public static final class End extends RuntimeException { End() { super(null, null, false, false); } }
         final List<Integer> answers; int pos;
@@ -206,7 +206,7 @@ public final class PlayRecord {
             if (answers.get(pos) == PAUSE_MARK) pos++; else mismatches++;
         }
         @Override public int ask(Ask a) {
-            if (a.labels.size() == 1 && a.skipLabel == null && !KIND_ORDER.equals(a.kind) && !KIND_DONE.equals(a.kind)) return 0;
+            if (passes(a)) return 0;
             while (pos < answers.size() && answers.get(pos) == PAUSE_MARK) { pos++; mismatches++; }
             if (pos >= answers.size()) throw new End();
             int v = answers.get(pos++);

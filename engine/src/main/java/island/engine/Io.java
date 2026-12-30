@@ -63,6 +63,10 @@ public abstract class Io {
     /** 화면에 한 줄(여러 줄 가능) 출력. */
     public abstract void println(String s);
     public void println() { println(""); }
+    /** 묻지 않고 첫 번째로 넘어가는 질문인지: 규칙 27까지, 고를 것이 하나뿐이고 건너뛸 수도 없을 때 (능력 순서와 턴 넘기기는 늘 물음). 답을 기록하고 재생하는 쪽이 모두 이 기준을 따른다 */
+    public final boolean passes(Ask a) {
+        return a.labels.size() == 1 && a.skipLabel == null && !KIND_ORDER.equals(a.kind) && !KIND_DONE.equals(a.kind) && game != null && !game.ver.askOne;
+    }
     /** 선택을 받는다. 선택지 번호(0부터), 건너뛰기면 -1. */
     public abstract int ask(Ask a);
     /** 잠깐 멈춰 플레이어가 읽게 한다. */
