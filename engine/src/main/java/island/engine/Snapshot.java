@@ -56,8 +56,6 @@ public final class Snapshot {
     /** 캠페인: 판 밖의 나머지 지도 (흐리게 그림). 좌표는 LandView 와 같은 지도판 1 기준 */
     public static final class GhostView { public String terrain; public int row, col; }
     public final List<GhostView> ghosts = new ArrayList<>();
-    /** 라운드 결과 ("키=값;...") - 결과 창이 뜰 때만, 아니면 null */
-    public String roundSummary;
     /** 한 라운드에 한 땅 공포가 이만큼이면 겁먹음 (0 = 규칙 없음) */
     public int fearScare;
     /** 한 땅에 침식Ⅱ·Ⅲ이 이만큼이면 패배 (0 = 규칙 없음) */
@@ -159,7 +157,7 @@ public final class Snapshot {
             s.ghosts.add(v);
         }
         if (g.route != null) for (Route.Region r : g.route.all()) if (!g.route.order.contains(r)) for (LandDef d : r.lands) s.ghosts.add(ghost(d.terrain, d.row, d.col));
-        s.round = g.round; s.phase = g.phase; s.roundSummary = g.summaryData;
+        s.round = g.round; s.phase = g.phase;
         s.fear = g.fear; s.fearCap = g.fearCap; s.terrorEarned = g.terrorEarned; s.terrorLevel = g.terrorLevel(); s.terrorLeft = g.terrorDeck.size();
         s.blightPool = g.blightPool; s.blightCap = Math.max(g.blightCap, g.blightPool); s.blightFlipped = g.blightFlipped;
         if (g.blightCard != null && g.blightFlipped) s.blightName = g.blightCard.name;

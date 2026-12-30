@@ -923,8 +923,6 @@ public class IslandApp extends ApplicationAdapter {
                 notice.showCard(kind.equals("얼룩 카드") ? "나라가 바랬어요" : kind, c, kind, name, clean, cont);
             } else if (GdxIo.KIND_END.equals(r.ask.kind)) notice.show(t, c.cpy().lerp(Color.WHITE, 0.35f), lines, cont);
             else panel.showResult(t, lines, cont != null ? cont : new Runnable() { public void run() { if (shown == r) showLands(r); } });
-        } else if (r.pause && r.snap != null && r.snap.roundSummary != null) {
-            notice.showSummary(r.snap.roundSummary, cont);
         } else if (r.recent != null && !r.recent.trim().isEmpty() && (r.pause || r.recent.contains("게임 시작!"))) {
             String head = NoticePopup.titleFor(r.recent);
             if ("게임 시작".equals(head) && r.snap != null && r.snap.route != null) { notice.showStart(r.snap, NoticePopup.split(r.recent), cont); return; }

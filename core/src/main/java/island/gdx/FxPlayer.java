@@ -174,7 +174,7 @@ class FxPlayer extends Table {
         waiting = true; modalTime = 0;
         List<String> notes = new java.util.ArrayList<>(); // 공격·강화 지형은 위쪽 책갈피에 늘 보인다
         for (String ln : lines.split("\n")) { String s = ln.trim(); if (!s.isEmpty() && !s.endsWith("순서") && !s.matches("(이번 )?(공격|강화): .*")) notes.add(s); }
-        modalFor = notes.isEmpty() ? 0.9f : MODAL_SECONDS;
+        modalFor = notes.isEmpty() ? 0.9f : notes.size() == 1 && (notes.get(0).startsWith(island.engine.Game.LAST_ROUND) || title.endsWith("되찾음!")) ? 1.6f : MODAL_SECONDS;
         modal = new Table();
         modal.setBackground(theme.paper.page(5));
         Label t = new Label(title, theme.skin, "headBig"); t.setColor(title.startsWith("앨리스") ? NoticePopup.SCENE : Theme.HIGHLIGHT); t.setAlignment(Align.center);
