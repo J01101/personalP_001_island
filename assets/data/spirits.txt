@@ -3,7 +3,7 @@
 #   "3+불" 은 값 3 + 공개되면 매 턴 불 원소 1개를 영구로 얻음.
 #   바로 앞 칸과 값이 같고 원소·회수도 없는 칸은 쓰지 않는다 (놓아도 아무 변화가 없음, 2026-12-20 제거).
 #   "회수" 는 숫자가 바로 앞 칸과 같고, 공개되면 매 성장 뒤 버린 카드 1장을 회수함 (원작식 특수 칸).
-# special : 정령 고유 규칙 키|이름|설명|규칙 23 전에 시작한 판의 설명 (바뀐 것만) (키는 엔진이 처리: relight, fog, rootguard)
+# special : 정령 고유 규칙 키|이름|설명|규칙 24 전에 시작한 판의 설명 (바뀐 것만) (키는 엔진이 처리: relight, fog, rootguard)
 # affinity : 능력 카드를 뽑을 때 이 원소가 든 카드를 최소 1장 보여 줌 (settings power_affinity=1)
 # growth : 성장 선택지 1개당 한 줄. 쉼표로 동작을 나열.
 #   reclaim_all(버린 카드 전부 회수) reclaim1 gain_power gain_minor gain_major presence:범위 energy:수

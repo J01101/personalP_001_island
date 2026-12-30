@@ -439,7 +439,7 @@ class ActionPanel extends Table {
         if (sv == null) return list;
         Io.Ask a = live && mine() ? req.ask : null;
         if (a != null && Io.KIND_ORDER.equals(a.kind)) { // 해결할 능력(낸 카드·선천 능력)만
-            for (int i = 0; i < a.cards.size(); i++) { HandRow.Item it = new HandRow.Item(a.cards.get(i)); it.usable = true; it.action = "쓰기 확정"; tag(it, i); list.add(it); }
+            for (int i = 0; i < a.cards.size(); i++) { HandRow.Item it = new HandRow.Item(a.cards.get(i)); it.usable = true; it.action = "쓰기 확정"; if (a.reasons != null && NO_LAND.equals(a.reasons[i])) { it.mark = NO_LAND; it.markColor = Theme.INK_DIM; } tag(it, i); list.add(it); }
             return list;
         }
         for (Snapshot.CardView c : sv.played) { HandRow.Item it = new HandRow.Item(c); it.played = true; if (live && cardIndex(Game.CANCEL + c.id) >= 0) it.action = "내기 취소"; list.add(it); }
@@ -448,12 +448,13 @@ class ActionPanel extends Table {
             HandRow.Item it = new HandRow.Item(c);
             int i = ask ? a.ids.indexOf(c.id) : -1;
             it.usable = i >= 0 || !live;
-            if (i >= 0) { it.action = "내기 확정"; if (a.notes != null) it.mark = a.notes.get(i); if (a.lands != null && i < a.lands.size() && a.lands.get(i).isEmpty() && !c.target.equals("수호자")) { it.mark = "지금 쓸 땅 없음"; it.markColor = Theme.INK_DIM; } tag(it, i); }
+            if (i >= 0) { it.action = "내기 확정"; if (a.notes != null) it.mark = a.notes.get(i); if (a.lands != null && i < a.lands.size() && a.lands.get(i).isEmpty() && !c.target.equals("수호자")) { it.mark = NO_LAND; it.markColor = Theme.INK_DIM; } tag(it, i); }
             else if (c.cost > sv.energy) { it.mark = (c.cost - sv.energy) + " 부족"; it.markColor = Theme.INK_DIM; }
             list.add(it);
         }
         return list;
     }
+    private static final String NO_LAND = "지금 쓸 땅 없음";
     private void tag(HandRow.Item it, int i) { if (rec == i) { it.mark = "추천"; it.markColor = Color.valueOf("9a6a10"); } }
 
     private void handBody(boolean live) {

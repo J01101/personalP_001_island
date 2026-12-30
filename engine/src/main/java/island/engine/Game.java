@@ -544,7 +544,7 @@ public class Game {
         for (int i = 0; i <= s.playsRevealed; i++) if (s.def.playsTrack.get(i).reclaim) return true;
         return false;
     }
-    /** 규칙 23 전의 "꺼지지 않는 눈": 얼룩으로 부서질 꿈조각이 옆 땅으로 옮겨붙음 */
+    /** 규칙 24 전의 "꺼지지 않는 눈": 얼룩으로 부서질 꿈조각이 옆 땅으로 옮겨붙음 */
     boolean relights(Spirit s) { return !newSpecials && special(s, "relight"); }
     boolean special(Spirit s, String key) { return key.equals(s.def.special); }
     /** 그 땅에 고유 규칙 key 를 가진 정령의 존재가 있으면 그 정령 */
@@ -626,7 +626,7 @@ public class Game {
     boolean startSwap = true;
     /** 시작 카드를 받지 않을 수 있고, 뺄 후보에 받은 카드가 없는 판인지. 이 규칙 전에 저장한 판은 받은 카드를 도로 빼는 방식 */
     boolean startSkip = true;
-    /** 규칙 23의 고유 규칙: "남는 웃음"은 혼란 카드마다 침식Ⅰ을 쫓아내고, "꺼지지 않는 눈"은 꿈조각 옮기기 대신 선천 능력의 피해가 옆 땅에 번짐 */
+    /** 규칙 24의 고유 규칙: "남는 웃음"은 혼란 카드마다 침식Ⅰ을 쫓아내고, "꺼지지 않는 눈"은 꿈조각 옮기기 대신 선천 능력의 피해가 옆 땅에 번짐 */
     boolean newSpecials = true;
     /** 혼란 보상 회수가 이번 라운드에 낸 카드까지 돌려줌 (예전 저장은 버린 카드만) */
     boolean reclaimPlayed = true;
@@ -1488,6 +1488,7 @@ public class Game {
                     boolean mv = x instanceof CardDef && (((CardDef) x).effect.contains("push") || ((CardDef) x).effect.contains("gather"));
                     os[i] = mv ? 2 : 1;
                     orr[i] = mv ? "먼저 옮겨 두면 피해를 한곳에 모음" : "순서 상관없음";
+                    if (!isTool(x) && noLand(s, x)) { os[i] = -1; orr[i] = "지금 쓸 땅 없음"; } // 헛쓸 능력은 추천하지 않는다 (다른 능력을 먼저 쓰면 생길 수도 있음)
                     if (isTool(x)) { os[i] = toolScore(s, ((CardDef) x).id); orr[i] = os[i] > 0 ? "지금 쓰면 효과가 큼" : "지금은 아끼기"; hasTool = true; }
                 }
                 Io.Ask oa = new Io.Ask(s.def.name + (pending.size() == 1 ? (mayPass() ? " - 남은 능력 1장: 쓰거나 넘기세요" : io.visual() ? " - 남은 능력 1장: 눌러서 쓰세요" : " - 남은 능력 1장: 번호로 쓰세요") : " - 해결할 능력 순서를 고르세요:"));
@@ -1508,7 +1509,7 @@ public class Game {
                 }
                 if (io.visual()) {
                     oa.lands = new ArrayList<>();
-                    for (Object x : pending) oa.lands.add(isTool(x) ? ids(toolLands(((CardDef) x).id)) : x instanceof CardDef ? targets(s, ((CardDef) x).range, ((CardDef) x).source, ((CardDef) x).target)
+                    for (Object x : pending) oa.lands.add(isTool(x) ? ids(toolLands(((CardDef) x).id)) : noLand(s, x) ? new ArrayList<Integer>() : x instanceof CardDef ? targets(s, ((CardDef) x).range, ((CardDef) x).source, ((CardDef) x).target)
                             : targets(s, ((InnateDef) x).range, ((InnateDef) x).source, ((InnateDef) x).target));
                 }
                 oa.mayPass = hasTool;
@@ -1524,19 +1525,56 @@ public class Game {
         }
     }
 
+    /** 이 카드·선천 능력을 지금 쓰면 일어날 효과들. 땅과 무관한 원소 강화까지 (거점 보너스는 땅마다 달라 빠짐) */
+    private List<String> effectsNow(Spirit s, Object power) {
+        List<String> out = new ArrayList<>();
+        if (power instanceof InnateDef) { InnateDef in = (InnateDef) power; for (int i = 0; i < innateLevels(s, in); i++) out.add(in.effect.get(i)); return out; }
+        CardDef cd = (CardDef) power; String base = cd.effect;
+        for (String[] bn : cd.bonuses) {
+            if (bn[0].equals("동료") || !s.meets(Data.elements(bn[0]))) continue;
+            if (bn[2].equals("replace")) base = bn[1]; else out.add(bn[1]);
+        }
+        out.add(0, base); return out;
+    }
+    /** 땅에 쓰는 능력인데, 고를 수 있는 땅이 없거나 어느 땅에 써도 아무 일이 없는지 */
+    boolean noLand(Spirit s, Object power) {
+        CardDef cd = power instanceof CardDef ? (CardDef) power : null; InnateDef in = cd == null ? (InnateDef) power : null;
+        String target = cd != null ? cd.target : in.target;
+        if (target.equals("spirit")) return false;
+        List<String> effects = effectsNow(s, power);
+        for (Land l : inRange(s, cd != null ? cd.range : in.range, cd != null ? cd.source : in.source)) if (matchesTarget(l, target)) {
+            for (String e : effects) if (!idle(e, l)) return false;
+            if (cd != null && cd.sacred != null && onSacred(s, l) && !idle(cd.sacred, l)) return false;
+        }
+        return true;
+    }
+    /** 효과를 이 땅에 써도 아무 일이 없는지. 확실한 것만 true (모르는 효과는 쓸모 있다고 본다) */
+    private boolean idle(String effect, Land l) {
+        for (String op : effect.split("[|;]")) {
+            op = op.trim(); if (op.isEmpty()) continue;
+            String[] p = op.split(":");
+            if (p[0].equals("push")) { for (String k : kindsFor(p[1])) if (l.count(k) > 0) for (int a : l.adj) if (!crossesBack(l, byId.get(a), k)) return false; }
+            else if (p[0].equals("gather")) { for (int a : l.adj) for (String k : kindsFor(p[1])) if (byId.get(a).count(k) > 0 && !crossesBack(byId.get(a), l, k)) return false; }
+            else if (p[0].startsWith("skip_") || usefulFor(op, l)) return false; // 무효 표시는 빈 땅에도 남는다
+        }
+        return true;
+    }
+    /** 고를 땅은 있어도 모두 헛것이면 땅을 묻지 않고 알린다 */
+    private boolean skipIdle(Spirit s, Object power, String target) {
+        if (!noIdle || !noLand(s, power)) return false;
+        boolean card = power instanceof CardDef; List<String> e = effectsNow(s, power);
+        if (!hasTarget(s, card ? ((CardDef) power).range : ((InnateDef) power).range, card ? ((CardDef) power).source : ((InnateDef) power).source, target)) return false; // 고를 땅이 아예 없으면 pickLand 가 알림
+        io.println("  " + (card ? ((CardDef) power).name : ((InnateDef) power).name) + ": " + (e.size() == 1 && !e.get(0).matches(".*[|;].*") ? nothingFor("any", e.get(0)) : "지금 효과를 볼 땅이 없음"));
+        return true;
+    }
+
     void resolveCard(Spirit s, CardDef cd) {
         io.println("\n>> " + cd.name + " : " + cd.text);
         Spirit ally = null; Land l = null;
         if (cd.target.equals("spirit")) { ally = chooseSpirit(s, cd); }
         else {
-            // 미리보기용: 땅과 무관한 원소 강화를 먼저 계산 (출력 없음, 실제 해결은 아래에서)
-            List<String> pv = new ArrayList<>(); String pb = cd.effect;
-            for (String[] bn : cd.bonuses) {
-                if (bn[0].equals("동료") || !s.meets(Data.elements(bn[0]))) continue;
-                if (bn[2].equals("replace")) pb = bn[1]; else pv.add(bn[1]);
-            }
-            pv.add(0, pb);
-            previewEffects = pv; previewTitle = cd.name; previewSacred = cd.sacred; previewSpirit = s;
+            if (skipIdle(s, cd, cd.target)) return;
+            previewEffects = effectsNow(s, cd); previewTitle = cd.name; previewSacred = cd.sacred; previewSpirit = s;
             if (mayPass()) landSkip = "이 카드 안 쓰기";
             try { l = chooseLand(s, cd.range, cd.source, cd.target, "대상 땅을 고르세요:"); }
             finally { previewEffects = null; previewSacred = null; landSkip = null; }
@@ -1580,9 +1618,8 @@ public class Game {
             io.println("  이번 턴 원소: " + Data.elemText(s.elems));
             io.println(innateDetail(s, in, "  "));
         }
-        List<String> pv = new ArrayList<>();
-        for (int i = 0; i < innateLevels(s, in); i++) pv.add(in.effect.get(i));
-        previewEffects = pv; previewTitle = "선천 능력 " + in.name;
+        if (skipIdle(s, in, in.target)) return;
+        previewEffects = effectsNow(s, in); previewTitle = "선천 능력 " + in.name;
         Land l;
         landSkip = "이번에는 발동하지 않기";
         try { l = chooseLand(s, in.range, in.source, in.target, "대상 땅을 고르세요:"); }
@@ -1594,7 +1631,7 @@ public class Game {
             io.println("  -> " + (i + 1) + "단계 발동: " + in.text.get(i));
             apply(boost(in.effect.get(i), l), s, l);
         }
-        if (newSpecials && special(s, "relight") && pv.stream().anyMatch(e -> e.contains("damage"))) flare(s, l);
+        if (newSpecials && special(s, "relight") && in.effect.subList(0, n).stream().anyMatch(e -> e.contains("damage"))) flare(s, l);
         if (!io.visual()) io.println("  " + in.name + " 결과: " + landLine(l).replace("\n      ", " :: "));
     }
 
@@ -2471,6 +2508,8 @@ public class Game {
     boolean fightPick = true;
     /** 혼란 카드·이벤트가 효과를 쓸 땅이 없으면 묻지 않고, 에너지가 모자라면 에너지를 내는 선택지를 못 고르는지 (예전 저장은 헛쓰이거나 공짜로 냈음) */
     boolean noWaste = true;
+    /** 카드·선천 능력이 어느 땅에 써도 아무 일이 없으면 땅을 묻지 않는지 (예전 저장은 물었음) */
+    boolean noIdle = true;
     /** 길 고르기에서 침식을 지나온 지역으로 못 옮기는지 (예전 저장은 옮길 수 있었음) */
     boolean keepAhead = true;
     /** 길 고르기의 거래에서 오는 침식을 새 지역에만 놓는지 (예전 저장은 방금 되찾은 지역에도 놓았음) */
