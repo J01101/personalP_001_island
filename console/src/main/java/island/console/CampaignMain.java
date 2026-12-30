@@ -42,10 +42,10 @@ final class CampaignMain {
             for (Campaign.Region r : av) names.add(r.name + " - " + r.desc + (r.alice.isEmpty() ? "" : " | 앨리스: " + r.alice) + (r.unlockNames.isEmpty() ? "" : " | 되찾으면 카드 " + String.join(", ", r.unlockNames)));
             Campaign.Region r = av.get(io.choose("되찾을 지역을 고르세요:", names));
             io.println("\n######## " + r.name + " ########");
-            Game g = Setup.newGame(data, io, new Random(rnd.nextLong()), c.optionsFor(r));
+            Game g = Setup.newGame(data, io, rnd.nextLong(), c.optionsFor(r));
             g.run();
             c.record(r, g.won, g.summary().gainedCards);
-            io.println(g.won ? "\n** " + Game.j(r.name, "을") + " 되찾았어요! **\n" + r.story : "\n" + Game.j(r.name, "을") + " 되찾지 못했어요. 이 지역과 이웃 지역의 침식 수위가 올라요.");
+            io.println(g.won ? "\n** " + GameText.j(r.name, "을") + " 되찾았어요! **\n" + r.story : "\n" + GameText.j(r.name, "을") + " 되찾지 못했어요. 이 지역과 이웃 지역의 침식 수위가 올라요.");
             Files.write(save, c.save().getBytes(StandardCharsets.UTF_8));
             if (!c.isOver()) io.pause("Enter를 누르면 지역 지도로 돌아갑니다.");
         }
@@ -111,7 +111,7 @@ final class CampaignMain {
                     Setup.Options o = c.optionsFor(r);
                     Game g;
                     if (smart) g = new SmartBot(data, o, gs).play();
-                    else { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; g = Setup.newGame(data, io, new Random(gs ^ 0x5DEECE66DL), o); g.run(); }
+                    else { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; g = Setup.newGame(data, io, gs ^ 0x5DEECE66DL, o); g.run(); }
                     String key = r.order + " " + r.name + " (수위 " + c.pressureLevel(r) + ")";
                     synchronized (byRegion) { int[] w = byRegion.computeIfAbsent(key, x -> new int[2]); w[1]++; if (g.won) w[0]++; }
                     c.record(r, g.won, g.summary().gainedCards);

@@ -27,7 +27,7 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `engine/` | 게임 규칙·로직 (화면과 무관, Java 8 문법) |
+| `engine/` | 게임 규칙·로직 (화면과 무관, Java 8 문법). 라운드 진행 `Game`, 길 고르기 진행 `RoutePlay`, 예고 계산 `Preview`, 글 `GameText`, 규칙 번호 `Rules` |
 | `console/` | 콘솔 버전, 봇 대량 시뮬레이션 |
 | `core/` | libGDX 그래픽 화면 (PC·안드로이드·웹 공용) |
 | `desktop/` | PC 실행기 |
@@ -50,6 +50,8 @@ JDK 17 이상이 필요합니다.
   - 자동 테스트: `--report out/report --games 100 --smart-games 4` (요약 `summary.md`, 판마다 한 줄 `games.csv`, 대표 판 기록 `logs/`)
   - 폰에서 '로그 복사'한 글을 파일로 저장해 `--replay 파일 --log`로 넘기면 줄이기 전의 긴 기록이 나옵니다
   - 그 밖에 `--adversary`, `--level`, `--scen`, `--variant random`, `--auto`
+
+**PR 검사**: PR 을 올리면 규칙 검사(`./gradlew engine:test`)와 웹 빌드가 돌고, 결과가 PR 에 나옵니다. 저장된 판의 결과가 달라지는 변경은 `engine` 의 `Rules.java` 설명을 따릅니다.
 
 **자동 테스트**: master 가 바뀌면 GitHub Actions 의 "게임 테스트"가 길 고르기를 봇으로 돌립니다 (문서만 바뀌면 건너뜀). 판 수를 늘리려면 Actions 에서 수동으로 실행합니다.
 

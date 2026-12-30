@@ -78,7 +78,7 @@ final class TestMain {
 
     // ---------------------------------------------------------------- 판 돌리기
     private static Io simpleBot(long gs) { ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; return io; } // RouteMain.simulate 와 같은 기본 봇
-    private static Game newGame(DataSource data, String spirit, long gs, Io io) { Game g = Setup.newGame(data, io, new Random(gs), Route.options(data, spirit, gs)); g.run(); return g; }
+    private static Game newGame(DataSource data, String spirit, long gs, Io io) { Game g = Setup.newGame(data, io, gs, Route.options(data, spirit, gs)); g.run(); return g; }
     private static Row play(DataSource data, String spirit, long gs, boolean smart) {
         try {
             Row r; List<Integer> answers;

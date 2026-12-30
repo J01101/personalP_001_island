@@ -29,7 +29,7 @@ final class SmartBot {
     /** 시드 하나로 판 하나를 끝까지 둔다. */
     Game play() {
         TopIo io = new TopIo();
-        Game g = Setup.newGame(data, io, new Random(gameSeed), opts);
+        Game g = Setup.newGame(data, io, gameSeed, opts);
         g.run();
         answers = io.answers;
         return g;
@@ -47,7 +47,7 @@ final class SmartBot {
 
     double simulate(List<Integer> answers, long scrambleSeed) {
         SimIo io = new SimIo(answers, scrambleSeed);
-        Game g = Setup.newGame(data, io, new Random(gameSeed), opts);
+        Game g = Setup.newGame(data, io, gameSeed, opts);
         io.g = g;
         try { g.run(); } catch (Stop s) { /* 지평선 도달 */ }
         sims++;

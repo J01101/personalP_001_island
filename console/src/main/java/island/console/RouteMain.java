@@ -19,7 +19,7 @@ final class RouteMain {
             results.add(pool.submit(() -> {
                 Setup.Options o = Route.options(data, spirit, gs, battles);
                 if (smart) return new SmartBot(data, o, gs).play();
-                ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; Game g = Setup.newGame(data, io, new Random(gs), o); g.run(); return g;
+                ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50; Game g = Setup.newGame(data, io, gs, o); g.run(); return g;
             }));
         }
         pool.shutdown();

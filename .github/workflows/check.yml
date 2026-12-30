@@ -1,0 +1,52 @@
+# PR 마다 도는 검사. 병합하기 전에 결과가 PR 에 초록/빨강으로 나온다.
+#  - 규칙: 핵심 규칙 계산, 화면 예고와 실제 결과, 저장된 판과 예전 기록의 재생 (engine/src/test), 화면 코드 컴파일, 추천만 따르는 봇 몇 판과 지도 2,000개
+#  - 웹 빌드: 병합하면 폰에 올라갈 웹판이 만들어지는지
+# 봇을 많이 돌리는 밸런스 측정은 "게임 테스트"(game-test.yml)가 병합 뒤에 따로 한다.
+name: PR 검사
+
+on:
+  pull_request:
+    paths-ignore: ['**/*.md', 'design/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: 규칙
+            run: ./gradlew --no-daemon engine:test core:compileJava desktop:compileJava && sh run.sh --report out/report --games 10 --smart-games 0 --commit "$GITHUB_SHA"
+          - name: 웹 빌드
+            run: ./gradlew --no-daemon web:dist
+    steps:
+      # 이 저장소는 SHA-256 형식이라 actions/checkout 이 커밋을 못 찾는다 → PR 을 master 에 합친 커밋을 git 으로 직접 받는다
+      - name: 소스 받기
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth 1 "https://github.com/${GITHUB_REPOSITORY}.git" "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+          chmod +x gradlew
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: ${{ matrix.name }}
+        run: ${{ matrix.run }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: ${{ matrix.name }}-결과
+          path: engine/build/reports/tests
+          if-no-files-found: ignore
+          retention-days: 7

@@ -34,11 +34,13 @@ import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import island.engine.Campaign;
 import island.engine.DataSource;
 import island.engine.Game;
+import island.engine.GameText;
 import island.engine.Guide;
 import island.engine.Io;
 import island.engine.LogBrief;
 import island.engine.Lookahead;
 import island.engine.PlayRecord;
+import island.engine.Rules;
 import island.engine.Setup;
 import island.engine.Snapshot;
 
@@ -382,7 +384,7 @@ public class IslandApp extends ApplicationAdapter {
         if (s != null && s.spec != null) s.info = resumeText(s);
         return s;
     }
-    private String resumeText(SaveStore.Saved s) { return (s.spec.campaignRegion.isEmpty() ? "" : "캠페인 ") + titleFor(s.spec) + (s.info.isEmpty() ? "" : " · " + s.info) + (s.spec.rules < GameSpec.RULES ? " · 업데이트 전 규칙" : ""); }
+    private String resumeText(SaveStore.Saved s) { return (s.spec.campaignRegion.isEmpty() ? "" : "캠페인 ") + titleFor(s.spec) + (s.info.isEmpty() ? "" : " · " + s.info) + (s.spec.rules < Rules.NOW ? " · 업데이트 전 규칙" : ""); }
 
     /** 불러오기: 슬롯을 이어하기 저장으로 복사한 뒤 이어하기와 같은 길로 재생. 캠페인 판은 저장한 때의 캠페인에서만 똑같이 재생되므로 캠페인도 그때로 되돌린다 */
     private void loadSlot(int i) {
@@ -635,7 +637,7 @@ public class IslandApp extends ApplicationAdapter {
                         note = "다시 하면 계절 1개를 써요 · 남은 계절 " + c.seasonsLeft;
                     }
                     if (ok) again = new Runnable() { public void run() {
-                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.rules = GameSpec.RULES;
+                        GameSpec g = GameSpec.read(old.write()); g.seed = 0; g.rules = Rules.NOW;
                         retry = g; io.answer(r, 0);
                     } };
                 }
@@ -890,7 +892,7 @@ public class IslandApp extends ApplicationAdapter {
         for (Snapshot.LandView l : s.lands) {
             String id = "[" + l.id + "]";
             t = t.replace(id + " " + l.name, l.name).replace(id + " 에서", l.name + "에서")
-                    .replace(id + " 로 ", Game.j(l.name, "로") + " ").replace(id, l.name);
+                    .replace(id + " 로 ", GameText.j(l.name, "로") + " ").replace(id, l.name);
         }
         return t;
     }

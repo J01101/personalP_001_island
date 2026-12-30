@@ -64,7 +64,7 @@ class CardDef {
         c.cost = num ? cost : Math.max(0, cost - 1);
         for (String[] b : bonuses) c.bonuses.add(num && b[2].equals("replace") ? new String[]{b[0], raise(b[1]), b[2]} : b);
         if (num && bonuses.stream().anyMatch(b -> b[2].equals("replace"))) c.bonusText = null; // 손으로 쓴 글은 숫자가 맞지 않음
-        c.text = num ? Game.effectText(c.effect) : text;
+        c.text = num ? GameText.effectText(c.effect) : text;
         return c;
     }
 
@@ -72,11 +72,11 @@ class CardDef {
 
     String describe() {
         String t = "[" + speedText() + "] " + name + " (비용 " + cost + ", 원소 " + Data.elemText(elements) + ") "
-                + (target.equals("spirit") ? "대상 수호자" : "범위 " + range + (source.equals("sacred") ? "(거점)" : "") + ", 대상 " + Game.targetText(target)) + " - " + text;
-        if (sacred != null) t += " / 거점에 쓰면 추가: " + Game.effectText(sacred);
+                + (target.equals("spirit") ? "대상 수호자" : "범위 " + range + (source.equals("sacred") ? "(거점)" : "") + ", 대상 " + GameText.targetText(target)) + " - " + text;
+        if (sacred != null) t += " / 거점에 쓰면 추가: " + GameText.effectText(sacred);
         if (bonusText != null) t += " / " + bonusText;
         else for (String[] bn : bonuses)
-            t += " / " + (bn[0].equals("동료") ? "다른 수호자가 대상이면" : "원소 " + bn[0] + " 충족 시") + (bn[2].equals("replace") ? " 대신: " : " 추가: ") + Game.effectText(bn[1]);
+            t += " / " + (bn[0].equals("동료") ? "다른 수호자가 대상이면" : "원소 " + bn[0] + " 충족 시") + (bn[2].equals("replace") ? " 대신: " : " 추가: ") + GameText.effectText(bn[1]);
         return t;
     }
 }
