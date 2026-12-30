@@ -489,6 +489,21 @@ class ActionPanel extends Table {
         buttons(null, null, !done && a.skipLabel == null ? null : once ? "턴 넘기기" : twiceText("턴 넘기기", "턴 넘기기 확정"), done ? quick(0) : once ? quick(-1) : twice());
     }
 
+    /** 이 질문을 낳은 이벤트·혼란 카드: 이름과 설명을 얇은 종이에. 선택 버튼에 있는 줄은 뺀다 */
+    private Table cardNote(GdxIo.Card c, float w) {
+        int cut = c.title.indexOf(": "); String name = c.title.substring(cut + 2);
+        Table t = new Table(); t.setBackground(theme.paper.sheet(Paper.SHEET, 4)); t.pad(8, 12, 9, 12); t.left();
+        Table head = new Table(); head.left();
+        head.add(Ui.chip(theme, c.title.substring(0, cut), Ui.dark(c.title.startsWith("이벤트") ? Theme.EVENT : Theme.FEAR, 0.6f), Color.WHITE)).padRight(8);
+        head.add(Ui.label(theme, name, "smallBold", Theme.INK));
+        t.add(head).left().row();
+        for (String ln : IslandApp.cardLines(IslandApp.named(NoticePopup.compress(c.lines), snap), name)) {
+            String s = ln.trim(); if (s.isEmpty() || s.startsWith("둘 중 하나를") || s.matches("[①②③].*")) continue;
+            t.add(Ui.wrap(theme, s, "small", Theme.INK)).width(w - 24).left().padTop(3).row();
+        }
+        return t;
+    }
+
     // ---- 땅: 왼쪽에 쓰는 카드, 오른쪽에 그 땅의 결과
     private void land(Io.Ask a) {
         resources();
@@ -514,6 +529,7 @@ class ActionPanel extends Table {
         Table right = new Table(); right.top().left();
         String title = a.previewTitle, prompt = IslandApp.named(a.prompt.trim(), snap); if (prompt.endsWith(":")) prompt = prompt.substring(0, prompt.length() - 1);
         boolean place = "꿈조각 놓기".equals(title), spread = "얼룩 번짐".equals(title), effect = title != null && title.startsWith(Io.EFFECT);
+        if (req.card != null && sel < 0) right.add(cardNote(req.card, rw)).width(rw).left().row(); // 땅을 고르면 그 땅의 결과에 자리를 내준다
         if (effect) { // 이벤트·혼란 카드: 무슨 효과인지 먼저
             right.add(Ui.wrap(theme, IslandApp.named(title.substring(Io.EFFECT.length()), snap), "head", null)).width(rw).left().padTop(4).row();
             prompt = prompt.replace("효과를 적용할", "적용할");
@@ -581,6 +597,7 @@ class ActionPanel extends Table {
         if (end) { heading(a.prompt); buttons(null, null, a.labels.get(0), answer(0)); return; }
         Label head = Ui.wrap(theme, IslandApp.named(a.prompt, snap).replaceAll(":\\s*$", ""), "default", Theme.HIGHLIGHT);
         Table in = new Table(); in.top();
+        if (req.card != null) in.add(cardNote(req.card, W - 16)).width(W - 16).padTop(2).row();
         in.add(head).width(W - 28).left().pad(6, 6, 8, 6).row();
         for (int i = 0; i < a.labels.size(); i++) {
             final int n = i;

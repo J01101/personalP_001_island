@@ -26,6 +26,8 @@ class FxPlayer extends Table {
         void onEvent(GdxIo.Event e);
     }
 
+    /** 연출 빠르기 (설정의 "빠른 연출"). 읽을 글이 있는 배너는 그대로 둔다 */
+    float speed = 1;
     private final MapView map;
     private final Host host;
     private List<GdxIo.Event> queue;
@@ -106,14 +108,14 @@ class FxPlayer extends Table {
     }
 
     @Override public void act(float delta) {
-        super.act(delta);
+        super.act(waiting ? delta : delta * speed);
         if (!isVisible() || queue == null) return;
         if (waiting) { // 단계 시작 창: 잠시 보여 준 뒤 저절로 닫힘 (누르면 바로)
             modalTime += delta;
             if (modalTime >= modalFor) closeModal();
             return;
         }
-        timer -= delta;
+        timer -= delta * speed;
         while (timer <= 0) {
             if (index >= queue.size()) { finish(); return; }
             GdxIo.Event e = queue.get(index++);
@@ -131,7 +133,7 @@ class FxPlayer extends Table {
                 d = startDraw(e);
             } else {
                 if (e.land >= 0 && e.land != lastLand) { d += 0.3f; lastLand = e.land; } // 다른 땅으로 카메라가 옮겨 가는 시간
-                map.flash(e.land, e.to, color(e.type), e.text, d + 0.5f);
+                map.flash(e.land, e.to, color(e.type), e.text, (d + 0.5f) / speed);
             }
             hits(e);
             host.onEvent(e);

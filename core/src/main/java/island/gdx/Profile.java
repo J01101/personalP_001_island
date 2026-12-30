@@ -81,6 +81,8 @@ class Profile {
     boolean soundOn = true, vibrateOn = true;
     /** 설명 말풍선 (Coach) */
     boolean coachOn = true;
+    /** 빠른 연출: 지도 위 연출과 카드 뽑기를 두 배 빠르게 */
+    boolean fastFx;
     float volume = 0.8f, textScale = 1f;
     final Map<String, int[]> spirit = new LinkedHashMap<>();   // id -> {판, 승}
     final Map<String, int[]> adv = new LinkedHashMap<>();      // id -> {판, 승, 이긴 최고 단계, 최고 점수}
@@ -200,6 +202,7 @@ class Profile {
                 else if (k.startsWith("cycle.")) cycles.put(Integer.parseInt(k.substring(6)), ints(v, 2));
                 else if (k.equals("sound")) soundOn = !v.equals("0");
                 else if (k.equals("vibrate")) vibrateOn = !v.equals("0");
+                else if (k.equals("fastFx")) fastFx = v.equals("1");
                 else if (k.equals("coach")) coachOn = !v.equals("0");
                 else if (k.equals("volume")) volume = Float.parseFloat(v);
                 else if (k.equals("textScale")) textScale = Float.parseFloat(v);
@@ -222,6 +225,7 @@ class Profile {
         for (Map.Entry<Integer, int[]> e : cycles.entrySet()) sb.append("cycle.").append(e.getKey()).append('=').append(join(e.getValue())).append('\n');
         sb.append("sound=").append(soundOn ? 1 : 0).append('\n').append("vibrate=").append(vibrateOn ? 1 : 0).append('\n')
           .append("volume=").append(volume).append('\n').append("textScale=").append(textScale).append('\n');
+        sb.append("fastFx=").append(fastFx ? 1 : 0).append('\n');
         sb.append("coach=").append(coachOn ? 1 : 0).append('\n');
         sb.append("achievements=").append(String.join(",", achieved)).append('\n');
         sb.append("tips=").append(String.join(",", seenTips)).append('\n');

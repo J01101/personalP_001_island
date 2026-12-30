@@ -561,6 +561,7 @@ public class IslandApp extends ApplicationAdapter {
         menu.clearItems();
         menu.item("수호자 상태", new Runnable() { public void run() { toggleInfo(InfoOverlay.SPIRIT); } });
         menu.item("현실 예보", new Runnable() { public void run() { toggleInfo(InfoOverlay.FORECAST); } });
+        menu.item("게임 기록", new Runnable() { public void run() { toggleInfo(InfoOverlay.LOG); } });
         menu.item("아이콘 설명", new Runnable() { public void run() { mapArea.toggleLegend(snap); } });
         menu.item("도움말", new Runnable() { public void run() { toggleInfo(InfoOverlay.HELP); } });
         menu.item("설정 · 저장", new Runnable() { public void run() { toggleInfo(InfoOverlay.SETTINGS); } });
@@ -604,6 +605,7 @@ public class IslandApp extends ApplicationAdapter {
                 mapArea.map.setSelectable(null); mapArea.map.setRecommended(-1);
                 cardPopup.close(); pickPanel.setVisible(false);
                 final GdxIo.Request req = r;
+                fx.speed = profile.fastFx ? 2 : 1;
                 fx.play(r.events, flight, flightLand, new Runnable() { public void run() { if (shown == req) show(req); } });
             } else if (r != null) show(r);
             else panel.lock();
@@ -931,6 +933,16 @@ public class IslandApp extends ApplicationAdapter {
         for (String ln : lines) out.add(named(ln, s));
         return out;
     }
+    /** 카드 설명 줄에서 카드 이름처럼 이미 보이는 것을 뺀다 */
+    static List<String> cardLines(List<String> lines, String name) {
+        List<String> clean = new ArrayList<>(); String head = "혼란 카드 [" + name + "] ";
+        for (String ln : lines) {
+            String s = ln.trim();
+            if (s.startsWith("== 이벤트")) continue; // 제목과 카드에 이미 있음
+            clean.add(s.startsWith(head) ? "  " + s.substring(head.length()) : ln);
+        }
+        return clean;
+    }
     /**
      * 큰 안내 창: 침략자 단계 결과, 읽기 멈춤(라운드 성과 등), 게임 시작 안내.
      * 읽기 멈춤이면 창을 눌러 닫을 때 게임이 넘어간다.
@@ -945,14 +957,7 @@ public class IslandApp extends ApplicationAdapter {
             String kind = t.startsWith("이벤트: ") ? "이벤트" : t.startsWith("혼란 카드: ") ? "혼란 카드" : t.startsWith("얼룩 카드") ? "얼룩 카드" : null;
             if (kind != null) { // 방금 뽑은 카드를 그대로 보여 주고 옆에 설명
                 String name = kind.equals("얼룩 카드") ? (r.snap != null && r.snap.blightName != null ? r.snap.blightName : "바랜 나라") : t.substring(t.indexOf(": ") + 2);
-                List<String> clean = new ArrayList<>();
-                for (String ln : lines) {
-                    String s = ln.trim();
-                    if (s.startsWith("== 이벤트")) continue; // 제목과 카드에 이미 있음
-                    if (s.startsWith("혼란 카드 [" + name + "] ")) ln = "  " + s.substring(("혼란 카드 [" + name + "] ").length());
-                    clean.add(ln);
-                }
-                notice.showCard(kind.equals("얼룩 카드") ? "나라가 바랬어요" : kind, c, kind, name, clean, cont);
+                notice.showCard(kind.equals("얼룩 카드") ? "나라가 바랬어요" : kind, c, kind, name, cardLines(lines, name), cont);
             } else if (GdxIo.KIND_END.equals(r.ask.kind)) notice.show(t, c.cpy().lerp(Color.WHITE, 0.35f), lines, cont);
             else panel.showResult(t, lines, cont != null ? cont : new Runnable() { public void run() { if (shown == r) showLands(r); } });
         } else if (r.recent != null && !r.recent.trim().isEmpty() && (r.pause || r.recent.contains("게임 시작!"))) {
