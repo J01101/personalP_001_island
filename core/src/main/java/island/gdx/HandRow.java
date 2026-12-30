@@ -46,6 +46,8 @@ class HandRow extends WidgetGroup {
     static final float CARD_W = 204;
     /** 끌기 판정: 이만큼 움직이면 훑기·들기 시작, DROP 만큼 올리면 내기 */
     private static final float SLOP = 14, DROP = 90, HOLD = 0.4f;
+    /** 옆으로 간 거리의 이 비율보다 많이 올라가면 들기: 엄지는 비스듬히 움직인다 */
+    private static final float LEAN = 0.6f;
     /** 올라온 카드 아래 동작 띠 높이 (카드가 이만큼 짧아진다) */
     private static final float FOOT = 31;
     private final Theme theme; private final Listener listener;
@@ -69,6 +71,8 @@ class HandRow extends WidgetGroup {
     private int back() { return (cards.size() - piled + 1) / 2; }
     private boolean behind(int i) { return two && i >= piled && i - piled < back(); }
     private final Table foot = new Table(); private final Label footText;
+    /** 끌어 올리는 동안 카드 위에 뜨는 글: 지금 손을 떼면 어떻게 되는지 */
+    private final Table cue = new Table(); private final Label cueText;
     private final Touch touch = new Touch();
     /** 카드 id -> 직전 자리 {x, y, 기울기, 크기}: 다시 그려도 그 자리에서 미끄러지게 */
     private final Map<String, float[]> last = new HashMap<>();
@@ -79,6 +83,7 @@ class HandRow extends WidgetGroup {
         addListener(touch);
         foot.setBackground(theme.box(Paper.GREEN, Theme.HIGHLIGHT, 10, 2)); foot.setTouchable(Touchable.disabled);
         footText = Ui.label(theme, "", "small", Color.WHITE); foot.add(footText).expand().bottom().padBottom(3);
+        cue.setTouchable(Touchable.disabled); cue.setVisible(false); cueText = Ui.label(theme, "", "smallBold", Color.WHITE); cue.add(cueText).pad(3, 14, 4, 14);
         pileText = Ui.label(theme, "", "tiny", Theme.TEXT_DIM); pileText.setTouchable(Touchable.disabled);
     }
 
@@ -108,7 +113,7 @@ class HandRow extends WidgetGroup {
             float[] p = last.get(it.card.id);
             if (p != null) { c.setPosition(p[0], p[1]); c.setRotation(p[2]); c.setScale(p[3]); }
         }
-        addActor(foot);
+        addActor(foot); cue.setVisible(false); addActor(cue);
         if (piled > 0) { pileText.setText("낸 카드 " + piled); pileText.pack(); pileText.setPosition((CARD_W * PILE - pileText.getWidth()) / 2, height - PILE_HEAD + 2); addActor(pileText); }
         arrange();
     }
@@ -195,6 +200,13 @@ class HandRow extends WidgetGroup {
         if (sel >= 0) cards.get(sel).toFront();
     }
 
+    private void showCue(int i, float dy) {
+        String act = items.get(i).action; cue.setVisible(act != null); if (act == null) return;
+        boolean go = dy >= DROP; String what = act.startsWith("쓰기") ? "쓰기" : act.endsWith("취소") ? "취소" : "내기";
+        cueText.setText(go ? "놓으면 " + what : "더 올리면 " + what); cue.setBackground(theme.box(go ? Paper.GREEN : Theme.PANEL, Theme.HIGHLIGHT, 10, 2)); cue.pack();
+        CardView c = cards.get(i); cue.setPosition(Math.max(0, Math.min(getWidth() - cue.getWidth(), xs[i] + (CARD_W - cue.getWidth()) / 2)), c.getY() + cardH + 14); cue.toFront();
+    }
+
     /** 이 카드의 그림 (쓰는 연출이 날아오르기 시작할 자리를 찾을 때). 없으면 null */
     CardView view(String id) { for (CardView c : cards) if (c.card.id.equals(id)) return c; return null; }
 
@@ -233,8 +245,8 @@ class HandRow extends WidgetGroup {
         @Override public void touchDragged(InputEvent e, float x, float y, int p) {
             float dx = x - sx; dy = y - sy;
             if (mode == 0) {
-                if (!peek && dy > SLOP && dy > Math.abs(dx)) { mode = 2; listener.aim(items.get(start)); cards.get(start).toFront(); cards.get(start).clearActions(); cards.get(start).setRotation(0); if (small(start)) { sel = start; arrange(); cards.get(start).clearActions(); cards.get(start).setPosition(xs[start], FOOT); cards.get(start).setScale(1); } }
-                else if (Math.abs(dx) > SLOP) mode = 1;
+                if (!peek && dy > SLOP && dy > Math.abs(dx) * LEAN) { mode = 2; listener.aim(items.get(start)); cards.get(start).toFront(); cards.get(start).clearActions(); cards.get(start).setRotation(0); if (small(start)) { sel = start; arrange(); cards.get(start).clearActions(); cards.get(start).setPosition(xs[start], FOOT); cards.get(start).setScale(1); } }
+                else if (Math.abs(dx) > SLOP && (peek || dy <= Math.abs(dx) * LEAN)) mode = 1;
             }
             if (mode == 1) {
                 int n = cards.size(), i = 0;
@@ -247,11 +259,11 @@ class HandRow extends WidgetGroup {
                 if (i != sel) { sel = i; arrange(); }
             } else if (mode == 2) {
                 CardView c = cards.get(start);
-                c.setY(FOOT + Math.max(0, dy)); c.setScale(dy >= DROP ? 1.06f : 1f);
+                c.setY(FOOT + Math.max(0, dy)); c.setScale(dy >= DROP ? 1.06f : 1f); showCue(start, dy);
             }
         }
         @Override public void touchUp(InputEvent e, float x, float y, int p, int b) {
-            held = -1;
+            held = -1; cue.setVisible(false);
             if (mode == 2 && e.isTouchFocusCancel()) listener.aim(null);
             if (mode == 3 || e.isTouchFocusCancel() || start >= items.size()) return;
             if (peek) { if (mode == 1) { sel = -1; arrange(); } else listener.zoom(items.get(start)); return; }

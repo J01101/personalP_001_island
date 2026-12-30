@@ -294,8 +294,8 @@ class ActionPanel extends Table {
         body.add(l).width(W - 24).left().pad(4, 12, 6, 6).row();
     }
 
-    private boolean mainCalm, endAsked;
-    /** 버튼들: 위에 되돌리기·추천, 아래에 건너뛰기와 주 버튼. mainAct 가 null 이면 주 버튼은 잠김 (글만) */
+    private boolean endAsked;
+    /** 버튼들: 위에 되돌리기·추천, 아래 왼쪽은 늘 건너뛰기·안 쓰기, 오른쪽은 늘 진행·쓰기. mainAct 가 null 이면 주 버튼은 잠김 (글만) */
     private void buttons(String skip, Runnable skipAct, String main, Runnable mainAct) {
         boolean ask = req != null && !locked && result == null && !req.pause && !GdxIo.KIND_END.equals(req.ask.kind);
         hintBtn.setDisabled(!ask || hints <= 0 && rec == -2 || !mine() && snap != null && snap.current >= 0);
@@ -303,12 +303,15 @@ class ActionPanel extends Table {
         small.add(undoBtn).grow().uniformX(); small.add(hintBtn).grow().uniformX().padLeft(12);
         bar.add(small).growX().height(44).row(); bar.add(large).grow().padTop(6);
         if (skip != null) {
-            TextButton b = Ui.button(theme, endAsked ? skip + " 확정" : skip, rec == -1 || endAsked ? "boardOn" : "board", skipAct);
-            b.getLabel().setWrap(true); b.getLabelCell().width(main == null ? 230 : 84);
-            if (main == null) large.add(b).grow(); else large.add(b).width(96).growY().padRight(10);
+            String t = endAsked ? (skip.endsWith("안 쓰기") ? "안 쓰기" : skip) + " 확정" : skip; boolean lengthy = skip.length() > 8;
+            TextButton b = Ui.button(theme, t, rec == -1 || endAsked ? "boardOn" : "board", skipAct);
+            if (lengthy) Ui.font(b, theme.smallBold);
+            b.getLabel().setWrap(true); b.getLabelCell().width(lengthy ? 114 : 84);
+            large.add(b).width(lengthy ? 126 : 96).growY().padRight(10);
+            if (main == null) large.add().grow(); // 오른쪽은 비워 둔다: 진행하던 자리를 또 눌러도 안 쓰기가 되지 않게
         }
         if (main != null) {
-            TextButton b = Ui.button(theme, main, mainCalm ? "board" : "boardMain", mainAct != null ? mainAct : new Runnable() { public void run() { } });
+            TextButton b = Ui.button(theme, main, "boardMain", mainAct != null ? mainAct : new Runnable() { public void run() { } });
             b.setDisabled(mainAct == null);
             if (mainAct == null || skip != null || main.length() > 8) Ui.font(b, mainAct == null || skip != null && main.length() > 6 ? theme.headSmall : theme.head);
             if (mainAct == null) b.getLabel().setColor(b.getStyle().disabledFontColor);
@@ -316,7 +319,6 @@ class ActionPanel extends Table {
             b.getLabel().setWrap(true);
             large.add(b).grow().minWidth(0); mainBtn = b;
         }
-        mainCalm = false;
     }
 
     // ---- 연출 중 / 결과
@@ -477,7 +479,11 @@ class ActionPanel extends Table {
         resources(); handBody(true);
         hintFor(selCard);
         if (!mine()) { buttons(null, null, "다른 수호자의 차례예요", null); return; }
-        if (Io.KIND_ORDER.equals(a.kind)) { mainCalm = !endAsked; buttons(null, null, a.skipLabel == null ? null : twiceText(a.skipLabel, "안 쓰기 확정"), a.skipLabel == null ? null : twice()); return; }
+        if (Io.KIND_ORDER.equals(a.kind)) { // 카드를 올리면 오른쪽에 쓰기 (카드를 다시 누르는 것과 같음)
+            int i = cardIndex(selCard);
+            String skip = a.skipLabel == null ? null : a.skipLabel.replace("남은 능력 ", ""); // 큰 글자에서도 두 줄 안에
+            buttons(skip, skip == null ? null : twice(), i < 0 ? null : "쓰기", i < 0 ? null : quick(i)); return;
+        }
         // 카드를 냈거나 낼 것이 없으면 한 번에 넘기고, 낼 수 있는데 한 장도 안 냈을 때만 한 번 더 확인
         boolean done = Io.KIND_DONE.equals(a.kind), once = done || !spirit().played.isEmpty();
         buttons(null, null, !done && a.skipLabel == null ? null : once ? "턴 넘기기" : twiceText("턴 넘기기", "턴 넘기기 확정"), done ? quick(0) : once ? quick(-1) : twice());
@@ -488,7 +494,8 @@ class ActionPanel extends Table {
         resources();
         float mini = growing() && "꿈조각 놓기".equals(a.previewTitle) ? peekH() : 0; // 성장 중 꿈조각 놓기: 손패도 같이
         // 고를 수 있는 땅을 맨 아래에 판지로도 놓는다: 지도 위쪽은 엄지가 닿기 어렵다
-        int lines = Math.min(3, (a.keys.size() + LAND_COLS - 1) / LAND_COLS); float pick = lines * (LAND_H + 6) + 2;
+        int n = a.keys.size(), cols = n == 4 ? 2 : Math.min(n, LAND_COLS), lines = Math.min(3, (n + cols - 1) / cols);
+        float lh = lines <= 2 && bodyH - 10 - lines * (LAND_BIG + 6) >= 150 ? LAND_BIG : LAND_H, pick = lines * (lh + 6) + 2; // 적으면 크게
         if (bodyH - pick - mini < 110) mini = 0;
         float h = bodyH - 10 - pick - (mini > 0 ? mini + 4 : 0), cw = 0;
         Snapshot.SpiritView sv = spirit(); Snapshot.CardView card = null;
@@ -534,17 +541,17 @@ class ActionPanel extends Table {
         }
         row.add(right).width(rw).height(h);
         body.add(row).width(W - 12).padLeft(6).padRight(6).row();
-        landBoards(a, pick);
+        landBoards(a, pick, cols, lh);
         if (mini > 0) peekHand(mini);
         String skip = a.skipLabel == null ? null : a.skipLabel.length() > 8 ? "안 쓰기" : a.skipLabel;
         buttons(skip, skip == null ? null : twice(), main, sel >= 0 ? answer(sel) : null);
     }
 
-    private static final int LAND_COLS = 3; private static final float LAND_H = 46;
+    private static final int LAND_COLS = 3; /** 땅 버튼 높이: 고를 땅이 많을 때 / 6곳 이하일 때 (360폭 화면에서 44) */ private static final float LAND_H = 46, LAND_BIG = 66;
     private ScrollPane landSp;
     /** 고를 수 있는 땅마다 판지 하나. 지도에서 누르는 것과 똑같이 고르고, 다시 누르면 확정 */
-    private void landBoards(final Io.Ask a, float height) {
-        float at = landSp == null ? 0 : landSp.getScrollY(), w = (W - (a.keys.size() > 3 * LAND_COLS ? 16 : 4)) / LAND_COLS;
+    private void landBoards(final Io.Ask a, float height, int cols, float lh) {
+        float at = landSp == null ? 0 : landSp.getScrollY(), w = (W - (a.keys.size() > 3 * LAND_COLS ? 16 : 4)) / cols;
         Table in = new Table(); in.top().left();
         for (int i = 0; i < a.keys.size(); i++) {
             final int id = a.keys.get(i); Snapshot.LandView land = null; for (Snapshot.LandView l : snap.lands) if (l.id == id) land = l;
@@ -552,12 +559,12 @@ class ActionPanel extends Table {
             TextureRegion r = land == null ? null : theme.image("terrain_" + Theme.terrainKey(land.terrain));
             if (r != null) t.add(new Image(r)).size(25, 29).padRight(6);
             String name = land != null ? land.name : a.names != null ? a.names.get(i) : "땅 " + id;
-            Label l = Ui.label(theme, name, "tinyBold", Theme.INK); l.setEllipsis(true); t.add(l).minWidth(0);
+            Label l = Ui.label(theme, name, lh > LAND_H ? "smallBold" : "tinyBold", Theme.INK); l.setEllipsis(true); t.add(l).minWidth(0);
             if (rec == i) t.add(Ui.chip(theme, "추천", Paper.AMBER, Paper.CREAM)).padLeft(4);
             t.setTouchable(Touchable.enabled);
             t.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (!settled()) return; if (Ui.clickSound != null) Ui.clickSound.run(); app.pickLand(id); } });
-            in.add(t).size(w - 6, LAND_H).pad(0, 3, 6, 3);
-            if (i % LAND_COLS == LAND_COLS - 1) in.row();
+            in.add(t).size(w - 6, lh).pad(0, 3, 6, 3);
+            if (i % cols == cols - 1) in.row();
         }
         landSp = new ScrollPane(in, theme.skin, "bar"); landSp.setScrollingDisabled(true, false); landSp.setFadeScrollBars(false);
         body.add(landSp).width(W - 4).height(height).padTop(4).row();
