@@ -2505,7 +2505,7 @@ public class Game {
         }
         if (e.token != null) io.println("  [토큰] " + e.tokenText);
         int can = 0; for (String[] x : e.choices) if (canPay(x[0])) can++;
-        io.cardStep("이벤트: " + e.name, can > 1 || e.choices.isEmpty() && (picks(e.effect[st]) || picks(e.token)));
+        io.cardStep("이벤트: " + e.name, can >= asksFrom() || e.choices.isEmpty() && (picks(e.effect[st]) || picks(e.token)));
         if (!e.choices.isEmpty()) {
             List<String[]> open = new ArrayList<>(); for (String[] x : e.choices) if (canPay(x[0])) open.add(x);
             List<String> names = new ArrayList<>(); double[] sc = new double[open.size()]; String[] rs = new String[open.size()];
@@ -2518,12 +2518,14 @@ public class Game {
         if (!over && e.token != null) apply(e.token, null, null);
         io.cardEnd();
     }
-    /** 이 효과가 플레이어에게 땅을 고르게 할지 (지금 고를 땅이 둘 이상인지) */
+    /** 고를 것이 몇 개부터 묻는지: 규칙 28부터는 하나여도 직접 고른다 */
+    private int asksFrom() { return ver.askOne ? 1 : 2; }
+    /** 이 효과가 플레이어에게 땅을 고르게 할지 (지금 고를 땅이 있는지) */
     private boolean picks(String effect) {
         if (effect != null) for (String op : effect.split(";")) {
             String[] p = op.trim().split(":", 3); if (!p[0].equals("pick")) continue;
             int n = 0; for (Land x : lands) if (matchesTarget(x, p[1]) && !frozen(x) && usefulFor(p[2], x)) n++;
-            if (n > 1) return true;
+            if (n >= asksFrom()) return true;
         }
         return false;
     }
