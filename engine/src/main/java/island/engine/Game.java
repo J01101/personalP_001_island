@@ -2690,13 +2690,17 @@ public class Game {
     public List<Integer> sizes() { List<Integer> l = new ArrayList<>(); for (Route.Region g : route.order) l.add(g.lands.size()); return l; }
     public int blightUsed() { return blightCap - blightPool; }
 
+    /** 번질 수 있는 땅: 내 꿈조각과 침식이 함께 있는 땅 (done 은 빼고) */
+    List<Land> spreadTo(Spirit s, Set<Land> done) {
+        List<Land> l = new ArrayList<>(); for (Land x : lands) if (!done.contains(x) && x.presence[s.idx] > 0 && x.invaders() > 0) l.add(x);
+        return l;
+    }
     /** 내 꿈조각이 있는 다른 땅 n곳까지 피해 dmg 씩 */
     private void spread(Spirit s, Land from, int n, int dmg) {
         Set<Land> done = new HashSet<>(); done.add(from);
         for (int i = 1; i <= n && !over; i++) {
-            List<Land> cand = new ArrayList<>();
-            for (Land x : lands) if (!done.contains(x) && x.presence[s.idx] > 0 && x.invaders() > 0) cand.add(x);
-            if (cand.isEmpty()) return;
+            List<Land> cand = spreadTo(s, done);
+            if (cand.isEmpty()) { if (i == 1) io.println("  번질 땅 없음 (내 꿈조각이 있는 다른 땅에 침식이 없음)"); return; }
             Land to;
             landSkip = "그만하기"; landNoteTitle = "피해 " + dmg; landNote = x -> pre.preview(Collections.singletonList("damage:" + dmg), x);
             try { to = pickLand(cand, "번질 땅을 고르세요 (" + i + "/" + n + "):"); }
