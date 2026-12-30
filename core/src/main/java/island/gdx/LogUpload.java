@@ -6,6 +6,7 @@ import java.util.Map;
 import com.badlogic.gdx.Gdx;
 
 import island.engine.PlayRecord;
+import island.engine.Rules;
 
 /**
  * 플레이 기록을 개발자의 기록 저장소(GitHub)에 올린다. 버튼을 눌렀을 때만 올리고, 저절로 보내지 않는다.
@@ -49,7 +50,7 @@ public final class LogUpload {
     /** 업데이트 전에 시작해 예전 규칙으로 이어 둔 판이면 그렇다고 (빌드 날짜만으로는 알 수 없음) */
     private static String oldRules(PlayRecord r) {
         String at = r == null ? null : r.specMap().get("rules");
-        return at == null || Integer.parseInt(at) >= GameSpec.RULES ? "" : "\n규칙: " + at + " (지금은 " + GameSpec.RULES + "). 업데이트 전에 시작해 예전 규칙으로 이어 둔 판";
+        return at == null || Integer.parseInt(at) >= Rules.NOW ? "" : "\n규칙: " + at + " (지금은 " + Rules.NOW + "). 업데이트 전에 시작해 예전 규칙으로 이어 둔 판";
     }
 
     void send(String text, final Runnable after) {

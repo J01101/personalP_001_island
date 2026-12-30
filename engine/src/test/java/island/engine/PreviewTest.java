@@ -64,7 +64,7 @@ public class PreviewTest {
         Set<String> wrong = new TreeSet<>(); int powers = 0, attacks = 0;
         for (int i = 0; i < GAMES; i++) for (String s : Play.SPIRITS) {
             Watch w = new Watch((route ? "길 고르기 " : "단판 ") + s + " 시드 " + (9000 + i), i);
-            w.play(Play.spec(route, 24, s, 9000 + i));
+            w.play(Play.spec(route, Rules.NOW, s, 9000 + i));
             wrong.addAll(w.wrong); powers += w.powers; attacks += w.attacks;
         }
         assertTrue("비교한 수가 너무 적음: " + powers + ", " + attacks, powers > 1000 && attacks > 200);

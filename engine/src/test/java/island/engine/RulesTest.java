@@ -14,7 +14,7 @@ public class RulesTest {
     /** 판을 새로 만들어 말과 꿈조각을 모두 치운다. a, b = 이웃한 두 땅 */
     private void use(String spirit) {
         Play io = new Play("규칙", 1, 0);
-        g = PlayRecord.build(Play.DATA, io, Play.spec(true, 24, spirit, 5), null); io.g = g; g.round = 1; g.phase = "fast"; s = g.spirits.get(0);
+        g = PlayRecord.build(Play.DATA, io, Play.spec(true, Rules.NOW, spirit, 5), null); io.g = g; g.round = 1; g.phase = "fast"; s = g.spirits.get(0);
         for (Land l : g.lands) { l.explorers = l.towns = l.forts = l.natives = l.blight = l.defend = l.wilds = l.disease = l.strife = l.beasts = 0; Arrays.fill(l.presence, 0); }
         g.fear = 0; g.fearCap = 9;
         a = null; for (Land l : g.lands) if (a == null && !g.frozen(l)) for (int x : l.adj) if (a == null && !g.frozen(g.byId.get(x))) { a = l; b = g.byId.get(x); }

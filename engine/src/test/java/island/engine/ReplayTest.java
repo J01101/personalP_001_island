@@ -17,13 +17,12 @@ import org.junit.Test;
  */
 public class ReplayTest {
     private static final Path DIR = Paths.get("engine/src/test/resources/records");
-    private static final int NOW = 24;
 
     /** 파일 이름 → 기록할 판의 설정 */
     private static Map<String, String> specs() {
         Map<String, String> m = new TreeMap<>();
-        for (int r = 19; r <= NOW; r++) for (String s : Play.SPIRITS) m.put("route-" + r + "-" + s, Play.spec(true, r, s, 100 + r));
-        for (int r : new int[] {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, NOW}) m.put(String.format("single-%02d", r), Play.spec(false, r, r % 4 == 0 ? "ember,seed" : Play.SPIRITS[r % 4], 200 + r));
+        for (int r = 19; r <= Rules.NOW; r++) for (String s : Play.SPIRITS) m.put("route-" + r + "-" + s, Play.spec(true, r, s, 100 + r));
+        for (int r = 1; r <= Rules.NOW; r++) m.put(String.format("single-%02d", r), Play.spec(false, r, r % 4 == 0 ? "ember,seed" : Play.SPIRITS[r % 4], 200 + r));
         return m;
     }
 
@@ -53,7 +52,7 @@ public class ReplayTest {
 
     @Test public void 되돌리면_그때의_판과_모든_상태가_같다() {
         for (boolean route : new boolean[] {true, false}) for (int i = 0; i < 12; i++) {
-            String s = Play.SPIRITS[i % 4], spec = Play.spec(route, NOW, s, 300 + i), id = s + " 시드 " + (300 + i);
+            String s = Play.SPIRITS[i % 4], spec = Play.spec(route, Rules.NOW, s, 300 + i), id = s + " 시드 " + (300 + i);
             int n; { Play p = new Play(id, i, 0.2); p.play(spec); n = p.answers.size(); }
             Play p = new Play(id, i, 0.2); p.cut = n * (i + 1) / 14; p.play(spec);
             PlayRecord.ReplayIo io = new PlayRecord.ReplayIo(p.answers.subList(0, p.cut));

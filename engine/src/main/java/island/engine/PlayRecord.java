@@ -137,11 +137,7 @@ public final class PlayRecord {
     /** 판 설정 글(key=value)과 캠페인 저장 글로 판을 만든다. 같은 글이면 같은 판 */
     public static Game build(DataSource ds, Io io, String specText, String campaignSave) {
         Map<String, String> m = map(specText);
-        Random rnd = Dice.of(Long.parseLong(m.getOrDefault("seed", "0")));
-        int rules = Integer.parseInt(m.getOrDefault("rules", "1")); boolean pass = rules >= 2;
-        Game g = Setup.newGame(ds, io, rnd, options(ds, m, campaignSave));
-        g.passable = pass; g.startSwap = rules >= 3; g.sacredSource = rules >= 4; g.stackSplit = rules >= 5; g.startSkip = rules >= 6; g.stayable = rules >= 9; g.pastStill = rules >= 13; g.reclaimPlayed = rules >= 8; g.wardFirst = rules >= 10; g.lateDelay = rules >= 11; g.threatFirst = g.dealAhead = rules >= 15; g.strikeTwice = g.pickOther = rules >= 16; g.fightPick = rules >= 17; g.keepAhead = rules >= 18; g.noWaste = rules >= 22; g.noIdle = rules >= 23; g.newSpecials = rules >= 24;
-        return g;
+        return Setup.newGame(ds, io, Long.parseLong(m.getOrDefault("seed", "0")), options(ds, m, campaignSave));
     }
 
     /** 없어진 모드(회차 시험판, 거울 호수, 예전 연습 판)이거나 지도가 바뀌기 전(규칙 19 전)의 길 고르기 기록인지. 목록에는 남지만 다시 둘 수 없다 */
@@ -155,7 +151,7 @@ public final class PlayRecord {
 
     static Setup.Options options(DataSource ds, Map<String, String> m, String campaignSave) {
         Setup.Options o = baseOptions(ds, m, campaignSave);
-        o.fixedHand = Integer.parseInt(m.getOrDefault("rules", "1")) < 7;
+        o.rules = Integer.parseInt(m.getOrDefault("rules", "1"));
         return o;
     }
 

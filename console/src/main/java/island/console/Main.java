@@ -28,7 +28,7 @@ public class Main {
             results.add(pool.submit(() -> {
                 if (smart) return new SmartBot(data, o, gs ^ 0x5DEECE66DL).play();
                 ConsoleIo io = new ConsoleIo(true, true, new Random(gs)); io.skipOdds = 50;
-                Game gm = Setup.newGame(data, io, new Random(gs ^ 0x5DEECE66DL), o);
+                Game gm = Setup.newGame(data, io, gs ^ 0x5DEECE66DL, o);
                 gm.run();
                 return gm;
             }));

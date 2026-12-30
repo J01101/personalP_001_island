@@ -18,8 +18,8 @@ public final class Setup {
         public String advId, scenId;
         /** 판 변주: 이 id 를 쓰거나 "random" 이면 무작위 1개 (null/"none" = 없음) */
         public String variantId;
-        /** 시작 손패를 섞지 않음 (예전 저장 게임) */
-        boolean fixedHand;
+        /** 규칙 번호 (Rules). 하던 판을 이어 두거나 예전 기록을 다시 둘 때만 낮다 */
+        int rules = Rules.NOW;
         /** 섬 크기: small(섬판당 6칸) / normal(8칸) / large(11칸). null = normal */
         public String mapSize;
         /** 정령 id 목록 (null 이면 물어봄). 시작 화면에서 미리 고른 경우 */
@@ -102,6 +102,8 @@ public final class Setup {
         return l;
     }
 
+    /** 판 하나를 만든다. 화면판, 기록 재생, 봇이 모두 여기를 지난다. 같은 설정과 씨앗이면 같은 판 */
+    public static Game newGame(DataSource ds, Io io, long seed, Options o) { return newGame(ds, io, Dice.of(seed), o); }
     public static Game newGame(DataSource ds, Io io, Random rnd, Options o) {
         boolean autoPick = o.autoPick;
         String advId = o.advId, scenId = o.scenId; int advLevel = o.advLevel;
@@ -229,14 +231,14 @@ public final class Setup {
         }
         if (o.lesson) for (Data.Block b : Data.require(ds, "lesson/settings.txt"))
             for (Map.Entry<String, List<String>> e : b.values.entrySet()) cfg.put(e.getKey(), Integer.parseInt(e.getValue().get(0)));
-        if (o.fixedHand) cfg.put("start_random", 0);
+        if (o.rules < 7) cfg.put("start_random", 0);
         if (!mapSize.equals("normal")) { // 섬 크기에 맞춰 공포·황폐 조정 (settings.txt map_small_* / map_large_*)
             cfg.merge("fear_per_spirit", cfg.getOrDefault("map_" + mapSize + "_fear", 0), Integer::sum);
             cfg.merge("blight_healthy_per_spirit", cfg.getOrDefault("map_" + mapSize + "_blight", 0), Integer::sum);
         }
         if (mapSize.equals("large") && o.regionMap == null) coastFromHexes(map, Math.max(1, chosen.size()));
         if (o.regionMap != null) cfg.put("fixed_map", 1); // 지역 지도: 지형을 섞지 않음 (시작 말만 섞음)
-        Game g = new Game(io, rnd, cfg);
+        Game g = new Game(io, rnd, cfg); g.ver = new Rules(o.rules);
         if (o.route != null) g.route = o.route.fresh();
         g.extraStartCards.addAll(o.extraStartCards);
         g.ghosts.addAll(o.ghosts);
