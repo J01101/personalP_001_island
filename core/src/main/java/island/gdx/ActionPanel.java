@@ -498,7 +498,7 @@ class ActionPanel extends Table {
         head.add(Ui.label(theme, name, "smallBold", Theme.INK));
         t.add(head).left().row();
         for (String ln : IslandApp.cardLines(IslandApp.named(NoticePopup.compress(c.lines), snap), name)) {
-            String s = ln.trim(); if (s.isEmpty() || s.startsWith("둘 중 하나를") || s.matches("[①②③].*")) continue;
+            String s = ln.trim(); if (s.isEmpty() || s.startsWith("둘 중 하나를") || s.matches("[①②③].*") && !s.endsWith("못 고름")) continue;
             t.add(Ui.wrap(theme, s, "small", Theme.INK)).width(w - 24).left().padTop(3).row();
         }
         return t;
