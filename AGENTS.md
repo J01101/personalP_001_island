@@ -88,6 +88,7 @@ GitHub Actions의 "게임 테스트"가 `master`가 바뀔 때마다 길 고르�
 | `card_wave`, `card_fold` | 448x80, 32x32 | 카드 삽화 아래 물결 종이, 이름 리본의 접힌 끝 |
 | `el_*` | 64x64 | 원소 |
 | `terrain_hill`, `terrain_wetland`, `terrain_grass`, `terrain_forest` | 333x384 | 체스판, 웅덩이, 정원, 버섯숲 (육각형) |
+| `plain_hill`, `plain_wetland`, `plain_grass`, `plain_forest` | 333x384 | 평범해진 땅 (3회차). 위 네 장을 연필 그림으로 바꾼 것, 땅 그림을 바꾸면 `tools/art/pencil.py`를 다시 돌림 |
 | `land_reality_1`, `land_reality_2` | 333x384 | 현실화되는 땅 위에 덧그리는 찢어진 모서리 (투명 바탕, `tools/art/tear.py`로 맞춤) |
 | `title_door`, `title_tunnel` | 841x1870, JPG | 처음 화면의 문 장면, 책 속 터널 (불투명). 위아래나 양옆이 잘릴 수 있음 |
 | `title_frame`, `title_leaf` | 368x743, 336x475 | 문 장면에서 오린 문틀과 문짝 (문이 열릴 때 쓴다. `tools/art/title.py`가 만듦) |

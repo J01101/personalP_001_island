@@ -178,7 +178,7 @@ class Coach extends WidgetGroup {
             return null;
         }
         for (Snapshot.LandView l : s.lands)
-            if (key.equals("beasts") && l.beasts > 0 || key.equals("wilds") && l.wilds > 0 || key.equals("disease") && l.disease > 0 || key.equals("strife") && l.strife > 0) return map.landSpot(l.id);
+            if (key.equals("plain") && l.plain || key.equals("beasts") && l.beasts > 0 || key.equals("wilds") && l.wilds > 0 || key.equals("disease") && l.disease > 0 || key.equals("strife") && l.strife > 0) return map.landSpot(l.id);
         return null;
     }
 

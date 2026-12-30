@@ -101,7 +101,9 @@ class NoticePopup extends Table {
         for (String l : lines) if (l.trim().startsWith("> ")) body.add(Ui.wrap(theme, l.trim().substring(2).trim(), "default", SCENE)).width(W - 14).left().padTop(4).row();
         fact("이기기", s.route.last ? "침식을 모두 없애면 완주" : "침식을 모두 없애면 다음 칸으로", 14);
         fact("지기", "얼룩이 " + s.blightCap + "칸을 넘으면 끝", 8);
-        if (s.route.forkReality > 0) fact(s.route.cycle + "회차", "갈림길 지역에서도 " + s.route.forkReality + "라운드마다 현실화", 8);
+        if (s.route.entryPresence > 0) fact(s.route.cycle + "회차", "전투 지역이 넓고, 갈림길 지역마다 꿈조각 " + s.route.entryPresence + "개 더", 8);
+        if (s.route.forkReality > 0) fact("현실화", "갈림길 지역에서도 " + s.route.forkReality + "라운드마다", 8);
+        if (s.route.plainRounds > 0) fact("연필 땅", "지역마다 땅 하나는 " + s.route.plainRounds + "라운드 동안 꿈조각 금지", 8);
         setVisible(true); toFront(); theme.paper.ink(win);
         scroll.layout(); scroll.setScrollPercentY(0); scroll.updateVisualScroll();
     }

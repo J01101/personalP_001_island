@@ -40,6 +40,7 @@ final class Tips {
     static final String DISEASE = "강화를 1번 막고 사라져요.";
     static final String STRIFE = "공격 때 가장 센 침식 1개가 쉬어요.";
 
+    static final String PLAIN = "연필 그림이 된 땅에는 2라운드 동안\n꿈조각을 놓을 수 없어요.\n침식을 다 없애면 바로 돌아와요.";
     static final String INNATE = "낸 카드의 원소가 모이면 열려요.\n에너지 없이 쓸 수 있어요.";
     static final String EVENT = "앨리스의 차례 전에 한 번씩 일어나요.\n좋은 일도, 나쁜 일도 있어요.";
     static final String WIN_ROUTE = "이 지역의 침식을 모두 없애면 보상을 받고 다음 길을 골라요.\n토끼굴까지 되찾으면 완주예요.";

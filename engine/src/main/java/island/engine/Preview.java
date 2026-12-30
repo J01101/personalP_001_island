@@ -108,6 +108,7 @@ final class Preview {
                     int can = game.current == null ? 0 : Math.min(Integer.parseInt(p[1]), game.spreadTo(game.current, Collections.singleton(l)).size());
                     other.add(can == 0 ? "번질 땅 없음" : "내 꿈조각이 있는 다른 땅 " + can + "곳에 피해 " + n + "씩"); tokens += 0.3; break;
                 }
+                case "add_presence": if (game.trip != null && game.trip.plain(l)) { other.add("평범해진 땅이라 꿈조각을 놓지 못함"); break; } // 아니면 아래로
                 default: other.add(GameText.effectText(op)); tokens += 0.3;
             }
         }

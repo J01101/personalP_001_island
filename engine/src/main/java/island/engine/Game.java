@@ -643,6 +643,7 @@ public class Game {
         explore(first);
         buildSlot = first;
         if (route != null && route.branch) startBranch();
+        if (route != null) trip.pickPlain(-1);
         if (c("start_pick") > 0 && ver.startSwap) startPick(); // 침식이 들어온 땅을 보고 고르게
         while (!over) {
             round++;
@@ -1012,6 +1013,7 @@ public class Game {
     }
 
     void placePresence(Spirit s, Land l) {
+        if (trip != null && trip.plain(l)) { io.println("  [" + l.id + "] 평범해진 땅이라 꿈조각을 놓지 못함"); return; }
         List<String> opts = new ArrayList<>(); List<Integer> kind = new ArrayList<>();
         if (s.energyRevealed < s.def.energyTrack.size() - 1) { opts.add("에너지: 수입 " + s.income() + " → " + trackGain(s.def.energyTrack.get(s.energyRevealed + 1))); kind.add(0); }
         if (s.playsRevealed < s.def.playsTrack.size() - 1) { opts.add("카드 수: " + s.plays() + "장 → " + trackGain(s.def.playsTrack.get(s.playsRevealed + 1)).replaceFirst("^(\\d+)", "$1장")); kind.add(1); }
@@ -1072,6 +1074,7 @@ public class Game {
             if (d >= range) continue;
             for (int a : l.adj) { Land n = byId.get(a); if (!dist.containsKey(n)) { dist.put(n, d + 1); q.add(n); } }
         }
+        if (route != null && source.equals("presence")) dist.keySet().removeIf(trip::plain);
         return new LinkedHashSet<>(sortById(dist.keySet()));
     }
     List<Land> sortById(Collection<Land> c) { List<Land> l = new ArrayList<>(c); l.sort(Comparator.comparingInt(x -> x.id)); return l; }
