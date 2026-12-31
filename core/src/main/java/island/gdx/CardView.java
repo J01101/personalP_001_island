@@ -112,7 +112,7 @@ class CardView extends Table {
         return r != null ? r : theme.image("card_" + LEND[Math.abs(String.valueOf(c.name).hashCode() % LEND.length)]);
     }
     /** 삽화가 칸보다 길 때 남길 자리 (0 = 맨 위, 100 = 맨 아래). 적지 않은 카드는 30 */
-    private static final String FOCUS = "ember_scorch50 ember_smoke45 ember_wildfire5 mist_echo5 mist_tide50 mist_shade50 mist_sunken60 root_roar15 root_return55 root_shield35 seed_scatter5 seed_flower10 ";
+    private static final String FOCUS = "ember_scorch50 ember_smoke45 ember_wildfire5 mist_echo0 M_stampede18 mist_tide50 mist_shade50 mist_sunken60 root_roar15 root_return55 root_shield35 seed_scatter5 seed_flower10 ";
     private static float focus(String id) {
         Matcher m = Pattern.compile("(?:^| )" + Pattern.quote(String.valueOf(id)) + "(\\d+) ").matcher(FOCUS); return (m.find() ? Integer.parseInt(m.group(1)) : 30) / 100f;
     }
