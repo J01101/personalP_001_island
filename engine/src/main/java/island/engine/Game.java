@@ -724,7 +724,7 @@ public class Game {
             for (String line : ways) { // 꿈조각을 놓는 성장이면 놓을 수 있는 땅 (여러 번이면 가장 넓은 범위)
                 int range = -1;
                 for (String act : line.split(",")) if (act.trim().startsWith("presence:")) range = Math.max(range, Integer.parseInt(act.trim().split(":")[1]));
-                ga.lands.add(range < 0 ? new ArrayList<Integer>() : ids(inRange(s, range, "presence")));
+                ga.lands.add(range < 0 ? new ArrayList<Integer>() : ids(placeRange(s, range)));
             }
         }
         int g = io.ask(ga);
@@ -913,7 +913,7 @@ public class Game {
             }
             case "presence": {
                 int r = Integer.parseInt(p[1]);
-                List<Land> cand = new ArrayList<>(inRange(s, r, "presence"));
+                List<Land> cand = new ArrayList<>(placeRange(s, r));
                 landNoteTitle = "꿈조각 놓기"; landNote = x -> presenceNote(s, x);
                 Land l;
                 presStep++;
@@ -1074,9 +1074,11 @@ public class Game {
             if (d >= range) continue;
             for (int a : l.adj) { Land n = byId.get(a); if (!dist.containsKey(n)) { dist.put(n, d + 1); q.add(n); } }
         }
-        if (route != null && source.equals("presence")) dist.keySet().removeIf(trip::plain);
+        if (!ver.plainCards && route != null && source.equals("presence")) dist.keySet().removeIf(trip::plain);
         return new LinkedHashSet<>(sortById(dist.keySet()));
     }
+    /** 꿈조각을 놓을 수 있는 땅: 범위 안에서 평범해진 땅은 뺀다 */
+    Set<Land> placeRange(Spirit s, int range) { Set<Land> l = inRange(s, range, "presence"); if (route != null) l.removeIf(trip::plain); return l; }
     List<Land> sortById(Collection<Land> c) { List<Land> l = new ArrayList<>(c); l.sort(Comparator.comparingInt(x -> x.id)); return l; }
 
     boolean matchesTarget(Land l, String target) {
@@ -2596,7 +2598,7 @@ public class Game {
         for (int i = 1; i <= n; i++) {
             landNoteTitle = "꿈조각 놓기"; landNote = x -> presenceNote(s, x);
             Land l;
-            try { l = pickLand(new ArrayList<>(inRange(s, 1, "presence")), "시작 꿈조각 " + i + "/" + n + " · 놓을 땅 (범위 1):", x -> presenceScore(s, x)); }
+            try { l = pickLand(new ArrayList<>(placeRange(s, 1)), "시작 꿈조각 " + i + "/" + n + " · 놓을 땅 (범위 1):", x -> presenceScore(s, x)); }
             finally { landNote = null; landNoteTitle = null; }
             if (l == null) return;
             l.presence[s.idx]++; ev("presence", l, "꿈조각 +1");

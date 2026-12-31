@@ -35,10 +35,11 @@ package island.engine;
  * 26 = "남는 웃음"이 침식Ⅰ을 쫓아내는 대신, 내 차례에 혼란이 몰린 땅의 가장 강한 침식을 라운드마다 1번 한 단계 줄임 (24~25 저장은 쫓아내기 그대로)
  * 27 = 2회차의 전투 지역이 7~8칸 (갈림길 지역에 들어갈 때 꿈조각 1개 더), 3회차 추가 (24~26의 2회차 저장은 예전 지도 그대로)
  * 28 = 고를 것이 하나뿐이어도 직접 고름: 다음 칸, 땅, 회수할 카드, 트랙 (예전 저장은 바로 넘어감)
+ * 29 = 평범해진 땅은 꿈조각만 막고 카드와 선천 능력은 쓸 수 있음 (27~28의 3회차 저장은 카드도 못 쓰던 그대로)
  * (번호가 없는 저장은 1. 길 고르기는 19부터만 이어지므로, 길 고르기에만 있던 11~15, 18의 예전 동작은 코드에서 지웠다)
  */
 public final class Rules {
-    public static final int NOW = 28;
+    public static final int NOW = 29;
     final int no;
 
     /** 낸 카드도 안 쓰고 넘길 수 있는 판인지. 이 규칙 전에 저장한 판은 질문이 달라지면 이어지지 않으므로 false */
@@ -71,6 +72,8 @@ public final class Rules {
     final boolean smileShrinks;
     /** 고를 것이 하나뿐이어도 플레이어가 직접 고르는지 (예전 저장은 답이 기록되지 않아 바로 넘어감) */
     final boolean askOne;
+    /** 평범해진 땅이 꿈조각만 막는지 (예전 저장은 카드와 선천 능력도 그 땅을 고를 수 없었음) */
+    final boolean plainCards;
 
     Rules(int no) {
         this.no = no;
@@ -89,5 +92,6 @@ public final class Rules {
         newSpecials = no >= 24;
         smileShrinks = no >= 26;
         askOne = no >= 28;
+        plainCards = no >= 29;
     }
 }
