@@ -13,9 +13,10 @@ public class RulesTest {
     @Before public void board() { use("ember"); }
     /** 판을 새로 만들어 말과 꿈조각을 모두 치운다. a, b = 이웃한 두 땅 */
     private void use(String spirit) { use(spirit, Rules.NOW); }
-    private void use(String spirit, int rules) {
+    private void use(String spirit, int rules) { use(spirit, rules, ""); }
+    private void use(String spirit, int rules, String more) {
         Play io = new Play("규칙", 1, 0);
-        g = PlayRecord.build(Play.DATA, io, Play.spec(true, rules, spirit, 5), null); io.g = g; g.round = 1; g.phase = "fast"; s = g.spirits.get(0);
+        g = PlayRecord.build(Play.DATA, io, Play.spec(true, rules, spirit, 5) + more, null); io.g = g; g.round = 1; g.phase = "fast"; s = g.spirits.get(0);
         for (Land l : g.lands) { l.explorers = l.towns = l.forts = l.natives = l.blight = l.defend = l.wilds = l.disease = l.strife = l.beasts = 0; Arrays.fill(l.presence, 0); }
         g.fear = 0; g.fearCap = 9;
         a = null; for (Land l : g.lands) if (a == null && !g.frozen(l)) for (int x : l.adj) if (a == null && !g.frozen(g.byId.get(x))) { a = l; b = g.byId.get(x); }
@@ -109,6 +110,17 @@ public class RulesTest {
         String t = g.pre.preview(Collections.singletonList("fear:1"), a); assertTrue(t, t.contains("침식Ⅰ 2 달아남"));
         fear(1, a); assertEquals(1, b.explorers);
         a.forts = 1; fear(g.c("fear_scare"), a); assertEquals("예전 판은 작아지지 않음", 1, a.forts);
+    }
+
+    @Test public void 평범해진_땅은_꿈조각만_막고_카드와_능력은_쓸_수_있다() {
+        for (int rules : new int[] {28, Rules.NOW}) {
+            use("root", rules, "cycle=3\n"); a.presence[s.idx] = 1; b.towns = 1; g.route.plain = b.id; boolean open = rules >= 29;
+            assertTrue(g.trip.plain(b));
+            assertEquals("카드 대상 (규칙 " + rules + ")", open, g.targets(s, 1, "presence", "any").contains(b.id));
+            assertFalse("꿈조각은 못 놓음", g.placeRange(s, 1).contains(b)); assertTrue(g.placeRange(s, 1).contains(a));
+            g.placePresence(s, b); assertEquals(0, b.presence[s.idx]);
+            b.towns = 0; assertTrue("침식을 다 없애면 놓을 수 있음", g.placeRange(s, 1).contains(b));
+        }
     }
 
     private List<CardDef> allCards() { List<CardDef> l = new ArrayList<>(g.minorDeck); l.addAll(g.majorDeck); l.addAll(s.hand); return l; }

@@ -79,9 +79,9 @@ public final class LogBrief {
         for (String l : lines) {
             if (!l.startsWith(Io.CHOICE_MARK)) continue;
             int c = l.lastIndexOf(": "); if (c < 0) c = l.lastIndexOf("? ");
-            if (c < 0 || !l.substring(0, c).contains("땅") && !l.substring(0, c).contains("어디로")) continue;
+            if (c < 0 || !asksLand(l.substring(0, c))) continue;
             String n = l.substring(c + 2).trim().replaceFirst("^\\[\\d+\\] ", "");
-            if (!n.isEmpty() && !n.matches(".*\\d.*") && !names.contains(n)) names.add(n); // 숫자가 든 답은 땅이 아니라 효과 ("병정 1")
+            if (!n.isEmpty() && !n.matches(".* \\d.*") && !names.contains(n)) names.add(n); // 숫자가 든 답은 땅이 아니라 효과 ("병정 1")
         }
         names.sort((a, b) -> b.length() - a.length());
         Map<String, String> ids = new LinkedHashMap<>();
@@ -91,6 +91,9 @@ public final class LogBrief {
         }
         return ids;
     }
+
+    /** 땅을 고르는 질문인지. 땅과 이름이 같은 카드가 있어서(눈물 웅덩이) 다른 질문의 답은 땅으로 읽지 않는다 */
+    private static boolean asksLand(String ask) { return ask.contains("땅") || ask.contains("어디로"); }
 
     private static final class Writer {
         final List<String> out = new ArrayList<>();
@@ -174,6 +177,8 @@ public final class LogBrief {
             if (t.startsWith("대상: [") && target || t.equals("둘 중 하나를 골라요:") || t.startsWith("혼란 보상: ")) return; // 고른 것이 이미 적혀 있음
             if (growing() && (t.endsWith("에 꿈조각 놓음") || t.endsWith(" 획득!"))) return;
             if (raw.startsWith(" ") && cur != null) { add(t.replaceFirst("^-> (\\d+단계) 발동: ", "$1: ")); return; }
+            Matcher ev = Pattern.compile("^== 이벤트: (.*?) ==\\s+(.+)$").matcher(t);
+            if (ev.matches()) { start("이벤트 (" + ev.group(1) + "): " + ev.group(2)); return; }
             if (t.startsWith("-- ") || t.startsWith("== ")) { start(t.replaceFirst("^(--|==) (.*?):?( ==| --)?$", "$2").replaceFirst("^(\\S+): (.*)$", "$1 ($2)") + ":"); return; }
             next(t);
         }
@@ -208,7 +213,7 @@ public final class LogBrief {
             if (growing() && ask.contains("놓을 땅")) { add("꿈조각 → " + land(ans)); return; }
             if (growing() && ask.contains("어느 트랙")) { cur.append(" (").append(ans).append(")"); return; }
             String label = ask.replace("을 고르세요", "").replace("를 고르세요", "").replace("고르세요", "").trim();
-            String line = "(고름) " + (label.isEmpty() ? "" : label + ": ") + (a.equals(ans) ? land(ans) : a);
+            String line = "(고름) " + (label.isEmpty() ? "" : label + ": ") + (a.equals(ans) && (ans.startsWith("[") || asksLand(ask)) ? land(ans) : a);
             boolean inside = cur != null && (cur.charAt(0) == '>' || cur.toString().startsWith("공격 (") || cur.toString().startsWith("이벤트 (") || cur.toString().startsWith("혼란 카드"));
             if (inside) add(line); else next(line);
         }
