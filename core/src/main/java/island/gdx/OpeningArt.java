@@ -13,18 +13,21 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 
 /**
- * 처음 화면의 그림과 움직임. 문 그림이 금을 따라 찢어지면 토끼굴 숲이 겹겹이 일어서고(여기가 메뉴), 토끼를 따라 굴로 뛰어들면 굴 속(수호자 고르기)이다.
+ * 처음 화면의 그림과 움직임. 문 그림이 금을 따라 찢어지면 토끼굴 숲이 겹겹이 일어서고(여기가 메뉴), 토끼를 따라 단숨에 뛰어들면 굴 속(수호자 고르기)이다.
+ * 첫 판을 시작할 때만 짧은 이야기(굳어 가는 굴 → 카드 병정)가 나온다.
  * 그림은 모두 평평한 겹이고, 겹마다 커지는 빠르기가 달라서 깊이가 생긴다. 좌표는 1026x2280 그림의 것 (Cut 참고). 움직이는 중에 누르면 끝으로 건너뛴다.
  */
 class OpeningArt extends Group {
-    private static final String SEEN = "island-opening.txt";
-    /** 숲 장면 안의 시각(초): 버튼이 나오는 때, 토끼가 기다리는 때, 굴에 들어선 때, 낙하가 화면을 채우는 때 */
-    private static final float MENU = 1.5f, WAIT = 5.35f, FALL = 8.36f, FULL = FALL + 0.54f;
+    private static final String SEEN = "island-story.txt";
+    /** 숲 장면 안의 시각(초): 버튼이 나오는 때, 다 일어서서 기다리는 때 */
+    private static final float MENU = 1.5f, WAIT = 5.35f;
     private static final float TEAR = 0.9f, TORN = 3.6f, FADE = 0.35f;
-    /** 낙하가 끝나 천천히 떠 있는 때, 게임으로 바로 들어갈 때 낙하를 끊는 때 */
-    private static final float DEEP = 3.5f, SHORT = 1.7f;
+    /** 뛰어들기(초): 토끼가 뛰는 때와 걸리는 시간, 굴이 화면을 채우는 때, 굴 속이 멈추는 때, 바로 게임으로 갈 때 어두워지기 시작하는 때 */
+    private static final float LEAP = 0.1f, AIR = 0.55f, FULL = 1f, STILL = 1.5f, SHORT = 0.7f;
+    /** 이야기: 굴 장면의 길이, 병정 장면의 길이 */
+    private static final float FALLING = 5.2f, SOLDIER = OpeningSoldier.LENGTH + 1.9f;
     private static final float GX = 545, GY = 1165;
-    private enum Mode { DOOR, FOREST, DIVE, DEEP, SOLDIER, FADING }
+    private enum Mode { DOOR, FOREST, DIVE, DEEP, FALL, SOLDIER, FADING }
 
     private final Theme theme; private final Sfx sfx; private final TextureRegion name;
     private final Cut cut = new Cut();
@@ -33,7 +36,7 @@ class OpeningArt extends Group {
     private final float[] tearLine, teeth;
     private Mode mode = Mode.DOOR;
     /** t = 숲 장면의 시각, tear = 문이 찢어지기 시작한 뒤, idle = 늘 흐르는 시계, grin = 웃음의 시각, poke = 토끼를 누른 뒤, m = 지금 모드에 들어선 뒤 */
-    private float t, tear = -1, idle, grin, poke = 9, m; private boolean dived, intro; private float speed = 1;
+    private float t, tear = -1, idle, grin, poke = 9, m; private boolean fresh;
     private Runnable then; private boolean toGame;
     /** 어두워지는 중이면 지난 시간, 아니면 -1. 다 어두워지면 병정 장면이거나 게임 */
     private float fade = -1;
@@ -54,7 +57,7 @@ class OpeningArt extends Group {
     private void load() {
         if (wood != null) return;
         wood = Cut.texture("open_wood.jpg", false); near = Cut.texture("open_wood3.jpg", false); hole = Cut.texture("open_hole.jpg", true);
-        hole.setWrap(Texture.TextureWrap.MirroredRepeat, Texture.TextureWrap.MirroredRepeat); parts = new Cut.Sheet("open_parts");
+hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = new Cut.Sheet("open_parts");
         for (int i = 0; i < 3; i++) { shape[i] = Cut.texture("open_m" + (i + 1) + ".png", false); blur[i] = Cut.texture("open_s" + (i + 1) + ".png", false); }
     }
     /** 게임을 하는 동안에는 큰 그림들을 내려놓는다 */
@@ -82,13 +85,24 @@ class OpeningArt extends Group {
     void toForest() { load(); then = null; toGame = false; if (mode == Mode.DOOR) return; if (mode == Mode.FOREST) return; quiet(); go(Mode.FOREST); t = 0; grin = 0; say("open_unfold", 0.55f); }
     /** 토끼를 따라 굴로 뛰어든 뒤 r */
     void dive(Runnable r) { then = r; toGame = false; if (mode == Mode.DEEP) { done(); return; } jump(); }
-    /** 게임으로 들어간다: 숲에서는 굴로 뛰어들고, 굴 속에서는 바로. 첫 게임이면 병정 장면을 먼저 보여 준다 */
-    void enter(Runnable r) {
-        then = r; toGame = true;
-        if (mode == Mode.FOREST) { jump(); return; }
-        intro = mode == Mode.DEEP && !LocalStore.exists(SEEN); fade = 0;
+    /** 게임으로 들어간다: 숲에서는 굴로 뛰어들고, 굴 속에서는 바로. fresh = 새 판. 이 기기의 첫 새 판이면 이야기를 먼저 보여 준다 */
+    void enter(boolean fresh, Runnable r) { then = r; toGame = true; this.fresh = fresh && !LocalStore.exists(SEEN); if (mode == Mode.FOREST) jump(); else fade = 0; }
+    private void jump() { go(Mode.DIVE); dropDoor(); tear = TORN; t = Math.max(t, WAIT); if (grin < 5) grin = 5; say("move", 0.35f); }
+
+    /** 이번에 이야기를 보여 줬는지: 첫 지역 안내에서 같은 장면 글을 뺀다 */
+    static boolean told;
+    /** 이야기의 글: {장면 안에서 나오는 때, 사라지는 때} 와 글 */
+    private static final float[][] WHEN = { { 0.4f, 2.5f }, { 2.7f, FALLING }, { 0.3f, 2.3f }, { 2.6f, 4.7f }, { 5, 7.9f }, { 8.1f, 99 } };
+    private static final String[] LINES = { "앨리스가 잠들어 이상한 나라로 떨어졌다.", "앨리스가 지나간 자리는 평범하게 굳어 버렸다.", "재판정의 카드 병정이 앨리스를 막아섰다.", "\"너희는 카드 한 벌일 뿐이야!\"", "병정은 말 없는 카드가 되었다.", "이제 당신이 이 나라를 되찾을 차례다." };
+    /** 지금 보일 글의 번호 (없으면 -1) */
+    int line() {
+        int a = mode == Mode.FALL ? 0 : mode == Mode.SOLDIER ? 2 : 9; if (fade >= 0) return -1;
+        for (int i = a; i < (a == 0 ? 2 : LINES.length); i++) if (m >= WHEN[i][0] && m < WHEN[i][1]) return i;
+        return -1;
     }
-    private void jump() { go(Mode.DIVE); dropDoor(); tear = TORN; t = Math.max(t, WAIT); if (grin < 5) grin = 5; speed = dived ? 1.7f : 1; dived = true; }
+    static String text(int i) { return LINES[i]; }
+    boolean story() { return mode == Mode.FALL || mode == Mode.SOLDIER; }
+
     private void say(String n, float v) { if (sfx != null) sfx.play(n, v); }
     private void quiet() { if (sfx != null) for (String n : new String[] { "open_tear", "open_unfold", "open_fall", "open_freeze", "open_soldier" }) sfx.stop(n); }
     /** 그림의 (x, y) 를 눌렀을 때 */
@@ -100,19 +114,20 @@ class OpeningArt extends Group {
             else if (grin > 3 && Math.abs(x - 525) < 280 && y > 400 && y < 680) grin = 2.1f;   // 웃음을 누르면 사라졌다가 다시 번진다
             return true;
         }
-        if (mode == Mode.DIVE) { if (fade < 0) t = FALL + 9; return true; }
-        if (mode == Mode.SOLDIER && m > 0.3f && fade < 0) { m = Math.max(m, OpeningSoldier.LENGTH); return true; }
+        if (mode == Mode.DIVE) { m = Math.max(m, STILL); return true; }
+        if (story() && m > 0.3f) { if (fade < 0) fade = 0; return true; }   // 이야기는 한 장면씩 건너뛴다
         return false;
     }
 
     private static boolean passed(float a, float b, float at) { return a < at && b >= at; }
-    private static final float[][] STEPS = { { 5.6f, 0.35f }, { 6.15f, 0.24f }, { 6.6f, 0.18f }, { 7f, 0.13f }, { 7.42f, 0.16f } };
     @Override public void act(float dt) {
         super.act(dt); setBounds(0, 0, getStage().getWidth(), getStage().getHeight());
-        dt = Math.min(dt, 0.05f); idle += dt; poke += dt; m += dt;
+        dt = Math.min(dt, 0.05f); idle += dt; poke += dt; float last = m; m += dt;
         if (fade >= 0 && (fade += dt) >= FADE) {   // 다 어두워졌다
             fade = -1; quiet();
-            if (intro) { intro = false; LocalStore.write(SEEN, "1"); soldier = new OpeningSoldier(cut); go(Mode.SOLDIER); say("open_soldier", 0.9f); } else go(Mode.FADING);
+            if (mode == Mode.FALL) { soldier = new OpeningSoldier(cut); go(Mode.SOLDIER); say("open_soldier", 0.9f); }
+            else if (fresh) { fresh = false; LocalStore.write(SEEN, "1"); told = true; go(Mode.FALL); say("open_fall", 0.8f); }
+            else go(Mode.FADING);
             return;
         }
         if (mode == Mode.FADING) { if (m >= FADE) { unload(); done(); } return; }
@@ -122,16 +137,12 @@ class OpeningArt extends Group {
             if (tear >= 0 && tear < TORN && (tear += dt) >= TORN) dropDoor();
             if (passed(was, t, 0.2f) && tear >= 0) say("open_unfold", 0.55f);
         } else if (mode == Mode.DIVE) {
-            t += dt * speed; grin += dt * speed;
-            for (float[] s : STEPS) if (passed(was, t, s[0])) say("move", s[1]);
-            if (passed(was, t, FALL - 0.4f)) say("open_fall", 0.9f);
-            if (!toGame && passed(was, t, FALL + 1.45f)) say("open_freeze", 0.3f);
-            if (fade < 0 && t >= FALL + (toGame ? SHORT : DEEP)) {
-                if (t > FALL + 8) { quiet(); t = FALL + DEEP; }
-                if (toGame) fade = 0; else { go(Mode.DEEP); done(); }
-            }
-        } else if (mode == Mode.DEEP) t += dt * Cut.mix(1, 0.22f, Cut.ss(0, 1.6f, m));
-        else if (mode == Mode.SOLDIER && fade < 0 && m >= OpeningSoldier.LENGTH) fade = 0;
+            if (toGame) { if (fade < 0 && m >= SHORT) fade = 0; }
+            else if (m >= FULL) { float x = m; go(Mode.DEEP); m = x; done(); }   // 굴이 다 멈추기 전에 고르기 화면이 나온다
+        } else if (mode == Mode.FALL) {
+            if (passed(last, m, 3.1f)) say("open_freeze", 0.3f);
+            if (fade < 0 && m >= FALLING) fade = 0;
+        } else if (mode == Mode.SOLDIER && fade < 0 && m >= SOLDIER) fade = 0;
     }
 
     // ---------------------------------------------------------------- 놓을 자리
@@ -140,10 +151,10 @@ class OpeningArt extends Group {
     private float ox() { return (getWidth() - Cut.W * scale()) / 2; }
     private float oy() { return getHeight() / 2 + Cut.H / 2 * scale(); }
 
-    /** 점검용: 정해진 시각의 그림 (숲 시각 at, 병정이면 soldierAt) */
-    void still(float tearAt, float at, float soldierAt) {
-        then = null; fade = -1; idle = Math.max(0, at); poke = 9; tear = tearAt; grin = at; t = at; mode = soldierAt >= 0 ? Mode.SOLDIER : at < WAIT ? Mode.FOREST : Mode.DIVE; m = soldierAt;
-        if (soldierAt >= 0 && soldier == null) soldier = new OpeningSoldier(cut);
+    /** 점검용: 정해진 시각의 그림 (f 숲, d 뛰어들기, a 이야기의 굴, s 병정) */
+    void still(char k, float at) {
+        then = null; fade = -1; poke = 9; idle = at; tear = k == 'f' ? at + TEAR : TORN; t = grin = k == 'f' ? at : 9; m = at;
+        mode = k == 'f' ? Mode.FOREST : k == 'd' ? Mode.DIVE : k == 'a' ? Mode.FALL : Mode.SOLDIER; if (k == 's' && soldier == null) soldier = new OpeningSoldier(cut);
     }
 
     @Override public void draw(Batch b, float pa) {
@@ -153,16 +164,17 @@ class OpeningArt extends Group {
         cut.begin(b, x, oy(), s);
         if (mode == Mode.SOLDIER) soldier.draw(m);
         else {
-            if (mode != Mode.DOOR) { if (t < FULL) forest(Math.max(0, t)); else { bx0 = -x / s; bx1 = Cut.W - bx0; fall(t - FALL, 0, 0, 1); bx0 = 0; bx1 = Cut.W; } }
+            if (mode != Mode.DOOR) { if (mode == Mode.FOREST || mode == Mode.DIVE && m < FULL) forest(Math.max(0, t), mode == Mode.DIVE ? m : 0);
+                else { side = x / s; if (mode == Mode.FALL) fall(m - 1.6f); else tube(GX, GY, 1, 2400, sink(m), 0, dim(m), 0); } }
             if (door != null && tear < TORN) doors(tear);
         }
         cut.end();
         if (mode == Mode.DOOR || mode == Mode.FOREST && tear >= 0 && tear < 0.35f) {
             float nw = 464, nh = nw * name.getRegionHeight() / name.getRegionWidth(); b.setColor(1, 1, 1, 1 - Cut.ss(0, 0.3f, tear)); b.draw(name, (w - nw) / 2, h - nh + Math.min(96, 1296 - h), nw, nh);
         }
-        if (mode != Mode.SOLDIER) x *= 1 - Cut.ss(FULL, FULL + 0.7f, t); // 굴 속은 넓은 화면도 다 채운다
+        if (mode != Mode.SOLDIER) if (mode != Mode.DOOR && mode != Mode.FOREST) x *= 1 - Cut.ss(FULL - 0.3f, FULL + 0.3f, mode == Mode.FALL ? 9 : m); // 굴 속은 넓은 화면도 다 채운다
         if (x > 0) { b.setColor(Theme.BG); b.draw(theme.whiteRegion(), 0, 0, x, h); b.draw(theme.whiteRegion(), w - x, 0, x, h); }
-        if (mode == Mode.SOLDIER) shade(b, 1 - Cut.ss(0, 0.3f, m));
+        if (story()) shade(b, 1 - Cut.ss(0, 0.3f, m));
         if (fade >= 0) shade(b, Cut.ss(0, FADE * 0.9f, fade));
         b.setColor(Color.WHITE);
         super.draw(b, pa);
@@ -210,12 +222,13 @@ class OpeningArt extends Group {
     /** 접힌 종이가 탁 서고, 살짝 넘쳤다가 멈춘다 */
     private static float up(float t, float at) { float u = (t - at) / 0.3f; return u <= 0 ? 0 : u < 1 ? 1 - (1 - u) * (1 - u) * (1 - u) : 1 + 0.045f * Cut.exp(-(u - 1) * 3.5f) * Cut.sin((u - 1) * 6); }
 
-    private void forest(float t) {
-        float zoom = 1.33f * Cut.pow(Cut.clamp((t - 5.9f) / 3), 2.2f), z = Cut.exp(zoom * 2.1f);
+    /** dive = 뛰어든 뒤 지난 시간 */
+    private void forest(float t, float dive) {
+        float zoom = 1.33f * Cut.pow(Cut.clamp(dive / FULL), 1.9f), z = Cut.exp(zoom * 2.1f);
         for (int n = 0; n < 6; n++) {
             float[] l = LAYERS[n]; float h = up(t, l[2]); if (h <= 0) continue;
             Cut.M p = about(Cut.pow(z, l[1])).move(0, l[0]).scale(1, h).move(0, -l[0]); Texture sh = shape[n / 3], bl = blur[n / 3];
-            if (n == 0) mouth(t, z, p);
+            if (n == 0) mouth(z, dive, p);
             float d = n == 4 ? DEPTH[n] * (1 - Cut.ss(1.3f, 1.9f, t)) : DEPTH[n];
             boolean close = z > CLOSE && h == 1 && n != 4;
             if (d > 0) { cut.layer(bl, n % 3, 1, 0.5f, false, true, 1, 1, 0, 0); if (n == 5 && z > 1) ground(wood, z, 10 + 5 * n, dark(d), false); else sheet(wood, p, 10 + 5 * n, dark(d), false); }
@@ -224,7 +237,7 @@ class OpeningArt extends Group {
             Texture tx = close ? near : wood; if (n == 5 && z > 1) ground(tx, z, 0, WHITE, close); else sheet(tx, p, 0, Cut.color(lit, lit, lit, 1), close);
         }
         smile(z);
-        rabbitAndCup(t, z, Cut.pow(z, 1.5f));
+        rabbitAndCup(t, dive, z, Cut.pow(z, 1.5f));
         // 맨 앞 덤불
         float h = up(t, 0.22f); if (h <= 0) return;
         Cut.M p = about(Cut.pow(z, 1.5f)).move(0, 2290).scale(1, h).move(0, -2290);
@@ -245,12 +258,8 @@ class OpeningArt extends Group {
         cut.grid(tx, mesh, 1, rows);
     }
     /** 맨 안쪽 겹에 난 구멍으로 보이는 굴. 구멍 둘레만 그리고, 나머지는 뒤이어 그리는 숲이 가린다 */
-    private void mouth(float t, float z, Cut.M p) {
-        float r = 100 * z, ft = t - FALL, s = Math.min(1, Math.max(0.06f, r * 1.13f / 490)), k = Cut.ss(430, 1000, r), cx = bendX(ft, 2 - turns(ft)), cy = bendY(ft, 2 - turns(ft));
-        float x0 = Math.max(-20, p.px(405, 0)), x1 = Math.min(Cut.W + 20, p.px(685, 0)), y0 = Math.max(-20, p.py(0, 1040)), y1 = Math.min(Cut.H + 20, p.py(0, 1275));
-        bx0 = x0; by0 = y0; bx1 = x1; by1 = y1;
-        fall(ft, GX + (cx - GX) * k - s * cx, GY + (cy - GY) * k - s * cy, s);
-        bx0 = 0; by0 = 0; bx1 = Cut.W; by1 = Cut.H;
+    private void mouth(float z, float dive, Cut.M p) {
+        float r = 100 * z; tube(GX, GY, Math.min(1, r * 1.13f / 490), 152 * z, sink(dive), 0, dim(dive), 0);
         float v = 0.75f * (1 - Cut.ss(600, 1500, r)), dy = r * 0.1f; if (v <= 0) return;   // 구멍 가장자리가 안쪽에 드리우는 그늘
         cut.layer(blur[2], 0, 2, 0.75f, true, true, 1, 1, 0, 0);
         cut.quad(wood, p.px(405, 1040), p.py(405, 1040), p.px(685, 1040), p.py(685, 1040), p.px(685, 1275), p.py(685, 1275), p.px(405, 1275), p.py(405, 1275), dark(v), 405 / Cut.W, (1040 - dy / z) / Cut.H, 685 / Cut.W, (1275 - dy / z) / Cut.H);
@@ -279,26 +288,20 @@ class OpeningArt extends Group {
     }
 
     // ---------------------------------------------------------------- 토끼와 찻잔
-    private static final float[][] PATH = { { 260, 1786, 1, 1 }, { 540, 1532, 0.5f, 1 }, { 606, 1432, 0.33f, 1 }, { 508, 1345, 0.235f, -1 }, { 556, 1290, 0.165f, 1 }, { 548, 1150, 0.085f, 1 } };
-    private static final float[] AIR = { 0.42f, 0.36f, 0.33f, 0.31f, 0.5f };
-    private float hx, hy, hs, hf, stretch, tilt, earUp, pawUp, sx, sy;
-    /** 길을 따라 뛴다. 굴에 들어갔으면 false */
-    private boolean hop(float t) {
-        int i = 0; while (i < 5 && t >= STEPS[i][0] + AIR[i]) i++;
-        if (i == 5) return false;
-        float[] a = PATH[i], b = PATH[i + 1]; float t0 = STEPS[i][0], d = AIR[i];
-        if (t < t0) {
-            float land = i > 0 ? Cut.exp(-(t - STEPS[i - 1][0] - AIR[i - 1]) * 16) : 0, pre = Cut.ss(t0 - 0.2f, t0 - 0.06f, t);
-            hx = sx = a[0]; hy = sy = a[1]; hs = a[2]; hf = i > 0 && pre > 0.3f ? b[3] : a[3]; stretch = 1 - 0.2f * Math.min(1, 0.8f * land + pre); tilt = -5 * pre - 9 * land; earUp = 26 * pre + 8 * land; pawUp = -10 * pre + 20 * land; return true;
-        }
-        float u = (t - t0) / d; hs = a[2] * Cut.pow(b[2] / a[2], u); sx = hx = Cut.mix(a[0], b[0], u); sy = Cut.mix(a[1], b[1], u); hy = sy - (i == 0 ? 330 : i == 4 ? 520 : 360) * hs * 4 * u * (1 - u); hf = i > 0 ? b[3] : 1;
-        stretch = 1 + 0.16f * Cut.sin(3.1416f * u); tilt = 10 - 34 * u - (i == 4 ? 70 * u : 0); earUp = 36 - 52 * u + (i == 4 ? 26 * Cut.sin(u * 9) : 0); pawUp = 66 - 34 * u + (i == 4 ? 30 * Cut.sin(u * 11) : 0); return true;
+    private float hx, hy, hs, stretch, tilt, earUp, pawUp;
+    /** 한 번 웅크렸다가 굴로 뛰어든다. 다 들어갔으면 false */
+    private boolean leap(float d) {
+        float pre = Cut.ss(0, LEAP * 0.8f, d), u = (d - LEAP) / AIR;
+        if (u >= 1) return false;
+        if (u < 0) { hx = 260; hy = 1786; hs = 1; stretch = 1 - 0.16f * pre; tilt = -5 * pre; earUp = 24 * pre; pawUp = -10 * pre; return true; }
+        hs = Cut.pow(0.05f, Cut.pow(u, 0.85f)); float w = (1 - hs) / 0.95f; hx = Cut.mix(260, GX, w); hy = Cut.mix(1786, GY + 20, w) - 250 * Cut.sin(3.1416f * Cut.pow(u, 0.8f)) * (1 - 0.6f * u);
+        stretch = 1 + 0.16f * Cut.sin(3.1416f * u); tilt = 12 - 60 * u; earUp = 30 - 50 * u; pawUp = 66 - 30 * u; return true;
     }
     private float pdx, pdy, pShade;
     private void limb(String n, String shadow, Cut.M p) { cut.shadow(shadow, 0, 0, p, pdx, pdy, 0.42f); cut.part(n, p, pShade); }
     private void limb(String n, Cut.M p) { limb(n, n, p); }
 
-    private void rabbitAndCup(float t, float z, float zf) {
+    private void rabbitAndCup(float t, float dive, float z, float zf) {
         cut.use(parts); float c = idle, b1 = Cut.sin(c * 2.1f), life = c % 7;   // life: 가만히 있을 때 가끔 귀와 앞발을 움직인다
         float cup = t > 1.15f ? Cut.back(1.15f, 1.5f, t, 2) : 0;
         if (cup > 0) {
@@ -308,14 +311,10 @@ class OpeningArt extends Group {
         }
         float rise = t > 1 ? Cut.back(1, 1.35f, t, 1.9f) : 0; if (rise <= 0) return;
         float fear = Math.max(Cut.ss(4.05f, 4.25f, t) * (1 - Cut.ss(5, 5.4f, t)), Cut.ss(0, 0.12f, poke) * (1 - Cut.ss(0.6f, 1, poke)));
-        boolean move = t > STEPS[0][0] - 0.2f; hx = sx = 260; hy = sy = 1786; hs = hf = stretch = 1; tilt = earUp = pawUp = 0;
-        if (move && !hop(t)) return;
-        if (t > STEPS[0][0] + 0.29f && t < STEPS[4][0] + 0.1f) {   // 땅에 지는 그림자
-            float w = Math.max(3, 125 * hs * (1 - 0.45f * Math.min(1, (sy - hy) / (330 * hs)))); Cut.Spr s = parts.get("~head");
-            cut.alpha(0.5f); cut.part(s, 0, 0, about(z).move(sx - w * 1.4f, sy - w * 0.28f).scale(2.8f * w / s.w, 0.56f * w / s.h), 1); cut.alpha(1);
-        }
-        pShade = 1 - 0.25f * Cut.ss(6.1f, 7.8f, t); pdx = 5 * hs; pdy = 11 * hs;
-        Cut.M r = about(z).move(hx, hy).scale(hf * hs, hs).turn(tilt, 0, -190).scale(1 / (float) Math.sqrt(stretch), stretch).move(-260, -1786).turn(0, 260, 1786, 1, Math.max(0.02f, rise) * (1 + 0.006f * b1 - 0.03f * fear));
+        boolean move = dive > 0; hx = 260; hy = 1786; hs = stretch = 1; tilt = earUp = pawUp = 0;
+        if (move && !leap(dive)) return;
+        pShade = 1 - 0.45f * Cut.ss(0.3f, 0.65f, dive); pdx = 5 * hs; pdy = 11 * hs;
+        Cut.M r = about(z).move(hx, hy).scale(hs, hs).turn(tilt, 0, -190).scale(1 / (float) Math.sqrt(stretch), stretch).move(-260, -1786).turn(0, 260, 1786, 1, Math.max(0.02f, rise) * (1 + 0.006f * b1 - 0.03f * fear));
         float look = 5 * Cut.ss(2.5f, 2.9f, t) * (1 - Cut.ss(4.05f, 4.25f, t)), head = move ? -tilt * 0.5f : 1.2f * b1 - 5 * Cut.bump(life, 1.8f, 0.6f) + look + 8 * fear;
         Cut.M hm = r.move(-6 * fear, -2 * b1 - 4 * fear).turn(head, 290, 1340);
         limb("tail", r.turn(5 * Cut.sin(c * 17) * (Cut.bump(life, 1.85f, 0.4f) + fear), 95, 1680));
@@ -337,62 +336,52 @@ class OpeningArt extends Group {
     }
 
     // ---------------------------------------------------------------- 낙하
-    private static final float HX = 522, HY = 1668;
-    private static float depth(float t) { return t < 0 ? 0.25f + 0.35f * t + 3.7f / 3.5f * (Cut.exp(3.5f * t) - 1) : 0.25f + t * 0.55f + 1 - Cut.exp(-3.5f * t) + (t < 2.4f ? 0.16f * t * t : 0.16f * 5.76f + 0.77f * (t - 2.4f)); }
-    private static float turns(float t) { float u = depth(t); return u - (float) Math.floor(u); }
-    /** 굴이 휘어 있어서 깊이마다 가운데가 다르다 */
-    private static float bendX(float t, float d) { float w = Math.min(1, d / 2.2f), v = t + d * 0.5f, k = Cut.ss(0, 0.5f, t), e = Cut.ss(0, 1.5f, t); return GX + (HX - GX) * e + k * w * (70 * Cut.sin(v * 1.5f) + 30 * Cut.sin(v * 2.7f)); }
-    private static float bendY(float t, float d) { float w = Math.min(1, d / 2.2f), v = t + d * 0.5f, k = Cut.ss(0, 0.5f, t), e = Cut.ss(0, 1.5f, t); return GY + 200 * e + k * w * 60 * Cut.sin(v * 1.15f + 1); }
+    /** 굴의 깊이는 벽 그림을 로그로 밀어 만든다 (로그 2.2 만큼이 깊이 1). 메뉴에서는 멈춰 있고, 뛰어들 때만 내려갔다가 다시 멈춘다 */
+    private static final float LOG = 0.7885f;
+    private static float sink(float dive) { return 1.9f * Cut.ss(0.1f, STILL, dive); }
+    private static float dim(float dive) { return 1 - 0.3f * Cut.ss(0.5f, STILL, dive); }
+    /** 이야기의 굴은 쉬지 않고 내려가며 조금씩 휜다. d = 화면에서 얼마나 안쪽인지 */
+    private static float bendX(float t, float d) { float v = t + d * 0.5f; return GX + Math.min(1, d / 2.2f) * (70 * Cut.sin(v * 1.5f) + 30 * Cut.sin(v * 2.7f)); }
+    private static float bendY(float t, float d) { float v = t + d * 0.5f; return GY + Math.min(1, d / 2.2f) * 60 * Cut.sin(v * 1.15f + 1); }
+    private float side;
+    private static final int ROUND = 40, DEEPS = 30;
+    private final float[] wall = new float[(ROUND + 1) * (DEEPS + 1) * 5];
+    /** 굴 벽: 가운데 (cx, cy), 배율 s, 반지름 max 까지. bend 가 0 이 아니면 그 시각만큼 휜다 */
+    private void tube(float cx, float cy, float s, float max, float depth, float bend, float light, float wave) {
+        float r0 = 5, step = (float) Math.log(max / s / r0) / DEEPS; cut.tube(cx, cy, wave);
+        for (int i = 0; i <= DEEPS; i++) {
+            float r = r0 * Cut.exp(step * i), d = Cut.clamp((float) Math.log(490 / r) / LOG / 2.2f) * 2.2f, x = bend == 0 ? cx : bendX(bend, d), y = bend == 0 ? cy : bendY(bend, d), v = ((float) Math.log(r) - LOG * depth) / 3.14159265f, l = light * (0.1f + 0.9f * Cut.clamp(r / 230)) * (i == 0 ? 0 : 1);
+            for (int k = 0; k <= ROUND; k++) { float a = 6.2831853f * k / ROUND, w = l * (1 + 0.1f * Cut.sin(a)); Cut.point(wall, i * (ROUND + 1) + k, x + s * r * Cut.cos(a), y + s * r * Cut.sin(a), Cut.color(w, w, w, 1), (float) k / ROUND, v); }
+        }
+        float in = s * r0 * 1.1f, x = bend == 0 ? cx : bendX(bend, 2.2f), y = bend == 0 ? cy : bendY(bend, 2.2f), c = Cut.color(0, 0, 0, 1);
+        cut.quad(hole, x - in, y - in, x + in, y - in, x + in, y + in, x - in, y + in, c, 0, 0, 1, 1);
+        cut.grid(hole, wall, ROUND, DEEPS);
+    }
     private static final float GRAY = 1;
     private static float wave(float t) { return t <= GRAY ? 0 : 1500 * Cut.pow((t - GRAY) / 1.05f, 1.5f); }
     /** 함께 떨어지는 물건: 그림, 나오는 때, 걸리는 시간, 각도, 가운데에서 떨어진 정도, 크기, 도는 빠르기 */
     private static final float[][] THINGS = { { 10, -0.95f, 1.5f, 0, 420, 210, 70 }, { 3, -0.75f, 1.6f, 180, 400, 430, 40 }, { 6, -0.5f, 1.5f, 20, 450, 260, 80 }, { 2, -0.45f, 1.7f, 175, 400, 640, 45 }, { 11, -0.25f, 1.5f, 0, 430, 180, 90 }, { 4, -0.15f, 1.7f, 15, 380, 680, 38 },
             { 0, 0, 2, -10, 350, 980, 16 }, { 10, 0.3f, 1.5f, 210, 420, 240, 70 }, { 3, 0.5f, 1.6f, 90, 430, 420, 45 }, { 11, 0.7f, 1.5f, 290, 450, 190, 80 }, { 1, 0.75f, 1.9f, 110, 370, 860, 26 }, { 6, 1.15f, 1.5f, 90, 470, 230, 75 }, { 2, 1.35f, 1.7f, 275, 400, 600, 40 }, { 10, 1.55f, 1.5f, 150, 450, 170, 90 }, { 4, 1.75f, 1.7f, 200, 390, 640, 38 }, { 3, 2, 1.6f, 60, 420, 460, 42 } };
-    private float bx0 = 0, by0 = 0, bx1 = Cut.W, by1 = Cut.H;
-    private final float[][] order = new float[THINGS.length + 1][2];
+    private final float[][] order = new float[THINGS.length][2];
 
-    /** 떨어지기 시작한 뒤 t 초의 굴. 화면에서는 (vx, vy) 만큼 옮기고 vs 배로 */
-    private void fall(float t, float vx, float vy, float vs) {
-        float u = depth(t), fr = turns(t), rot = 2.6f * Cut.sin(t * 1.9f), wr = wave(t); int n0 = (int) Math.floor(u);
-        for (int j = 2; j >= 0; j--) {
-            float s = 1.32f * Cut.pow(2.2f, fr - j), cx = bendX(t, Math.max(0, j - fr)), cy = bendY(t, Math.max(0, j - fr)), a = rot * (1 + 0.25f * j) * 0.017453293f, k = Cut.cos(a) / s, q = Cut.sin(a) / s, fx = ((n0 + j) & 1) != 0 ? -1 : 1;
-            cut.ring(vx, vy, vs, cx, cy, s, (n0 + j) * 1.9f, j < 2, bendX(t, 0.6f), bendY(t, 0.6f), wr);
-            for (int i = 0; i < 4; i++) {
-                float X = i == 1 || i == 2 ? bx1 : bx0, Y = i > 1 ? by1 : by0, x = (X - vx) / vs - cx, y = (Y - vy) / vs - cy;
-                Cut.point(mesh, i == 2 ? 3 : i == 3 ? 2 : i, X, Y, WHITE, ((k * x - q * y) * fx + HX) / Cut.W, (q * x + k * y + HY) / Cut.H);
-            }
-            cut.grid(hole, mesh, 1, 1);
-        }
+    /** 이야기의 굴: 함께 떨어지던 물건과 벽이 흑백으로 굳는다 */
+    private void fall(float t) {
+        tube(GX, GY, 1, 2600, 1.15f * (t + 2), t + 9, 1, wave(t));
         int n = 0;
         for (int i = 0; i < THINGS.length; i++) { float a = (t - THINGS[i][1]) / THINGS[i][2]; if (a > 0 && a <= 1.45f) { order[n][0] = Cut.exp(3.1f * (a - 1)); order[n++][1] = i; } }
-        if (t >= -0.44f && t < 2.6f) { order[n][0] = 0.42f * Cut.exp(-1.2f * t); order[n++][1] = -1; }
         Arrays.sort(order, 0, n, (x, y) -> Float.compare(x[0], y[0]));
-        cut.use(parts); Cut.M view = new Cut.M(vs, 0, vx, 0, vs, vy);
-        for (int i = 0; i < n; i++) if (order[i][1] < 0) tumble(t, view); else thing(t, (int) order[i][1], order[i][0], view);
+        cut.use(parts); for (int i = 0; i < n; i++) thing(t, (int) order[i][1], order[i][0]);
     }
-    private void thing(float t, int i, float r, Cut.M view) {
-        float[] p = THINGS[i]; float R = r * (p[5] * 0.5f + p[4]), a = (t - p[1]) / p[2], th = (190 * p[1] + p[3] + 50 * a - 20) * 0.017453293f, d = 2.2f * Math.max(0, 1 - r), x = bendX(t, d) + R * Cut.cos(th) * 0.8f, y = bendY(t, d) + R * Cut.sin(th) * 1.2f, m = p[5] * r * 0.75f;
-        if (x < -m || x > Cut.W + m || y < -m || y > Cut.H + m) return;
+    private void thing(float t, int i, float r) {
+        float[] p = THINGS[i]; float R = r * (p[5] * 0.5f + p[4]), a = (t - p[1]) / p[2], th = (190 * p[1] + p[3] + 50 * a - 20) * 0.017453293f, d = 2.2f * Math.max(0, 1 - r), x = bendX(t + 9, d) + R * Cut.cos(th) * 0.8f, y = bendY(t + 9, d) + R * Cut.sin(th) * 1.2f, m = p[5] * r * 0.75f;
+        if (x < -m - side || x > Cut.W + m + side || y < -m || y > Cut.H + m) return;
         // 흑백 물결이 닿은 때
         float hit = -1; for (float v = GRAY; v <= t; v += 1 / 24f) if (wave(v) >= Cut.exp(3.1f * ((v - p[1]) / p[2] - 1)) * (p[5] * 0.5f + p[4])) { hit = v; break; }
         String n = "o" + (int) p[0]; Cut.Spr s = parts.get(n); float k = p[5] * r / Math.max(s.w, s.h), turn = p[0] == 0 ? 14 - p[6] * Cut.step(t - p[1], 8) : -(p[6] * Cut.step(t - p[1] + i * 0.0375f, 8) + i * 47);
-        Cut.M at = view.move(x, y).turn(turn, 0, 0, k, k); pShade = 0.55f + 0.45f * Math.min(1, r * 3.2f);
-        cut.shadow(n, -s.w / 2, -s.h / 2, at, 8 * r * view.a, Math.min(50, 26 * r) * view.a, 0.45f);
+        Cut.M at = Cut.ONE.move(x, y).turn(turn, 0, 0, k, k); pShade = 0.55f + 0.45f * Math.min(1, r * 3.2f);
+        cut.shadow(n, -s.w / 2, -s.h / 2, at, 8 * r, Math.min(50, 26 * r), 0.45f);
         if (hit >= 0) cut.gray(1, (t - hit) / 0.36f, s); cut.part(s, -s.w / 2, -s.h / 2, at, pShade); if (hit >= 0) cut.gray(0, 0, null);
     }
-    /** 뛰어든 자리와 빠르기를 그대로 이어받아, 버둥거리며 머리부터 떨어지는 토끼 */
-    private void tumble(float t, Cut.M view) {
-        float v = t + 0.44f, K = 490 / 113f, h0 = 0.085f, a0 = -94, cx = bendX(Math.max(0, t), 1), cy = bendY(Math.max(0, t), 1);
-        Cut.M end = Cut.ONE.turn(a0, 0, -190); float px = K * (548 - GX + h0 * end.px(0, -286)), py = K * (1150 - GY + h0 * end.py(0, -286)), vx = K * -8 / 0.5f, vy = K * (-140 + 4 * 520 * h0) / 0.5f, f = 0.2f * (1 - Cut.exp(-v / 0.2f));
-        float s = v < 0.95f ? Cut.mix(h0 * K, 0.56f, Cut.ss(0, 0.95f, v)) : 0.56f * Cut.exp(-1.25f * (v - 0.95f)), k = s / 0.56f, w = Cut.ss(0, 1, v);
-        float ox = cx + 13 + 230 * k * Cut.sin(Math.min(v, 0.95f) * 1.5f + Math.max(0, v - 0.95f) * 1.9f), oy = cy - 65 - 130 * k * Cut.ss(0, 0.9f, v) * Cut.cos(Math.max(0, v - 0.7f) * 1.7f);
-        float x = Cut.mix(cx + px + vx * f, ox, w), y = Cut.mix(cy + py + vy * f, oy, w), turn = a0 - 254 * (1 - Cut.pow(1 - Math.min(v, 1.9f) / 1.9f, 1.56f)) + 10 * Cut.sin(Math.max(0, v - 1.5f) * 3), p = v * 13, on = Cut.ss(0, 0.12f, v), st = 1 + 0.1f * Cut.sin(p * 0.5f) * on;
-        Cut.M r = view.move(x, y).turn(turn, 0, 0, s, s).scale(1 / (float) Math.sqrt(st), st).move(-260, -1500), hm = r.turn((-8 + 13 * Cut.sin(p * 0.5f - 0.8f)) * on + 47 * (1 - on), 290, 1340);
-        pdx = 8 * s * view.a; pdy = 20 * s * view.a; pShade = 0.75f + 0.2f * Cut.ss(0, 0.7f, v);
-        limb("tail", r.turn(22 * Cut.sin(p * 1.5f), 95, 1680)); limb("paw2", r.turn(38 + 46 * Cut.sin(p), 335, 1420)); limb("body", r); limb("paw1", r.turn(42 - 50 * Cut.sin(p + 0.5f), 270, 1430));
-        limb("ear1", hm.turn(-14 + 30 * Cut.sin(p * 0.5f - 1.7f), 225, 1215)); limb("ear2", hm.turn(-6 + 34 * Cut.sin(p * 0.5f - 2.2f), 215, 1250)); limb("head", hm); limb("bow", r.turn(-4 + 20 * Cut.sin(p - 1), 328, 1385));
-    }
-
     /** 뒤에 버튼이 있어도 그림 어디든 누를 수 있게 */
     @Override public Actor hit(float x, float y, boolean touchable) { Actor a = super.hit(x, y, touchable); return a != null ? a : x >= 0 && y >= 0 && x < getWidth() && y < getHeight() ? this : null; }
     /** 문 화면의 안내가 숨 쉬듯 밝아지게 */

@@ -91,7 +91,7 @@ GitHub Actions의 "게임 테스트"가 `master`가 바뀔 때마다 길 고르�
 | `plain_hill`, `plain_wetland`, `plain_grass`, `plain_forest` | 333x384 | 평범해진 땅 (3회차). 위 네 장을 연필 그림으로 바꾼 것, 땅 그림을 바꾸면 `tools/art/pencil.py`를 다시 돌림 |
 | `land_reality_1`, `land_reality_2` | 333x384 | 현실화되는 땅 위에 덧그리는 찢어진 모서리 (투명 바탕, `tools/art/tear.py`로 맞춤) |
 | `title_name`, `title_bush1` | 가로 720, 1086 | 끈에 매달린 제목, 수호자 초상 앞의 덤불 띠 |
-| `open_door`, `open_wood`, `open_hole`, `open_garden` | 1026x2280 (굴은 1024x2048), JPG | 처음 화면의 문, 토끼굴 숲, 굴 속, 정원 (불투명). `open_wood3`는 숲 가운데를 3배로 키운 것 |
+| `open_door`, `open_wood`, `open_hole`, `open_garden` | 1026x2280 JPG | 처음 화면의 문, 토끼굴 숲, 정원 (불투명). `open_hole`은 2048x1024로, 가로가 한 바퀴, 세로가 깊이이고 네 변이 이어지는 굴 벽. `open_wood3`는 숲 가운데를 3배로 키운 것 |
 | `open_m1~3`, `open_s1~3`, `open_door_m` | 색 하나가 한 겹 | 숲과 문을 겹으로 오리는 모양, 그 그림자 |
 | `open_parts`, `open_soldier` | 색 JPG + 모양 `_a` PNG + 자리 TXT | 토끼·찻잔·웃는 입·떨어지는 물건, 카드 병정의 조각. 움직임은 `OpeningArt.java`, `OpeningSoldier.java` |
 | `guardian_<수호자 id>` | 640x640, 배경 투명 | 새 게임에서 고른 수호자의 초상. 고르는 칸의 얼굴도 여기서 오린다 (`tools/art/guardian.py`) |
