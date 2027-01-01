@@ -1,8 +1,9 @@
 package island.gdx;
 
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
@@ -27,7 +28,9 @@ class OpeningArt extends Group {
     /** 들어가기(초): 토끼가 굽은 길을 따라 오른쪽, 왼쪽, 오른쪽으로 세 번 뛰고 굴로 뛰어든다. 뛸 때마다 한 걸음 다가가고, 지나온 숲이 접힌다. 뛰는 때와 걸리는 시간, 그때까지 커진 배율의 로그 */
     private static final float[] HOP = { 0.05f, 0.52f, 0.95f, 1.38f }, AIR = { 0.38f, 0.35f, 0.35f, 0.52f }, NEAR = { 0, 0.45f, 0.95f, 1.5f, 2.8f };
     /** 굴이 화면을 채우는 때, 바닥의 책이 보이기 시작하는 때, 책에 내려앉는 때, 바로 게임으로 갈 때 어두워지기 시작하는 때 */
-    private static final float FULL = 2.05f, BOOK = 4.15f, LAND = 4.7f, SHORT = 1.7f;
+    private static final float FULL = 2.05f, BOOK = 2.85f, LAND = 4.5f, SHORT = 1.7f;
+    /** 토끼가 뛰기 전에 웃는 입이 연기처럼 사라지는 시간 (이동안 m 은 0 보다 작다) */
+    private static final float VANISH = 0.65f;
     /** 이야기: 굴 장면의 길이, 병정 장면의 길이 */
     private static final float FALLING = 5.2f, SOLDIER = OpeningSoldier.LENGTH + 1.9f;
     private static final float GX = 545, GY = 1165;
@@ -72,7 +75,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
         dropDoor(); if (soldier != null) { soldier.dispose(); soldier = null; }
     }
     private void dropDoor() { if (door != null) { door.dispose(); doorMask.dispose(); door = null; } }
-    void dispose() { unload(); cut.dispose(); }
+    void dispose() { unload(); cut.dispose(); for (Texture t : figures.values()) t.dispose(); }
 
     // ---------------------------------------------------------------- 흐름
     boolean atDoor() { return mode == Mode.DOOR; }
@@ -91,7 +94,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
     void dive(Runnable r) { then = r; toGame = false; if (mode == Mode.DEEP) { done(); return; } jump(); }
     /** 게임으로 들어간다: 숲에서는 굴로 뛰어들고, 굴 속에서는 바로. fresh = 새 판. 새 게임으로 수호자를 골라 시작하는 첫 판이면 이야기를 먼저 보여 준다 (메뉴의 배우기는 이야기 없이) */
     void enter(boolean fresh, Runnable r) { then = r; toGame = true; this.fresh = fresh && mode == Mode.DEEP && !LocalStore.exists(SEEN); if (mode == Mode.FOREST) jump(); else fade = 0; }
-    private void jump() { go(Mode.DIVE); dropDoor(); tear = TORN; t = Math.max(t, WAIT); if (grin < 5) grin = 5; }
+    private void jump() { go(Mode.DIVE); dropDoor(); tear = TORN; t = Math.max(t, WAIT); if (grin > 2.45f) m = -VANISH; }
 
     /** 이번에 이야기를 보여 줬는지: 첫 지역 안내에서 같은 장면 글을 뺀다 */
     static boolean told;
@@ -124,7 +127,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
             else if (grin > 3 && Math.abs(x - 525) < 280 && y > 400 && y < 680) grin = 2.1f;   // 웃음을 누르면 사라졌다가 다시 번진다
             return true;
         }
-        if (mode == Mode.DIVE) { if (!toGame) m = Math.max(m, BOOK + 0.2f); return true; }
+        if (mode == Mode.DIVE) { if (!toGame) m = Math.max(m, LAND - 0.4f); return true; }
         if (story() && m > 0.3f) { if (fade < 0) fade = 0; return true; }   // 이야기는 한 장면씩 건너뛴다
         return false;
     }
@@ -178,15 +181,14 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
         cut.begin(b, x, oy(), s);
         if (mode == Mode.SOLDIER) soldier.draw(m);
         else {
-            if (mode != Mode.DOOR) { if (mode == Mode.FOREST || mode == Mode.DIVE && m < FULL) forest(Math.max(0, t), mode == Mode.DIVE ? m : 0);
-                else { side = x / s; if (mode == Mode.FALL) fall(m - 1.6f); else if (m < LAND) fall(m - FULL); } }
+            if (mode != Mode.DOOR) { if (mode == Mode.FOREST || mode == Mode.DIVE && m < FULL) forest(Math.max(0, t), mode == Mode.DIVE ? Math.max(0, m) : 0);
+                else { side = x / s; if (mode == Mode.FALL) fall(m - 1.6f); else if (mode == Mode.DIVE) fall(m - FULL); else page(m); } }
             if (door != null && tear < TORN) doors(tear);
         }
         cut.end();
         if (mode == Mode.DOOR || mode == Mode.FOREST && tear >= 0 && tear < 0.35f) {
             float nw = 464, nh = nw * name.getRegionHeight() / name.getRegionWidth(); b.setColor(1, 1, 1, 1 - Cut.ss(0, 0.3f, tear)); b.draw(name, (w - nw) / 2, h - nh + Math.min(96, 1296 - h), nw, nh);
         }
-        if (mode == Mode.DEEP || mode == Mode.DIVE && m >= BOOK) book(b, mode == Mode.DEEP && m < LAND ? LAND + 1 : m);
         if (mode != Mode.SOLDIER) if (mode != Mode.DOOR && mode != Mode.FOREST) x *= 1 - Cut.ss(FULL - 0.3f, FULL + 0.3f, mode == Mode.FALL ? 9 : m); // 굴 속은 넓은 화면도 다 채운다
         if (x > 0) { b.setColor(Theme.BG); b.draw(theme.whiteRegion(), 0, 0, x, h); b.draw(theme.whiteRegion(), w - x, 0, x, h); }
         if (story()) shade(b, 1 - Cut.ss(0, 0.3f, m));
@@ -277,7 +279,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
     }
     /** 맨 안쪽 겹에 난 구멍으로 보이는 굴. 구멍 둘레만 그리고, 나머지는 뒤이어 그리는 숲이 가린다 */
     private void mouth(float z, float dive, Cut.M p) {
-        float r = 100 * z; tube(GX, GY, Math.min(1, r * 1.13f / 490), 152 * z, sink(dive), 0, 1, 0); if (r * 1.13f >= 490) things(dive - FULL, false);
+        float r = 100 * z; tube(GX, GY, Math.min(1, r * 1.13f / 490), 152 * z, sink(dive), 0, 1, 0); if (r * 1.13f >= 490) things(dive - FULL);
         float v = 0.75f * (1 - Cut.ss(600, 1500, r)), dy = r * 0.1f; if (v <= 0) return;   // 구멍 가장자리가 안쪽에 드리우는 그늘
         cut.layer(blur[2], 0, 2, 0.75f, true, true, 1, 1, 0, 0);
         cut.quad(wood, p.px(405, 1040), p.py(405, 1040), p.px(685, 1040), p.py(685, 1040), p.px(685, 1275), p.py(685, 1275), p.px(405, 1275), p.py(405, 1275), dark(v), 405 / Cut.W, (1040 - dy / z) / Cut.H, 685 / Cut.W, (1275 - dy / z) / Cut.H);
@@ -287,28 +289,32 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
     private static final float TW = 972;
     /** 가는 미소로 나타나 천천히 번지다가 입꼬리가 찢어진다. 이 줄마다 위아래 이와 입속을 따로 늘린다 */
     private void smile(float zoom) {
-        float t = grin; if (t < 2.45f) return;
+        float t = grin, gone = mode == Mode.DIVE ? Cut.clamp((m + VANISH) / (VANISH + 0.1f)) : 0; if (t < 2.45f || gone >= 1) return;
         int n = teeth.length / 4; Cut.Spr sp = parts.get("_teeth");
         float g = Cut.clamp((t - 3.15f) / 2.1f); g = g * g * (3 - 2 * g) * 0.9f + 0.1f * Cut.clamp((t - 5.2f) / 1.6f);
         float open = Cut.pow(Cut.clamp((g - 0.22f) / 0.78f), 1.15f) * 1.18f, thick = 0.3f + 0.7f * Cut.ss(0, 0.45f, g), wide = 250 + 250 * g, curve = 0.5f + 0.95f * Cut.pow(g, 1.2f), s = wide / TW, low = 0, on = Cut.ss(2.45f, 2.95f, t), a = Cut.ss(2.45f, 2.85f, t);
         for (int i = 0; i < n; i++) low = Math.max(low, teeth[i]);
         float z = Cut.pow(zoom, 1.1f); Cut.M p = about(z).move(525, 548 + 3 * Cut.sin(idle * 1.6f) - 8 * g).turn(1.6f * Cut.sin(idle * 1.1f) - 2.5f * g, 0, 0);
         cut.use(parts);
-        for (int i = 0; i < n; i++) {
-            float x = Math.min(i * 18, TW - 1), u = Math.abs(x / TW - 0.5f) * 2, out = Math.max(0, u - 0.55f), y = (teeth[i] - low) * s * curve - 34 * g * out * out / 0.2f, px = (x / TW - 0.5f) * wide;
-            float c = Cut.color(1, 1, 1, a * Cut.clamp((on * 1.5f - u) / 0.5f)), tu = Cut.mix(sp.u, sp.u2, x / TW);
-            for (int k = 0; k < 4; k++) {
-                if (k > 0) y += (teeth[k * n + i] - teeth[(k - 1) * n + i]) * s * (k == 2 ? open : thick);
-                Cut.point(mesh, k * n + i, p.px(px, y), p.py(px, y), c, tu, Cut.mix(sp.v, sp.v2, teeth[k * n + i] / 370));
+        // 사라질 때는 어긋난 그림 여러 장이 입꼬리부터 흩어져 올라간다
+        for (int copy = 0; copy < (gone > 0 ? 5 : 1); copy++) {
+            for (int i = 0; i < n; i++) {
+                float x = Math.min(i * 18, TW - 1), u = Math.abs(x / TW - 0.5f) * 2, out = Math.max(0, u - 0.55f), y = (teeth[i] - low) * s * curve - 34 * g * out * out / 0.2f, px = (x / TW - 0.5f) * wide, f = Cut.clamp(gone * 1.7f - 0.7f * (1 - u)), f2 = f * f;
+                float c = Cut.color(1, 1, 1, a * Cut.clamp((on * 1.5f - u) / 0.5f) * (gone > 0 ? 0.4f * Cut.pow(1 - f, 1.5f) : 1)), tu = Cut.mix(sp.u, sp.u2, x / TW);
+                for (int k = 0; k <= 12; k++) {
+                    int band = Math.min(2, k / 4); float w = (k - band * 4) / 4f, from = teeth[band * n + i], tall = (teeth[(band + 1) * n + i] - from), Y = y + (band > 0 ? (teeth[n + i] - teeth[i]) * s * thick : 0) + (band > 1 ? (teeth[2 * n + i] - teeth[n + i]) * s * open : 0) + tall * s * (band == 1 ? open : thick) * w, X = px;
+                    if (f > 0) { X += 60 * f * Cut.sin(Y * 0.021f + i * 0.12f + copy * 1.9f + gone * 4); Y += f * 26 * Cut.sin(i * 0.33f + copy * 2.3f + gone * 3) - f2 * (70 + 34 * copy); }
+                    Cut.point(mesh, k * n + i, p.px(X, Y), p.py(X, Y), c, tu, Cut.mix(sp.v, sp.v2, (from + tall * w) / 370));
+                }
             }
+            cut.grid(parts.color, mesh, n - 1, 12);
         }
-        cut.grid(parts.color, mesh, n - 1, 3);
     }
 
     // ---------------------------------------------------------------- 토끼와 찻잔
     private float hx, hy, hs, stretch, tilt, earUp, pawUp;
     /** 토끼가 딛는 자리 (x, y, 크기, 그쪽으로 뛸 때 보는 쪽): 처음 자리, 길이 굽는 세 곳, 굴 속 */
-    private static final float[][] STEPS = { { 260, 1786, 1, 1 }, { 640, 1440, 0.43f, 1 }, { 478, 1338, 0.235f, -1 }, { 578, 1284, 0.125f, 1 }, { GX, GY + 6, 0.01f, 1 } };
+    private static final float[][] STEPS = { { 260, 1786, 1, 1 }, { 640, 1440, 0.43f, 1 }, { 478, 1338, 0.235f, -1 }, { 578, 1284, 0.125f, 1 }, { GX, GY, 0.01f, 1 } };
     /** 굴로 몸을 날리는 때. 여기부터는 숲이 아니라 화면을 기준으로 떨어진다 (tumble) */
     private static final float JUMP = HOP[3] + 0.06f;
     private float face;
@@ -383,50 +389,85 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
     }
     private static final float GRAY = 1;
     private static float wave(float t) { return t <= GRAY ? 0 : 1500 * Cut.pow((t - GRAY) / 1.05f, 1.5f); }
-    /** 함께 떨어지는 물건: 그림, 나오는 때, 걸리는 시간, 각도, 가운데에서 떨어진 정도, 크기, 도는 빠르기 */
-    private static final float[][] THINGS = { { 10, -0.95f, 1.5f, 0, 420, 210, 70 }, { 3, -0.75f, 1.6f, 180, 400, 430, 40 }, { 6, -0.5f, 1.5f, 20, 450, 260, 80 }, { 2, -0.45f, 1.7f, 175, 400, 640, 45 }, { 11, -0.25f, 1.5f, 0, 430, 180, 90 }, { 4, -0.15f, 1.7f, 15, 380, 680, 38 },
-            { 0, 0, 2, -10, 350, 980, 16 }, { 10, 0.3f, 1.5f, 210, 420, 240, 70 }, { 3, 0.5f, 1.6f, 90, 430, 420, 45 }, { 11, 0.7f, 1.5f, 290, 450, 190, 80 }, { 1, 0.75f, 1.9f, 110, 370, 860, 26 }, { 6, 1.15f, 1.5f, 90, 470, 230, 75 }, { 2, 1.35f, 1.7f, 275, 400, 600, 40 }, { 10, 1.55f, 1.5f, 150, 450, 170, 90 }, { 4, 1.75f, 1.7f, 200, 390, 640, 38 }, { 3, 2, 1.6f, 60, 420, 460, 42 } };
-    private final float[][] order = new float[THINGS.length + 1][2];
-
+    /** 물건이 나와서 눈앞까지 오는 시간. 빠르기가 모두 같아서 물건끼리 앞지르지 않는다 */
+    private static final float PASS = 1.6f;
+    /** 함께 떨어지는 물건: 그림, 나오는 때, 각도, 가운데에서 떨어진 정도, 크기, 도는 빠르기. 나오는 차례대로 적는다. 서로, 그리고 토끼와 겹치지 않는 각도를 골랐다 (이야기 / 토끼를 따라 들어갈 때) */
+    private static final float[][] THINGS = { { 10, -0.95f, 88, 380, 210, 70 }, { 3, -0.78f, 200, 380, 400, 40 }, { 6, -0.60f, 264, 380, 260, 80 }, { 2, -0.42f, 24, 380, 560, 45 }, { 11, -0.24f, 88, 380, 180, 90 }, { 4, -0.08f, 200, 380, 600, 38 }, { 0, 0.14f, 24, 380, 760, 16 }, { 10, 0.36f, 200, 380, 240, 70 }, { 3, 0.54f, 88, 380, 400, 45 }, { 11, 0.72f, 88, 380, 190, 80 }, { 1, 0.90f, 200, 380, 720, 26 }, { 6, 1.10f, 88, 380, 230, 75 }, { 2, 1.28f, 24, 380, 560, 40 }, { 10, 1.46f, 88, 380, 170, 90 }, { 4, 1.64f, 200, 380, 600, 38 }, { 3, 1.84f, 24, 380, 440, 42 } };
+    private static final float[][] DROPS = { { 10, -0.80f, 32, 380, 210, 70 }, { 3, -0.68f, 88, 520, 380, 40 }, { 6, -0.55f, 24, 380, 250, 80 }, { 2, -0.42f, 80, 380, 520, 45 }, { 11, -0.30f, 88, 380, 180, 90 }, { 4, -0.16f, 184, 450, 560, 38 }, { 0, 0.00f, 40, 380, 640, 16 }, { 1, 0.16f, 112, 380, 640, 26 } };
     /** 떨어지는 굴. 이야기에서는 물건과 벽이 흑백으로 굳고, 토끼를 따라 들어갈 때는 토끼가 함께 떨어진다 */
     private void fall(float t) {
         boolean tale = mode == Mode.FALL; curve = tale ? 1 : Cut.ss(0, 0.8f, t);
-        tube(GX, GY, 1, 2600, tale ? 1.15f * (t + 2) : sink(t + FULL), t + 9, 1, tale ? wave(t) : 0); things(t, !tale);
+        tube(GX, GY, 1, 2600, tale ? 1.15f * (t + 2) : sink(t + FULL), t + 9, 1, tale ? wave(t) : 0); float m = t + FULL;
+        if (!tale && m > BOOK) { night(Cut.ss(BOOK, LAND - 0.3f, m)); place(m); book(1); }
+        things(t); if (!tale) { cut.use(parts); tumble(m - JUMP); }
     }
-    private void things(float t, boolean rabbit) {
-        int n = 0;
-        for (int i = 0; i < THINGS.length; i++) { float a = (t - THINGS[i][1]) / THINGS[i][2]; if (a > 0 && a <= 1.45f && (mode == Mode.FALL || THINGS[i][1] < 1.2f)) { order[n][0] = Cut.exp(3.1f * (a - 1)); order[n++][1] = i; } }
-        if (rabbit) { order[n][0] = 0.42f * Cut.exp(-1.2f * t); order[n++][1] = -1; }
-        Arrays.sort(order, 0, n, (x, y) -> Float.compare(x[0], y[0]));
-        cut.use(parts); for (int i = 0; i < n; i++) if (order[i][1] < 0) tumble(t + FULL - JUMP); else thing(t, (int) order[i][1], order[i][0]);
+    private void things(float t) {
+        float[][] list = mode == Mode.FALL ? THINGS : DROPS; cut.use(parts);
+        for (int i = list.length - 1; i >= 0; i--) { float a = (t - list[i][1]) / PASS; if (a > 0 && a <= 1.45f) thing(t, i, list[i], Cut.exp(3.1f * (a - 1))); }
     }
-    /** 길에서 굴로 몸을 날린 토끼가 버둥거리며 머리부터 떨어지다가, 먼저 바닥으로 멀어진다 */
+    /** 길에서 굴로 몸을 날린 토끼가 버둥거리며 떨어지다가, 다가오는 책의 토끼 자리에 바로 서서 내려앉는다 */
     private void tumble(float v) {
-        float far = Math.max(0, v - 1.3f), s = Cut.mix(Cut.mix(0.56f, 0.42f, Cut.ss(0, 0.45f, v)), 0.58f, Cut.ss(0.4f, 1.2f, v)) * Cut.exp(-1.5f * far), k = Math.min(1, s / 0.56f), u = Cut.clamp(v / 0.6f), on = Cut.ss(0.05f, 0.25f, v), p = v * 13;
-        float cx = bendX(v - FULL + JUMP + 9, 1), cy = bendY(v - FULL + JUMP + 9, 1), ox = cx + 230 * k * Cut.sin(v * 1.9f - 0.6f), oy = cy - 65 - 130 * k * Cut.cos(Math.max(0, v - 0.7f) * 1.7f);
-        float x = Cut.mix(693, ox, Cut.ss(0, 0.9f, v)), y = Cut.mix(1538, oy, u * (2 - u)), q = Cut.clamp((v - 0.1f) / 2), turn = 14 * Cut.bump(v, 0.12f, 0.25f) - 348 * (1 - Cut.pow(1 - q, 1.6f)) + 10 * Cut.sin(Math.max(0, v - 1.6f) * 3), st = 1 + 0.12f * (1 - on) * Cut.clamp(v / 0.05f) + 0.1f * Cut.sin(p * 0.5f) * on;
-        Cut.M r = Cut.ONE.move(x, y).turn(turn, 0, 0, s, s).scale(1 / (float) Math.sqrt(st), st).move(-260, -1500), hm = r.turn((-8 + 13 * Cut.sin(p * 0.5f - 0.8f)) * on, 290, 1340);
-        pdx = 8 * s; pdy = 20 * s; pShade = 1 - 0.35f * Cut.clamp(far / 1.2f);
+        float end = LAND - JUMP, m = v + JUMP, w = Cut.ss(BOOK - JUMP + 0.2f, end - 0.1f, v), drop = Cut.clamp((v - end + 0.5f) / 0.5f), on = Cut.ss(0.05f, 0.25f, v) * (1 - Cut.ss(end - 0.45f, end - 0.05f, v)), p = v * 13;
+        float s = Cut.mix(Cut.mix(Cut.mix(0.56f, 0.42f, Cut.ss(0, 0.45f, v)), 0.5f, Cut.ss(0.4f, 1.2f, v)), SIT * bw, w), u = Cut.clamp(v / 0.6f), t = m - FULL + 9;
+        float ox = bendX(t, 1) + 120 * Cut.sin(v * 1.9f - 0.6f), oy = bendY(t, 1) - 65 - 70 * Cut.cos(Math.max(0, v - 0.7f) * 1.7f), x = Cut.mix(693, ox, Cut.ss(0, 0.9f, v)), y = Cut.mix(1538, oy, u * (2 - u));
+        if (w > 0) { x = Cut.mix(x, bx + (900 / 1024f - 0.5f) * bw * bk, w); y = Cut.mix(y, by + (672 / 754f - 0.5f) * bh * bk - 286 * s - 300 * (1 - drop * drop), w); }   // 마지막에는 위에서 툭 떨어진다
+        float q = Cut.clamp((v - 0.1f) / (end - 0.15f)), turn = 14 * Cut.bump(v, 0.12f, 0.25f) - 360 * (1 - Cut.pow(1 - q, 1.7f)), hit = Cut.bump(v, end + 0.05f, 0.14f), st = 1 + 0.12f * (1 - Cut.ss(0.05f, 0.25f, v)) * Cut.clamp(v / 0.05f) + 0.1f * Cut.sin(p * 0.5f) * on - 0.16f * hit;
+        float side = 1 - 2 * Cut.ss(2.2f, 2.42f, v); if (Math.abs(side) < 0.12f) side = side < 0 ? -0.12f : 0.12f;
+        Cut.M r = Cut.ONE.move(x, y).turn(turn, 0, 0, s, s).move(0, 286).scale(side / (float) Math.sqrt(st), st).move(-260, -1786), hm = r.turn((-8 + 13 * Cut.sin(p * 0.5f - 0.8f)) * on, 290, 1340);
+        pdx = 8 * s; pdy = 20 * s; pShade = 1 - 0.3f * w; cut.alpha(1 - Cut.ss(end + 0.1f, end + 0.3f, v));
         limb("tail", r.turn(22 * Cut.sin(p * 1.5f) * on, 95, 1680)); limb("paw2", r.turn((38 + 46 * Cut.sin(p)) * on, 335, 1420)); limb("body", r); limb("paw1", r.turn((42 - 50 * Cut.sin(p + 0.5f)) * on, 270, 1430));
-        limb("ear1", hm.turn((-14 + 30 * Cut.sin(p * 0.5f - 1.7f)) * on, 225, 1215)); limb("ear2", hm.turn((-6 + 34 * Cut.sin(p * 0.5f - 2.2f)) * on, 215, 1250)); limb("head", hm); limb("bow", r.turn((-4 + 20 * Cut.sin(p - 1)) * on, 328, 1385));
+        limb("ear1", hm.turn((-14 + 30 * Cut.sin(p * 0.5f - 1.7f)) * on, 225, 1215)); limb("ear2", hm.turn((-6 + 34 * Cut.sin(p * 0.5f - 2.2f)) * on, 215, 1250)); limb("head", hm); limb("bow", r.turn((-4 + 20 * Cut.sin(p - 1)) * on, 328, 1385)); cut.alpha(1);
     }
-    /** 굴 바닥: 게임에서 땅을 올려놓는 그 책이 다가와 화면 아래에 놓인다. 수호자를 고르는 동안에는 움직이지 않는다 */
-    private void book(Batch b, float m) {
-        float u = Cut.clamp((m - BOOK) / (LAND - BOOK)), w = getWidth(), h = getHeight(); TextureRegion r = theme.image("map_book");
-        Color c = Theme.SEA; b.setColor(c.r, c.g, c.b, Cut.ss(0.35f, 0.95f, u)); b.draw(theme.whiteRegion(), 0, 0, w, h); b.setColor(Color.WHITE); if (r == null) return;
-        float full = bookWidth(w, h), tall = full * r.getRegionHeight() / r.getRegionWidth() * 1.08f, k = Cut.exp(3.4f * (u - 1)) * (1 + 0.03f * Cut.bump(m, LAND + 0.08f, 0.16f)), at = Cut.pow(u, 2.2f);
-        float x = Cut.mix(ox() + GX * scale(), w / 2, at), y = Cut.mix(oy() - GY * scale(), FLOOR + tall / 2, at); c = MapView.BOOK;
-        b.setColor(c.r, c.g, c.b, Cut.ss(0, 0.2f, u)); b.draw(r, x - full * k / 2, y - tall * k / 2, full * k, tall * k); b.setColor(Color.WHITE);
+    /** 내려앉은 토끼의 크기: 책 그림에 그려진 토끼에 맞춘다 (책 너비에 대한 비율) */
+    private static final float SIT = 0.00026f;
+    /** 책의 배율, 가운데, 다 왔을 때의 너비와 높이 (그림 좌표) */
+    private float bk, bx, by, bw, bh;
+    /** 굴 바닥: 게임에서 땅을 올려놓는 그 책이 멀리서 보이기 시작해, 떨어지는 만큼 다가와 화면 아래에 놓인다. 수호자를 고르는 동안에는 움직이지 않는다 */
+    private void place(float m) {
+        TextureRegion r = theme.image("map_book"); float u = Cut.clamp((m - BOOK) / (LAND - BOOK)), first = Cut.exp(-3.3f), at, s = scale();
+        bw = bookWidth(getWidth(), getHeight()) / s; bh = bw * r.getRegionHeight() / r.getRegionWidth() * 1.08f;
+        bk = Cut.exp(3.3f * (u * (1.5f - 0.5f * u) - 1)); at = (bk - first) / (1 - first);
+        bx = Cut.mix(bendX(m - FULL + 9, 2.2f), (getWidth() / 2 - ox()) / s, at); by = Cut.mix(bendY(m - FULL + 9, 2.2f), (oy() - FLOOR) / s - bh / 2, at); bk *= 1 - 0.015f * Cut.bump(m, LAND + 0.06f, 0.14f);
     }
+    /** empty = 토끼가 아직 앉지 않은 정도 (그려진 토끼를 덤불로 덮는다) */
+    private void book(float empty) {
+        Color c = MapView.BOOK; cut.plain(); float x = bx - bw * bk / 2, y = by - bh * bk / 2, k = bw * bk / 1024, h = bh * bk / 754, on = Cut.ss(0.037f, 0.06f, bk);
+        plate(theme.image("map_book"), x, y, bw * bk, bh * bk, Cut.color(c.r, c.g, c.b, on)); if (empty > 0) plate(theme.image("open_book_bush"), x + 800 * k, y + 490 * h, 190 * k, 210 * h, Cut.color(c.r, c.g, c.b, on * empty));
+    }
+    private void plate(TextureRegion r, float x, float y, float w, float h, float c) { cut.quad(r.getTexture(), x, y, x + w, y, x + w, y + h, x, y + h, c, r.getU(), r.getV(), r.getU2(), r.getV2()); }
+    private void night(float a) { Color c = Theme.SEA; cut.plain(); plate(theme.whiteRegion(), -side, 0, Cut.W + 2 * side, Cut.H, Cut.color(c.r, c.g, c.b, a)); }
+    /** 수호자를 고르는 화면의 배경: 책뿐이다. 막 내려왔으면 토끼가 자리에 앉는다 */
+    private void page(float m) {
+        boolean now = m >= LAND && m < LAND + 0.3f; night(1); place(now ? m : LAND + 1); book(now ? 1 - Cut.ss(LAND + 0.1f, LAND + 0.3f, m) : 0); if (now) { cut.use(parts); tumble(m - JUMP); }
+    }
+    // ---------------------------------------------------------------- 수호자: 숲처럼 겹겹이 일어선다
+    private final Map<String, Texture> figures = new HashMap<>();
+    /** 겹의 모양은 guardian_<id>_m.png (빨강, 초록, 파랑, 나머지 = 뒤에서부터). (x, y) 는 왼쪽 아래, t = 펴지기 시작한 뒤, 접을 때는 음수 */
+    void figure(Batch b, String id, float x, float y, float size, float t) {
+        TextureRegion r = theme.image("guardian_" + id); if (r == null) return;
+        Texture m = figures.get(id); if (m == null) figures.put(id, m = Cut.texture("guardian_" + id + "_m.png", false));
+        cut.begin(b, x, y + size, size / 640);
+        for (int n = 0; n < 4; n++) {
+            float h = t < 0 ? 1 - Cut.pow(Cut.clamp(-t / FOLD), 2) : up(t, 0.14f * n); if (h <= 0.01f) continue;
+            float lit = Math.min(1, 0.5f + 0.5f * h), top = 632 - 632 * h, low = 632 + 8 * h;
+            for (int k = 0; k < 2; k++) {
+                cut.layer(m, n, k == 0 ? 1.5f : 4, n == 3 ? 0.72f : 0.28f, n == 3, k == 0, 1, 1, 0, 0); float d = k == 0 ? 9 : 0;
+                cut.quad(r.getTexture(), d * 0.6f, top + d, 640 + d * 0.6f, top + d, 640 + d * 0.6f, low + d, d * 0.6f, low + d, k == 0 ? dark(0.4f) : Cut.color(lit, lit, lit, 1), 0, 0, 1, 1);
+            }
+        }
+        cut.end();
+    }
+    /** 먼저 서 있던 수호자가 접히는 시간 */
+    static final float FOLD = 0.16f;
     /** 고르기 화면에서 책이 놓이는 높이(수호자 카드 바로 위)와 너비 */
     static final float FLOOR = 262;
     static float bookWidth(float w, float h) { return Math.min(w * 1.02f, (h - FLOOR) * 0.72f); }
-    private void thing(float t, int i, float r) {
-        float[] p = THINGS[i]; float R = r * (p[5] * 0.5f + p[4]), a = (t - p[1]) / p[2], th = (190 * p[1] + p[3] + 50 * a - 20) * 0.017453293f, d = 2.2f * Math.max(0, 1 - r), x = bendX(t + 9, d) + R * Cut.cos(th) * 0.8f, y = bendY(t + 9, d) + R * Cut.sin(th) * 1.2f, m = p[5] * r * 0.75f;
+    private void thing(float t, int i, float[] p, float r) {
+        float R = r * (p[4] * 0.5f + p[3]), a = (t - p[1]) / PASS, th = (p[2] + 30 * a) * 0.017453293f, d = 2.2f * Math.max(0, 1 - r), x = bendX(t + 9, d) + R * Cut.cos(th) * 0.8f, y = bendY(t + 9, d) + R * Cut.sin(th) * 1.2f, m = p[4] * r * 0.75f;
         if (x < -m - side || x > Cut.W + m + side || y < -m || y > Cut.H + m) return;
         // 흑백 물결이 닿은 때
-        float hit = -1; if (mode == Mode.FALL) for (float v = GRAY; v <= t; v += 1 / 24f) if (wave(v) >= Cut.exp(3.1f * ((v - p[1]) / p[2] - 1)) * (p[5] * 0.5f + p[4])) { hit = v; break; }
-        String n = "o" + (int) p[0]; Cut.Spr s = parts.get(n); float k = p[5] * r / Math.max(s.w, s.h), turn = p[0] == 0 ? 14 - p[6] * Cut.step(t - p[1], 8) : -(p[6] * Cut.step(t - p[1] + i * 0.0375f, 8) + i * 47);
+        float hit = -1; if (mode == Mode.FALL) for (float v = GRAY; v <= t; v += 1 / 24f) if (wave(v) >= Cut.exp(3.1f * ((v - p[1]) / PASS - 1)) * (p[4] * 0.5f + p[3])) { hit = v; break; }
+        String n = "o" + (int) p[0]; Cut.Spr s = parts.get(n); float k = p[4] * r / Math.max(s.w, s.h), turn = p[0] == 0 ? 14 - p[5] * Cut.step(t - p[1], 8) : -(p[5] * Cut.step(t - p[1] + i * 0.0375f, 8) + i * 47);
         Cut.M at = Cut.ONE.move(x, y).turn(turn, 0, 0, k, k); pShade = 0.55f + 0.45f * Math.min(1, r * 3.2f);
         cut.shadow(n, -s.w / 2, -s.h / 2, at, 8 * r, Math.min(50, 26 * r), 0.45f);
         if (hit >= 0) cut.gray(1, (t - hit) / 0.36f, s); cut.part(s, -s.w / 2, -s.h / 2, at, pShade); if (hit >= 0) cut.gray(0, 0, null);

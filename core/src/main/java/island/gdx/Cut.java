@@ -97,7 +97,7 @@ class Cut implements Disposable {
     /** 큰 그림에서 한 겹만 오려 그린다. u_flat = 1 이면 그 모양의 그림자(색은 정점 색). u_rim = 찢긴 가장자리의 흰 종이 */
     private static final String LAYER = HEAD + "uniform vec3 u_ch; uniform vec4 u_map; uniform float u_k; uniform float u_mid; uniform float u_inv; uniform float u_flat; uniform float u_rim;\n"
             + "void main() { vec3 t = texture2D(u_mask, v_uv * u_map.xy + u_map.zw).rgb; float m = clamp((dot(t, u_ch) - u_mid) * u_k + 0.5, 0.0, 1.0); if (u_inv > 0.5) m = 1.0 - m;\n"
-            + " vec3 c = mix(texture2D(u_texture, v_uv).rgb * v_color.rgb, v_color.rgb, u_flat); float a = v_color.a;\n"
+            + " vec4 x = texture2D(u_texture, v_uv); vec3 c = mix(x.rgb * v_color.rgb, v_color.rgb, u_flat); float a = v_color.a * x.a;\n"
             + " if (u_rim > 0.5) { c = mix(c, vec3(0.94, 0.831, 0.69), t.g * a); a = 1.0; }\n"
             + " gl_FragColor = vec4(c, m * a); }";
     /** 굴 벽. u_wave = 흑백이 번진 가운데(x, y)와 거리 */
@@ -163,11 +163,11 @@ class Cut implements Disposable {
     }
     static void point(float[] g, int i, float x, float y, float c, float u, float v) { i *= 5; g[i] = x; g[i + 1] = y; g[i + 2] = c; g[i + 3] = u; g[i + 4] = v; }
 
-    /** 한 겹 오려 그리기 시작: mask 의 ch 번째 색이 그 겹의 모양 */
+    /** 한 겹 오려 그리기 시작: mask 의 ch 번째 색이 그 겹의 모양 (3 = 세 색을 더한 것) */
     void layer(Texture mask, int ch, float k, float mid, boolean inv, boolean flat, float su, float sv, float ou, float ov) {
         if (b.getShader() != layer) b.setShader(layer);
         mask(mask);
-        layer.setUniformf("u_ch", ch == 0 ? 1 : 0, ch == 1 ? 1 : 0, ch == 2 ? 1 : 0); layer.setUniformf("u_map", su, sv, ou, ov);
+        layer.setUniformf("u_ch", ch == 0 || ch == 3 ? 1 : 0, ch == 1 || ch == 3 ? 1 : 0, ch == 2 || ch == 3 ? 1 : 0); layer.setUniformf("u_map", su, sv, ou, ov);
         layer.setUniformf("u_k", k); layer.setUniformf("u_mid", mid); layer.setUniformf("u_inv", inv ? 1 : 0); layer.setUniformf("u_flat", flat ? 1 : 0); layer.setUniformf("u_rim", 0);
     }
     void rim() { b.flush(); layer.setUniformf("u_rim", 1); }
