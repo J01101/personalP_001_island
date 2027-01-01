@@ -15,7 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 
 /**
- * 처음 화면의 그림과 움직임. 문 그림이 금을 따라 찢어지면 토끼굴 숲이 겹겹이 일어서고(여기가 메뉴), 토끼를 따라 세 걸음에 들어가면 굴 속(수호자 고르기)이다.
+ * 처음 화면의 그림과 움직임. 문 그림이 금을 따라 찢어지면 토끼굴 숲이 겹겹이 일어서고(여기가 메뉴), 토끼를 따라 굽은 길을 따라 들어가면 굴 속(수호자 고르기)이다.
  * 새 게임의 첫 판에만 짧은 이야기(굳어 가는 굴 → 카드 병정)가 나온다. 글은 data/opening.txt.
  * 그림은 모두 평평한 겹이고, 겹마다 커지는 빠르기가 달라서 깊이가 생긴다. 좌표는 1026x2280 그림의 것 (Cut 참고). 움직이는 중에 누르면 끝으로 건너뛴다.
  */
@@ -24,10 +24,10 @@ class OpeningArt extends Group {
     /** 숲 장면 안의 시각(초): 버튼이 나오는 때, 다 일어서서 기다리는 때 */
     private static final float MENU = 1.5f, WAIT = 5.35f;
     private static final float TEAR = 0.9f, TORN = 3.6f, FADE = 0.35f;
-    /** 들어가기(초): 토끼가 세 번에 나누어 뛴다. 뛸 때마다 한 걸음 다가가고, 지나온 숲이 접힌다. 뛰는 때와 걸리는 시간, 그때까지 커진 배율의 로그 */
-    private static final float[] HOP = { 0.05f, 0.62f, 1.2f }, AIR = { 0.42f, 0.42f, 0.55f }, NEAR = { 0, 0.5f, 1.25f, 2.8f };
+    /** 들어가기(초): 토끼가 굽은 길을 따라 오른쪽, 왼쪽, 오른쪽으로 세 번 뛰고 굴로 뛰어든다. 뛸 때마다 한 걸음 다가가고, 지나온 숲이 접힌다. 뛰는 때와 걸리는 시간, 그때까지 커진 배율의 로그 */
+    private static final float[] HOP = { 0.05f, 0.52f, 0.95f, 1.38f }, AIR = { 0.38f, 0.35f, 0.35f, 0.52f }, NEAR = { 0, 0.45f, 0.95f, 1.5f, 2.8f };
     /** 굴이 화면을 채우는 때, 굴 속이 멈추는 때, 바로 게임으로 갈 때 어두워지기 시작하는 때 */
-    private static final float FULL = 1.85f, STILL = 2.35f, SHORT = 1.5f;
+    private static final float FULL = 2.05f, STILL = 2.5f, SHORT = 1.7f;
     /** 이야기: 굴 장면의 길이, 병정 장면의 길이 */
     private static final float FALLING = 5.2f, SOLDIER = OpeningSoldier.LENGTH + 1.9f;
     private static final float GX = 545, GY = 1165;
@@ -147,7 +147,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
             if (tear >= 0 && tear < TORN && (tear += dt) >= TORN) dropDoor();
             if (passed(was, t, 0.2f) && tear >= 0) say("open_unfold", 0.55f);
         } else if (mode == Mode.DIVE) {
-            for (int i = 0; i < 3; i++) if (passed(last, m, HOP[i])) say("move", 0.3f + 0.05f * i);
+            for (int i = 0; i < 4; i++) if (passed(last, m, HOP[i])) say("move", 0.3f + 0.05f * i);
             if (toGame) { if (fade < 0 && m >= SHORT) fade = 0; }
             else if (m >= FULL) { float x = m; go(Mode.DEEP); m = x; done(); }   // 굴이 다 멈추기 전에 고르기 화면이 나온다
         } else if (mode == Mode.FALL) {
@@ -225,7 +225,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
 
     // ---------------------------------------------------------------- 숲
     /** 겹마다 (뒤에서 앞으로): 접힌 자리, 커지는 빠르기, 일어서는 때, 들어갈 때 접히는 때 */
-    private static final float[][] LAYERS = { { 1420, 1, 0.36f, 9 }, { 1440, 1.05f, 0.52f, 9 }, { 1480, 1.13f, 0.68f, 0.66f }, { 1500, 1.26f, 0.84f, 0.1f }, { 0, 1.26f, 1, 0.06f }, { 2290, 1.5f, 0.12f, 1.42f } };
+    private static final float[][] LAYERS = { { 1420, 1, 0.36f, 9 }, { 1440, 1.05f, 0.52f, 9 }, { 1480, 1.13f, 0.68f, 0.64f }, { 1500, 1.26f, 0.84f, 0.1f }, { 0, 1.26f, 1, 0.06f }, { 2290, 1.5f, 0.12f, 1.6f } };
     /** 지나온 숲이 접힌다: 일어설 때와 거꾸로 밑동 쪽으로 누워 앞 덤불 뒤로 들어간다 (지붕은 위로) */
     private static float shut(float dive, float at) { float u = Cut.clamp((dive - at) / 0.5f); return 1 - u * u * (2.2f - 1.2f * u); }
     private static final float[] DEPTH = { 0, 0.62f, 0.62f, 0.62f, 0.55f, 0.25f };
@@ -237,11 +237,11 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
 
     /** dive = 뛰어든 뒤 지난 시간 */
     private void forest(float t, float dive) {
-        float log = 0; for (int i = 0; i < 3; i++) { float u = Cut.clamp((dive - HOP[i] - 0.04f) / (i < 2 ? 0.48f : FULL - HOP[2] - 0.04f)); log += (NEAR[i + 1] - NEAR[i]) * (i < 2 ? u * u * (3 - 2 * u) : u * u); }
+        float log = 0; for (int i = 0; i < 4; i++) { float u = Cut.clamp((dive - HOP[i] - 0.04f) / (i < 3 ? 0.42f : FULL - HOP[3] - 0.04f)); log += (NEAR[i + 1] - NEAR[i]) * (i < 3 ? u * u * (3 - 2 * u) : u * u); }
         float z = Cut.exp(log);
         for (int n = 0; n < 6; n++) {
-            float[] l = LAYERS[n]; float h = up(t, l[2]) * shut(dive, l[3]); if (h <= 0) continue;
-            Cut.M p = about(Cut.pow(z, l[1])).move(0, l[0]).scale(1, h).move(0, -l[0]); Texture sh = shape[n / 3], bl = blur[n / 3];
+            float[] l = LAYERS[n]; float f = shut(dive, l[3]), h = up(t, l[2]) * f; if (h <= 0) continue;
+            Cut.M p = about(Cut.pow(z, l[1])).move(0, l[0] + 320 * Cut.pow(1 - f, 4)).scale(1, h).move(0, -l[0]); Texture sh = shape[n / 3], bl = blur[n / 3];
             if (n == 0) mouth(z, dive, p);
             float d = n == 4 ? DEPTH[n] * (1 - Cut.ss(1.3f, 1.9f, t)) : DEPTH[n];
             boolean close = z > CLOSE && h > 0.97f && n != 4;
@@ -303,16 +303,18 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
 
     // ---------------------------------------------------------------- 토끼와 찻잔
     private float hx, hy, hs, stretch, tilt, earUp, pawUp;
-    /** 토끼가 딛는 자리 (x, y, 크기): 처음 자리, 길 가운데, 굴 앞, 굴 속 */
-    private static final float[][] STEPS = { { 260, 1786, 1 }, { 600, 1500, 0.52f }, { 552, 1318, 0.2f }, { GX, GY + 8, 0.01f } };
-    /** 길을 따라 두 번 뛰고, 세 번째에 굴로 뛰어든다. 다 들어갔으면 false */
+    /** 토끼가 딛는 자리 (x, y, 크기, 그쪽으로 뛸 때 보는 쪽): 처음 자리, 길이 굽는 세 곳, 굴 속 */
+    private static final float[][] STEPS = { { 260, 1786, 1, 1 }, { 640, 1440, 0.43f, 1 }, { 478, 1338, 0.235f, -1 }, { 578, 1284, 0.125f, 1 }, { GX, GY + 6, 0.01f, -1 } };
+    private float face;
+    /** 굽은 길을 따라 좌우로 뛰다가 굴로 뛰어든다. 방향을 바꿀 때는 종이 인형처럼 휙 뒤집힌다. 다 들어갔으면 false */
     private boolean leap(float d) {
-        int i = d < HOP[1] ? 0 : d < HOP[2] ? 1 : 2; float[] a = STEPS[i], b = STEPS[i + 1]; float u = (d - HOP[i] - 0.06f) / AIR[i], land = Cut.clamp((u - 1) * AIR[i] / 0.1f);
-        if (i == 2 && u >= 1) return false;
-        float pre = u < 0 ? Cut.clamp((d - HOP[i]) / 0.06f) : u >= 1 ? Cut.sin(3.1416f * land) : 0; u = Cut.clamp(u); float air = Cut.sin(3.1416f * u);
-        hs = a[2] * Cut.pow(b[2] / a[2], i == 2 ? u * 0.9f + 0.1f * u * u : u); float w = (a[2] - hs) / (a[2] - b[2]);
-        hx = Cut.mix(a[0], b[0], w); hy = Cut.mix(a[1], b[1], w) - (i == 2 ? 620 : 300) * (float) Math.sqrt(a[2] * b[2]) * air - (i == 2 ? 60 * air : 0);
-        stretch = 1 - 0.14f * pre + 0.13f * air; tilt = i == 2 ? 14 * air - 50 * u * u : (i == 0 ? 11 : -9) * air; earUp = 22 * pre - (i == 2 ? 20 : 26) * air; pawUp = 55 * air - 8 * pre; return true;
+        int i = 0; while (i < 3 && d >= HOP[i + 1]) i++;
+        boolean in = i == 3; float[] a = STEPS[i], b = STEPS[i + 1]; float u = (d - HOP[i] - 0.06f) / AIR[i], land = Cut.clamp((u - 1) * AIR[i] / 0.08f);
+        if (in && u >= 1) return false;
+        float pre = u < 0 ? Cut.clamp((d - HOP[i]) / 0.06f) : u >= 1 ? Cut.sin(3.1416f * land) : 0; face = Cut.mix(a[3], b[3], Cut.clamp((d - HOP[i]) / 0.13f)); if (Math.abs(face) < 0.15f) face = face < 0 ? -0.15f : 0.15f;
+        u = Cut.clamp(u); float air = Cut.sin(3.1416f * u); hs = a[2] * Cut.pow(b[2] / a[2], in ? u * 0.9f + 0.1f * u * u : u); float w = in ? (a[2] - hs) / (a[2] - b[2]) : u;
+        hx = Cut.mix(a[0], b[0], w); hy = Cut.mix(a[1], b[1], w) - (in ? 75 : 330 * (float) Math.sqrt(a[2] * b[2])) * air;
+        stretch = 1 - 0.16f * pre + 0.15f * air; tilt = in ? 14 * air - 60 * u * u : -5 * pre + (10 - 30 * u) * air; earUp = 24 * pre - 24 * air; pawUp = 58 * air - 9 * pre; return true;
     }
     private float pdx, pdy, pShade;
     private void limb(String n, String shadow, Cut.M p) { cut.shadow(shadow, 0, 0, p, pdx, pdy, 0.42f); cut.part(n, p, pShade); }
@@ -328,10 +330,10 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
         }
         float rise = t > 1 ? Cut.back(1, 1.35f, t, 1.9f) : 0; if (rise <= 0) return;
         float fear = Math.max(Cut.ss(4.05f, 4.25f, t) * (1 - Cut.ss(5, 5.4f, t)), Cut.ss(0, 0.12f, poke) * (1 - Cut.ss(0.6f, 1, poke)));
-        boolean move = dive > 0; hx = 260; hy = 1786; hs = stretch = 1; tilt = earUp = pawUp = 0;
+        boolean move = dive > 0; hx = 260; hy = 1786; hs = stretch = face = 1; tilt = earUp = pawUp = 0;
         if (move && !leap(dive)) return;
-        pShade = 1 - 0.45f * Cut.ss(1.35f, 1.7f, dive); pdx = 5 * hs; pdy = 11 * hs;
-        Cut.M r = about(z).move(hx, hy).scale(hs, hs).turn(tilt, 0, -190).scale(1 / (float) Math.sqrt(stretch), stretch).move(-260, -1786).turn(0, 260, 1786, 1, Math.max(0.02f, rise) * (1 + 0.006f * b1 - 0.03f * fear));
+        pShade = 1 - 0.45f * Cut.ss(1.55f, 1.9f, dive); pdx = 5 * hs; pdy = 11 * hs;
+        Cut.M r = about(z).move(hx, hy).scale(face * hs, hs).turn(tilt, 0, -190).scale(1 / (float) Math.sqrt(stretch), stretch).move(-260, -1786).turn(0, 260, 1786, 1, Math.max(0.02f, rise) * (1 + 0.006f * b1 - 0.03f * fear));
         float look = 5 * Cut.ss(2.5f, 2.9f, t) * (1 - Cut.ss(4.05f, 4.25f, t)), head = move ? -tilt * 0.5f : 1.2f * b1 - 5 * Cut.bump(life, 1.8f, 0.6f) + look + 8 * fear;
         Cut.M hm = r.move(-6 * fear, -2 * b1 - 4 * fear).turn(head, 290, 1340);
         limb("tail", r.turn(5 * Cut.sin(c * 17) * (Cut.bump(life, 1.85f, 0.4f) + fear), 95, 1680));
@@ -355,8 +357,8 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
     // ---------------------------------------------------------------- 낙하
     /** 굴의 깊이는 벽 그림을 로그로 밀어 만든다 (로그 2.2 만큼이 깊이 1). 메뉴에서는 멈춰 있고, 뛰어들 때만 내려갔다가 다시 멈춘다 */
     private static final float LOG = 0.7885f;
-    private static float sink(float dive) { return 1.9f * Cut.ss(1.15f, STILL, dive); }
-    private static float dim(float dive) { return 1 - 0.3f * Cut.ss(1.3f, STILL, dive); }
+    private static float sink(float dive) { return 1.9f * Cut.ss(1.35f, STILL, dive); }
+    private static float dim(float dive) { return 1 - 0.3f * Cut.ss(1.5f, STILL, dive); }
     /** 이야기의 굴은 쉬지 않고 내려가며 조금씩 휜다. d = 화면에서 얼마나 안쪽인지 */
     private static float bendX(float t, float d) { float v = t + d * 0.5f; return GX + Math.min(1, d / 2.2f) * (70 * Cut.sin(v * 1.5f) + 30 * Cut.sin(v * 2.7f)); }
     private static float bendY(float t, float d) { float v = t + d * 0.5f; return GY + Math.min(1, d / 2.2f) * 60 * Cut.sin(v * 1.15f + 1); }
