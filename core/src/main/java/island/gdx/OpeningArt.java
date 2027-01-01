@@ -176,7 +176,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
         if (mode == Mode.SOLDIER) soldier.draw(m);
         else {
             if (mode != Mode.DOOR) { if (mode == Mode.FOREST || mode == Mode.DIVE && m < FULL) forest(Math.max(0, t), mode == Mode.DIVE ? m : 0);
-                else { side = x / s; if (mode == Mode.FALL) fall(m - 1.6f); else tube(GX, GY, 1, 2400, sink(m), 0, dim(m), 0); } }
+                else { side = x / s; if (mode == Mode.FALL) fall(m - 1.6f); else { tube(GX, GY, 1, 2400, sink(m), 0, dim(m), 0); drift(m, 1); } } }
             if (door != null && tear < TORN) doors(tear);
         }
         cut.end();
@@ -273,7 +273,7 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
     }
     /** 맨 안쪽 겹에 난 구멍으로 보이는 굴. 구멍 둘레만 그리고, 나머지는 뒤이어 그리는 숲이 가린다 */
     private void mouth(float z, float dive, Cut.M p) {
-        float r = 100 * z; tube(GX, GY, Math.min(1, r * 1.13f / 490), 152 * z, sink(dive), 0, dim(dive), 0);
+        float r = 100 * z; tube(GX, GY, Math.min(1, r * 1.13f / 490), 152 * z, sink(dive), 0, dim(dive), 0); drift(dive, Math.min(1, r * 1.13f / 490));
         float v = 0.75f * (1 - Cut.ss(600, 1500, r)), dy = r * 0.1f; if (v <= 0) return;   // 구멍 가장자리가 안쪽에 드리우는 그늘
         cut.layer(blur[2], 0, 2, 0.75f, true, true, 1, 1, 0, 0);
         cut.quad(wood, p.px(405, 1040), p.py(405, 1040), p.px(685, 1040), p.py(685, 1040), p.px(685, 1275), p.py(685, 1275), p.px(405, 1275), p.py(405, 1275), dark(v), 405 / Cut.W, (1040 - dy / z) / Cut.H, 685 / Cut.W, (1275 - dy / z) / Cut.H);
@@ -358,6 +358,20 @@ hole.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat); parts = ne
     /** 굴의 깊이는 벽 그림을 로그로 밀어 만든다 (로그 2.2 만큼이 깊이 1). 메뉴에서는 멈춰 있고, 뛰어들 때만 내려갔다가 다시 멈춘다 */
     private static final float LOG = 0.7885f;
     private static float sink(float dive) { return 1.9f * Cut.ss(1.35f, STILL, dive); }
+    /** 굴 속에 떠 있는 물건: 그림, 멈췄을 때의 자리 (x, y), 크기, 기울기, 내려가는 동안 도는 각도. 자리가 화면 밖이면 옆을 스쳐 지나간다. 먼 것부터 */
+    private static final float[][] DRIFT = { { 11, 640, 1010, 60, 20, 90 }, { 3, 470, 1000, 95, 15, -70 }, { 10, 745, 840, 84, -30, 120 }, { 4, 560, 560, 150, 8, 100 }, { 6, 330, 545, 104, -14, -130 }, { 10, 70, 1010, 130, 35, 110 }, { 2, 168, 735, 255, -10, -60 }, { 1, 965, 985, 260, 10, 50 }, { 0, 846, 655, 270, 12, 45 },
+            { 3, -420, 1900, 620, 30, 120 }, { 6, 1500, 420, 300, 0, -160 }, { 4, 1650, 2250, 800, -20, 90 }, { 1, -700, -350, 900, 0, 80 } };
+    /** 벽과 함께 다가오다가 벽이 멈추면 같이 멈춘다: 수호자를 고르는 동안에는 움직이지 않는다. s = 굴 그림의 배율 */
+    private void drift(float dive, float s) {
+        float on = Cut.ss(0.05f, 0.6f, dive), e = Cut.exp(-LOG * (1.9f - sink(dive))), back = 1 - Cut.ss(1.35f, STILL, dive); if (on <= 0) return;
+        cut.use(parts);
+        for (float[] o : DRIFT) {
+            String n = "o" + (int) o[0]; Cut.Spr p = parts.get(n); float k = o[3] * e * s * on / Math.max(p.w, p.h), x = GX + (o[1] - GX) * e * s, y = GY + (o[2] - GY) * e * s, half = o[3] * e * s;
+            if (x < -half - side || x > Cut.W + half + side || y < -half || y > Cut.H + half) continue;
+            Cut.M at = Cut.ONE.move(x, y).turn(o[4] + o[5] * back, 0, 0, k, k); pShade = dim(dive) * (0.72f + 0.4f * Cut.clamp(o[3] * e / 260));
+            cut.shadow(n, -p.w / 2, -p.h / 2, at, 7 * e * s, 24 * e * s, 0.5f); cut.part(p, -p.w / 2, -p.h / 2, at, Math.min(1, pShade));
+        }
+    }
     private static float dim(float dive) { return 1 - 0.3f * Cut.ss(1.5f, STILL, dive); }
     /** 이야기의 굴은 쉬지 않고 내려가며 조금씩 휜다. d = 화면에서 얼마나 안쪽인지 */
     private static float bendX(float t, float d) { float v = t + d * 0.5f; return GX + Math.min(1, d / 2.2f) * (70 * Cut.sin(v * 1.5f) + 30 * Cut.sin(v * 2.7f)); }
