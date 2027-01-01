@@ -713,7 +713,7 @@ public class MapView extends Actor {
     }
     /** 책 그림에서 빈 책장의 가운데가 위에서 얼마나 내려온 곳인지 */
     private static final float PAGE = 0.6f;
-    private static final Color BOOK = Color.valueOf("e6deda");
+    static final Color BOOK = Color.valueOf("e6deda");
     /** 책 위에 맞춰 놓은 판 조각들: 그림자, 두께, 지형, 그리고 색 테두리. 이웃과 겹치지 않고 변이 맞닿는다. 부품 그림은 tools/art/tile_parts.py */
     private void tiles(Batch b, float ox, float oy) {
         float d = R * DEPTH, pulse = 0.55f + 0.45f * (float) Math.sin(time * 5); boolean picking = !selectable.isEmpty() || !hinted.isEmpty();
