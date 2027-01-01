@@ -37,12 +37,12 @@ class StartScreen extends Table {
         /** 캠페인 포기 (한 번 확인한 뒤 새 캠페인 화면으로) */
         void giveUpCampaign();
     }
-    private final Theme theme; private final Listener listener; private final Setup.Catalog cat; private final Profile profile;
+    private final Theme theme; private final Sfx sfx; private final Listener listener; private final Setup.Catalog cat; private final Profile profile;
     private final GameSpec spec = new GameSpec();
     private String resumeInfo;
     void clearResume() { resumeInfo = null; }
-    StartScreen(Theme theme, Setup.Catalog cat, Profile profile, Listener listener) {
-        this.theme = theme; this.cat = cat; this.listener = listener; this.profile = profile;
+    StartScreen(Theme theme, Sfx sfx, Setup.Catalog cat, Profile profile, Listener listener) {
+        this.theme = theme; this.sfx = sfx; this.cat = cat; this.listener = listener; this.profile = profile;
         setFillParent(true);
         setBackground(theme.tint(Theme.BG));
         setTouchable(Touchable.enabled);
@@ -56,42 +56,41 @@ class StartScreen extends Table {
     private static final float PAGE = Ui.VW - 60;
     private void page(Table body) { body.top().left().pad(16, 20, 20, 20); body.setBackground(theme.paper.page(1)); }
 
-    /** 배경 그림과 움직임 (문 → 책 표지 → 책 속). 앱을 켜고 처음 한 번만 문부터 */
-    private TitleArt art;
+    /** 배경 그림과 움직임 (문 → 토끼굴 → 굴 속). 앱을 켜고 처음 한 번만 문부터 */
+    private OpeningArt art;
     private boolean onArt() { return art != null && art.getParent() == this; }
-    private void withArt() { if (art == null) art = new TitleArt(theme); addActor(art); }
-    /** 책 속으로 들어가는 동안에는 판의 첫 화면을 미룬다 */
+    private void withArt() { if (art == null) art = new OpeningArt(theme, sfx); addActor(art); }
+    /** 굴로 떨어지는 동안에는 판의 첫 화면을 미룬다 */
     boolean leaving() { return isVisible() && onArt() && art.diving(); }
-    /** 판이 시작될 때: 책 속으로 들어가며 사라진다. 그림이 없는 화면이나 문 앞에서는 바로 */
+    /** 판이 시작될 때: 굴로 떨어지며 사라진다. 그림이 없는 화면이나 문 앞에서는 바로 */
     void leave() {
-        if (!isVisible() || !onArt() || art.atDoor()) { setVisible(false); return; }
+        if (!isVisible() || !onArt() || art.atDoor()) { setVisible(false); if (art != null) art.unload(); return; }
         for (Actor a : getChildren().toArray()) if (a != art) a.remove();
         setBackground((Drawable) null);
         art.enter(new Runnable() { public void run() { setVisible(false); } });
     }
 
-    /** 처음 메뉴: 책 표지. 띠에 시작 버튼, 책갈피에 배우기·기록·설정. resume 이 null 이 아니면 이어하기도 */
+    /** 처음 메뉴: 토끼굴 앞. 버튼은 맨 앞 덤불 위에 놓인다. resume 이 null 이 아니면 이어하기도 */
     void showMenu(String resume) {
         resumeInfo = resume;
         clear(); setBackground(theme.tint(Theme.BG));
-        withArt();
-        Group c = art.cover, s = art.strap; c.clearChildren(); s.clearChildren();
-        put(c, new Image(theme.image("title_cover")), 0, 0, TitleArt.BW, TitleArt.BH);
-        put(s, new Image(theme.image("title_strap")), 0, 909, TitleArt.BW, 90);
-        TextButton fresh = Ui.button(theme, "새 게임", resume == null ? "go" : "default", new Runnable() { public void run() { art.open(new Runnable() { public void run() { showRoute(true); } }); } });
-        if (resume == null) put(s, fresh, 100, 896, 340, 100);
-        else {
-            put(s, Ui.button(theme, "이어하기", "go", new Runnable() { public void run() { listener.resume(); } }), 40, 896, 290, 100);
-            put(s, fresh, 344, 908, 156, 78);
-        }
-        c.addActor(s);
+        withArt(); art.toForest();
+        TextButton fresh = Ui.button(theme, "새 게임", resume == null ? "go" : "default", new Runnable() { public void run() { dive(); } });
+        final Table menu = new Table() { @Override public void act(float dt) { super.act(dt); float a = art.menu(); getColor().a = a; setTouchable(a > 0.5f ? Touchable.childrenOnly : Touchable.disabled); } };
+        menu.getColor().a = 0; menu.setTouchable(Touchable.disabled);
         String info = resume != null ? resume : profile.route[0] == 0 ? "" : profile.route[0] + "판 " + profile.route[1] + "번 완주 · 최고 점수 " + profile.route[2];
-        Label il = Ui.label(theme, info, "small", Theme.TEXT_DIM); il.setAlignment(Align.center); il.setEllipsis(true); put(c, il, 30, 1016, 480, 26);
-        mark(c, 0, "배우기", new Runnable() { public void run() { listener.start(GameSpec.lesson(cat.spirits.get(0).id)); } }); // 배우는 판. 단판 대전과 불러오기는 설정 안에
-        mark(c, 1, "기록", new Runnable() { public void run() { showRecords(); } });
-        mark(c, 2, "설정", new Runnable() { public void run() { listener.settings(); } });
-        if (GameSpec.CAMPAIGN) put(c, Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", new Runnable() { public void run() { showCampaign(""); } }), 330, 20, 180, 60);
-        art.toCover();
+        if (!info.isEmpty()) { Table slip = new Table(); slip.setBackground(theme.paper.slip()); Label il = Ui.label(theme, info, "small", null); il.setEllipsis(true); slip.add(il).maxWidth(Ui.VW - 80).pad(0, 10, 2, 10); theme.paper.ink(slip); menu.add(slip).padBottom(4).row(); }
+        Table big = new Table();
+        if (resume != null) big.add(Ui.button(theme, "이어하기", "go", new Runnable() { public void run() { listener.resume(); } })).size(270, 84).padRight(8);
+        big.add(fresh).size(resume == null ? 330 : 150, resume == null ? 84 : 76);
+        menu.add(big).row();
+        Table row = new Table(); row.defaults().size(128, 58).pad(6, 4, 0, 4);
+        row.add(Ui.button(theme, "배우기", new Runnable() { public void run() { listener.start(GameSpec.lesson(cat.spirits.get(0).id)); } })); // 배우는 판. 단판 대전과 불러오기는 설정 안에
+        row.add(Ui.button(theme, "기록", new Runnable() { public void run() { showRecords(); } }));
+        row.add(Ui.button(theme, "설정", new Runnable() { public void run() { listener.settings(); } }));
+        menu.add(row);
+        if (GameSpec.CAMPAIGN) menu.row().getTable().add(Ui.button(theme, CampaignStore.exists() ? "캠페인 이어가기" : "캠페인", new Runnable() { public void run() { showCampaign(""); } }));
+        menu.setFillParent(true); menu.bottom().padBottom(14); addActor(menu);
         if (art.atDoor()) {
             final Table hint = new Table(); hint.setBackground(theme.paper.slip()); hint.add(Ui.label(theme, "문을 눌러 열기", "default", null)).pad(2, 14, 4, 14);
             theme.paper.ink(hint); hint.setTouchable(Touchable.disabled);
@@ -108,12 +107,10 @@ class StartScreen extends Table {
         setVisible(true);
         toFront();
     }
-    /** 책 위에 놓기 (y 는 위에서부터) */
-    private static void put(Group g, Actor a, float x, float y, float w, float h) { a.setBounds(x, TitleArt.BH - y - h, w, h); g.addActor(a); }
-    private void mark(Group g, int i, String text, final Runnable r) {
-        final Label l = Ui.label(theme, text, "default", null); l.setAlignment(Align.center); l.setTouchable(Touchable.enabled);
-        l.addListener(new ClickListener() { @Override public void clicked(InputEvent e, float x, float y) { if (Ui.clickSound != null) Ui.clickSound.run(); r.run(); } });
-        put(g, l, 52 + i * 154, 1040, 130, 124);
+    /** 새 게임: 버튼을 치우고 토끼를 따라 굴로 뛰어든 뒤 수호자를 고른다 */
+    private void dive() {
+        for (Actor a : getChildren().toArray()) if (a != art) a.remove();
+        art.dive(new Runnable() { public void run() { showRoute(true); } });
     }
 
     // ---------------------------------------------------------------- 새 게임 (길 고르기): 고를 것은 수호자뿐
