@@ -90,16 +90,15 @@ GitHub Actions의 "게임 테스트"가 `master`가 바뀔 때마다 길 고르�
 | `terrain_hill`, `terrain_wetland`, `terrain_grass`, `terrain_forest` | 333x384 | 체스판, 웅덩이, 정원, 버섯숲 (육각형) |
 | `plain_hill`, `plain_wetland`, `plain_grass`, `plain_forest` | 333x384 | 평범해진 땅 (3회차). 위 네 장을 연필 그림으로 바꾼 것, 땅 그림을 바꾸면 `tools/art/pencil.py`를 다시 돌림 |
 | `land_reality_1`, `land_reality_2` | 333x384 | 현실화되는 땅 위에 덧그리는 찢어진 모서리 (투명 바탕, `tools/art/tear.py`로 맞춤) |
-| `title_door`, `title_tunnel` | 841x1870, JPG | 처음 화면의 문 장면, 책 속 터널 (불투명). 위아래나 양옆이 잘릴 수 있음 |
-| `title_frame`, `title_leaf` | 368x743, 336x475 | 문 장면에서 오린 문틀과 문짝 (문이 열릴 때 쓴다. `tools/art/title.py`가 만듦) |
-| `title_name`, `title_bush1`, `title_bush2` | 가로 720, 1086, 1086 | 끈에 매달린 제목, 앞을 덮는 덤불 띠 |
-| `title_cover`, `title_strap` | 720x1600, 720x120 | 책 표지와 띠 (`tools/art/title_cover.html`을 찍음) |
-| `title_glow` | 90x200 | 터널 끝의 빛 (불투명) |
+| `title_name`, `title_bush1` | 가로 720, 1086 | 끈에 매달린 제목, 수호자 초상 앞의 덤불 띠 |
+| `open_door`, `open_wood`, `open_hole`, `open_garden` | 1026x2280 (굴은 1024x2048), JPG | 처음 화면의 문, 토끼굴 숲, 굴 속, 정원 (불투명). `open_wood3`는 숲 가운데를 3배로 키운 것 |
+| `open_m1~3`, `open_s1~3`, `open_door_m` | 색 하나가 한 겹 | 숲과 문을 겹으로 오리는 모양, 그 그림자 |
+| `open_parts`, `open_soldier` | 색 JPG + 모양 `_a` PNG + 자리 TXT | 토끼·찻잔·웃는 입·떨어지는 물건, 카드 병정의 조각. 움직임은 `OpeningArt.java`, `OpeningSoldier.java` |
 | `guardian_<수호자 id>` | 640x640, 배경 투명 | 새 게임에서 고른 수호자의 초상. 고르는 칸의 얼굴도 여기서 오린다 (`tools/art/guardian.py`) |
 
 - 불투명이라고 적지 않은 그림은 배경이 투명합니다. 지도 위 말은 14~28 크기로 작게 보입니다.
 - 침식의 체력은 지역마다 다르므로 그림에 체력 숫자를 넣지 않습니다.
-- 소리는 `assets/sounds/`의 WAV(모노, 16비트, 22050Hz)입니다. 나는 때는 `Sfx.java`와 `IslandApp.java`에 있습니다. 배경 음악을 트는 코드는 아직 없으므로 곡은 `design/`에 둡니다.
+- 소리는 `assets/sounds/`의 WAV(모노, 16비트, 22050Hz)입니다. 처음 화면의 긴 소리 `open_*`만 MP3입니다. 나는 때는 `Sfx.java`와 `IslandApp.java`에 있습니다. 배경 음악을 트는 코드는 아직 없으므로 곡은 `design/`에 둡니다.
 - `tools/gen_icons.py`와 `tools/gen_sounds.py`는 새 파일을 임시 파일로 덮으므로 실행하지 않습니다.
 
 ## PR에 적을 것

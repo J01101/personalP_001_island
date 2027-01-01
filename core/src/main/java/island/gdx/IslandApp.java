@@ -513,7 +513,7 @@ public class IslandApp extends ApplicationAdapter {
         });
         stage.addActor(fx); mapArea.below(fx.chip);
         resultScreen = new ResultScreen(theme); stage.addActor(resultScreen);
-        start = new StartScreen(theme, catalog, profile, new StartScreen.Listener() {
+        start = new StartScreen(theme, sfx, catalog, profile, new StartScreen.Listener() {
             @Override public void start(GameSpec spec) { startNew(spec); }
             @Override public void resume() { resumeSaved(); }
             @Override public void settings() { toggleInfo(InfoOverlay.SETTINGS); }

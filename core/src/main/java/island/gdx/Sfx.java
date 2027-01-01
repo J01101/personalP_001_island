@@ -31,6 +31,9 @@ class Sfx implements Disposable {
         if (s != null) try { s.play(volume * profile.volume); } catch (Exception ignored) { }
     }
 
+    /** 건너뛰었을 때 긴 소리를 끊는다 */
+    void stop(String name) { Sound s = sounds.get(name); if (s != null) try { s.stop(); } catch (Exception ignored) { } }
+
     /** 진동 (안드로이드). ms 밀리초 */
     void vibrate(int ms) {
         if (!profile.vibrateOn) return;
