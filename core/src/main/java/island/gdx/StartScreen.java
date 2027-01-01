@@ -149,7 +149,7 @@ class StartScreen extends Table {
         theme.paper.ink(body);
         add(body).growX().top().pad(12, 10, 0, 10).row();
         // 가운데: 그림책처럼 일어서는 초상
-        Portrait p = new Portrait(theme.image("guardian_" + me.id), theme.image("title_bush1")); p.setTouchable(Touchable.disabled);
+        Portrait p = new Portrait(theme.image("guardian_" + me.id), theme.image("map_book")); p.setTouchable(Touchable.disabled);
         add(p).grow().minHeight(0).row();
         // 아래: 엄지가 닿는 곳에서 고른다
         for (final Setup.Catalog.Item it : cat.spirits) {
@@ -175,18 +175,18 @@ class StartScreen extends Table {
         toFront();
     }
 
-    /** 고른 수호자의 초상: 덤불 뒤에서 접힌 종이가 펴지듯 일어선다. 그림이 없으면 비워 둔다 */
+    /** 고른 수호자의 초상: 펼친 책 위에 접힌 종이가 펴지듯 일어선다. 그림이 없으면 비워 둔다 */
     private static class Portrait extends Actor {
-        private final TextureRegion art, bush; private float t;
-        Portrait(TextureRegion art, TextureRegion bush) { this.art = art; this.bush = bush; }
+        private final TextureRegion art, book; private float t;
+        Portrait(TextureRegion art, TextureRegion book) { this.art = art; this.book = book; }
         @Override public void act(float dt) { super.act(dt); t += Math.min(dt, 0.05f); }
         @Override public void draw(Batch b, float pa) {
-            if (art == null) return;
-            float s = Math.min(getHeight() - 8, Math.min(getWidth() - 24, 520)), up = Interpolation.swingOut.apply(Math.min(1, t / 0.38f)), l = 0.55f + 0.45f * Math.min(1, t / 0.3f);
-            float cx = getX() + getWidth() / 2, y = getY() + 14;
-            b.setColor(l, l, l, pa); b.draw(art, cx - s / 2, y, s, s * up);
-            float bw = Math.max(getWidth(), 900), bh = bw * bush.getRegionHeight() / bush.getRegionWidth();
-            b.setColor(1, 1, 1, pa); b.draw(bush, cx - bw / 2, y - bh * 0.55f, bw, bh);
+            if (art == null || book == null) return;
+            // 책은 OpeningArt 가 그린다. 발밑은 책장의 가운데에서 조금 아래
+            float h = getStage().getHeight(), bw = OpeningArt.bookWidth(getStage().getWidth(), h), y = OpeningArt.FLOOR + bw * book.getRegionHeight() / book.getRegionWidth() * 1.08f * 0.2f;
+            float s = Math.min(getY() + getHeight() - 8 - y, Math.min(bw * 0.86f, 520)), up = Interpolation.swingOut.apply(Math.min(1, t / 0.38f)), l = 0.55f + 0.45f * Math.min(1, t / 0.3f), cx = getX() + getWidth() / 2;
+            b.setColor(0.16f, 0.07f, 0.13f, 0.4f * pa); b.draw(art, cx - s / 2 + 5, y - 9, s, s * up); // 책장에 지는 그림자
+            b.setColor(l, l, l, pa); b.draw(art, cx - s / 2, y, s, s * up); b.setColor(1, 1, 1, 1);
         }
     }
     /** 고르는 칸의 얼굴: 초상에서 얼굴 둘레만 오린다 (640 그림 안의 가운데와 너비) */
