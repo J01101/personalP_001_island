@@ -963,7 +963,7 @@ public class IslandApp extends ApplicationAdapter {
         } else if (r.recent != null && !r.recent.trim().isEmpty() && (r.pause || r.recent.contains("게임 시작!"))) {
             String head = NoticePopup.titleFor(r.recent);
             List<String> start = NoticePopup.split(r.recent);
-            if (OpeningArt.told && r.recent.contains("카드 한 벌일 뿐")) { start = new ArrayList<>(); for (String l : NoticePopup.split(r.recent)) if (!l.trim().startsWith("> ")) start.add(l); } // 방금 그림으로 본 장면은 글로 되풀이하지 않는다
+            if (OpeningArt.told) { start = new ArrayList<>(); for (String l : NoticePopup.split(r.recent)) if (!l.trim().startsWith("> ")) start.add(l); } // 방금 그림으로 본 장면은 글로 되풀이하지 않는다
             OpeningArt.told = false;
             if ("게임 시작".equals(head) && r.snap != null && r.snap.route != null) { notice.showStart(r.snap, start, cont); return; }
             int from = r.recent.indexOf("\n===== " + head + " ====="); // 새 지역 안내에 앞서 고른 보상 글이 섞이지 않게
