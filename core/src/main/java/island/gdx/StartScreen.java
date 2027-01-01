@@ -396,12 +396,18 @@ class StartScreen extends Table {
         showRecords();
     }
 
+    /** 첫 이야기를 다시 본 뒤 처음 메뉴로 */
+    private void tellAgain() {
+        clear(); setBackground((Drawable) null); withArt(); addActor(new Caption());
+        art.tell(new Runnable() { public void run() { showMenu(resumeInfo); } });
+    }
     private void showRecords() {
         clear();
         Table body = new Table();
         page(body);
         float w = PAGE;
         body.add(Ui.label(theme, "기록 · 업적", "big", null)).left().row();
+        body.add(Ui.button(theme, "이야기 다시 보기", new Runnable() { public void run() { tellAgain(); } })).size(220, 56).left().padTop(6).row();
         final int[] rt = profile.route;
         Table tot = new Table(); tot.defaults().growX().uniformX().pad(2);
         String[][] st = {{"판", rt[0] + ""}, {"완주", rt[1] + ""}, {"완주율", rt[0] == 0 ? "-" : (rt[1] * 100 / rt[0]) + "%"}, {"최고 점수", rt[2] + ""}};
