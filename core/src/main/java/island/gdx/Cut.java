@@ -100,15 +100,12 @@ class Cut implements Disposable {
             + " vec3 c = mix(texture2D(u_texture, v_uv).rgb * v_color.rgb, v_color.rgb, u_flat); float a = v_color.a;\n"
             + " if (u_rim > 0.5) { c = mix(c, vec3(0.94, 0.831, 0.69), t.g * a); a = 1.0; }\n"
             + " gl_FragColor = vec4(c, m * a); }";
-    /** 굴의 고리 한 겹: 가운데를 둥글게 오리고, 그 안쪽에는 그림자만. u_wave = 흑백이 번진 가운데(x, y)와 거리 */
-    private static final String RING = HEAD + "uniform vec3 u_view; uniform vec4 u_ring; uniform float u_cut; uniform vec3 u_wave;\n"
-            + "void main() { vec2 p = (v_pos - u_view.xy) / u_view.z, q = p - u_ring.xy; vec3 c = texture2D(u_texture, v_uv).rgb; float al = 1.0;\n"
-            + " if (u_cut > 0.5) { float a = atan(q.y, q.x), s = u_ring.z, h = u_ring.w, d = length(q) - 186.0 * s * (1.0 + 0.022 * sin(2.0 * a + h) + 0.014 * sin(3.0 * a + 2.0 * h));\n"
-            + "  float w = max(1.0, 0.9 / u_view.z), e = (d / w - 1.5) / 1.8; c = mix(c, vec3(0.84, 0.549, 0.588), exp(-e * e) * 0.4 / w); al = clamp(d / (1.2 * w) + 0.5, 0.0, 1.0);\n"
-            + "  float sh = d < 0.0 ? exp(d / (38.0 * s + 6.0)) * 0.55 : 0.0; float o = al + sh * (1.0 - al); c *= al / max(o, 0.001); al = o; }\n"
-            + " if (u_wave.z > 0.0) { vec2 w = p - u_wave.xy; float d = length(w / vec2(0.72, 1.2)) + 14.0 * sin(atan(w.y, w.x) * 9.0), m = clamp((u_wave.z - d) / 90.0, 0.0, 1.0) * 0.5; c = mix(c, dot(c, vec3(0.3, 0.5, 0.2)) * vec3(0.99, 0.98, 1.04), m); }\n"
-            + " gl_FragColor = vec4(c, al); }";
-    final ShaderProgram sprite = program(SPRITE), layer = program(LAYER), ring = program(RING);
+    /** 굴 벽. u_wave = 흑백이 번진 가운데(x, y)와 거리 */
+    private static final String TUBE = HEAD + "uniform vec3 u_wave;\n"
+            + "void main() { vec3 c = texture2D(u_texture, v_uv).rgb * v_color.rgb;\n"
+            + " if (u_wave.z > 0.0) { vec2 w = v_pos - u_wave.xy; float d = length(w / vec2(0.72, 1.2)) + 14.0 * sin(atan(w.y, w.x) * 9.0), m = clamp((u_wave.z - d) / 90.0, 0.0, 1.0) * 0.85; c = mix(c, dot(c, vec3(0.3, 0.5, 0.2)) * vec3(0.99, 0.98, 1.04), m); }\n"
+            + " gl_FragColor = vec4(c, v_color.a); }";
+    final ShaderProgram sprite = program(SPRITE), layer = program(LAYER), tube = program(TUBE);
     private static ShaderProgram program(String frag) {
         ShaderProgram p = new ShaderProgram(VERT, frag);
         if (!p.isCompiled()) throw new IllegalStateException("셰이더: " + p.getLog());
@@ -174,9 +171,6 @@ class Cut implements Disposable {
         layer.setUniformf("u_k", k); layer.setUniformf("u_mid", mid); layer.setUniformf("u_inv", inv ? 1 : 0); layer.setUniformf("u_flat", flat ? 1 : 0); layer.setUniformf("u_rim", 0);
     }
     void rim() { b.flush(); layer.setUniformf("u_rim", 1); }
-    void ring(float vx, float vy, float vs, float cx, float cy, float s, float ph, boolean cut, float wx, float wy, float wr) {
-        if (b.getShader() != ring) b.setShader(ring); else b.flush();
-        ring.setUniformf("u_view", vx, vy, vs); ring.setUniformf("u_ring", cx, cy, s, ph); ring.setUniformf("u_cut", cut ? 1 : 0); ring.setUniformf("u_wave", wx, wy, wr);
-    }
-    @Override public void dispose() { sprite.dispose(); layer.dispose(); ring.dispose(); }
+    void tube(float wx, float wy, float wave) { if (b.getShader() != tube) b.setShader(tube); else b.flush(); tube.setUniformf("u_wave", wx, wy, wave); }
+    @Override public void dispose() { sprite.dispose(); layer.dispose(); tube.dispose(); }
 }

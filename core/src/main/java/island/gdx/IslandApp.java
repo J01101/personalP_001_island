@@ -367,7 +367,7 @@ public class IslandApp extends ApplicationAdapter {
         if (!spec.campaignRegion.isEmpty()) save.save(spec, new ArrayList<Integer>(), ""); // 시작 배치만 보고 나가도 이어하기로 남게
         if (spec.cycle > 1) saveFresh(spec, "");
         info.resetLog();
-        start.leave();
+        start.leave(true);
         coach.begin(spec.teach); tipQueue.clear();
         startQueue.offer(spec);
     }
@@ -436,7 +436,7 @@ public class IslandApp extends ApplicationAdapter {
         if (s == null || s.spec == null) { save.delete(); showStartMenu(); return; }
         resumeAnswers = s.answers.isEmpty() ? null : s.answers;
         info.resetLog();
-        start.leave();
+        start.leave(false);
         coach.begin(s.spec.teach); tipQueue.clear();
         startQueue.offer(s.spec);
     }
@@ -962,9 +962,12 @@ public class IslandApp extends ApplicationAdapter {
             else panel.showResult(t, lines, cont != null ? cont : new Runnable() { public void run() { if (shown == r) showLands(r); } });
         } else if (r.recent != null && !r.recent.trim().isEmpty() && (r.pause || r.recent.contains("게임 시작!"))) {
             String head = NoticePopup.titleFor(r.recent);
-            if ("게임 시작".equals(head) && r.snap != null && r.snap.route != null) { notice.showStart(r.snap, NoticePopup.split(r.recent), cont); return; }
+            List<String> start = NoticePopup.split(r.recent);
+            if (OpeningArt.told && r.recent.contains("카드 한 벌일 뿐")) { start = new ArrayList<>(); for (String l : NoticePopup.split(r.recent)) if (!l.trim().startsWith("> ")) start.add(l); } // 방금 그림으로 본 장면은 글로 되풀이하지 않는다
+            OpeningArt.told = false;
+            if ("게임 시작".equals(head) && r.snap != null && r.snap.route != null) { notice.showStart(r.snap, start, cont); return; }
             int from = r.recent.indexOf("\n===== " + head + " ====="); // 새 지역 안내에 앞서 고른 보상 글이 섞이지 않게
-            notice.show(head, null, NoticePopup.split(from < 0 ? r.recent : r.recent.substring(from + 1)), cont);
+            notice.show(head, null, from < 0 ? start : NoticePopup.split(r.recent.substring(from + 1)), cont);
         }
     }
 

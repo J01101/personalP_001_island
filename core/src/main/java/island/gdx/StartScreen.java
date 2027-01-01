@@ -63,11 +63,28 @@ class StartScreen extends Table {
     /** 굴로 떨어지는 동안에는 판의 첫 화면을 미룬다 */
     boolean leaving() { return isVisible() && onArt() && art.diving(); }
     /** 판이 시작될 때: 굴로 떨어지며 사라진다. 그림이 없는 화면이나 문 앞에서는 바로 */
-    void leave() {
+    /** fresh = 새로 시작하는 판 (이어하기가 아님) */
+    void leave(boolean fresh) {
         if (!isVisible() || !onArt() || art.atDoor()) { setVisible(false); if (art != null) art.unload(); return; }
         for (Actor a : getChildren().toArray()) if (a != art) a.remove();
         setBackground((Drawable) null);
-        art.enter(new Runnable() { public void run() { setVisible(false); } });
+        addActor(new Caption());
+        art.enter(fresh, new Runnable() { public void run() { setVisible(false); } });
+    }
+    /** 첫 판의 이야기 글. 그림 아래쪽에 한 줄씩 */
+    private class Caption extends Table {
+        private final Table slip = new Table(); private final Label text = Ui.wrap(theme, "", "default", null), skip = Ui.label(theme, "누르면 넘기기", "small", Theme.TEXT_DIM); private int shown = -1;
+        Caption() {
+            setFillParent(true); setTouchable(Touchable.disabled); text.setAlignment(Align.center);
+            slip.setBackground(theme.paper.slip()); slip.add(text).width(Math.min(430, Ui.VW - 70)).pad(8, 12, 12, 12); theme.paper.ink(slip);
+            add(skip).expandX().right().pad(14, 0, 0, 16).row(); add(slip).expand().bottom().padBottom(120); slip.getColor().a = 0; skip.setVisible(false);
+        }
+        @Override public void act(float dt) {
+            super.act(dt); skip.setVisible(art.story()); int i = art.line(); float a = slip.getColor().a;
+            if (i != shown && a > 0) { slip.getColor().a = Math.max(0, a - dt * 6); return; }
+            if (i != shown) { shown = i; if (i >= 0) text.setText(OpeningArt.text(i)); }
+            if (i >= 0) slip.getColor().a = Math.min(1, a + dt * 5);
+        }
     }
 
     /** 처음 메뉴: 토끼굴 앞. 버튼은 맨 앞 덤불 위에 놓인다. resume 이 null 이 아니면 이어하기도 */
