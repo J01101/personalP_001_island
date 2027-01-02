@@ -90,7 +90,7 @@ final class Preview {
                 case "skip_build": skipB = true; other.add("다음 강화 무효"); break;
                 case "skip_ravage": skipR = true; other.add("다음 공격 무효" + (l.ambush && l.natives > 0 && game.beforeInvaders() && game.hits(l) ? " (공격이 없어 주민의 먼저 반격도 없음)" : "")); break;
                 case "shelter": shelter = true; other.add("주민 보호"); break;
-                case "add_native": nat += n; other.add("주민 +" + n); break;
+                case "add_native": nat += n; other.add("주민 +" + n); if (!game.frozen(l)) tokens += 0.5 * n; break; // 공짜 주민이 추천에서 "아무 일 없음"이 되지 않게. 지나온 땅은 쓸모없음
                 case "remove_blight": { int r = Math.min(blight, n); blight -= r; if (r > 0) other.add("얼룩 -" + r); break; }
                 case "blight": blight += n; other.add("얼룩 +" + n); break;
                 case "add": if (p[1].equals("strife")) strife += Game.parseIntOr(p[2], 0); if (p[1].equals("beast")) beasts += Game.parseIntOr(p[2], 0); other.add(GameText.effectText(op));
