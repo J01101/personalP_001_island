@@ -2503,7 +2503,7 @@ public class Game {
         if (e.choices.isEmpty() && e.effect[st] != null) io.println("  (현실 " + (st + 1) + "단계) " + e.text[st]);
         if (!e.choices.isEmpty()) { // 무엇과 무엇 중에 고르는지 카드와 함께 미리 보여 줌
             io.println("  둘 중 하나를 골라요:");
-            for (int i = 0; i < e.choices.size(); i++) io.println("  " + (i == 0 ? "① " : i == 1 ? "② " : "③ ") + e.choices.get(i)[1] + (canPay(e.choices.get(i)[0]) ? "" : " → 에너지가 모자라 못 고름"));
+            for (int i = 0; i < e.choices.size(); i++) io.println("  " + (i == 0 ? "① " : i == 1 ? "② " : "③ ") + e.choices.get(i)[1] + (canPay(e.choices.get(i)[0]) ? idleNote(e.choices.get(i)[0]) : " → 에너지가 모자라 못 고름"));
         }
         if (e.token != null) io.println("  [토큰] " + e.tokenText);
         int can = 0; for (String[] x : e.choices) if (canPay(x[0])) can++;
@@ -2511,7 +2511,7 @@ public class Game {
         if (!e.choices.isEmpty()) {
             List<String[]> open = new ArrayList<>(); for (String[] x : e.choices) if (canPay(x[0])) open.add(x);
             List<String> names = new ArrayList<>(); double[] sc = new double[open.size()]; String[] rs = new String[open.size()];
-            for (int i = 0; i < open.size(); i++) { names.add(open.get(i)[1]); sc[i] = Double.parseDouble(open.get(i)[2]); rs[i] = "피해가 덜한 쪽"; }
+            for (int i = 0; i < open.size(); i++) { names.add(open.get(i)[1] + idleNote(open.get(i)[0])); sc[i] = Double.parseDouble(open.get(i)[2]); rs[i] = "피해가 덜한 쪽"; }
             int k = io.choose("수호자들이 함께 고르세요:", names, sc, rs);
             apply(open.get(k)[0], null, null);
         } else if (e.effect[st] != null) {
@@ -2532,6 +2532,14 @@ public class Game {
         return false;
     }
 
+    /** 땅을 고르는 효과인데 지금 쓸 땅이 하나도 없으면 선택지 뒤에 붙이는 말. 고를 수는 있다 */
+    private String idleNote(String effect) {
+        String[] p = effect.split(":", 3);
+        if (!p[0].equals("pick") || effect.contains(";")) return "";
+        for (Land x : lands) if (matchesTarget(x, p[1]) && (!frozen(x) || p[1].equals("blight")) && usefulFor(p[2], x)) return "";
+        return p[1].equals("blight") ? " (지금 얼룩 없음)" : " (지금 쓸 땅 없음)";
+    }
+
     /** 이벤트 선택지가 내라는 에너지를 모든 수호자가 갖고 있는지. 에너지를 내지 않는 선택지는 늘 true */
     private boolean canPay(String effect) {
         if (!ver.noWaste) return true;
@@ -2547,7 +2555,7 @@ public class Game {
         List<String[]> pool = new ArrayList<>(rewards); Collections.shuffle(pool, rnd);
         List<String[]> offer = pool.subList(0, Math.min(3, pool.size()));
         List<String> names = new ArrayList<>(); double[] sc = new double[offer.size()]; String[] rs = new String[offer.size()];
-        for (int i = 0; i < offer.size(); i++) { names.add(offer.get(i)[0]); sc[i] = rewardScore(offer.get(i)); rs[i] = "지금 가장 급한 것"; }
+        for (int i = 0; i < offer.size(); i++) { names.add(offer.get(i)[0] + idleNote(offer.get(i)[1])); sc[i] = rewardScore(offer.get(i)); rs[i] = "지금 가장 급한 것"; }
         io.event("draw_reward", -1, -1, "혼란 보상|" + rewards.size() + "|");
         int k = io.choose("혼란 보상: 하나를 고르세요", names, sc, rs);
         io.println("  혼란 보상: " + names.get(k));
